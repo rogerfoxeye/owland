@@ -70,6 +70,7 @@ export const createArtContext: CreateArtContextFn = (
     updateEnvironment(cam: THREE.Camera, arenaState: ArenaRenderState, _dt: number): void {
       environment.update(cam, arenaState);
       pipeline.setOverdrive(arenaState.isOverdrive);
+      pipeline.setUltDim?.(arenaState.ultDimIntensity);
     },
 
     reset(): void {
@@ -77,7 +78,10 @@ export const createArtContext: CreateArtContextFn = (
       rigs.valkyrie.reset();
       rigs.ronin.reset();
       vfx.reset();
+      environment.reset();
       pipeline.setOverdrive(false);
+      pipeline.setUltDim?.(0);
+      pipeline.reset();
     },
 
     dispose(): void {

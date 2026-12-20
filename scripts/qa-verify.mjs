@@ -996,7 +996,7 @@ async function main() {
         ? (koFallStats.koSlowMoTotalFrames / koFallStats.koMatchesChecked) * DT
         : 0;
     console.log(
-      `[专项回归: 大招0.72s真冻结]: 捕获=${ultFreezeStats.freezeEventsDetected}次 (${ultFreezeStats.frozenFramesVerified}冻结帧, 均值=${avgUltFreezeSec.toFixed(2)}s) | 停表漂移=${ultFreezeStats.clockDriftViolations.length} | 物理滑移=${ultFreezeStats.physicsMoveViolations.length}`,
+      `[专项回归: 大招1.15s真冻结]: 捕获=${ultFreezeStats.freezeEventsDetected}次 (${ultFreezeStats.frozenFramesVerified}冻结帧, 均值=${avgUltFreezeSec.toFixed(2)}s) | 停表漂移=${ultFreezeStats.clockDriftViolations.length} | 物理滑移=${ultFreezeStats.physicsMoveViolations.length}`,
     );
     console.log(
       `[专项回归: KO 2.40s 败者真倒地]: KO局=${koFallStats.koMatchesChecked} (均值演出=${avgKoSlowMoSec.toFixed(2)}s) | 完整倒地(0->1)=${koFallStats.koFallCompletedCount}/${koFallStats.koMatchesChecked} | KO瞬清弹丸=${koFallStats.koImmediateProjClearCount}/${koFallStats.koMatchesChecked} | 违规=${koFallStats.koFallViolations.length}`,
@@ -1362,11 +1362,11 @@ async function main() {
       mock.stats.vfxProjRemovedUnknownId === 0 &&
       mock.stats.vfxProjClearedByReset === 0 &&
       mock.activeVfxProjIds.size === 0 &&
-      // 大招 0.72s 停表真冻结
+      // 大招 1.15s 停表真冻结 (v4.3 规范: [1.10, 1.20])
       ultFreezeStats.freezeEventsDetected > 0 &&
       ultFreezeStats.frozenFramesVerified > 0 &&
-      avgUltFreezeSec >= 0.65 &&
-      avgUltFreezeSec <= 0.80 &&
+      avgUltFreezeSec >= 1.10 &&
+      avgUltFreezeSec <= 1.20 &&
       ultFreezeStats.clockDriftViolations.length === 0 &&
       ultFreezeStats.physicsMoveViolations.length === 0 &&
       // KO 2.40s 败者真倒地
@@ -1392,7 +1392,7 @@ async function main() {
       distCheck.passed;
 
     console.log(`\n========================================================================`);
-    console.log(`FINAL QA REGRESSION VERDICT (v4.0): ${allPassed ? 'ALL PASS (0 VIOLATIONS)' : 'FAIL'}`);
+    console.log(`FINAL QA REGRESSION VERDICT (v4.3): ${allPassed ? 'ALL PASS (0 VIOLATIONS)' : 'FAIL'}`);
     console.log(`========================================================================`);
 
     if (!allPassed) {

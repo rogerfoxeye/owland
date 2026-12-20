@@ -1,5 +1,5 @@
 /**
- * Three.js HDR 极克制电影后处理渲染管线 (RenderPipeline — v4.0)
+ * Three.js HDR 极克制电影后处理渲染管线 (RenderPipeline — v4.3)
  * 实拍级阴雨楼顶电影调色与后处理架构：
  * - WebGLRenderer({ antialias: false }) + ACESFilmicToneMapping (0.98) + SRGBColorSpace + PCFShadowMap
  * - 三级兼容兜底：WebGL2 + (EXT_color_buffer_float || EXT_color_buffer_half_float) + maxSamples MSAA
@@ -7,7 +7,8 @@
  *              -> 极致克制 UnrealBloomPass (HalfFloat threshold 1.55 / strength 0.12 / radius 0.10)
  *                 绝不让珍珠白机甲或湿润停机坪发白糊光晕，仅让拳锋火花/蓄力重拳/远景霓虹泛出刀锋级紧致辉光
  *              -> OutputPass (ACESFilmic + sRGB)
- *              -> 极轻电影暗角 (uVignetteStrength: 0.22) + 极重事件微色散 + 剧场版 Impact Frame Pass
+ *              -> 聚光暗角 (常规 0.22 / 大招舞台压暗 0.62 + 38% 背景去饱和 & 高饱和电弧 chroma > 0.42 豁免)
+ *                 + 极重事件微色散 + 剧场版暗墨一文字 Impact Frame Pass (68ms / 0.82 混色 / >=70% 暗墨底 / 3.0s 冷却 / 单局<=3次)
  * - GLSL 严守 max(..., 0.0001)、d*d 与 atan 零向量防 NaN 规范。
  */
 
@@ -22,9 +23,13 @@ import type { ImpactFrameStyle, IRenderPipeline, QualityLevel } from '../../type
 const IMPACT_MODE_MAP: Record<ImpactFrameStyle, number> = {
   none: 0,
   bw_invert: 1,
-  gold_black: 2,
-  crimson_flash: 3,
+  violet_black: 2,
+  gold_black: 3,
+  crimson_flash: 4,
 };
+
+const IMPACT_COOLDOWN_SEC = 3.0;
+const IMPACT_MAX_PER_MATCH = 3;
 
 const VignetteChromaticShader = {
   uniforms: {
@@ -32,7 +37,9 @@ const VignetteChromaticShader = {
     uChromatic: { value: 0.0 },
     uVignetteStrength: { value: 0.22 },
     uOverdriveTint: { value: 0.0 },
-    uImpactMode: { value: 0.0 },    // 0 = none, 1 = bw_invert, 2 = gold_black, 3 = crimson_flash
+    uUltDim: { value: 0.0 },        // [0, 1] v4.3 大招舞台聚光压暗与去饱和权重
+    uUltAccent: { value: new THREE.Color(0xb44cff) },
+    uImpactMode: { value: 0.0 },    // 0 = none, 1 = bw_invert, 2 = violet_black, 3 = gold_black, 4 = crimson_flash
     uImpactAmount: { value: 0.0 },  // [0, 1] 冲击帧混合强度
     uImpactPhase: { value: 0.0 },   // [0, 1] 冲击帧时间推进
   },
@@ -50,6 +57,8 @@ const VignetteChromaticShader = {
     uniform float uChromatic;
     uniform float uVignetteStrength;
     uniform float uOverdriveTint;
+    uniform float uUltDim;
+    uniform vec3 uUltAccent;
     uniform float uImpactMode;
     uniform float uImpactAmount;
     uniform float uImpactPhase;
@@ -63,15 +72,47 @@ const VignetteChromaticShader = {
       return fract(p);
     }
 
-    // 剧场版原画级径向冲击速度线 (严格保护 atan 零向量防 D3D11 NaN)
+    // 稀疏外圈剧场版原画速度线 (严格控量以保障暗墨黑底占比 >= 70%，严格保护 atan 零向量防 NaN)
     float radialSpeedLines(vec2 centered, float dist, float phase) {
       float ang = dist > 0.0001 ? atan(centered.y, centered.x) : 0.0;
       float sectorA = floor((ang + 3.14159265) * 18.0 + floor(phase * 3.0) * 7.0);
-      float sectorB = floor((ang + 3.14159265) * 34.0 - floor(phase * 4.0) * 11.0);
-      float streakA = step(0.66, hash11(sectorA)) * smoothstep(0.35, 0.92, abs(sin(ang * 18.0)));
-      float streakB = step(0.74, hash11(sectorB)) * smoothstep(0.45, 0.95, abs(sin(ang * 34.0 + 1.3)));
-      float edgeMask = smoothstep(0.18, 0.62, dist);
-      return clamp((streakA * 0.85 + streakB * 0.65) * edgeMask, 0.0, 1.0);
+      float sectorB = floor((ang + 3.14159265) * 32.0 - floor(phase * 4.0) * 11.0);
+      float streakA = step(0.80, hash11(sectorA)) * smoothstep(0.68, 0.96, abs(sin(ang * 18.0)));
+      float streakB = step(0.85, hash11(sectorB)) * smoothstep(0.74, 0.98, abs(sin(ang * 32.0 + 1.3)));
+      float edgeMask = smoothstep(0.32, 0.68, dist);
+      return clamp((streakA * 0.72 + streakB * 0.52) * edgeMask, 0.0, 1.0);
+    }
+
+    // 一文字斜斩撕裂光痕：vec2(核心白芯 <= 0.008 UV, 电弧锯齿外缘 <= 0.028 UV)
+    vec2 oneStrokeSlashScar(vec2 centered, vec2 slashNormal, float phase, float seed) {
+      vec2 slashTangent = vec2(-slashNormal.y, slashNormal.x);
+      float along = dot(centered, slashTangent);
+      float perpRaw = dot(centered, slashNormal);
+
+      // 沿切向生成细密折线电弧锯齿偏移（受控幅值 <= 0.0075 UV，保证总外缘半宽 <= 0.028 UV）
+      float segA = floor(along * 42.0 + seed * 11.0 + floor(phase * 4.0) * 5.0);
+      float segB = floor(along * 86.0 - seed * 17.0);
+      float jag = ((hash11(segA) - 0.5) * 0.009 + (hash11(segB) - 0.5) * 0.0045);
+
+      // 随冲击帧推进由中心向两端瞬时撕裂并收束刀锋
+      float tearReach = mix(0.28, 0.62, smoothstep(0.0, 0.42, phase));
+      float lengthMask = smoothstep(tearReach, tearReach * 0.45, abs(along));
+      float taper = mix(0.45, 1.0, lengthMask);
+
+      float perpCore = abs(perpRaw + jag * 0.35);
+      float perpArc  = abs(perpRaw + jag);
+
+      // 中心极细白芯：半宽严格 <= 0.008 UV
+      float coreHalfW = 0.0072 * taper;
+      float whiteCore = (1.0 - smoothstep(coreHalfW * 0.35, coreHalfW, perpCore)) * lengthMask;
+
+      // 电弧锯齿外缘：半宽严格 <= 0.028 UV
+      float arcHalfW = 0.026 * taper;
+      float arcEdge = (1.0 - smoothstep(coreHalfW * 0.85, arcHalfW, perpArc)) * lengthMask;
+      // 锯齿边缘跳动纹理
+      float arcSpark = 0.58 + 0.42 * hash11(floor(along * 64.0 + phase * 19.0 + seed));
+
+      return vec2(whiteCore, clamp(arcEdge * arcSpark, 0.0, 1.0));
     }
 
     void main() {
@@ -92,50 +133,84 @@ const VignetteChromaticShader = {
         col = texture2D(tDiffuse, vUv).rgb;
       }
 
-      // 极轻电影暗角 (默认 0.22)，保持冷雨雾楼顶广阔通透的电影取景感
-      float vig = smoothstep(0.44, 0.96, dist);
+      // 电影暗角（常规 0.22，大招舞台聚光时拉升至 0.62）
+      float vig = smoothstep(0.40, 0.95, dist);
       float vigFactor = 1.0 - vig * uVignetteStrength;
       col *= vigFactor;
       if (uOverdriveTint > 0.01) {
         col += vec3(0.032, 0.006, 0.010) * vig * uOverdriveTint;
       }
 
-      // 剧场版 2~3 帧电影冲击帧 (Impact Frame Pass)
+      // v4.3 大招舞台去饱和 (38%) + 轻压暗：严格保护高饱和电弧区 (chroma > 0.42 豁免去饱和)，让紫电/炽金炸亮！
+      if (uUltDim > 0.005) {
+        float cMax = max(col.r, max(col.g, col.b));
+        float cMin = min(col.r, min(col.g, col.b));
+        float chroma = cMax - cMin;
+        float arcExempt = smoothstep(0.28, 0.42, chroma);
+        float affect = uUltDim * (1.0 - arcExempt);
+
+        float stageLuma = dot(col, vec3(0.2126, 0.7152, 0.0722));
+        col = mix(col, vec3(stageLuma), 0.38 * affect);
+        col *= (1.0 - 0.22 * affect);
+        // 聚光外圈极克制大招主题色微晕
+        col += uUltAccent * (vig * 0.032 * uUltDim);
+      }
+
+      // 剧场版 4 帧（默认 68ms）暗墨一文字电影冲击帧 (Impact Frame Pass)
+      // 硬红线：全部风格（含 bw_invert）暗墨黑底占比 >= 70%，严禁全屏白底反转频闪！
       if (uImpactAmount > 0.005 && uImpactMode > 0.5) {
         float luma = dot(col, vec3(0.2126, 0.7152, 0.0722));
         float lines = radialSpeedLines(centered, dist, uImpactPhase);
         vec3 impactCol = col;
 
+        // 提高剪影亮度门槛至 [0.54, 0.72]，确保阴雨中暗背景 100% 沉入暗墨黑底（黑底占比 >= 75%）
+        float hiSil = smoothstep(0.54, 0.72, luma);
+        float hotCore = smoothstep(0.70, 0.88, luma);
+
         if (uImpactMode < 1.5) {
-          // 1: bw_invert — 亮度二值硬剪影 + 径向速度线
-          float hardSil = smoothstep(0.24, 0.35, luma);
-          float invertHalf = step(0.48, uImpactPhase);
-          vec3 darkInk = vec3(0.014, 0.018, 0.028);
-          vec3 pureFlash = vec3(0.97, 0.985, 1.0);
-          vec3 firstFrame = mix(darkInk, pureFlash, clamp(hardSil + lines * 0.85, 0.0, 1.0));
-          vec3 secondFrame = mix(pureFlash, darkInk, clamp(hardSil + lines * 0.88, 0.0, 1.0));
-          impactCol = mix(firstFrame, secondFrame, invertHalf);
+          // 1: bw_invert — 暗墨黑底银白硬剪影 + 细锐一文字微闪（严禁全屏白底反转！）
+          vec3 darkInk = vec3(0.012, 0.015, 0.024);
+          vec3 coldSteel = vec3(0.76, 0.84, 0.94);
+          vec3 pureFlash = vec3(0.98, 0.99, 1.0);
+          vec2 scar = oneStrokeSlashScar(centered, normalize(vec2(-0.28, 0.96)), uImpactPhase, 1.0);
+          float pulse = 0.88 + 0.12 * sin(uImpactPhase * 12.56637);
+          float silMask = clamp(hiSil * 0.90 + lines * 0.65, 0.0, 1.0);
+          impactCol = mix(darkInk, mix(coldSteel, pureFlash, hotCore) * pulse, silMask);
+          impactCol = mix(impactCol, coldSteel, scar.y * 0.75);
+          impactCol = mix(impactCol, pureFlash, scar.x);
         } else if (uImpactMode < 2.5) {
-          // 2: gold_black — 完美弹反 / 重拳对撞：纯黑底 + 炽金硬高光剪影
-          float goldSil = smoothstep(0.22, 0.35, luma);
-          float hotCore = smoothstep(0.56, 0.76, luma);
-          vec3 obsidian = vec3(0.012, 0.010, 0.008);
-          vec3 moltenGold = vec3(1.0, 0.78, 0.18);
-          vec3 whiteGold = vec3(1.0, 0.95, 0.72);
-          float mask = clamp(goldSil + lines * 0.72, 0.0, 1.0);
-          impactCol = mix(obsidian, mix(moltenGold, whiteGold, hotCore), mask);
+          // 2: violet_black — 珍珠白女武神 #b44cff：暗墨紫黑底 + 电浆紫硬剪影 + 斜向一文字紫电撕裂光痕
+          vec3 voidInk = vec3(0.012, 0.007, 0.020);
+          vec3 plasmaViolet = vec3(0.706, 0.298, 1.0);
+          vec3 whiteViolet = vec3(0.97, 0.91, 1.0);
+          vec2 scar = oneStrokeSlashScar(centered, normalize(vec2(-0.37, 0.93)), uImpactPhase, 2.0);
+          float silMask = clamp(hiSil * 0.92 + lines * 0.62, 0.0, 1.0);
+          impactCol = mix(voidInk, mix(plasmaViolet, whiteViolet, hotCore), silMask);
+          impactCol = mix(impactCol, plasmaViolet * 1.12, scar.y * 0.88);
+          impactCol = mix(impactCol, whiteViolet, scar.x);
+        } else if (uImpactMode < 3.5) {
+          // 3: gold_black — 黑金暗影机 #ff981a：黑曜墨底 + 炽金硬剪影 + 水平微斜一文字炽金撕裂光痕
+          vec3 obsidian = vec3(0.014, 0.010, 0.006);
+          vec3 moltenGold = vec3(1.0, 0.596, 0.102);
+          vec3 whiteGold = vec3(1.0, 0.96, 0.80);
+          vec2 scar = oneStrokeSlashScar(centered, normalize(vec2(0.16, 0.987)), uImpactPhase, 3.0);
+          float silMask = clamp(hiSil * 0.92 + lines * 0.62, 0.0, 1.0);
+          impactCol = mix(obsidian, mix(moltenGold, whiteGold, hotCore), silMask);
+          impactCol = mix(impactCol, moltenGold * 1.12, scar.y * 0.88);
+          impactCol = mix(impactCol, whiteGold, scar.x);
         } else {
-          // 3: crimson_flash — KO 终结：深黑底 + 绯红硬剪影
-          float crimSil = smoothstep(0.20, 0.33, luma);
-          float blastCore = smoothstep(0.58, 0.78, luma);
-          vec3 abyss = vec3(0.018, 0.003, 0.005);
-          vec3 scarlet = vec3(1.0, 0.09, 0.14);
-          vec3 searing = vec3(1.0, 0.82, 0.76);
-          float mask = clamp(crimSil + lines * 0.78, 0.0, 1.0);
-          impactCol = mix(abyss, mix(scarlet, searing, blastCore), mask);
+          // 4: crimson_flash — KO 终结：深黑墨底 + 绯红硬剪影 + 斜向绯红斩痕
+          vec3 abyss = vec3(0.018, 0.004, 0.006);
+          vec3 scarlet = vec3(1.0, 0.11, 0.16);
+          vec3 searing = vec3(1.0, 0.88, 0.82);
+          vec2 scar = oneStrokeSlashScar(centered, normalize(vec2(0.31, 0.95)), uImpactPhase, 4.0);
+          float silMask = clamp(hiSil * 0.94 + lines * 0.68, 0.0, 1.0);
+          impactCol = mix(abyss, mix(scarlet, searing, hotCore), silMask);
+          impactCol = mix(impactCol, scarlet * 1.15, scar.y * 0.88);
+          impactCol = mix(impactCol, searing, scar.x);
         }
 
-        col = mix(col, impactCol, clamp(uImpactAmount, 0.0, 1.0) * 0.18);
+        col = mix(col, impactCol, clamp(uImpactAmount, 0.0, 1.0) * 0.82);
       }
 
       gl_FragColor = vec4(col, 1.0);
@@ -163,10 +238,17 @@ export class RenderPipeline implements IRenderPipeline {
   private width = 1280;
   private height = 720;
 
-  // 剧场版 2~3 帧电影冲击帧状态
+  // v4.3 大招舞台聚光压暗与去饱和状态
+  private ultDimTarget = 0;
+  private ultDimBlend = 0;
+  private readonly ultAccentColor = new THREE.Color(0xb44cff);
+
+  // 剧场版 4 帧（默认 68ms）暗墨一文字冲击帧状态 + 硬冷却与单局次数硬上限
   private impactStyle: ImpactFrameStyle = 'none';
   private impactTimer = 0;
-  private impactDuration = 0.045;
+  private impactDuration = 0.068;
+  private impactCooldownRemaining = 0;
+  private impactCountThisMatch = 0;
 
   constructor(
     container: HTMLElement,
@@ -243,7 +325,7 @@ export class RenderPipeline implements IRenderPipeline {
     this.outputPass = new OutputPass();
     this.composer.addPass(this.outputPass);
 
-    // Pass 4: 极轻电影暗角 (0.22) + 色散脉冲 + 冲击帧
+    // Pass 4: 聚光暗角 + 大招背景去饱和 + 色散脉冲 + 暗墨一文字冲击帧
     this.vignettePass = new ShaderPass(VignetteChromaticShader);
     this.composer.addPass(this.vignettePass);
   }
@@ -301,20 +383,65 @@ export class RenderPipeline implements IRenderPipeline {
     this.isOverdrive = active;
   }
 
+  /** v4.3 设置大招舞台聚光压暗与去饱和强度 [0, 1] 及主题强调色（高饱和电弧区自动豁免） */
+  public setUltDim(intensity: number, accentHex?: number): void {
+    this.ultDimTarget = THREE.MathUtils.clamp(intensity, 0, 1);
+    if (accentHex !== undefined) {
+      this.ultAccentColor.setHex(accentHex);
+    }
+  }
+
   public triggerChromaticPulse(intensity: number): void {
     this.chromaticPulse = Math.min(1.0, Math.max(this.chromaticPulse, intensity));
   }
 
-  /** 触发 2~3 帧（默认 45ms）电影原画级冲击帧：黑白反色 / 黑金 / 绯红硬剪影 */
-  public triggerImpactFrame(style: ImpactFrameStyle, durationSec = 0.045): void {
+  /**
+   * 触发 4 帧（默认 68ms）剧场版暗墨一文字冲击帧：
+   * - 硬冷却 >= 3.0s（仅 'crimson_flash' KO 允许穿透冷却）
+   * - 单局至多触发 3 次（reset() 局间清零）
+   */
+  public triggerImpactFrame(style: ImpactFrameStyle, durationSec = 0.068): void {
     if (style === 'none' || durationSec <= 0) {
       this.impactStyle = 'none';
       this.impactTimer = 0;
       return;
     }
+
+    const isKoOverride = style === 'crimson_flash';
+    if (this.impactCountThisMatch >= IMPACT_MAX_PER_MATCH) {
+      return;
+    }
+    if (!isKoOverride && this.impactCooldownRemaining > 0) {
+      return;
+    }
+
     this.impactStyle = style;
     this.impactDuration = Math.min(0.12, Math.max(0.016, durationSec));
     this.impactTimer = this.impactDuration;
+    this.impactCooldownRemaining = IMPACT_COOLDOWN_SEC;
+    this.impactCountThisMatch += 1;
+  }
+
+  /** 局间重置大招压暗、色散、冲击帧冷却与单局次数计数器 */
+  public reset(): void {
+    this.isOverdrive = false;
+    this.overdriveBlend = 0;
+    this.chromaticPulse = 0;
+    this.ultDimTarget = 0;
+    this.ultDimBlend = 0;
+    this.impactStyle = 'none';
+    this.impactTimer = 0;
+    this.impactCooldownRemaining = 0;
+    this.impactCountThisMatch = 0;
+
+    const vu = this.vignettePass.uniforms;
+    vu.uChromatic.value = 0;
+    vu.uOverdriveTint.value = 0;
+    vu.uUltDim.value = 0;
+    vu.uVignetteStrength.value = 0.22;
+    vu.uImpactMode.value = 0;
+    vu.uImpactAmount.value = 0;
+    vu.uImpactPhase.value = 0;
   }
 
   public resize(width: number, height: number): void {
@@ -337,7 +464,13 @@ export class RenderPipeline implements IRenderPipeline {
     const targetOd = this.isOverdrive ? 1.0 : 0.0;
     this.overdriveBlend += (targetOd - this.overdriveBlend) * Math.min(1, safeDt * 4.5);
 
+    this.ultDimBlend += (this.ultDimTarget - this.ultDimBlend) * Math.min(1, safeDt * 10.0);
+    if (this.ultDimTarget <= 0.001 && this.ultDimBlend < 0.002) {
+      this.ultDimBlend = 0;
+    }
+
     this.chromaticPulse = Math.max(0, this.chromaticPulse - safeDt * 6.5);
+    this.impactCooldownRemaining = Math.max(0, this.impactCooldownRemaining - safeDt);
 
     if (this.supportsHdrHalfFloat) {
       // 极致锐利电影 Bloom：threshold 1.55 (OD 1.48) / strength 0.12 (OD 0.16, 色散最多 +0.025) / radius 0.10 (OD 0.12)
@@ -356,8 +489,7 @@ export class RenderPipeline implements IRenderPipeline {
       this.bloomPass.radius = THREE.MathUtils.lerp(0.10, 0.12, this.overdriveBlend);
     }
 
-    this.renderer.toneMappingExposure =
-      THREE.MathUtils.lerp(0.98, 0.96, this.overdriveBlend) + this.chromaticPulse * 0.015;
+    this.renderer.toneMappingExposure = THREE.MathUtils.lerp(0.98, 0.96, this.overdriveBlend);
 
     let impactMode = 0;
     let impactAmount = 0;
@@ -366,18 +498,20 @@ export class RenderPipeline implements IRenderPipeline {
       const denom = Math.max(this.impactDuration, 0.001);
       impactPhase = THREE.MathUtils.clamp(1.0 - this.impactTimer / denom, 0, 1);
       impactMode = IMPACT_MODE_MAP[this.impactStyle];
-      impactAmount = impactPhase > 0.88 ? (1.0 - impactPhase) / 0.12 : 1.0;
+      impactAmount = impactPhase > 0.85 ? (1.0 - impactPhase) / 0.15 : 1.0;
       this.impactTimer = Math.max(0, this.impactTimer - safeDt);
       if (this.impactTimer <= 0) {
         this.impactStyle = 'none';
       }
     }
 
+    const baseVignette = 0.22 + this.overdriveBlend * 0.07 + this.chromaticPulse * 0.025;
     const vu = this.vignettePass.uniforms;
     vu.uChromatic.value = this.chromaticPulse;
     vu.uOverdriveTint.value = this.overdriveBlend;
-    vu.uVignetteStrength.value =
-      0.22 + this.overdriveBlend * 0.07 + this.chromaticPulse * 0.08;
+    vu.uUltDim.value = this.ultDimBlend;
+    (vu.uUltAccent.value as THREE.Color).copy(this.ultAccentColor);
+    vu.uVignetteStrength.value = THREE.MathUtils.lerp(baseVignette, 0.62, this.ultDimBlend);
     vu.uImpactMode.value = impactMode;
     vu.uImpactAmount.value = impactAmount;
     vu.uImpactPhase.value = impactPhase;
@@ -386,6 +520,7 @@ export class RenderPipeline implements IRenderPipeline {
   }
 
   public dispose(): void {
+    this.reset();
     this.bloomPass.dispose();
     this.outputPass.dispose();
     this.vignettePass.dispose();

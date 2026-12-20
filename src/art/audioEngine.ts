@@ -121,6 +121,7 @@ export class AudioEngine implements IAudioEngine {
         void this.ctx
           .resume()
           .then(() => {
+            this.resetAudioVacuumImmediate();
             if (this.bgmRunning && this.ctx && !document.hidden) {
               this.nextNoteTime = this.ctx.currentTime + 0.06;
               this.startSchedulerTimer();
@@ -367,6 +368,7 @@ export class AudioEngine implements IAudioEngine {
     this.stepIndex = 0;
     this.barIndex = 0;
     this.currentStage = this.pendingStage;
+    this.resetAudioVacuumImmediate();
     this.nextNoteTime = ctx.currentTime + 0.05;
     this.startSchedulerTimer();
   }
@@ -375,8 +377,102 @@ export class AudioEngine implements IAudioEngine {
     this.bgmRunning = false;
     this.pauseSchedulerOnly();
     this.stopUltTelegraphCharge();
+    this.resetAudioVacuumImmediate();
     if (this.ctx) {
       this.fadeOutOldPads(this.ctx.currentTime, 0.08);
+    }
+  }
+
+  /** 返回当前 BGM 情绪阶段对应的基准低通滤波频点 */
+  private getStageFilterCutoff(stage: BgmStage): number {
+    switch (stage) {
+      case 'overdrive':
+        return 5200;
+      case 'intense':
+        return 3800;
+      case 'ko':
+        return 580;
+      case 'normal':
+      default:
+        return 2800;
+    }
+  }
+
+  /** 立即取消任何 Audio Vacuum 排期并复位 BGM/混响增益与滤波，防止切页或停播导致永久闷死 */
+  private resetAudioVacuumImmediate(): void {
+    if (!this.ctx || !this.bgmGain || !this.bgmFilter || !this.reverbGain) return;
+    const now = this.ctx.currentTime;
+    try {
+      this.bgmGain.gain.cancelScheduledValues(now);
+      this.bgmGain.gain.setValueAtTime(0.36, now);
+
+      this.bgmFilter.frequency.cancelScheduledValues(now);
+      this.bgmFilter.frequency.setValueAtTime(this.getStageFilterCutoff(this.currentStage), now);
+
+      this.reverbGain.gain.cancelScheduledValues(now);
+      this.reverbGain.gain.setValueAtTime(0.24, now);
+    } catch {
+      // 忽略 AudioContext 关闭态异常
+    }
+  }
+
+  /**
+   * v4.3 雷电将军级音画真空（Audio Vacuum）：
+   * 25ms 内急抽 BGM 与混响至静默压迫态，保持 durationSec 后 40ms 猛弹回当前阶段基准频点（ko 阶段不弹回）。
+   */
+  public triggerAudioVacuum(durationSec = 0.22, depth = 0.85): void {
+    if (
+      !this.ctx ||
+      !this.bgmGain ||
+      !this.bgmFilter ||
+      !this.reverbGain ||
+      this.muted ||
+      this.ctx.state !== 'running'
+    ) {
+      return;
+    }
+
+    const now = this.ctx.currentTime;
+    const dur = Math.min(0.65, Math.max(0.08, durationSec));
+    const d = Math.min(0.95, Math.max(0.2, depth));
+    const duckBgm = Math.max(0.03, 0.36 * (1 - d * 1.015)); // depth=0.85 -> ~0.05
+    const duckRev = Math.max(0.04, 0.24 * (1 - d * 0.88));  // depth=0.85 -> ~0.06
+    const duckFreq = 240;
+
+    const bgmG = this.bgmGain.gain;
+    const bgmF = this.bgmFilter.frequency;
+    const revG = this.reverbGain.gain;
+
+    bgmG.cancelScheduledValues(now);
+    bgmF.cancelScheduledValues(now);
+    revG.cancelScheduledValues(now);
+
+    bgmG.setValueAtTime(Math.max(0.0001, bgmG.value), now);
+    bgmF.setValueAtTime(Math.max(40, bgmF.value), now);
+    revG.setValueAtTime(Math.max(0.0001, revG.value), now);
+
+    // 25ms 急抽成真空静默
+    const duckEnd = now + 0.025;
+    bgmG.exponentialRampToValueAtTime(duckBgm, duckEnd);
+    bgmF.exponentialRampToValueAtTime(duckFreq, duckEnd);
+    revG.exponentialRampToValueAtTime(duckRev, duckEnd);
+
+    const holdEnd = duckEnd + dur;
+    bgmG.setValueAtTime(duckBgm, holdEnd);
+    bgmF.setValueAtTime(duckFreq, holdEnd);
+    revG.setValueAtTime(duckRev, holdEnd);
+
+    // ko 阶段跳过弹回，保持终局闷沉氛围；常规/激战/过载 40ms 猛弹回当前阶段基准频点 + 0.40 瞬冲 80ms 后回 0.36
+    if (this.currentStage !== 'ko' && this.pendingStage !== 'ko') {
+      const snapEnd = holdEnd + 0.04;
+      const targetCutoff = this.getStageFilterCutoff(this.currentStage);
+
+      bgmG.exponentialRampToValueAtTime(0.40, snapEnd);
+      bgmG.setValueAtTime(0.40, snapEnd + 0.08);
+      bgmG.exponentialRampToValueAtTime(0.36, snapEnd + 0.16);
+
+      bgmF.exponentialRampToValueAtTime(targetCutoff, snapEnd);
+      revG.exponentialRampToValueAtTime(0.24, snapEnd);
     }
   }
 
@@ -443,14 +539,7 @@ export class AudioEngine implements IAudioEngine {
         }
         this.currentStage = this.pendingStage;
 
-        const cutoff =
-          this.currentStage === 'overdrive'
-            ? 5200
-            : this.currentStage === 'intense'
-              ? 3800
-              : this.currentStage === 'ko'
-                ? 580
-                : 2800;
+        const cutoff = this.getStageFilterCutoff(this.currentStage);
         this.bgmFilter.frequency.setTargetAtTime(cutoff, this.nextNoteTime, 0.18);
       }
 
@@ -777,6 +866,33 @@ export class AudioEngine implements IAudioEngine {
         sub.start(t);
         sub.stop(t + 0.24);
 
+        // 层 1B (v4.3)：厚钢板砸凹 Body Punch（220Hz -> 72Hz 短促三角波过载，实心拳头砸穿感）
+        const body = ctx.createOscillator();
+        const bg = ctx.createGain();
+        body.type = 'triangle';
+        body.frequency.setValueAtTime(220, t);
+        body.frequency.exponentialRampToValueAtTime(72, t + 0.085);
+        bg.gain.setValueAtTime(0.42 * vol, t);
+        bg.gain.exponentialRampToValueAtTime(0.001, t + 0.105);
+        body.connect(bg);
+        bg.connect(shaper);
+        body.start(t);
+        body.stop(t + 0.115);
+
+        // 层 1C (v4.3)：二段 58Hz 胸腔重震 Sub 余波（重击感成倍提升）
+        const sub2 = ctx.createOscillator();
+        const s2g = ctx.createGain();
+        sub2.type = 'sine';
+        sub2.frequency.setValueAtTime(58, t + 0.025);
+        sub2.frequency.exponentialRampToValueAtTime(30, t + 0.23);
+        s2g.gain.setValueAtTime(0.001, t);
+        s2g.gain.setValueAtTime(0.38 * vol, t + 0.025);
+        s2g.gain.exponentialRampToValueAtTime(0.001, t + 0.26);
+        sub2.connect(s2g);
+        s2g.connect(shaper);
+        sub2.start(t + 0.022);
+        sub2.stop(t + 0.27);
+
         // 层 2：钢板脆裂瞬态金属敲击 (high-Q metallic FM clang)
         const car = ctx.createOscillator();
         const mod = ctx.createOscillator();
@@ -854,9 +970,8 @@ export class AudioEngine implements IAudioEngine {
         break;
       }
 
-      case 'laser_charge':
-      case 'ult_startup': {
-        // 低频高压电流蓄能嘶鸣 + 狂躁电流跳动（单拳蓄满紫电/炽金冲拳起手！）
+      case 'laser_charge': {
+        // 低频高压电流蓄能嘶鸣 + 狂躁电流跳动（常规蓄力重拳）
         if (!this.reserveVoice(0.55, true)) return;
 
         // 层 1：低频高压电磁嗡鸣上升
@@ -917,62 +1032,124 @@ export class AudioEngine implements IAudioEngine {
         break;
       }
 
+      case 'ult_startup': {
+        // v4.3 雷电将军式专属起手：反向抽吸真空啸叫 (280→4200Hz 骤停) + 62Hz 低频心跳！
+        // （音画抽空 triggerAudioVacuum 统一由 BattleEngine 在 Stage B 精确触发唯一一次“刀落前死寂”，避免双抽）
+        if (!this.reserveVoice(0.42, true)) return;
+        const shaper = this.createSingleVoiceShaper(ctx);
+        shaper.connect(out);
+
+        // 层 1：反向抽吸空气真空啸叫（280Hz -> 4200Hz 极速聚压后戛然而止）
+        const suction = this.createNoiseSource(ctx, true);
+        const sbp = ctx.createBiquadFilter();
+        sbp.type = 'bandpass';
+        sbp.frequency.setValueAtTime(280, t);
+        sbp.frequency.exponentialRampToValueAtTime(4200, t + 0.24);
+        sbp.Q.value = 3.2;
+        const sug = ctx.createGain();
+        sug.gain.setValueAtTime(0.015, t);
+        sug.gain.exponentialRampToValueAtTime(0.44 * vol, t + 0.23);
+        sug.gain.exponentialRampToValueAtTime(0.0005, t + 0.265);
+        suction.connect(sbp);
+        sbp.connect(sug);
+        sug.connect(out);
+        suction.start(t, Math.random() * 1.1, 0.28);
+
+        // 层 2：62Hz 深沉心跳两连击（窒息压迫感）
+        for (const [offset, startF, amp] of [
+          [0.0, 62, 0.50],
+          [0.16, 68, 0.36],
+        ] as const) {
+          const st = t + offset;
+          const hb = ctx.createOscillator();
+          const hbg = ctx.createGain();
+          hb.type = 'sine';
+          hb.frequency.setValueAtTime(startF, st);
+          hb.frequency.exponentialRampToValueAtTime(38, st + 0.13);
+          hbg.gain.setValueAtTime(amp * vol, st);
+          hbg.gain.exponentialRampToValueAtTime(0.001, st + 0.15);
+          hb.connect(hbg);
+          hbg.connect(shaper);
+          hb.start(st);
+          hb.stop(st + 0.16);
+        }
+
+        // 层 3：极细拔刀高压电浆刃鸣骤停
+        const whine = ctx.createOscillator();
+        const wg = ctx.createGain();
+        whine.type = 'triangle';
+        whine.frequency.setValueAtTime(920, t);
+        whine.frequency.exponentialRampToValueAtTime(3200, t + 0.24);
+        wg.gain.setValueAtTime(0.008, t);
+        wg.gain.linearRampToValueAtTime(0.11 * vol, t + 0.22);
+        wg.gain.exponentialRampToValueAtTime(0.0005, t + 0.255);
+        whine.connect(wg);
+        wg.connect(out);
+        if (rev) wg.connect(rev);
+        whine.start(t);
+        whine.stop(t + 0.27);
+        break;
+      }
+
       case 'laser_fire': {
-        // 撕裂空气的超音速音爆重锤（Sub Drop + 音爆空气脆裂 + 冲击波轰鸣）
-        if (!this.reserveVoice(0.55, true)) return;
+        // v4.3 雷电将军式斩落爆裂：165→24Hz 巨型 Sub Drop + 空间裂帛金属爆鸣 + 音爆空气撕扯长尾
+        if (!this.reserveVoice(0.62, true)) return;
         const shaper = this.createSingleVoiceShaper(ctx);
         shaper.connect(out);
         if (rev) shaper.connect(rev);
 
-        // 层 1：巨型 Sub-Bass Drop 重锤
+        // 层 1：165Hz -> 24Hz 巨型胸腔 Sub Drop 重锤
         const sub = ctx.createOscillator();
         const sg = ctx.createGain();
         sub.type = 'sine';
-        sub.frequency.setValueAtTime(148, t);
-        sub.frequency.exponentialRampToValueAtTime(28, t + 0.44);
-        sg.gain.setValueAtTime(0.62 * vol, t);
-        sg.gain.exponentialRampToValueAtTime(0.001, t + 0.49);
+        sub.frequency.setValueAtTime(165, t);
+        sub.frequency.exponentialRampToValueAtTime(24, t + 0.50);
+        sg.gain.setValueAtTime(0.64 * vol, t);
+        sg.gain.exponentialRampToValueAtTime(0.001, t + 0.56);
         sub.connect(sg);
         sg.connect(shaper);
         sub.start(t);
-        sub.stop(t + 0.51);
+        sub.stop(t + 0.58);
 
-        // 层 2：音爆撕裂空气脆响 Snap + 冲击波轰鸣
+        // 层 2：空间裂帛双失谐锯齿金属撕裂爆鸣 (high-Q 裂空啸坠)
+        const ripBp = ctx.createBiquadFilter();
+        ripBp.type = 'bandpass';
+        ripBp.frequency.setValueAtTime(2850, t);
+        ripBp.frequency.exponentialRampToValueAtTime(540, t + 0.36);
+        ripBp.Q.value = 4.2;
+        const ripGain = ctx.createGain();
+        ripGain.gain.setValueAtTime(0.32 * vol, t);
+        ripGain.gain.exponentialRampToValueAtTime(0.001, t + 0.40);
+        ripBp.connect(ripGain);
+        ripGain.connect(shaper);
+
+        for (const [f0, f1] of [
+          [740, 128],
+          [1135, 192],
+        ] as const) {
+          const osc = ctx.createOscillator();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(f0, t);
+          osc.frequency.exponentialRampToValueAtTime(f1, t + 0.35);
+          osc.connect(ripBp);
+          osc.start(t);
+          osc.stop(t + 0.41);
+        }
+
+        // 层 3：音爆撕裂空气冲击波滚雷尾音
         const boom = this.createNoiseSource(ctx, true);
         const lpf = ctx.createBiquadFilter();
         lpf.type = 'lowpass';
-        lpf.frequency.setValueAtTime(4200, t);
-        lpf.frequency.exponentialRampToValueAtTime(210, t + 0.45);
-        lpf.Q.value = 1.5;
+        lpf.frequency.setValueAtTime(4800, t);
+        lpf.frequency.exponentialRampToValueAtTime(180, t + 0.54);
+        lpf.Q.value = 1.6;
         const ng = ctx.createGain();
-        ng.gain.setValueAtTime(0.46 * vol, t);
-        ng.gain.exponentialRampToValueAtTime(0.001, t + 0.48);
+        ng.gain.setValueAtTime(0.48 * vol, t);
+        ng.gain.exponentialRampToValueAtTime(0.001, t + 0.58);
         boom.connect(lpf);
         lpf.connect(ng);
         ng.connect(shaper);
-        boom.start(t, Math.random() * 1.1, 0.50);
-
-        // 层 3：高压电浆撕裂残鸣
-        const car = ctx.createOscillator();
-        const mod = ctx.createOscillator();
-        const modG = ctx.createGain();
-        const cg = ctx.createGain();
-        car.type = 'sawtooth';
-        car.frequency.setValueAtTime(520, t);
-        car.frequency.exponentialRampToValueAtTime(98, t + 0.34);
-        mod.frequency.setValueAtTime(1180, t);
-        modG.gain.setValueAtTime(540, t);
-        modG.gain.exponentialRampToValueAtTime(20, t + 0.25);
-        cg.gain.setValueAtTime(0.18 * vol, t);
-        cg.gain.exponentialRampToValueAtTime(0.001, t + 0.36);
-        mod.connect(modG);
-        modG.connect(car.frequency);
-        car.connect(cg);
-        cg.connect(shaper);
-        mod.start(t);
-        car.start(t);
-        mod.stop(t + 0.38);
-        car.stop(t + 0.38);
+        boom.start(t, Math.random() * 1.1, 0.60);
         break;
       }
 
@@ -1133,39 +1310,62 @@ export class AudioEngine implements IAudioEngine {
       }
 
       case 'guard_break': {
-        if (!this.reserveVoice(0.55, true)) return;
+        // v4.3 破盾 + 错峰 0/35/85ms 厚钢板折断脆响群
+        if (!this.reserveVoice(0.58, true)) return;
         const shaper = this.createSingleVoiceShaper(ctx);
         shaper.connect(out);
 
-        const n = this.createNoiseSource(ctx, false);
-        const hp = ctx.createBiquadFilter();
-        hp.type = 'highpass';
-        hp.frequency.setValueAtTime(2800, t);
-        const ng = ctx.createGain();
-        ng.gain.setValueAtTime(0.36 * vol, t);
-        ng.gain.exponentialRampToValueAtTime(0.001, t + 0.34);
-        n.connect(hp);
-        hp.connect(ng);
-        ng.connect(out);
-        if (rev) ng.connect(rev);
-        n.start(t, Math.random() * 1.1, 0.36);
+        // 错峰三连装甲板撕裂折断脆响 (0ms / 35ms / 85ms)
+        for (const [offset, cf, bpF, amp] of [
+          [0.0, 620, 2600, 0.34],
+          [0.035, 890, 3400, 0.28],
+          [0.085, 510, 2100, 0.25],
+        ] as const) {
+          const st = t + offset;
+          const snap = this.createNoiseSource(ctx, false);
+          const sbp = ctx.createBiquadFilter();
+          sbp.type = 'bandpass';
+          sbp.frequency.setValueAtTime(bpF, st);
+          sbp.Q.value = 2.8;
+          const sng = ctx.createGain();
+          sng.gain.setValueAtTime(amp * vol, st);
+          sng.gain.exponentialRampToValueAtTime(0.001, st + 0.085);
+          snap.connect(sbp);
+          sbp.connect(sng);
+          sng.connect(out);
+          if (rev) sng.connect(rev);
+          snap.start(st, Math.random() * 1.2, 0.095);
+
+          const plate = ctx.createOscillator();
+          const pg = ctx.createGain();
+          plate.type = 'square';
+          plate.frequency.setValueAtTime(cf, st);
+          plate.frequency.exponentialRampToValueAtTime(cf * 0.42, st + 0.09);
+          pg.gain.setValueAtTime(amp * 0.65 * vol, st);
+          pg.gain.exponentialRampToValueAtTime(0.001, st + 0.11);
+          plate.connect(pg);
+          pg.connect(shaper);
+          plate.start(st);
+          plate.stop(st + 0.12);
+        }
 
         const osc = ctx.createOscillator();
         const og = ctx.createGain();
         osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(360, t);
-        osc.frequency.exponentialRampToValueAtTime(48, t + 0.46);
-        og.gain.setValueAtTime(0.38 * vol, t);
-        og.gain.exponentialRampToValueAtTime(0.001, t + 0.50);
+        osc.frequency.setValueAtTime(340, t);
+        osc.frequency.exponentialRampToValueAtTime(44, t + 0.46);
+        og.gain.setValueAtTime(0.40 * vol, t);
+        og.gain.exponentialRampToValueAtTime(0.001, t + 0.52);
         osc.connect(og);
         og.connect(shaper);
         osc.start(t);
-        osc.stop(t + 0.52);
+        osc.stop(t + 0.54);
         break;
       }
 
       case 'core_shatter': {
-        if (!this.reserveVoice(0.75, true)) return;
+        // v4.3 核心碎裂：胸甲崩裂 Sub 轰鸣 + 0/35/85ms 装甲折断金属裂群
+        if (!this.reserveVoice(0.78, true)) return;
         const shaper = this.createSingleVoiceShaper(ctx);
         shaper.connect(out);
         if (rev) shaper.connect(rev);
@@ -1173,27 +1373,48 @@ export class AudioEngine implements IAudioEngine {
         const boom = ctx.createOscillator();
         const bg = ctx.createGain();
         boom.type = 'sine';
-        boom.frequency.setValueAtTime(150, t);
-        boom.frequency.exponentialRampToValueAtTime(26, t + 0.65);
-        bg.gain.setValueAtTime(0.56 * vol, t);
-        bg.gain.exponentialRampToValueAtTime(0.001, t + 0.70);
+        boom.frequency.setValueAtTime(155, t);
+        boom.frequency.exponentialRampToValueAtTime(24, t + 0.68);
+        bg.gain.setValueAtTime(0.60 * vol, t);
+        bg.gain.exponentialRampToValueAtTime(0.001, t + 0.72);
         boom.connect(bg);
         bg.connect(shaper);
         boom.start(t);
-        boom.stop(t + 0.72);
+        boom.stop(t + 0.74);
 
-        const clang = ctx.createOscillator();
-        const cg = ctx.createGain();
-        clang.type = 'triangle';
-        clang.frequency.setValueAtTime(760, t);
-        clang.frequency.exponentialRampToValueAtTime(1520, t + 0.22);
-        cg.gain.setValueAtTime(0.24 * vol, t);
-        cg.gain.exponentialRampToValueAtTime(0.001, t + 0.48);
-        clang.connect(cg);
-        cg.connect(out);
-        if (rev) cg.connect(rev);
-        clang.start(t);
-        clang.stop(t + 0.50);
+        // 0/35/85ms 错峰厚装甲板折断脆响群
+        for (const [offset, fStart, bpF, amp] of [
+          [0.0, 960, 2900, 0.32],
+          [0.035, 1340, 3800, 0.28],
+          [0.085, 720, 2200, 0.26],
+        ] as const) {
+          const st = t + offset;
+          const crack = this.createNoiseSource(ctx, false);
+          const cbp = ctx.createBiquadFilter();
+          cbp.type = 'bandpass';
+          cbp.frequency.setValueAtTime(bpF, st);
+          cbp.Q.value = 3.2;
+          const cg = ctx.createGain();
+          cg.gain.setValueAtTime(amp * vol, st);
+          cg.gain.exponentialRampToValueAtTime(0.001, st + 0.10);
+          crack.connect(cbp);
+          cbp.connect(cg);
+          cg.connect(out);
+          if (rev) cg.connect(rev);
+          crack.start(st, Math.random() * 1.2, 0.11);
+
+          const shard = ctx.createOscillator();
+          const sg = ctx.createGain();
+          shard.type = 'triangle';
+          shard.frequency.setValueAtTime(fStart, st);
+          shard.frequency.exponentialRampToValueAtTime(fStart * 0.55, st + 0.14);
+          sg.gain.setValueAtTime(amp * 0.75 * vol, st);
+          sg.gain.exponentialRampToValueAtTime(0.001, st + 0.16);
+          shard.connect(sg);
+          sg.connect(shaper);
+          shard.start(st);
+          shard.stop(st + 0.17);
+        }
         break;
       }
 
@@ -1295,21 +1516,25 @@ export class AudioEngine implements IAudioEngine {
       }
 
       case 'ko_explosion': {
-        // 终结超音速音爆重锤 (Sub Drop + 钢铁解体轰鸣 + 滚雷冲击波)
-        if (!this.reserveVoice(1.35, true)) return;
+        // v4.3 终结超音速音爆重锤 (165→24Hz 巨型 Sub Drop + 空间裂帛金属爆鸣 + 滚雷冲击波)
+        if (!this.reserveVoice(1.38, true)) return;
         const shaper = this.createSingleVoiceShaper(ctx);
         shaper.connect(out);
         if (rev) shaper.connect(rev);
 
-        // 三段连环重型 Sub-Bass Drop
-        for (const offset of [0, 0.16, 0.36]) {
+        // 三段连环巨型 Sub-Bass Drop（首击 165Hz -> 24Hz 贯穿胸腔！）
+        for (const [offset, startF, amp] of [
+          [0.0, 165, 0.62],
+          [0.16, 118, 0.50],
+          [0.36, 92, 0.42],
+        ] as const) {
           const st = t + offset;
           const sub = ctx.createOscillator();
           const sg = ctx.createGain();
           sub.type = 'sine';
-          sub.frequency.setValueAtTime(122 - offset * 45, st);
-          sub.frequency.exponentialRampToValueAtTime(22, st + 0.74);
-          sg.gain.setValueAtTime(0.54 * vol, st);
+          sub.frequency.setValueAtTime(startF, st);
+          sub.frequency.exponentialRampToValueAtTime(24, st + 0.74);
+          sg.gain.setValueAtTime(amp * vol, st);
           sg.gain.exponentialRampToValueAtTime(0.001, st + 0.78);
           sub.connect(sg);
           sg.connect(shaper);
@@ -1317,41 +1542,48 @@ export class AudioEngine implements IAudioEngine {
           sub.stop(st + 0.80);
         }
 
-        // 重铁崩裂金属巨响
+        // 空间裂帛 + 重铁崩裂金属爆鸣
+        const ripBp = ctx.createBiquadFilter();
+        ripBp.type = 'bandpass';
+        ripBp.frequency.setValueAtTime(2600, t);
+        ripBp.frequency.exponentialRampToValueAtTime(420, t + 0.48);
+        ripBp.Q.value = 3.8;
+        const ripG = ctx.createGain();
+        ripG.gain.setValueAtTime(0.36 * vol, t);
+        ripG.gain.exponentialRampToValueAtTime(0.001, t + 0.52);
+        ripBp.connect(ripG);
+        ripG.connect(shaper);
+
         const car = ctx.createOscillator();
         const mod = ctx.createOscillator();
         const modG = ctx.createGain();
-        const cg = ctx.createGain();
-        car.type = 'triangle';
-        car.frequency.setValueAtTime(390, t);
-        car.frequency.exponentialRampToValueAtTime(84, t + 0.45);
-        mod.frequency.setValueAtTime(1090, t);
-        modG.gain.setValueAtTime(1250, t);
+        car.type = 'sawtooth';
+        car.frequency.setValueAtTime(640, t);
+        car.frequency.exponentialRampToValueAtTime(84, t + 0.46);
+        mod.frequency.setValueAtTime(1480, t);
+        modG.gain.setValueAtTime(1450, t);
         modG.gain.exponentialRampToValueAtTime(30, t + 0.38);
-        cg.gain.setValueAtTime(0.32 * vol, t);
-        cg.gain.exponentialRampToValueAtTime(0.001, t + 0.48);
         mod.connect(modG);
         modG.connect(car.frequency);
-        car.connect(cg);
-        cg.connect(shaper);
+        car.connect(ripBp);
         mod.start(t);
         car.start(t);
-        mod.stop(t + 0.50);
-        car.stop(t + 0.50);
+        mod.stop(t + 0.52);
+        car.stop(t + 0.52);
 
         // 撕裂空气冲击波滚雷噪声
         const n = this.createNoiseSource(ctx, true);
         const lpf = ctx.createBiquadFilter();
         lpf.type = 'lowpass';
-        lpf.frequency.setValueAtTime(3400, t);
-        lpf.frequency.exponentialRampToValueAtTime(150, t + 1.18);
+        lpf.frequency.setValueAtTime(4000, t);
+        lpf.frequency.exponentialRampToValueAtTime(140, t + 1.22);
         const ng = ctx.createGain();
-        ng.gain.setValueAtTime(0.46 * vol, t);
-        ng.gain.exponentialRampToValueAtTime(0.001, t + 1.24);
+        ng.gain.setValueAtTime(0.48 * vol, t);
+        ng.gain.exponentialRampToValueAtTime(0.001, t + 1.28);
         n.connect(lpf);
         lpf.connect(ng);
         ng.connect(shaper);
-        n.start(t, Math.random() * 0.5, 1.26);
+        n.start(t, Math.random() * 0.5, 1.30);
         break;
       }
 
@@ -1492,6 +1724,7 @@ export class AudioEngine implements IAudioEngine {
 
   public dispose(): void {
     this.stopUltTelegraphCharge();
+    this.resetAudioVacuumImmediate();
     this.stopBgm();
     if (typeof document !== 'undefined') {
       document.removeEventListener('visibilitychange', this.onVisibilityChange);

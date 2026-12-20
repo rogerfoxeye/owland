@@ -39,9 +39,16 @@ interface UnitDomRefs {
   ultFill: HTMLElement;
   ultText: HTMLElement;
   comboFloat: HTMLElement;
+  damageStamp: HTMLElement;
+  damageStampVal: HTMLElement;
+  damageStampTag: HTMLElement;
   lastUltStage: UltCueStage;
   lastUltText: string;
   lastUltTelegraphStr: string;
+  lastDamageSeq: number;
+  panelShakeUntilMs: number;
+  delayedFlashUntilMs: number;
+  damageStampUntilMs: number;
 }
 
 const V4_UNIT_DISPLAY: Readonly<
@@ -56,6 +63,31 @@ const V4_UNIT_DISPLAY: Readonly<
     codeName: 'OBSIDIAN PHANTOM',
     cnName: '黑金暗影',
     accentHex: '#FFAA22',
+  },
+};
+
+const V43_ULT_META: Readonly<
+  Record<
+    MechaId,
+    {
+      readonly moveName: string;
+      readonly subName: string;
+      readonly accentHex: string;
+      readonly accentRgb: string;
+    }
+  >
+> = {
+  valkyrie: {
+    moveName: '电浆裂空',
+    subName: 'PLASMA RIFT',
+    accentHex: '#b44cff',
+    accentRgb: '180, 76, 255',
+  },
+  ronin: {
+    moveName: '煌金陨星',
+    subName: 'SOLAR METEOR',
+    accentHex: '#ff981a',
+    accentRgb: '255, 152, 26',
   },
 };
 
@@ -86,10 +118,14 @@ export class HudOverlay {
   private readonly clockDigits: HTMLElement;
   private readonly clockStatus: HTMLElement;
 
-  // 战况横幅 DOM
+  // 战况横幅与大招下黑边四字招式角标 DOM
+  private readonly bannerWrap: HTMLElement;
   private readonly bannerEl: HTMLElement;
   private readonly bannerTitle: HTMLElement;
   private readonly bannerSub: HTMLElement;
+  private readonly ultMoveStamp: HTMLElement;
+  private readonly ultMoveTitle: HTMLElement;
+  private readonly ultMoveSub: HTMLElement;
   private lastBannerId = -1;
 
   // 标题叠层 DOM
@@ -144,6 +180,14 @@ export class HudOverlay {
   private lastCornerToggleText = '';
   private lastLetterboxStr = '';
   private lastCinemaFade = false;
+  private lastUltCharge = false;
+  private ultRetractActive = false;
+  private ultRetractHardCapMs = 0;
+  private ultImpactRevealUntilMs = 0;
+  private minLbAfterUlt = 1;
+  private lastUltMoveKey = '';
+  private lastMatchNumber = -1;
+  private lastElapsedTime = 0;
 
   // 事件监听器引用
   private readonly onKeyDownBound: (e: KeyboardEvent) => void;
@@ -192,8 +236,8 @@ export class HudOverlay {
     this.hudTop.append(this.p1Dom.slot, this.clockPanel, this.p2Dom.slot);
 
     // 2. 中央偏上动态战况横幅
-    const bannerWrap = document.createElement('div');
-    bannerWrap.className = 'hud-banner-wrap';
+    this.bannerWrap = document.createElement('div');
+    this.bannerWrap.className = 'hud-banner-wrap';
     this.bannerEl = document.createElement('div');
     this.bannerEl.className = 'battle-banner';
     this.bannerTitle = document.createElement('div');
@@ -201,7 +245,23 @@ export class HudOverlay {
     this.bannerSub = document.createElement('div');
     this.bannerSub.className = 'banner-sub';
     this.bannerEl.append(this.bannerTitle, this.bannerSub);
-    bannerWrap.appendChild(this.bannerEl);
+    this.bannerWrap.appendChild(this.bannerEl);
+
+    // 2b. v4.3 雷电大招蓄力下黑边四字招式角标（绝不遮挡中央机甲脸部与拳锋）
+    this.ultMoveStamp = document.createElement('div');
+    this.ultMoveStamp.className = 'ult-move-stamp';
+    const ultMoveAccentBar = document.createElement('div');
+    ultMoveAccentBar.className = 'ult-move-accent';
+    const ultMoveTextGroup = document.createElement('div');
+    ultMoveTextGroup.className = 'ult-move-text-group';
+    this.ultMoveTitle = document.createElement('div');
+    this.ultMoveTitle.className = 'ult-move-title';
+    this.ultMoveSub = document.createElement('div');
+    this.ultMoveSub.className = 'ult-move-sub';
+    ultMoveTextGroup.append(this.ultMoveTitle, this.ultMoveSub);
+    const ultMoveAccentBarRight = document.createElement('div');
+    ultMoveAccentBarRight.className = 'ult-move-accent right';
+    this.ultMoveStamp.append(ultMoveAccentBar, ultMoveTextGroup, ultMoveAccentBarRight);
 
     // 3. 开场标题叠层（极净赛博楼顶电影风）
     this.titleOverlay = document.createElement('div');
@@ -469,7 +529,7 @@ export class HudOverlay {
     resActions.append(this.rematchBtn, rematchBarWrap);
     this.resultPanel.append(resHeader, statsTable, resActions);
 
-    this.root.append(this.hudTop, bannerWrap, barWrap);
+    this.root.append(this.hudTop, this.bannerWrap, this.ultMoveStamp, barWrap);
     this.host.append(
       this.letterboxTop,
       this.letterboxBottom,
@@ -646,8 +706,17 @@ export class HudOverlay {
     comboFloat.className = 'combo-float';
     comboFloat.textContent = '2 连击';
 
+    // v4.3 紧凑重创徽记（紧贴顶栏血条下沿外侧，与 comboFloat 左右错位，每机最多 1 枚）
+    const damageStamp = document.createElement('div');
+    damageStamp.className = 'damage-stamp';
+    const damageStampVal = document.createElement('span');
+    damageStampVal.className = 'damage-stamp-val';
+    const damageStampTag = document.createElement('span');
+    damageStampTag.className = 'damage-stamp-tag';
+    damageStamp.append(damageStampVal, damageStampTag);
+
     panel.append(header, shieldWrap, hpWrap, subBars);
-    slot.append(panel, comboFloat);
+    slot.append(panel, comboFloat, damageStamp);
 
     return {
       slot,
@@ -667,9 +736,16 @@ export class HudOverlay {
       ultFill,
       ultText,
       comboFloat,
+      damageStamp,
+      damageStampVal,
+      damageStampTag,
       lastUltStage: 'idle',
       lastUltText: '',
       lastUltTelegraphStr: '0',
+      lastDamageSeq: 0,
+      panelShakeUntilMs: 0,
+      delayedFlashUntilMs: 0,
+      damageStampUntilMs: 0,
     };
   }
 
@@ -810,14 +886,163 @@ export class HudOverlay {
     }
   }
 
+  private resetTransientUiState(): void {
+    this.lastUltCharge = false;
+    this.ultRetractActive = false;
+    this.ultRetractHardCapMs = 0;
+    this.ultImpactRevealUntilMs = 0;
+    this.minLbAfterUlt = 1;
+    this.lastUltMoveKey = '';
+    this.lastCinemaFade = false;
+
+    this.root.classList.remove('ult-charge', 'ult-impact-reveal', 'cinema-fade');
+    this.cornerDock.classList.remove('ult-charge', 'cinema-fade');
+    this.letterboxTop.classList.remove('ult-charge', 'ult-retract');
+    this.letterboxBottom.classList.remove('ult-charge', 'ult-retract');
+    this.ultMoveStamp.classList.remove('visible');
+    this.bannerWrap.classList.remove('suppress-ult');
+
+    this.resetUnitDamageFx(this.p1Dom, 0);
+    this.resetUnitDamageFx(this.p2Dom, 0);
+  }
+
+  private resetUnitDamageFx(dom: UnitDomRefs, seq: number): void {
+    dom.lastDamageSeq = seq;
+    dom.panelShakeUntilMs = 0;
+    dom.delayedFlashUntilMs = 0;
+    dom.damageStampUntilMs = 0;
+    dom.panel.classList.remove('dmg-shake-heavy', 'dmg-shake-break', 'dmg-shake-ult');
+    dom.hpDelayed.classList.remove('is-heavy', 'is-ult');
+    dom.damageStamp.classList.remove('visible', 'tier-heavy', 'tier-break', 'tier-ult');
+  }
+
+  private showUltMoveStamp(snap: MatchHudSnapshot): void {
+    const caster: MechaId = snap.ultCasterId === 'ronin' ? 'ronin' : 'valkyrie';
+    const meta = V43_ULT_META[caster];
+    const moveName = (snap.ultMoveName ?? '').trim() || meta.moveName;
+    const key = `${caster}:${moveName}`;
+    if (key === this.lastUltMoveKey && this.ultMoveStamp.classList.contains('visible')) {
+      return;
+    }
+    this.lastUltMoveKey = key;
+    this.ultMoveStamp.classList.toggle('p1', caster === 'valkyrie');
+    this.ultMoveStamp.classList.toggle('p2', caster === 'ronin');
+    this.ultMoveStamp.style.setProperty('--ult-move-accent', meta.accentHex);
+    this.ultMoveStamp.style.setProperty('--ult-move-rgb', meta.accentRgb);
+    this.ultMoveTitle.textContent = moveName;
+    this.ultMoveSub.textContent = meta.subName;
+    this.ultMoveStamp.classList.remove('visible');
+    void this.ultMoveStamp.offsetWidth;
+    this.ultMoveStamp.classList.add('visible');
+  }
+
+  private syncUnitDamageFeedback(
+    dom: UnitDomRefs,
+    u: MechaHudState,
+    ultCasterId: MechaId | null | undefined,
+    now: number,
+  ): void {
+    const seq = u.lastDamageSeq ?? 0;
+    if (seq < dom.lastDamageSeq) {
+      this.resetUnitDamageFx(dom, seq);
+    } else if (seq > dom.lastDamageSeq) {
+      dom.lastDamageSeq = seq;
+      const tier = u.lastDamageTier;
+      if (tier === 'heavy' || tier === 'break' || tier === 'ult') {
+        const isUlt = tier === 'ult';
+        const isBreak = tier === 'break';
+        const shakeCls = isUlt
+          ? 'dmg-shake-ult'
+          : isBreak
+          ? 'dmg-shake-break'
+          : 'dmg-shake-heavy';
+        const delayCls = isUlt ? 'is-ult' : 'is-heavy';
+
+        if (isUlt) {
+          const attackerId: MechaId =
+            ultCasterId === 'valkyrie' || ultCasterId === 'ronin'
+              ? ultCasterId
+              : u.id === 'valkyrie'
+              ? 'ronin'
+              : 'valkyrie';
+          const attackerMeta = V43_ULT_META[attackerId];
+          dom.panel.style.setProperty('--dmg-flash-accent', attackerMeta.accentHex);
+          dom.panel.style.setProperty('--dmg-flash-rgb', attackerMeta.accentRgb);
+        } else if (isBreak) {
+          dom.panel.style.setProperty('--dmg-flash-accent', '#ff5566');
+          dom.panel.style.setProperty('--dmg-flash-rgb', '255, 85, 102');
+        } else {
+          dom.panel.style.setProperty('--dmg-flash-accent', '#ff4d5e');
+          dom.panel.style.setProperty('--dmg-flash-rgb', '255, 77, 94');
+        }
+
+        const amt = Math.round(u.lastDamageAmount ?? 0);
+        const rawTag = (u.lastDamageTag ?? '').trim();
+        const tag = rawTag || (isUlt ? '重创!' : isBreak ? '破防' : '');
+        const shouldShowStamp = amt > 0 || tag.length > 0;
+
+        // 批量清除 -> 单次强制回流 -> 重触发，避免多段 reflow 抖动
+        dom.panel.classList.remove('dmg-shake-heavy', 'dmg-shake-break', 'dmg-shake-ult');
+        dom.hpDelayed.classList.remove('is-heavy', 'is-ult');
+        if (shouldShowStamp) {
+          dom.damageStampVal.textContent = amt > 0 ? `-${amt}` : '';
+          dom.damageStampVal.classList.toggle('empty', amt <= 0);
+          dom.damageStampTag.textContent = tag;
+          dom.damageStampTag.classList.toggle('empty', tag.length === 0);
+          dom.damageStamp.classList.remove('visible', 'tier-heavy', 'tier-break', 'tier-ult');
+        }
+
+        void dom.panel.offsetWidth;
+
+        dom.panel.classList.add(shakeCls);
+        dom.panelShakeUntilMs = now + (isUlt ? 300 : 180);
+
+        dom.hpDelayed.classList.add(delayCls);
+        dom.delayedFlashUntilMs = now + (isUlt ? 460 : 320);
+
+        if (shouldShowStamp) {
+          dom.damageStamp.classList.add(
+            'visible',
+            isUlt ? 'tier-ult' : isBreak ? 'tier-break' : 'tier-heavy',
+          );
+          dom.damageStampUntilMs = now + 870;
+        }
+      }
+    }
+
+    if (dom.panelShakeUntilMs > 0 && now >= dom.panelShakeUntilMs) {
+      dom.panelShakeUntilMs = 0;
+      dom.panel.classList.remove('dmg-shake-heavy', 'dmg-shake-break', 'dmg-shake-ult');
+    }
+    if (dom.delayedFlashUntilMs > 0 && now >= dom.delayedFlashUntilMs) {
+      dom.delayedFlashUntilMs = 0;
+      dom.hpDelayed.classList.remove('is-heavy', 'is-ult');
+    }
+    if (dom.damageStampUntilMs > 0 && now >= dom.damageStampUntilMs) {
+      dom.damageStampUntilMs = 0;
+      dom.damageStamp.classList.remove('visible', 'tier-heavy', 'tier-break', 'tier-ult');
+    }
+  }
+
   // ============================================================================
   // 每帧轻量化快照同步
   // ============================================================================
 
   public sync(snap: MatchHudSnapshot): void {
+    const now = performance.now();
     const isTitle = snap.phase === 'title';
     const isResult = snap.phase === 'result';
     const audioRunning = this.isAudioRunning();
+
+    if (
+      isTitle ||
+      (this.lastMatchNumber !== -1 && snap.matchNumber !== this.lastMatchNumber) ||
+      snap.elapsedTime < this.lastElapsedTime - 0.5
+    ) {
+      this.resetTransientUiState();
+    }
+    this.lastMatchNumber = snap.matchNumber;
+    this.lastElapsedTime = snap.elapsedTime;
 
     this.titleOverlay.classList.toggle('hidden', !isTitle);
     this.hudTop.classList.toggle('hidden', isTitle);
@@ -832,7 +1057,79 @@ export class HudOverlay {
       this.letterboxTop.style.setProperty('--letterbox-ratio', lbStr);
       this.letterboxBottom.style.setProperty('--letterbox-ratio', lbStr);
     }
-    const cinemaFade = !isTitle && !isResult && lbRatio > 0.45;
+
+    // v4.3 雷电大招三拍 UI 配合：蓄力淡退 0.08 + 下黑边角标 -> 命中瞬爆角标瞬消、黑边 0.18s 退回、顶栏 0.08s 满亮
+    const isKo = snap.phase === 'ko_slowmo';
+    const isUltCharge = !isTitle && !isResult && !isKo && snap.isUltCinematicCharge === true;
+    let justExitedUltCharge = false;
+    if (isUltCharge !== this.lastUltCharge) {
+      this.lastUltCharge = isUltCharge;
+      if (isUltCharge) {
+        this.ultRetractActive = false;
+        this.ultRetractHardCapMs = 0;
+        this.ultImpactRevealUntilMs = 0;
+        this.root.classList.remove('ult-impact-reveal');
+        this.letterboxTop.classList.remove('ult-retract');
+        this.letterboxBottom.classList.remove('ult-retract');
+        this.root.classList.add('ult-charge');
+        this.cornerDock.classList.add('ult-charge');
+        this.letterboxTop.classList.add('ult-charge');
+        this.letterboxBottom.classList.add('ult-charge');
+        this.showUltMoveStamp(snap);
+      } else {
+        justExitedUltCharge = true;
+        this.ultMoveStamp.classList.remove('visible');
+        this.lastUltMoveKey = '';
+        this.root.classList.remove('ult-charge');
+        this.cornerDock.classList.remove('ult-charge');
+        this.letterboxTop.classList.remove('ult-charge');
+        this.letterboxBottom.classList.remove('ult-charge');
+        if (!isTitle && !isResult) {
+          this.ultImpactRevealUntilMs = now + 1200;
+          this.root.classList.add('ult-impact-reveal');
+          if (!isKo) {
+            this.ultRetractActive = true;
+            this.ultRetractHardCapMs = now + 1800;
+            this.minLbAfterUlt = lbRatio;
+            this.letterboxTop.classList.add('ult-retract');
+            this.letterboxBottom.classList.add('ult-retract');
+          }
+        }
+      }
+    } else if (isUltCharge) {
+      this.showUltMoveStamp(snap);
+    }
+
+    if (this.ultRetractActive && !justExitedUltCharge) {
+      if (lbRatio < this.minLbAfterUlt) {
+        this.minLbAfterUlt = lbRatio;
+      }
+      const newLetterboxEventStarted = lbRatio > this.minLbAfterUlt + 0.15;
+      if (
+        isTitle ||
+        isResult ||
+        isKo ||
+        lbRatio <= 0.08 ||
+        newLetterboxEventStarted ||
+        now >= this.ultRetractHardCapMs
+      ) {
+        this.ultRetractActive = false;
+        this.letterboxTop.classList.remove('ult-retract');
+        this.letterboxBottom.classList.remove('ult-retract');
+      }
+    }
+
+    if (
+      !this.ultRetractActive &&
+      this.ultImpactRevealUntilMs > 0 &&
+      now >= this.ultImpactRevealUntilMs
+    ) {
+      this.ultImpactRevealUntilMs = 0;
+      this.root.classList.remove('ult-impact-reveal');
+    }
+
+    const cinemaFade =
+      !isTitle && !isResult && !isUltCharge && !this.ultRetractActive && lbRatio > 0.45;
     if (cinemaFade !== this.lastCinemaFade) {
       this.lastCinemaFade = cinemaFade;
       this.root.classList.toggle('cinema-fade', cinemaFade);
@@ -849,8 +1146,8 @@ export class HudOverlay {
       return;
     }
 
-    this.syncUnit(this.p1Dom, snap.p1);
-    this.syncUnit(this.p2Dom, snap.p2);
+    this.syncUnit(this.p1Dom, snap.p1, snap.ultCasterId, now);
+    this.syncUnit(this.p2Dom, snap.p2, snap.ultCasterId, now);
 
     // 极净顶部中央时钟（彻底去除节点占领文字）
     this.clockDigits.textContent = snap.timeRemaining.toFixed(1);
@@ -876,7 +1173,11 @@ export class HudOverlay {
       this.clockStatus.textContent = statusText;
     }
 
-    // 动态战况横幅
+    // 动态战况横幅（蓄力特写与瞬爆退场期间抑制重复的旧版 ult 横幅，避免叠字或遮挡）
+    const suppressUltBanner =
+      snap.activeBanner?.type === 'ult' && (isUltCharge || this.ultRetractActive);
+    this.bannerWrap.classList.toggle('suppress-ult', suppressUltBanner);
+
     if (snap.activeBanner) {
       if (snap.activeBanner.id !== this.lastBannerId) {
         this.lastBannerId = snap.activeBanner.id;
@@ -899,7 +1200,6 @@ export class HudOverlay {
       this.fpsReadout.textContent = `${snap.fps} FPS`;
     }
 
-    const now = performance.now();
     if (this.compactMode) {
       if (this.drawerOpen && now - this.lastDrawerInteractMs > DRAWER_AUTO_COLLAPSE_MS) {
         this.drawerOpen = false;
@@ -916,7 +1216,13 @@ export class HudOverlay {
     }
   }
 
-  private syncUnit(dom: UnitDomRefs, u: MechaHudState): void {
+  private syncUnit(
+    dom: UnitDomRefs,
+    u: MechaHudState,
+    ultCasterId: MechaId | null | undefined,
+    now: number,
+  ): void {
+    this.syncUnitDamageFeedback(dom, u, ultCasterId, now);
     dom.panel.classList.toggle('armor-broken', u.isArmorBroken);
     dom.aiTag.textContent = u.aiTag;
     dom.aiTag.classList.toggle('phase2', u.coreShattered);

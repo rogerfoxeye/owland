@@ -80,6 +80,21 @@ body,
   border-top: 1px solid rgba(226, 232, 240, calc(var(--letterbox-ratio, 0) * 0.08));
 }
 
+/* v4.3 大招蓄力稳压黑边（桌面 max 12vh，手机超宽屏单独收紧）& 命中 0.18s 利落退回 */
+.cinema-letterbox.ult-charge {
+  height: max(
+    calc(var(--letterbox-ratio, 0) * clamp(0px, (100vh - 100vw / 2.35) / 2, 12vh)),
+    clamp(48px, 10.5vh, 12vh)
+  );
+  transition: height 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease;
+}
+
+.cinema-letterbox.ult-retract {
+  height: 0;
+  border-color: transparent;
+  transition: height 0.18s cubic-bezier(0.3, 0, 0.2, 1), border-color 0.18s ease;
+}
+
 /* HUD 根容器：不阻挡画布拖拽，仅交互控件开启 pointer-events */
 .hud-root {
   position: fixed;
@@ -112,14 +127,46 @@ body,
   opacity: 1;
 }
 
+/* v4.3 拍 1：大招蓄力特写期 — 顶栏柔和淡退至 0.08 让出纯净 3D 影院画幅 */
+.hud-root.ult-charge .hud-top {
+  opacity: 0.08;
+  transition: opacity 0.22s ease, transform 0.25s ease;
+}
+
+.hud-root.ult-charge .director-bar {
+  opacity: 0.08;
+  transition: opacity 0.22s ease, transform 0.2s ease;
+}
+
+.hud-root.ult-charge .director-bar:hover,
+.hud-root.ult-charge .director-bar:focus-within {
+  opacity: 1;
+}
+
+.corner-dock.ult-charge {
+  opacity: 0.08;
+  transition: opacity 0.22s ease;
+}
+
+.corner-dock.ult-charge:hover {
+  opacity: 1;
+}
+
+/* v4.3 拍 2：大招命中爆裂瞬 — 顶栏 0.07s 内立刻恢复满亮 1.0（纠偏旧版压暗硬伤） */
+.hud-root.ult-impact-reveal .hud-top {
+  opacity: 1;
+  transition: opacity 0.07s ease-out, transform 0.25s ease;
+}
+
 .hud-root.hud-minimal .hud-top {
   opacity: 0;
   transform: translateY(-10px);
 }
 
-.hud-root.hud-minimal .hud-banner-wrap {
+.hud-root.hud-minimal .hud-banner-wrap,
+.hud-root.hud-minimal .ult-move-stamp {
   opacity: 0;
-  transform: translate(-50%, -10px);
+  visibility: hidden;
 }
 
 /* ==========================================================================
@@ -178,6 +225,28 @@ body,
 .unit-panel.armor-broken {
   border-color: rgba(255, 59, 78, 0.85);
   box-shadow: 0 0 16px rgba(255, 59, 78, 0.32);
+}
+
+/* v4.3 血条受击横震 + 边框闪光（GPU transform，不撑高顶栏、不被 clip-path 裁切） */
+.unit-panel.dmg-shake-heavy {
+  animation:
+    dmgShakeHeavy 0.16s cubic-bezier(0.25, 0.46, 0.45, 0.94) both,
+    dmgBorderFlashHeavy 0.16s ease-out both;
+  will-change: transform;
+}
+
+.unit-panel.dmg-shake-break {
+  animation:
+    dmgShakeHeavy 0.16s cubic-bezier(0.25, 0.46, 0.45, 0.94) both,
+    dmgBorderFlashBreak 0.16s ease-out both;
+  will-change: transform;
+}
+
+.unit-panel.dmg-shake-ult {
+  animation:
+    dmgShakeUlt 0.28s cubic-bezier(0.2, 0.65, 0.35, 1) both,
+    dmgBorderFlashUlt 0.28s ease-out both;
+  will-change: transform;
 }
 
 .unit-header {
@@ -316,7 +385,21 @@ body,
   top: 0;
   bottom: 0;
   width: 100%;
-  background: rgba(241, 245, 249, 0.72);
+  background: rgba(248, 250, 252, 0.88);
+}
+
+.hp-delayed.is-heavy {
+  background: #ffffff;
+  box-shadow: inset 0 0 4px rgba(255, 77, 94, 0.5);
+  animation: hpDelayedEmber 0.3s ease-out forwards;
+}
+
+.hp-delayed.is-ult {
+  background: #fffbeb;
+  box-shadow:
+    inset 0 0 6px #ff4d5e,
+    0 0 10px rgba(255, 255, 255, 0.92);
+  animation: hpDelayedUltFlash 0.42s ease-out forwards;
 }
 
 .hp-fill {
@@ -592,6 +675,102 @@ body,
   transform: scale(1);
 }
 
+/* v4.3 紧凑重创徽记（紧贴顶部血条下沿外侧，与 combo-float 左右错位，每机最多 1 枚） */
+.damage-stamp {
+  position: absolute;
+  top: calc(100% + 4px);
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 1.1;
+  letter-spacing: 0.06em;
+  padding: 2px 7px;
+  background: rgba(8, 10, 16, 0.82);
+  border: 1px solid rgba(255, 77, 94, 0.55);
+  color: #fff1f2;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 6;
+  opacity: 0;
+  visibility: hidden;
+  transform-origin: center top;
+}
+
+.unit-slot.p1 .damage-stamp {
+  right: 10px;
+  border-right: 2px solid #ff4d5e;
+  transform-origin: right top;
+}
+
+.unit-slot.p2 .damage-stamp {
+  left: 10px;
+  border-left: 2px solid #ff4d5e;
+  transform-origin: left top;
+}
+
+.damage-stamp-val.empty,
+.damage-stamp-tag.empty {
+  display: none;
+}
+
+.damage-stamp-tag {
+  font-family: var(--font-display);
+  font-size: 10.5px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+}
+
+.damage-stamp.tier-heavy {
+  border-color: rgba(255, 77, 94, 0.65);
+  color: #ffe4e6;
+}
+
+.damage-stamp.tier-break {
+  border-color: rgba(255, 170, 34, 0.85);
+  color: #fef08a;
+  box-shadow: 0 0 8px rgba(255, 77, 94, 0.35);
+}
+
+.unit-slot.p1 .damage-stamp.tier-break {
+  border-right-color: #ffaa22;
+}
+
+.unit-slot.p2 .damage-stamp.tier-break {
+  border-left-color: #ffaa22;
+}
+
+.damage-stamp.tier-ult {
+  font-size: 15px;
+  padding: 2px 9px;
+  background: rgba(12, 8, 18, 0.92);
+  border-color: rgba(255, 255, 255, 0.9);
+  color: #ffffff;
+  text-shadow:
+    0 0 8px rgba(255, 77, 94, 0.85),
+    0 1px 4px rgba(0, 0, 0, 0.95);
+  box-shadow:
+    0 0 14px rgba(255, 77, 94, 0.48),
+    inset 0 0 6px rgba(255, 255, 255, 0.25);
+}
+
+.damage-stamp.tier-ult .damage-stamp-tag {
+  font-size: 12.5px;
+  color: #fde68a;
+}
+
+.damage-stamp.visible {
+  visibility: visible;
+  animation: damageStampPopHeavy 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.damage-stamp.visible.tier-ult {
+  animation-name: damageStampPopUlt;
+}
+
 /* 顶部极净中央时钟（无冗余节点占领条） */
 .clock-panel {
   display: flex;
@@ -681,6 +860,86 @@ body,
 .hud-banner-wrap:has(.battle-banner.show[data-kind="ult"]) {
   top: auto;
   bottom: max(12vh, 56px);
+}
+
+.hud-banner-wrap.suppress-ult {
+  opacity: 0;
+  visibility: hidden;
+}
+
+/* v4.3 雷电大招蓄力期下黑边极简四字中文招式角标（居中贴底，零遮挡脸部与拳锋） */
+.ult-move-stamp {
+  position: fixed;
+  left: 50%;
+  bottom: 0;
+  height: clamp(48px, 10.5vh, 12vh);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 0 16px;
+  pointer-events: none;
+  z-index: 12;
+  opacity: 0;
+  visibility: hidden;
+  transition: none;
+  --ult-move-accent: #b44cff;
+  --ult-move-rgb: 180, 76, 255;
+}
+
+.ult-move-stamp.visible {
+  opacity: 1;
+  visibility: visible;
+  animation: ultStampSlashInP1 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.ult-move-stamp.p2.visible {
+  animation-name: ultStampSlashInP2;
+}
+
+.ult-move-accent {
+  width: clamp(32px, 5vw, 72px);
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--ult-move-accent), #ffffff);
+  box-shadow: 0 0 10px rgba(var(--ult-move-rgb), 0.9);
+  flex-shrink: 0;
+}
+
+.ult-move-accent.right {
+  background: linear-gradient(270deg, transparent, var(--ult-move-accent), #ffffff);
+}
+
+.ult-move-text-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  white-space: nowrap;
+}
+
+.ult-move-title {
+  font-size: clamp(20px, 3.2vh, 30px);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 0.28em;
+  text-indent: 0.28em;
+  color: #ffffff;
+  text-shadow:
+    0 0 12px rgba(var(--ult-move-rgb), 0.95),
+    0 0 26px rgba(var(--ult-move-rgb), 0.52);
+}
+
+.ult-move-sub {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.28em;
+  text-indent: 0.28em;
+  color: var(--ult-move-accent);
+  opacity: 0.92;
 }
 
 .battle-banner.show {
@@ -1290,6 +1549,84 @@ body,
     padding: 1px 6px;
   }
 
+  /* 手机横屏紧凑重创徽记与微震收紧（严格不撑高顶栏、不抖出安全边距） */
+  .unit-panel.dmg-shake-heavy {
+    animation-name: dmgShakeHeavyCompact, dmgBorderFlashHeavy;
+  }
+
+  .unit-panel.dmg-shake-break {
+    animation-name: dmgShakeHeavyCompact, dmgBorderFlashBreak;
+  }
+
+  .unit-panel.dmg-shake-ult {
+    animation-name: dmgShakeUltCompact, dmgBorderFlashUlt;
+  }
+
+  .damage-stamp {
+    top: calc(100% + 2px);
+    font-size: 11px;
+    padding: 1px 6px;
+    gap: 3px;
+  }
+
+  .unit-slot.p1 .damage-stamp {
+    right: 6px;
+  }
+
+  .unit-slot.p2 .damage-stamp {
+    left: 6px;
+  }
+
+  .damage-stamp-tag {
+    font-size: 10px;
+  }
+
+  .damage-stamp.tier-ult {
+    font-size: 12px;
+    padding: 1px 7px;
+  }
+
+  .damage-stamp.tier-ult .damage-stamp-tag {
+    font-size: 11px;
+  }
+
+  /* 手机超宽屏大招黑边保持 7%~9vh（不压扁人物），招式角标横向紧凑嵌于黑边内 */
+  .cinema-letterbox.ult-charge {
+    height: max(
+      calc(var(--letterbox-ratio, 0) * clamp(0px, (100vh - 100vw / 2.35) / 2, 9.2vh)),
+      clamp(26px, 8.8vh, 36px)
+    );
+  }
+
+  .ult-move-stamp {
+    height: clamp(26px, 8.8vh, 36px);
+    gap: 8px;
+    padding: 0 10px;
+  }
+
+  .ult-move-accent {
+    width: 24px;
+    height: 1.5px;
+  }
+
+  .ult-move-text-group {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 7px;
+  }
+
+  .ult-move-title {
+    font-size: 15.5px;
+    letter-spacing: 0.2em;
+    text-indent: 0.2em;
+  }
+
+  .ult-move-sub {
+    font-size: 8px;
+    letter-spacing: 0.14em;
+    text-indent: 0.14em;
+  }
+
   /* 中间极净紧凑时钟胶囊 */
   .clock-panel {
     padding: 4px 5px;
@@ -1600,6 +1937,232 @@ body,
   }
 }
 
+/* v4.3 血条横震、边框暴闪、白块余烬与重创徽记关键帧 */
+@keyframes dmgShakeHeavy {
+  0% {
+    transform: translate3d(-2.5px, 0, 0);
+  }
+  25% {
+    transform: translate3d(2.5px, 0, 0);
+  }
+  50% {
+    transform: translate3d(-1.8px, 0, 0);
+  }
+  75% {
+    transform: translate3d(1.2px, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes dmgShakeHeavyCompact {
+  0% {
+    transform: translate3d(-1.5px, 0, 0);
+  }
+  25% {
+    transform: translate3d(1.5px, 0, 0);
+  }
+  50% {
+    transform: translate3d(-1px, 0, 0);
+  }
+  75% {
+    transform: translate3d(0.7px, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes dmgShakeUlt {
+  0% {
+    transform: translate3d(-4px, 0, 0);
+  }
+  18% {
+    transform: translate3d(4px, 0, 0);
+  }
+  36% {
+    transform: translate3d(-3.2px, 0, 0);
+  }
+  54% {
+    transform: translate3d(2.6px, 0, 0);
+  }
+  72% {
+    transform: translate3d(-1.5px, 0, 0);
+  }
+  88% {
+    transform: translate3d(0.8px, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes dmgShakeUltCompact {
+  0% {
+    transform: translate3d(-2px, 0, 0);
+  }
+  20% {
+    transform: translate3d(2px, 0, 0);
+  }
+  42% {
+    transform: translate3d(-1.5px, 0, 0);
+  }
+  64% {
+    transform: translate3d(1.1px, 0, 0);
+  }
+  84% {
+    transform: translate3d(-0.6px, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes dmgBorderFlashHeavy {
+  0% {
+    border-color: rgba(255, 255, 255, 0.95);
+    box-shadow: inset 0 0 14px rgba(255, 77, 94, 0.58);
+    filter: drop-shadow(0 0 6px rgba(255, 77, 94, 0.45));
+  }
+  100% {
+    border-color: var(--border-subtle);
+    box-shadow: none;
+    filter: none;
+  }
+}
+
+@keyframes dmgBorderFlashBreak {
+  0% {
+    border-color: #fde68a;
+    box-shadow: inset 0 0 16px rgba(255, 85, 102, 0.7);
+    filter: drop-shadow(0 0 8px rgba(255, 170, 34, 0.55));
+  }
+  100% {
+    border-color: rgba(255, 59, 78, 0.85);
+    box-shadow: none;
+    filter: none;
+  }
+}
+
+@keyframes dmgBorderFlashUlt {
+  0% {
+    border-color: #ffffff;
+    box-shadow:
+      inset 0 0 24px rgba(255, 255, 255, 0.75),
+      inset 0 0 38px rgba(var(--dmg-flash-rgb, 255, 77, 94), 0.72);
+    filter: drop-shadow(0 0 12px rgba(var(--dmg-flash-rgb, 255, 77, 94), 0.78)) brightness(1.22);
+  }
+  38% {
+    border-color: var(--dmg-flash-accent, #ffffff);
+    box-shadow: inset 0 0 18px rgba(var(--dmg-flash-rgb, 255, 77, 94), 0.55);
+    filter: drop-shadow(0 0 8px rgba(var(--dmg-flash-rgb, 255, 77, 94), 0.5)) brightness(1.08);
+  }
+  100% {
+    border-color: var(--border-subtle);
+    box-shadow: none;
+    filter: none;
+  }
+}
+
+@keyframes hpDelayedEmber {
+  0% {
+    background: #ffffff;
+    filter: brightness(1.25);
+  }
+  48% {
+    background: #ffffff;
+    filter: brightness(1.1);
+  }
+  100% {
+    background: #ff4d5e;
+    filter: brightness(1);
+  }
+}
+
+@keyframes hpDelayedUltFlash {
+  0% {
+    background: #ffffff;
+    filter: brightness(1.7);
+  }
+  28% {
+    background: #fef3c7;
+    filter: brightness(1.42);
+  }
+  65% {
+    background: #ff4d5e;
+    filter: brightness(1.15);
+  }
+  100% {
+    background: #ff334b;
+    filter: brightness(1);
+  }
+}
+
+@keyframes damageStampPopHeavy {
+  0% {
+    opacity: 0;
+    transform: translateY(2px) scale(1.16);
+  }
+  12% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  72% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.96);
+  }
+}
+
+@keyframes damageStampPopUlt {
+  0% {
+    opacity: 0;
+    transform: translateY(3px) scale(1.24);
+  }
+  12% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  75% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1.02);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-7px) scale(0.96);
+  }
+}
+
+@keyframes ultStampSlashInP1 {
+  0% {
+    opacity: 0;
+    transform: translateX(calc(-50% - 22px)) skewX(-10deg);
+    filter: brightness(1.8);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(-50%) skewX(0deg);
+    filter: brightness(1);
+  }
+}
+
+@keyframes ultStampSlashInP2 {
+  0% {
+    opacity: 0;
+    transform: translateX(calc(-50% + 22px)) skewX(10deg);
+    filter: brightness(1.8);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(-50%) skewX(0deg);
+    filter: brightness(1);
+  }
+}
+
 /* 遵循系统减少动态偏好：关闭扫光/高频闪烁/微震，保留清晰静态分层提示 */
 @media (prefers-reduced-motion: reduce) {
   .ult-meter.is-near .ult-fill::after,
@@ -1608,9 +2171,58 @@ body,
   .ult-meter.is-telegraph .ult-track,
   .ult-meter.is-telegraph .ult-fill,
   .ult-meter.is-telegraph .ult-fill::after,
-  .ult-meter.is-telegraph .ult-status-text {
+  .ult-meter.is-telegraph .ult-status-text,
+  .unit-panel.dmg-shake-heavy,
+  .unit-panel.dmg-shake-break,
+  .unit-panel.dmg-shake-ult,
+  .hp-delayed.is-heavy,
+  .hp-delayed.is-ult,
+  .damage-stamp.visible,
+  .ult-move-stamp.visible {
     animation: none;
     transform: none;
+  }
+
+  .cinema-letterbox.ult-charge,
+  .cinema-letterbox.ult-retract,
+  .hud-root.ult-charge .hud-top,
+  .hud-root.ult-charge .director-bar,
+  .corner-dock.ult-charge,
+  .hud-root.ult-impact-reveal .hud-top {
+    transition: none;
+  }
+
+  .unit-panel.dmg-shake-heavy {
+    border-color: #ff4d5e;
+    box-shadow: inset 0 0 10px rgba(255, 77, 94, 0.45);
+  }
+
+  .unit-panel.dmg-shake-break {
+    border-color: #fde68a;
+    box-shadow: inset 0 0 12px rgba(255, 85, 102, 0.52);
+  }
+
+  .unit-panel.dmg-shake-ult {
+    border-color: var(--dmg-flash-accent, #ffffff);
+    box-shadow: inset 0 0 16px rgba(var(--dmg-flash-rgb, 255, 77, 94), 0.55);
+  }
+
+  .hp-delayed.is-heavy {
+    background: #ff8590;
+  }
+
+  .hp-delayed.is-ult {
+    background: #fffbeb;
+    filter: brightness(1.22);
+  }
+
+  .damage-stamp.visible {
+    opacity: 1;
+  }
+
+  .ult-move-stamp.visible {
+    transform: translateX(-50%);
+    opacity: 1;
   }
 
   .ult-meter.is-near .ult-fill::after {

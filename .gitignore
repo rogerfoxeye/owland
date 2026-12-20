@@ -32,3 +32,6 @@ desktop.ini
 # Environment / secrets
 .env
 .env.*
+
+# Local tooling / MCP cache
+.serena/

@@ -402,7 +402,7 @@ export const COMBAT_RULES_CONFIG: CombatRulesConfig = {
     gainPer100DamageTaken: 4.2,
     shieldDamageChargeWeight: 0.2,
     superArmorDamageReduction: 0.6,
-    freezePauseDuration: 0.72,
+    freezePauseDuration: 1.15,
   },
   heavyKnockdownResetInvulnSec: 0.48,
   rangedLightMoveSpeedRatio: 0.72,
@@ -795,10 +795,10 @@ export const MECHA_CONFIGS: Readonly<Record<MechaId, MechaConfig>> = {
     ultimate: {
       name: '炽天审判',
       codeName: 'SERAPHIM OVERDRIVE',
-      totalDamage: 204,
-      shieldMultiplier: 1.08,
-      shieldPierceRatio: 0.25,
-      freezeDuration: 0.72,
+      totalDamage: 250,
+      shieldMultiplier: 1.80,
+      shieldPierceRatio: 0.55,
+      freezeDuration: 1.15,
       activeDuration: 1.45,
       recoveryDuration: 0.38,
       effectiveRange: 18.0,
@@ -1002,10 +1002,10 @@ export const MECHA_CONFIGS: Readonly<Record<MechaId, MechaConfig>> = {
     ultimate: {
       name: '次元绝斩',
       codeName: 'QUANTUM ECLIPSE',
-      totalDamage: 196,
-      shieldMultiplier: 1.04,
-      shieldPierceRatio: 0.25,
-      freezeDuration: 0.72,
+      totalDamage: 240,
+      shieldMultiplier: 1.80,
+      shieldPierceRatio: 0.55,
+      freezeDuration: 1.15,
       activeDuration: 1.50,
       recoveryDuration: 0.38,
       effectiveRange: 24.0,
@@ -1061,6 +1061,53 @@ export interface HitFeedbackSpec {
   readonly shakeDurationSec: number;
 }
 
+export interface KungFuMechaDamageProfile {
+  readonly melee1: number;
+  readonly melee2: number;
+  readonly melee3: number;
+  readonly dashAttack: number;
+  readonly spinKick: number;
+  readonly aerialSlam: number;
+  readonly parryCounter: number;
+  readonly ultimate: number;
+}
+
+export interface KungFuDamageConfig {
+  readonly valkyrie: KungFuMechaDamageProfile;
+  readonly ronin: KungFuMechaDamageProfile;
+  readonly ultimateShieldMultiplier: number;
+  readonly ultimateShieldPierceRatio: number;
+  /** 终极必杀穿透主动举盾（仅减伤 35%，不可白嫖 65% 常规减伤） */
+  readonly ultimateGuardDamageReduction: number;
+}
+
+/** v4.3 近身功夫 1:1 伤害守恒对冲表（对齐 docs/V43_FEEL_TUNING.md §2.2） */
+export const KUNG_FU_DAMAGE_CONFIG: KungFuDamageConfig = {
+  valkyrie: {
+    melee1: 13,
+    melee2: 17,
+    melee3: 34,
+    dashAttack: 19,
+    spinKick: 30,
+    aerialSlam: 43,
+    parryCounter: 32,
+    ultimate: 250,
+  },
+  ronin: {
+    melee1: 11,
+    melee2: 15,
+    melee3: 32,
+    dashAttack: 17,
+    spinKick: 28,
+    aerialSlam: 40,
+    parryCounter: 30,
+    ultimate: 240,
+  },
+  ultimateShieldMultiplier: 1.80,
+  ultimateShieldPierceRatio: 0.55,
+  ultimateGuardDamageReduction: 0.35,
+};
+
 export interface CombatFeelConfig {
   readonly referenceFps: number;
   /** 受击模型发光闪白时长 (s) */
@@ -1070,11 +1117,14 @@ export interface CombatFeelConfig {
   /** 残影消散时长 (s) */
   readonly dashAfterimageFadeSec: number;
   readonly lightHit: HitFeedbackSpec;
+  readonly mediumHit: HitFeedbackSpec;
   readonly heavyHit: HitFeedbackSpec;
+  readonly aerialSlam: HitFeedbackSpec;
   readonly perfectParry: HitFeedbackSpec;
   readonly armorBreak: HitFeedbackSpec;
   readonly coreShatter: HitFeedbackSpec;
   readonly ultimateStart: HitFeedbackSpec;
+  readonly ultimateImpact: HitFeedbackSpec;
   readonly knockout: HitFeedbackSpec;
 }
 
@@ -1084,60 +1134,84 @@ export const COMBAT_FEEL_CONFIG: CombatFeelConfig = {
   dashAfterimageCount: 3,
   dashAfterimageFadeSec: 0.24,
   lightHit: {
-    hitstopSec: 0.04,
+    hitstopSec: 0.020,
+    hitstopFrames: 1,
+    slowMoScale: 1.0,
+    slowMoDurationSec: 0,
+    shakeAmplitude: 0,
+    shakeDurationSec: 0,
+  },
+  mediumHit: {
+    hitstopSec: 0.033,
     hitstopFrames: 2,
     slowMoScale: 1.0,
     slowMoDurationSec: 0,
-    shakeAmplitude: 0.12,
-    shakeDurationSec: 0.12,
+    shakeAmplitude: 0,
+    shakeDurationSec: 0,
   },
   heavyHit: {
-    hitstopSec: 0.085,
+    hitstopSec: 0.075,
     hitstopFrames: 5,
     slowMoScale: 1.0,
     slowMoDurationSec: 0,
-    shakeAmplitude: 0.32,
-    shakeDurationSec: 0.22,
+    shakeAmplitude: 0.08,
+    shakeDurationSec: 0.09,
+  },
+  aerialSlam: {
+    hitstopSec: 0.085,
+    hitstopFrames: 5,
+    slowMoScale: 0.65,
+    slowMoDurationSec: 0.14,
+    shakeAmplitude: 0.11,
+    shakeDurationSec: 0.10,
   },
   perfectParry: {
-    hitstopSec: 0.14,
-    hitstopFrames: 8,
+    hitstopSec: 0.120,
+    hitstopFrames: 7,
     slowMoScale: 0.25,
-    slowMoDurationSec: 0.28,
-    shakeAmplitude: 0.40,
-    shakeDurationSec: 0.28,
+    slowMoDurationSec: 0.35,
+    shakeAmplitude: 0.12,
+    shakeDurationSec: 0.11,
   },
   armorBreak: {
-    hitstopSec: 0.15,
-    hitstopFrames: 9,
-    slowMoScale: 0.35,
+    hitstopSec: 0.130,
+    hitstopFrames: 8,
+    slowMoScale: 0.30,
     slowMoDurationSec: 0.28,
-    shakeAmplitude: 0.55,
-    shakeDurationSec: 0.35,
+    shakeAmplitude: 0.12,
+    shakeDurationSec: 0.11,
   },
   coreShatter: {
-    hitstopSec: 0.12,
-    hitstopFrames: 7,
-    slowMoScale: 0.40,
-    slowMoDurationSec: 0.32,
-    shakeAmplitude: 0.60,
-    shakeDurationSec: 0.38,
+    hitstopSec: 0.130,
+    hitstopFrames: 8,
+    slowMoScale: 0.30,
+    slowMoDurationSec: 0.28,
+    shakeAmplitude: 0.12,
+    shakeDurationSec: 0.11,
   },
   ultimateStart: {
     hitstopSec: 0,
     hitstopFrames: 0,
-    slowMoScale: 0.10,
-    slowMoDurationSec: 0.72,
-    shakeAmplitude: 0.18,
-    shakeDurationSec: 0.30,
+    slowMoScale: 0.08,
+    slowMoDurationSec: 1.15,
+    shakeAmplitude: 0.16,
+    shakeDurationSec: 0.14,
+  },
+  ultimateImpact: {
+    hitstopSec: 0.160,
+    hitstopFrames: 10,
+    slowMoScale: 0.25,
+    slowMoDurationSec: 0.24,
+    shakeAmplitude: 0.16,
+    shakeDurationSec: 0.14,
   },
   knockout: {
-    hitstopSec: 0.18,
-    hitstopFrames: 11,
+    hitstopSec: 0.200,
+    hitstopFrames: 12,
     slowMoScale: 0.15,
-    slowMoDurationSec: 2.40,
-    shakeAmplitude: 0.85,
-    shakeDurationSec: 0.65,
+    slowMoDurationSec: 2.20,
+    shakeAmplitude: 0.17,
+    shakeDurationSec: 0.15,
   },
 };
 
@@ -1464,7 +1538,7 @@ export const CAMERA_CONFIG: CameraConfig = {
   },
   parryZoom: {
     zoomInRatio: 0.22,
-    dutchRollDeg: 15.0,
+    dutchRollDeg: 0,
     durationSec: 0.65,
   },
   breakZoom: {
@@ -1475,12 +1549,12 @@ export const CAMERA_CONFIG: CameraConfig = {
   ultimateShot: {
     heroDistance: 4.4,
     heroPitchDeg: -4.0,
-    freezeHoldSec: 0.72,
+    freezeHoldSec: 1.15,
     pullbackDistance: 13.5,
   },
   knockoutOrbit: {
     durationSec: 2.40,
-    totalSweepDeg: 150.0,
+    totalSweepDeg: 30,
     orbitDistance: 7.6,
     orbitPitchDeg: 4.0,
   },

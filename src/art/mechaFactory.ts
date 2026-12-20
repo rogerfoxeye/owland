@@ -599,15 +599,15 @@ function createCombatStancePose(): PoseTarget {
     lElX: -1.58,
     lElY: -0.32,
     lFistX: 0.06,
-    // 左前脚微屈踏地，右后脚蹬地微屈
-    lLegX: -0.34,
+    // 左前脚微屈踏地，右后脚自然蹬地贴合甲板
+    lLegX: -0.32,
     lLegZ: 0.14,
-    lKneeX: 0.52,
-    lAnkleX: -0.18,
-    rLegX: 0.32,
+    lKneeX: 0.48,
+    lAnkleX: -0.16,
+    rLegX: 0.16,
     rLegZ: -0.14,
-    rKneeX: 0.46,
-    rAnkleX: -0.14,
+    rKneeX: 0.16,
+    rAnkleX: -0.24,
   };
 }
 
@@ -640,6 +640,8 @@ class MechaRig implements IMechaRig {
   private readonly bones: MechaBones;
   private readonly fistSupportClouds: Record<'left' | 'right', Float32Array>;
   private readonly fistExactMeshes: Record<'left' | 'right', FistExactMesh>;
+  private readonly bootSupportClouds: Record<'left' | 'right', Float32Array>;
+  private readonly bodyGroundParts: ReadonlyArray<{ readonly bone: THREE.Object3D; readonly cloud: Float32Array }>;
   private readonly materials: MechaMaterialSet;
   /** 极小面积硬派格挡冲击偏转弧光（平时隐藏，彻底告别大泡泡护盾球！） */
   private readonly shieldMesh: THREE.Mesh;
@@ -690,6 +692,11 @@ class MechaRig implements IMechaRig {
       left: this.buildFistExactMesh(this.bones.leftFist),
       right: this.buildFistExactMesh(this.bones.rightFist),
     };
+    this.bootSupportClouds = {
+      left: this.buildFistSupportCloud(this.bones.leftAnkle),
+      right: this.buildFistSupportCloud(this.bones.rightAnkle),
+    };
+    this.bodyGroundParts = this.buildBodyGroundParts();
 
     // 彻底取消大泡泡护盾球！仅构建一块极小曲弧冲击闪光片，置于交叉双小臂前方 0.55m，平时隐藏！
     const arcGeo = new THREE.CylinderGeometry(
@@ -1804,8 +1811,8 @@ class MechaRig implements IMechaRig {
     target.torsoYaw = -0.38 + guardBob * 0.04;
     target.rShX = -0.68 + bounce * 0.04;
     target.lShX = -0.94 - bounce * 0.04;
-    target.lKneeX = 0.52 - bounce * 0.06;
-    target.rKneeX = 0.46 - bounce * 0.06;
+    target.lKneeX = 0.48 - bounce * 0.06;
+    target.rKneeX = 0.16 - bounce * 0.04;
 
     const sinY = Math.sin(state.yaw);
     const cosY = Math.cos(state.yaw);
@@ -2470,7 +2477,7 @@ class MechaRig implements IMechaRig {
         // 剧场版两拍崩塌倒地：先单膝重重砸跪停机坪 -> 再失能轰然倒地、轻度回弹阻尼、自然卸力沉落！
         if (p < 0.44) {
           const kneel = easeOutExpo(p / 0.44);
-          target.pelvisY = THREE.MathUtils.lerp(1.80, 1.18, kneel);
+          target.pelvisY = THREE.MathUtils.lerp(1.88, 1.38, kneel);
           target.pelvisPitch = THREE.MathUtils.lerp(0.10, 0.38, kneel);
           target.pelvisRoll = 0.08 * kneel;
           target.torsoPitch = THREE.MathUtils.lerp(0.12, 0.58, kneel);
@@ -2484,10 +2491,12 @@ class MechaRig implements IMechaRig {
           target.lShZ = 0.48;
           target.lElX = -0.42;
 
-          target.lLegX = -1.06 * kneel;
-          target.lKneeX = 1.72 * kneel;
-          target.rLegX = 0.48 * kneel;
-          target.rKneeX = 1.38 * kneel;
+          target.lLegX = -1.24 * kneel;
+          target.lKneeX = 1.66 * kneel;
+          target.lAnkleX = -0.40 * kneel;
+          target.rLegX = 0.22 * kneel;
+          target.rKneeX = 1.54 * kneel;
+          target.rAnkleX = 0.28 * kneel;
         } else {
           const u = (p - 0.44) / 0.56;
           // 躯干在 1.47s 前先砸触甲板并产生一次克制的阻尼回弹，双臂略滞后惯性拍落
@@ -2503,9 +2512,13 @@ class MechaRig implements IMechaRig {
 
           // 倒地后持续卸力微沉（覆盖 ko-45 -> ko-66 -> 切镜前，消除僵直死冻）
           const settle = 1 - Math.exp(-this.koPostImpactTime * 2.5);
+          // 倒地过渡期右腿自然屈膝微抬随重心后倒，再于躺稳时双腿自然贴放甲板，消除过渡上弹与悬脚
+          const legSwingT = Math.min(1, u / 0.42);
+          const legSwing = 1 - (1 - legSwingT) * (1 - legSwingT);
+          const midTuck = Math.sin(Math.min(1, u / 0.78) * Math.PI);
 
           target.pelvisY =
-            THREE.MathUtils.lerp(1.18, 0.415, bodyFall) + bodyBounce * 0.045 - settle * 0.032;
+            THREE.MathUtils.lerp(1.26, 0.415, bodyFall) + bodyBounce * 0.045 - settle * 0.032;
           target.pelvisPitch =
             THREE.MathUtils.lerp(0.38, -1.36, bodyFall) + bodyBounce * 0.065 - settle * 0.03;
           target.pelvisRoll =
@@ -2537,10 +2550,13 @@ class MechaRig implements IMechaRig {
           target.lElY = THREE.MathUtils.lerp(-0.32, 0.16, armFall) + settle * 0.16;
           target.lFistX = THREE.MathUtils.lerp(0.06, -0.04, armFall) + settle * 0.18;
 
-          target.lLegX = THREE.MathUtils.lerp(-1.06, -0.22, bodyFall) + settle * 0.04;
-          target.lKneeX = THREE.MathUtils.lerp(1.72, 0.52, bodyFall) - settle * 0.08;
-          target.rLegX = THREE.MathUtils.lerp(0.48, 0.24, bodyFall) - settle * 0.03;
-          target.rKneeX = THREE.MathUtils.lerp(1.38, 0.58, bodyFall) - settle * 0.08;
+          // 仰倒后双腿自然微屈且双踝放松跖屈，随 settle 重力微沉贴台，让真正承重的躯干/肩背与双靴共同贴合甲板
+          target.lLegX = THREE.MathUtils.lerp(-1.24, -0.275, bodyFall) + settle * 0.042;
+          target.lKneeX = THREE.MathUtils.lerp(1.66, 0.32, bodyFall) - settle * 0.03;
+          target.lAnkleX = THREE.MathUtils.lerp(-0.40, 0.44, bodyFall) + settle * 0.06;
+          target.rLegX = THREE.MathUtils.lerp(0.22, -0.355, legSwing) - midTuck * 0.62 + settle * 0.046;
+          target.rKneeX = THREE.MathUtils.lerp(1.54, 0.40, bodyFall) - settle * 0.03;
+          target.rAnkleX = THREE.MathUtils.lerp(0.28, 0.48, bodyFall) + settle * 0.06;
         }
         break;
       }
@@ -2640,6 +2656,122 @@ class MechaRig implements IMechaRig {
       out[k++] = raw[idx * 3 + 2];
     }
     return out;
+  }
+
+  /** Build extremal opaque vertex cloud for a bone's direct child meshes (for fast exact grounding). */
+  private buildBoneDirectSupportCloud(bone: THREE.Object3D): Float32Array {
+    bone.updateMatrixWorld(true);
+    const invBone = bone.matrixWorld.clone().invert();
+    const relMat = new THREE.Matrix4();
+    const tv = new THREE.Vector3();
+    const raw: number[] = [];
+    for (let c = 0; c < bone.children.length; c++) {
+      const obj = bone.children[c];
+      if (!(obj instanceof THREE.Mesh)) continue;
+      const mat = obj.material as THREE.Material | undefined;
+      if (!mat || mat.transparent || mat.visible === false) continue;
+      const pos = obj.geometry?.attributes?.position;
+      if (!pos) continue;
+      relMat.multiplyMatrices(invBone, obj.matrixWorld);
+      for (let i = 0; i < pos.count; i++) {
+        tv.set(pos.getX(i), pos.getY(i), pos.getZ(i)).applyMatrix4(relMat);
+        raw.push(tv.x, tv.y, tv.z);
+      }
+    }
+    const vertCount = raw.length / 3;
+    if (vertCount === 0) return new Float32Array(0);
+
+    const chosen = new Set<number>();
+    const pickExtreme = (dx: number, dy: number, dz: number) => {
+      let bestIdx = 0;
+      let bestDot = -Infinity;
+      for (let i = 0; i < vertCount; i++) {
+        const dot = raw[i * 3] * dx + raw[i * 3 + 1] * dy + raw[i * 3 + 2] * dz;
+        if (dot > bestDot) {
+          bestDot = dot;
+          bestIdx = i;
+        }
+      }
+      chosen.add(bestIdx);
+    };
+    for (let sx = -1; sx <= 1; sx++) {
+      for (let sy = -1; sy <= 1; sy++) {
+        for (let sz = -1; sz <= 1; sz++) {
+          if (sx === 0 && sy === 0 && sz === 0) continue;
+          const len = Math.hypot(sx, sy, sz);
+          pickExtreme(sx / len, sy / len, sz / len);
+        }
+      }
+    }
+    const numDirs = 64;
+    const golden = Math.PI * (3 - Math.sqrt(5));
+    for (let d = 0; d < numDirs; d++) {
+      const dy = 1 - (d / (numDirs - 1)) * 2;
+      const r = Math.sqrt(Math.max(0, 1 - dy * dy));
+      const theta = golden * d;
+      pickExtreme(Math.cos(theta) * r, dy, Math.sin(theta) * r);
+    }
+    const out = new Float32Array(chosen.size * 3);
+    let k = 0;
+    for (const idx of chosen) {
+      out[k++] = raw[idx * 3];
+      out[k++] = raw[idx * 3 + 1];
+      out[k++] = raw[idx * 3 + 2];
+    }
+    return out;
+  }
+
+  /** Precompute all 15 opaque body bone support clouds for exact whole-body KO floor contact. */
+  private buildBodyGroundParts(): ReadonlyArray<{ readonly bone: THREE.Object3D; readonly cloud: Float32Array }> {
+    const b = this.bones;
+    const bones: THREE.Object3D[] = [
+      b.pelvis,
+      b.torso,
+      b.head,
+      b.leftShoulder,
+      b.leftForearm,
+      b.leftFist,
+      b.rightShoulder,
+      b.rightForearm,
+      b.rightFist,
+      b.leftHip,
+      b.leftKnee,
+      b.leftAnkle,
+      b.rightHip,
+      b.rightKnee,
+      b.rightAnkle,
+    ];
+    const parts: Array<{ readonly bone: THREE.Object3D; readonly cloud: Float32Array }> = [];
+    for (let i = 0; i < bones.length; i++) {
+      const cloud = this.buildBoneDirectSupportCloud(bones[i]);
+      if (cloud.length > 0) {
+        parts.push({ bone: bones[i], cloud });
+      }
+    }
+    return parts;
+  }
+
+  /** Exact lowest world-space Y of an opaque support cloud (4 muls per vertex, zero allocations). */
+  private measureCloudMinY(bone: THREE.Object3D, cloud: Float32Array): number {
+    const e = bone.matrixWorld.elements;
+    const e1 = e[1], e5 = e[5], e9 = e[9], e13 = e[13];
+    let minY = Infinity;
+    for (let i = 0; i < cloud.length; i += 3) {
+      const y = e1 * cloud[i] + e5 * cloud[i + 1] + e9 * cloud[i + 2] + e13;
+      if (y < minY) minY = y;
+    }
+    return minY;
+  }
+
+  /** Exact lowest world-space Y across all 15 opaque body parts (used for KO whole-body grounding). */
+  private measureWholeBodyMinY(): number {
+    let minY = Infinity;
+    for (let i = 0; i < this.bodyGroundParts.length; i++) {
+      const p = this.bodyGroundParts[i];
+      const y = this.measureCloudMinY(p.bone, p.cloud);
+      if (y < minY) minY = y;
+    }
+    return minY;
   }
 
   /** Precompute exact opaque fist triangle soup and static local AABB BVH (once at construction). */
@@ -3953,7 +4085,6 @@ class MechaRig implements IMechaRig {
     b.rightShoulder.rotation.set(this.pose.rShX, this.pose.rShY, this.pose.rShZ);
     b.rightForearm.rotation.set(this.pose.rElX, this.pose.rElY, 0);
     b.rightFist.rotation.set(this.pose.rFistX, 0, 0);
-    if (state.action === 'fist_clash') this.poseClashArm(state);
 
     b.leftShoulder.rotation.set(this.pose.lShX, this.pose.lShY, this.pose.lShZ);
     b.leftForearm.rotation.set(this.pose.lElX, this.pose.lElY, 0);
@@ -3966,6 +4097,47 @@ class MechaRig implements IMechaRig {
     b.rightHip.rotation.set(this.pose.rLegX, 0, this.pose.rLegZ);
     b.rightKnee.rotation.set(this.pose.rKneeX, 0, 0);
     b.rightAnkle.rotation.set(this.pose.rAnkleX, 0, 0);
+
+    // 2.8 真实靴底/整身承重点接地约束（不透明停机坪顶面 Y = 0.000m；仅留 0.1mm 浮点余量实零贴合，避免负值穿台与 Z-fighting）
+    // - 地面承重动作：将真实最低靴底精准贴合台面实零（不穿地不浮空）；
+    // - 腾空/跃击动作（含 airHeight > 0 过渡帧）：仅单向防穿台托底，绝不将空中摆动脚强行拉地；
+    // - KO 动作：按整身 15 部件实际最低承重点贴合台面，保留已签收双臂卸力终态。
+    const GROUND_TARGET_Y = 0.0001;
+    this.root.updateMatrixWorld(true);
+    const isAirborne = airH > 0.001 || state.position.y > 0.001;
+    if (state.action === 'ko') {
+      const wholeMinY = this.measureWholeBodyMinY();
+      if (Number.isFinite(wholeMinY)) {
+        if (!isAirborne || wholeMinY < GROUND_TARGET_Y) {
+          b.pelvis.position.y += GROUND_TARGET_Y - wholeMinY;
+          this.root.updateMatrixWorld(true);
+        }
+      }
+    } else {
+      const bootMinY = Math.min(
+        this.measureCloudMinY(b.leftAnkle, this.bootSupportClouds.left),
+        this.measureCloudMinY(b.rightAnkle, this.bootSupportClouds.right),
+      );
+      if (Number.isFinite(bootMinY)) {
+        const isLeapingAction =
+          isAirborne ||
+          state.action === 'spin_kick' ||
+          state.action === 'aerial_slam' ||
+          state.action === 'melee3' ||
+          state.action === 'dash_attack';
+        if (isLeapingAction) {
+          if (bootMinY < GROUND_TARGET_Y) {
+            b.pelvis.position.y += GROUND_TARGET_Y - bootMinY;
+            this.root.updateMatrixWorld(true);
+          }
+        } else {
+          b.pelvis.position.y += GROUND_TARGET_Y - bootMinY;
+          this.root.updateMatrixWorld(true);
+        }
+      }
+    }
+
+    if (state.action === 'fist_clash') this.poseClashArm(state);
 
     // 3. 极度克制微喷口尾焰：平时 0.0 完全隐藏，仅冲刺/高跃/音速冲拳瞬间短暂喷出极细气焰（硬帽 <= 1.38）
     const isAirBurst = airH > 0.35 || state.position.y > 0.55;

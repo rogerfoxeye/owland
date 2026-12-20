@@ -384,7 +384,7 @@ export class ArenaVisual implements IArenaVisual {
         envMapIntensity: 0.72,
         emissive: new THREE.Color(0xc8dcf0),
         emissiveMap: facadeWindowTex,
-        emissiveIntensity: 0.55,
+        emissiveIntensity: 0.38,
       }),
     );
     const hostTowerMesh = new THREE.Mesh(towerBodyGeo, hostTowerMat);
@@ -503,7 +503,7 @@ export class ArenaVisual implements IArenaVisual {
       new THREE.MeshStandardMaterial({
         color: 0xdceafa,
         emissive: new THREE.Color(0xc8dcf2),
-        emissiveIntensity: 1.05,
+        emissiveIntensity: 0.55,
         roughness: 0.25,
       }),
     );
@@ -663,7 +663,7 @@ export class ArenaVisual implements IArenaVisual {
         envMapIntensity: 0.72,
         emissive: new THREE.Color(0xc2daf2),
         emissiveMap: facadeWindowTex,
-        emissiveIntensity: 0.58,
+        emissiveIntensity: 0.36,
       }),
     );
     const bodyInstanced = this.trackInstanced(
@@ -935,8 +935,8 @@ export class ArenaVisual implements IArenaVisual {
             float dataFlow = smoothstep(0.55, 0.98, sin(vUv.x * 42.0 + floor(vUv.x * 16.0) * 1.7)) *
                              (0.5 + 0.5 * sin(vUv.y * 18.0 + uTime * (1.8 + uStyle * 0.3)));
 
-            // 细腻 LED 扫描栅格
-            float scanline = 0.84 + 0.16 * sin(vUv.y * 140.0 - uTime * 2.4);
+            // 细腻柔和 LED 扫描栅格（低频微幅，杜绝横移侧拍水平摩尔纹与栅栏闪）
+            float scanline = 0.95 + 0.05 * sin(vUv.y * 48.0 - uTime * 1.2);
             float sweepY = fract(uTime * 0.14 + uStyle * 0.27);
             float dSweep = (vUv.y - sweepY) * 10.0;
             float scanBeam = exp(-(dSweep * dSweep)) * 0.32;
@@ -944,7 +944,7 @@ export class ArenaVisual implements IArenaVisual {
             vec3 screenCol = baseGrad * (0.68 + 0.42 * orbGlow);
             screenCol += uColorC * (orbGlow * 0.55 + textBlock * 0.42 + scanBeam);
             if (uStyle > 0.5 && uStyle < 2.5) {
-              screenCol += uColorC * dataFlow * 0.24;
+              screenCol += uColorC * dataFlow * 0.08;
             }
             screenCol *= scanline;
 
@@ -1005,7 +1005,7 @@ export class ArenaVisual implements IArenaVisual {
       aRainData[i * 4 + 1] = Math.sin(ang) * r;
       aRainData[i * 4 + 2] = rand();                  // 初始下落高度相位 [0, 1]
       aRainData[i * 4 + 3] = 0.82 + rand() * 0.42;    // 下落速度随机变化
-      aRainAlpha[i] = 0.16 + rand() * 0.24;           // 柔和细腻半透明冷白雨丝
+      aRainAlpha[i] = 0.13 + rand() * 0.13;           // 柔和细腻半透明冷白雨丝 (0.13~0.26)
     }
 
     rainGeo.setAttribute('aRainData', new THREE.InstancedBufferAttribute(aRainData, 4));
@@ -1032,7 +1032,7 @@ export class ArenaVisual implements IArenaVisual {
             vUv = uv;
 
             float fallHeight = 30.0;
-            float speed = (22.0 + uOverdrive * 6.0) * aRainData.w;
+            float speed = (15.0 + uOverdrive * 4.0) * aRainData.w;
             float progress = fract(aRainData.z + (uTime * speed) / fallHeight);
             float y = (1.0 - progress) * fallHeight - 1.5;
 
@@ -1051,9 +1051,9 @@ export class ArenaVisual implements IArenaVisual {
             vec4 mvPos = viewMatrix * vec4(worldPos, 1.0);
             float camDist = length(mvPos.xyz);
 
-            // 顶部起落与触地前柔和淡入淡出 + 相机近距软淡出 (杜绝垂直俯拍/特写时雨丝擦镜爆白条)
+            // 顶部起落与触地前柔和淡入淡出 + 相机近距软淡出 (稳态侧拍清空贴脸前景雨丝频闪)
             float verticalFade = smoothstep(0.0, 0.08, progress) * (1.0 - smoothstep(0.90, 1.0, progress));
-            float nearFade = smoothstep(1.8, 4.8, camDist);
+            float nearFade = smoothstep(2.6, 5.8, camDist);
             vAlpha = aRainAlpha * verticalFade * nearFade;
 
             gl_Position = projectionMatrix * mvPos;
@@ -1073,9 +1073,9 @@ export class ArenaVisual implements IArenaVisual {
             float widthFade = 1.0 - abs(vUv.x * 2.0 - 1.0);
             float streak = pow(max(lenFade, 0.0001), 1.35) * pow(max(widthFade, 0.0001), 0.7);
 
-            // 冷白阴雨光泽，亮度严格低于 Bloom 阈值 (1.55) 绝不发糊
+            // 冷白阴雨光泽，亮度严格低于 Bloom 阈值 (1.55) 绝不发糊，前景透明度压帽 <= 0.26
             vec3 rainCol = vec3(0.76, 0.86, 0.98) * (1.0 - uUltDim * 0.45);
-            float alpha = clamp(vAlpha * streak * (1.0 - uUltDim * 0.35), 0.0, 0.42);
+            float alpha = clamp(vAlpha * streak * (1.0 - uUltDim * 0.35), 0.0, 0.26);
             if (alpha <= 0.004) discard;
             gl_FragColor = vec4(rainCol, alpha);
           }
@@ -1269,9 +1269,9 @@ export class ArenaVisual implements IArenaVisual {
       bm.uUltDim.value = ultDim;
     }
 
-    // 4. 更新停机坪边缘防撞警示柱微灯
+    // 4. 更新停机坪边缘防撞警示柱微灯（克制亮度 0.55，防横移跑马灯感）
     this.edgeLampMat.emissive.copy(this.calmEdgeLampColor).lerp(this.odEdgeLampColor, od * 0.75);
-    this.edgeLampMat.emissiveIntensity = (1.05 + od * 0.15) * (1.0 - ultDim * 0.45);
+    this.edgeLampMat.emissiveIntensity = (0.55 + od * 0.12) * (1.0 - ultDim * 0.45);
 
     // 5. 更新 450 条 GPU 高速斜落细雨丝
     this.rainMat.uniforms.uTime.value = t;

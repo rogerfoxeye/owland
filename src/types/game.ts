@@ -286,6 +286,14 @@ export interface MechaHudState {
   readonly ultGauge: number;
   /** 必杀释放前预兆强度 [0, 1]（0 = 无，>0 表示 AI 已锁定即将出必杀的短促前摇闪烁） */
   readonly ultTelegraph?: number;
+  /** 最近一次有效受击递增序号（用于前端可靠重触发血条震动与重创徽记） */
+  readonly lastDamageSeq?: number;
+  /** 最近一次受击扣血数值（正整数） */
+  readonly lastDamageAmount?: number;
+  /** 最近一次受击层级（驱动血条白块定格时长与震幅） */
+  readonly lastDamageTier?: 'light' | 'heavy' | 'break' | 'ult';
+  /** 最近一次受击紧凑角标后缀（如 '破防' / '重创!'） */
+  readonly lastDamageTag?: string;
   /** 是否已触发 50% 核心碎裂进入 Phase II */
   readonly coreShattered: boolean;
   /** 是否拥有中央节点 6.0s 超频增伤光环 */
@@ -347,6 +355,12 @@ export interface MatchHudSnapshot {
   readonly fps: number;
   /** 2.35:1 电影宽银幕黑边遮幅比例 [0, 1]（>0.5 时 HUD 自动平滑淡隐让位电影演出） */
   readonly letterboxRatio: number;
+  /** v4.3 是否处于大招蓄力特写阶段（Stage A+B = 1.15s，命中瞬间立即切 false 让顶栏 0.08s 满亮） */
+  readonly isUltCinematicCharge?: boolean;
+  /** 当前大招施放者 ID（驱动下黑边四字招式角标与强调色） */
+  readonly ultCasterId?: MechaId | null;
+  /** 当前大招四字招式角标（如 '电浆裂空' / '煌金陨星'） */
+  readonly ultMoveName?: string | null;
 }
 
 // ============================================================================
@@ -516,6 +530,21 @@ export interface IVfxManager {
 
   /** 触发终极必杀能量全屏/机身爆气特效 */
   spawnUltBurst(unitId: MechaId, pos: ReadonlyVec3, colorHex: number): void;
+  /** v4.3 生成雷电将军级黑芯紫/金空间撕裂斜斩裂隙（NormalBlending 绝不糊白） */
+  spawnUltSlashRift?(
+    origin: ReadonlyVec3,
+    target: ReadonlyVec3,
+    colorHex: number,
+    scale?: number,
+  ): void;
+  /** v4.3 生成整局留存的停机坪永久焦坑/辐射裂纹/犁地熔融拖痕（reset 清零） */
+  spawnFloorScorch?(
+    pos: ReadonlyVec3,
+    kind: 'crater' | 'skid',
+    colorHex: number,
+    radius?: number,
+    yaw?: number,
+  ): void;
 
   /** 使用逻辑缩放步长更新全部活跃 VFX（慢动作下火星与刀光同步凝滞） */
   update(scaledDt: number): void;
@@ -541,11 +570,13 @@ export interface IAudioEngine {
   setBgmStage(stage: BgmStage): void;
   /** 播放程序化战斗音效（内部带同类节流与 14 并发声部软限幅保护） */
   playSfx(name: SfxType, intensity?: number): void;
+  /** v4.3 大招爆发前瞬时抽空静默（Audio Vacuum，结束自动弹回当前 BGM 阶段频点） */
+  triggerAudioVacuum?(durationSec?: number, depth?: number): void;
   dispose(): void;
 }
 
-/** 剧场版 2~3 帧电影冲击帧风格 */
-export type ImpactFrameStyle = 'none' | 'bw_invert' | 'gold_black' | 'crimson_flash';
+/** 剧场版 2~4 帧电影冲击帧风格 */
+export type ImpactFrameStyle = 'none' | 'bw_invert' | 'violet_black' | 'gold_black' | 'crimson_flash';
 
 /** Three.js HDR 后处理渲染管线接口 (Render -> Bloom -> Output -> VignetteChromatic + ImpactFrame) */
 export interface IRenderPipeline {
@@ -554,6 +585,8 @@ export interface IRenderPipeline {
   setQuality(quality: QualityLevel): void;
   getQuality(): QualityLevel;
   setOverdrive(active: boolean): void;
+  /** v4.3 设置大招舞台压暗去饱和强度 [0, 1] 与主题强调色（豁免高饱和电弧） */
+  setUltDim?(intensity: number, accentHex?: number): void;
   /** 触发重击 / 完美弹反 / KO 瞬间的径向色散脉冲 [0, 1] */
   triggerChromaticPulse(intensity: number): void;
   /** 触发 2~3 帧（33~50ms）电影原画级冲击帧（黑白反色 / 黑金 / 绯红硬剪影） */

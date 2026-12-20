@@ -28,6 +28,10 @@ export class CyberEnvironment {
 
   private readonly baseFogColor = new THREE.Color(0x283546);
   private readonly overdriveFogColor = new THREE.Color(0x1d2736);
+  private readonly ultFogColor = new THREE.Color(0x0a0f18);
+  private readonly baseBgColor = new THREE.Color(0x243040);
+  private readonly ultBgColor = new THREE.Color(0x0a0f18);
+  private readonly sceneBackground = new THREE.Color(0x243040);
   private readonly baseWarmColor = new THREE.Color(0xff9452);
   private readonly overdriveWarmColor = new THREE.Color(0xff6b3d);
 
@@ -37,11 +41,12 @@ export class CyberEnvironment {
     // 1. 冷灰蓝城市雨雾大气透视（精准匹配天球地平色与远景摩天楼层次）
     this.fog = new THREE.FogExp2(0x283546, 0.0082);
     this.scene.fog = this.fog;
-    this.scene.background = new THREE.Color(0x243040);
+    this.scene.background = this.sceneBackground;
 
     // 2. 程序化构建阴雨天幕柔光反射箱 PMREM
     this.envRT = this.buildProceduralCyberPMREM(renderer);
     this.scene.environment = this.envRT.texture;
+    this.scene.environmentIntensity = 1.0;
 
     // 3. 主方向光 Key Light：冷白阴天穿云主光 (0xeef4ff, 强度 2.1, 侧上 ~42° 投射 2048 PCF 阴影)
     // 方位 (22, 26, 18) -> 水平距离 sqrt(22^2+18^2)=28.43, 仰角 atan2(26, 28.43) ≈ 42.4°
@@ -232,23 +237,43 @@ export class CyberEnvironment {
     this.warmRimLight.target.position.copy(this.tmpFocus);
     this.warmRimLight.target.updateMatrixWorld();
 
-    // Overdrive 暴雨压沉 & 大招定格柔压暗（始终保持机甲清晰轮廓）
-    const od = arenaState.overdriveIntensity;
-    const dim = 1.0 - arenaState.ultDimIntensity * 0.45;
+    // Overdrive 暴雨压沉 & v4.3 大招舞台深压暗 + 反向刀锋银边轮廓光
+    const od = THREE.MathUtils.clamp(arenaState.overdriveIntensity, 0, 1);
+    const ultDim = THREE.MathUtils.clamp(arenaState.ultDimIntensity, 0, 1);
 
-    this.keyLight.intensity = 2.1 * (0.78 + 0.22 * dim);
-    this.coolRimLight.intensity = 1.25 * (0.90 + 0.10 * dim);
-    this.warmRimLight.intensity = (0.42 + od * 0.10) * (0.85 + 0.15 * dim);
+    this.keyLight.intensity = THREE.MathUtils.lerp(2.1, 1.15, ultDim);
+    this.hemiLight.intensity = THREE.MathUtils.lerp(0.55, 0.16, ultDim);
+    // 反向提亮冷白背光至 1.45，在大招暗场中切出锋利刀锋银边！
+    this.coolRimLight.intensity = THREE.MathUtils.lerp(1.25, 1.45, ultDim);
+    this.warmRimLight.intensity = THREE.MathUtils.lerp(0.42 + od * 0.10, 0.22, ultDim);
     this.warmRimLight.color.copy(this.baseWarmColor).lerp(this.overdriveWarmColor, od);
-    this.hemiLight.intensity = 0.55 * (0.65 + 0.35 * dim);
 
-    // 城市雨雾：常规 0x283546 (0.0082) -> Overdrive 压沉暴风雨冷灰蓝 0x1d2736 (0.0092)
-    this.fog.color.copy(this.baseFogColor).lerp(this.overdriveFogColor, od);
+    // 城市雨雾与背景色：ultDim = 1 时压暗至 0x0a0f18，environmentIntensity 压至 0.60；ultDim = 0 完全恢复原值
+    this.fog.color
+      .copy(this.baseFogColor)
+      .lerp(this.overdriveFogColor, od)
+      .lerp(this.ultFogColor, ultDim);
     this.fog.density = THREE.MathUtils.lerp(0.0082, 0.0092, od);
+    this.sceneBackground.copy(this.baseBgColor).lerp(this.ultBgColor, ultDim);
+    this.scene.environmentIntensity = THREE.MathUtils.lerp(1.0, 0.60, ultDim);
+  }
+
+  /** 局间重置舞台光照、雾色、背景色与环境反射强度至常规初始值 */
+  public reset(): void {
+    this.keyLight.intensity = 2.1;
+    this.hemiLight.intensity = 0.55;
+    this.coolRimLight.intensity = 1.25;
+    this.warmRimLight.intensity = 0.42;
+    this.warmRimLight.color.copy(this.baseWarmColor);
+    this.fog.color.copy(this.baseFogColor);
+    this.fog.density = 0.0082;
+    this.sceneBackground.copy(this.baseBgColor);
+    this.scene.environmentIntensity = 1.0;
   }
 
   public dispose(): void {
     this.scene.environment = null;
+    this.scene.environmentIntensity = 1.0;
     this.scene.fog = null;
     this.envRT.dispose();
     this.keyLight.dispose();

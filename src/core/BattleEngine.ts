@@ -16,6 +16,7 @@ import {
   CAMERA_CONFIG,
   COMBAT_FEEL_CONFIG,
   COMBAT_RULES_CONFIG,
+  KUNG_FU_DAMAGE_CONFIG,
   MATCH_CONFIG,
   MECHA_CONFIGS,
   type HitFeedbackSpec,
@@ -40,6 +41,7 @@ import type {
   MechaRenderState,
   PlaybackSpeed,
   QualityLevel,
+  ReadonlyVec3,
   SpectatorControls,
 } from '../types/game';
 import {
@@ -84,6 +86,7 @@ const V4_MECHA_META: Readonly<
       readonly fistCssHex: string;
       readonly ultCodeName: string;
       readonly ultCnName: string;
+      readonly ultMoveName: string;
     }
   >
 > = {
@@ -94,6 +97,7 @@ const V4_MECHA_META: Readonly<
     fistCssHex: '#C084FC',
     ultCodeName: 'PLASMA OVERDRIVE FIST',
     ultCnName: '电浆贯空爆拳',
+    ultMoveName: '电浆裂空',
   },
   ronin: {
     codeName: 'OBSIDIAN PHANTOM',
@@ -102,6 +106,7 @@ const V4_MECHA_META: Readonly<
     fistCssHex: '#FFAA22',
     ultCodeName: 'SOLAR ECLIPSE FIST',
     ultCnName: '炽金裂穹爆拳',
+    ultMoveName: '煌金陨星',
   },
 };
 
@@ -154,7 +159,15 @@ interface KungFuExt {
   skidTotalDist: number;
   skidPrevFrac: number;
   skidSparkTimer: number;
+  skidScorchTimer: number;
+  skidPower: number;
   skidAutoDashAfter: boolean;
+  // v4.3 Hold-Then-Snap 白块滞留 & 重创徽记字段
+  hpDelayHoldTimer: number;
+  lastDamageSeq: number;
+  lastDamageAmount: number;
+  lastDamageTier: 'light' | 'heavy' | 'break' | 'ult';
+  lastDamageTag: string | undefined;
   // 双拳角力连续火花
   clashSparkTimer: number;
   clashResolved: boolean;
@@ -186,6 +199,7 @@ interface DamageParams {
   readonly isHeavyKnockdown?: boolean;
   readonly triggerSkid?: boolean;
   readonly skidDuration?: number;
+  readonly skidPower?: number;
   readonly isUltimate?: boolean;
   readonly isWallOrBurn?: boolean;
   readonly bypassesShield?: boolean;
@@ -194,6 +208,10 @@ interface DamageParams {
   readonly attackOriginZ?: number;
   readonly impactY?: number;
   readonly hitstopFrames?: number;
+  readonly hitstopSec?: number;
+  readonly slowMoScale?: number;
+  readonly slowMoDurationSec?: number;
+  readonly suppressShake?: boolean;
 }
 
 type DamageOutcome = 'DEAD' | 'EVADED' | 'PARRIED' | 'CORE_SHATTER' | 'ARMOR_BREAK' | 'GUARDED' | 'HIT';
@@ -218,6 +236,10 @@ export class BattleEngine implements SpectatorControls {
   private introLanded = false;
   private ultFreezeTimer = 0;
   private ultDimIntensity = 0;
+  private isUltCinematicCharge = false;
+  private ultCasterId: MechaId | null = null;
+  private ultMoveName: string | null = null;
+  private ultVacuumTriggered = false;
   private hitstopTimer = 0;
   private slowMoTimer = 0;
   private slowMoScale = 1.0;
@@ -285,6 +307,7 @@ export class BattleEngine implements SpectatorControls {
   private readonly tmpChest = new THREE.Vector3();
   private readonly tmpTargetPos = new THREE.Vector3();
   private readonly tmpDir = new THREE.Vector3();
+  private readonly tmpShakeDir = new THREE.Vector3();
   private readonly tmpPosA = new THREE.Vector3();
   private readonly tmpPosB = new THREE.Vector3();
 
@@ -403,7 +426,14 @@ export class BattleEngine implements SpectatorControls {
       skidTotalDist: 0,
       skidPrevFrac: 0,
       skidSparkTimer: 0,
+      skidScorchTimer: 0,
+      skidPower: 2.8,
       skidAutoDashAfter: false,
+      hpDelayHoldTimer: 0,
+      lastDamageSeq: 0,
+      lastDamageAmount: 0,
+      lastDamageTier: 'light',
+      lastDamageTag: undefined,
       clashSparkTimer: 0,
       clashResolved: false,
       ultTelegraphElapsed: 0,
@@ -656,6 +686,11 @@ export class BattleEngine implements SpectatorControls {
     this.overdriveActive = false;
     this.overdriveIntensity = 0;
     this.ultDimIntensity = 0;
+    this.isUltCinematicCharge = false;
+    this.ultCasterId = null;
+    this.ultMoveName = null;
+    this.ultVacuumTriggered = false;
+    this.art.pipeline.setUltDim?.(0);
     this.currentArenaRadius = HELIPAD_RADIUS;
     this.activeBanner = null;
     this.matchResult = null;
@@ -702,6 +737,11 @@ export class BattleEngine implements SpectatorControls {
     this.introLanded = false;
     this.ultFreezeTimer = 0;
     this.ultDimIntensity = 0;
+    this.isUltCinematicCharge = false;
+    this.ultCasterId = null;
+    this.ultMoveName = null;
+    this.ultVacuumTriggered = false;
+    this.art.pipeline.setUltDim?.(0);
     this.hitstopTimer = 0;
     this.slowMoTimer = 0;
     this.slowMoScale = 1.0;
@@ -796,9 +836,16 @@ export class BattleEngine implements SpectatorControls {
           if (this.ultFreezeTimer > 0) {
             const freezeStep = speedDt;
             this.ultFreezeTimer = Math.max(0, this.ultFreezeTimer - freezeStep);
+            if (!this.ultVacuumTriggered && this.ultFreezeTimer <= 0.22) {
+              this.ultVacuumTriggered = true;
+              this.art.audio.triggerAudioVacuum?.(0.22, 0.85);
+            }
             this.advanceUltFreezeTimers(freezeStep);
-            scaledDt =
-              unscaledDt * COMBAT_FEEL_CONFIG.ultimateStart.slowMoScale * this.playbackSpeed;
+            const freezeVisualScale =
+              this.ultFreezeTimer <= 0.20
+                ? 0.02
+                : COMBAT_FEEL_CONFIG.ultimateStart.slowMoScale;
+            scaledDt = unscaledDt * freezeVisualScale * this.playbackSpeed;
           } else {
             const effectiveScale = this.slowMoTimer > 0 ? this.slowMoScale : 1.0;
             scaledDt = unscaledDt * effectiveScale * this.playbackSpeed;
@@ -858,6 +905,20 @@ export class BattleEngine implements SpectatorControls {
     const p2State = this.buildMechaRenderState(this.p2, this.p1, renderAlpha);
     const arenaState = this.buildArenaRenderState(renderAlpha);
 
+    const p1Kf = this.kungFu[this.p1.id];
+    const p2Kf = this.kungFu[this.p2.id];
+    const p1UltTele =
+      p1Kf.subAction === 'ULT_TELEGRAPH'
+        ? Math.min(1, Math.max(0, p1Kf.ultTelegraphElapsed / ULT_TELEGRAPH_DURATION))
+        : 0;
+    const p2UltTele =
+      p2Kf.subAction === 'ULT_TELEGRAPH'
+        ? Math.min(1, Math.max(0, p2Kf.ultTelegraphElapsed / ULT_TELEGRAPH_DURATION))
+        : 0;
+    const ultTelegraph = Math.max(p1UltTele, p2UltTele);
+    const ultTelegraphUnit =
+      ultTelegraph > 0 ? (p1UltTele >= p2UltTele ? this.p1.id : this.p2.id) : null;
+
     this.directorCam.update(
       {
         phase: this.phase,
@@ -868,6 +929,8 @@ export class BattleEngine implements SpectatorControls {
         winnerId: this.matchResult?.winner ?? this.koWinnerId,
         lastAttacker: this.lastAttacker,
         playbackSpeed: this.isPaused ? 0 : this.playbackSpeed,
+        ultTelegraph,
+        ultTelegraphUnit,
       },
       unscaledDt,
     );
@@ -922,7 +985,8 @@ export class BattleEngine implements SpectatorControls {
       if (!this.introLanded) {
         this.introLanded = true;
         this.art.audio.playSfx('wall_impact', 0.92);
-        this.directorCam.addShake(0.32, 0.26);
+        this.tmpShakeDir.set(0, -1, 0);
+        this.triggerCameraShake(0.10, 0.10, this.tmpShakeDir);
         for (const m of [this.p1, this.p2]) {
           this.tmpPosA.set(m.x, 0.14, m.z);
           this.tmpDir.set(0, 1, 0);
@@ -1013,6 +1077,8 @@ export class BattleEngine implements SpectatorControls {
       this.art.vfx.spawnHitSparks(this.tmpPosA, this.tmpDir, SPARK_ORANGE_GOLD, 8, 0.68);
       this.art.vfx.spawnShockwave(this.tmpPosA, AIR_SHOCK_WHITE, 2.4, 0.22);
       this.art.arena.triggerFloorImpact(loser.x, loser.z, SPARK_ORANGE_GOLD, 0.5);
+      this.tmpPosB.set(loser.x, 0.05, loser.z);
+      this.art.vfx.spawnFloorScorch?.(this.tmpPosB, 'crater', SPARK_ORANGE_GOLD, 4.2, loser.yaw);
     }
     this.art.audio.playSfx('ko_explosion', 0.9);
   }
@@ -1059,9 +1125,15 @@ export class BattleEngine implements SpectatorControls {
     this.overdriveIntensity +=
       (targetOd - this.overdriveIntensity) * (1 - Math.exp(-3.2 * unscaledDt));
 
-    const targetUltDim = this.ultFreezeTimer > 0 ? 1 : 0;
+    const targetUltDim = this.isUltCinematicCharge ? 0.85 : 0;
+    const dimLambda = targetUltDim > this.ultDimIntensity ? 10.0 : 5.5;
     this.ultDimIntensity +=
-      (targetUltDim - this.ultDimIntensity) * (1 - Math.exp(-14.0 * unscaledDt));
+      (targetUltDim - this.ultDimIntensity) * (1 - Math.exp(-dimLambda * unscaledDt));
+    if (this.ultDimIntensity < 0.002 && targetUltDim === 0) {
+      this.ultDimIntensity = 0;
+    }
+    const dimAccent = this.ultCasterId ? V4_MECHA_META[this.ultCasterId].fistColorHex : undefined;
+    this.art.pipeline.setUltDim?.(this.ultDimIntensity, dimAccent);
 
     if (this.phase === 'fighting' || this.phase === 'overdrive') {
       for (const m of [this.p1, this.p2]) {
@@ -1089,11 +1161,17 @@ export class BattleEngine implements SpectatorControls {
     }
 
     for (const m of [this.p1, this.p2]) {
+      const kf = this.kungFu[m.id];
       const hpRatio = m.hp / m.cfg.maxHp;
       if (m.hpDelayedRatio > hpRatio) {
-        m.hpDelayedRatio = Math.max(hpRatio, m.hpDelayedRatio - unscaledDt * 0.32);
+        if (kf.hpDelayHoldTimer > 0) {
+          kf.hpDelayHoldTimer = Math.max(0, kf.hpDelayHoldTimer - unscaledDt);
+        } else {
+          m.hpDelayedRatio = Math.max(hpRatio, m.hpDelayedRatio - unscaledDt * 0.55);
+        }
       } else {
         m.hpDelayedRatio = hpRatio;
+        kf.hpDelayHoldTimer = 0;
       }
 
       if (m.hitFlash > 0) {
@@ -1306,7 +1384,8 @@ export class BattleEngine implements SpectatorControls {
     this.art.audio.setBgmStage('overdrive');
     this.currentBgmStage = 'overdrive';
     this.art.audio.playSfx('overdrive', 1.0);
-    this.directorCam.addShake(0.28, 0.32);
+    this.tmpShakeDir.set(0, 1, 0);
+    this.triggerCameraShake(0.10, 0.10, this.tmpShakeDir);
     this.pushBanner(
       'overdrive',
       '过载协议启动',
@@ -1341,7 +1420,27 @@ export class BattleEngine implements SpectatorControls {
   // 打击感、顿帧卡肉与横幅辅助
   // ============================================================================
 
-  private applyHitFeedback(spec: HitFeedbackSpec): void {
+  private triggerCameraShake(
+    amplitude: number,
+    durationSec: number,
+    dir?: ReadonlyVec3,
+  ): void {
+    if (amplitude <= 0 || durationSec <= 0) return;
+    const cam = this.directorCam as DirectorCamera & {
+      addShake(amplitude: number, duration?: number, dir?: ReadonlyVec3): void;
+    };
+    if (dir) {
+      cam.addShake(amplitude, durationSec, dir);
+    } else {
+      cam.addShake(amplitude, durationSec);
+    }
+  }
+
+  private applyHitFeedback(
+    spec: HitFeedbackSpec,
+    dir?: ReadonlyVec3,
+    skipShake = false,
+  ): void {
     if (spec.hitstopSec > 0) {
       this.hitstopTimer = Math.max(this.hitstopTimer, spec.hitstopSec);
     }
@@ -1351,8 +1450,8 @@ export class BattleEngine implements SpectatorControls {
       }
       this.slowMoTimer = Math.max(this.slowMoTimer, spec.slowMoDurationSec);
     }
-    if (spec.shakeAmplitude > 0) {
-      this.directorCam.addShake(spec.shakeAmplitude, spec.shakeDurationSec);
+    if (!skipShake && spec.shakeAmplitude > 0 && spec.shakeDurationSec > 0) {
+      this.triggerCameraShake(spec.shakeAmplitude, spec.shakeDurationSec, dir);
     }
   }
 
@@ -1396,6 +1495,30 @@ export class BattleEngine implements SpectatorControls {
     target.knockbackRemaining = distance;
   }
 
+  private recordDamageHudFeedback(
+    target: MechaRuntime,
+    hpDmgDealt: number,
+    shieldDmgDealt: number,
+    tier: 'light' | 'heavy' | 'break' | 'ult',
+    tag?: string,
+  ): void {
+    const kf = this.kungFu[target.id];
+    const holdSec =
+      tier === 'ult' ? 0.42 : tier === 'heavy' || tier === 'break' ? 0.30 : 0.16;
+    if (hpDmgDealt > 0) {
+      kf.hpDelayHoldTimer = Math.max(kf.hpDelayHoldTimer, holdSec);
+    }
+    if (hpDmgDealt >= 1 || tier === 'break' || tier === 'ult') {
+      kf.lastDamageSeq += 1;
+      kf.lastDamageAmount = Math.max(
+        1,
+        Math.round(hpDmgDealt >= 1 ? hpDmgDealt : shieldDmgDealt),
+      );
+      kf.lastDamageTier = tier;
+      kf.lastDamageTag = tag;
+    }
+  }
+
   private startSkidKnockback(
     target: MechaRuntime,
     dirX: number,
@@ -1403,6 +1526,7 @@ export class BattleEngine implements SpectatorControls {
     distance: number,
     duration = 0.65,
     autoDashBack = true,
+    skidPower = 2.8,
   ): void {
     const kf = this.kungFu[target.id];
     if (kf.subAction === 'ULT_TELEGRAPH') {
@@ -1434,6 +1558,8 @@ export class BattleEngine implements SpectatorControls {
     kf.skidTotalDist = distance;
     kf.skidPrevFrac = 0;
     kf.skidSparkTimer = 0;
+    kf.skidScorchTimer = 0;
+    kf.skidPower = skidPower;
     kf.skidAutoDashAfter = autoDashBack;
 
     // 起始落地滑行扬尘与火星
@@ -1467,6 +1593,7 @@ export class BattleEngine implements SpectatorControls {
       isHeavyKnockdown = false,
       triggerSkid = false,
       skidDuration = 0.65,
+      skidPower = 2.8,
       isUltimate = false,
       isWallOrBurn = false,
       bypassesShield = false,
@@ -1475,6 +1602,10 @@ export class BattleEngine implements SpectatorControls {
       attackOriginZ = attacker ? attacker.z : target.z,
       impactY = 2.05,
       hitstopFrames,
+      hitstopSec,
+      slowMoScale,
+      slowMoDurationSec,
+      suppressShake = false,
     } = params;
 
     if (target.hp <= 0) return { outcome: 'DEAD', effectiveTotal: 0 };
@@ -1517,7 +1648,10 @@ export class BattleEngine implements SpectatorControls {
       (target.action === 'ULTIMATE_ACTIVE' || target.action === 'ULTIMATE_FREEZE');
 
     if (isGuardingFront) {
-      dmg *= 1 - COMBAT_RULES_CONFIG.activeGuard.damageReduction;
+      const guardReduction = isUltimate
+        ? KUNG_FU_DAMAGE_CONFIG.ultimateGuardDamageReduction
+        : COMBAT_RULES_CONFIG.activeGuard.damageReduction;
+      dmg *= 1 - guardReduction;
     } else if (isSuperArmor) {
       dmg *= 1 - COMBAT_RULES_CONFIG.ultimate.superArmorDamageReduction;
     }
@@ -1597,16 +1731,28 @@ export class BattleEngine implements SpectatorControls {
       );
       // 碎核触发立即安全取消 0.40s 爆拳预兆（保留 100% 能量 + 0.85s AI 重试冷却）
       this.cancelUltTelegraph(target, ULT_TELEGRAPH_BREAK_RETRY_CD);
-      targetKf.subAction = 'NONE';
-      targetKf.airHeight = 0;
-      target.action = 'CORE_SHATTER';
-      target.actionTimer = 0.22;
-      target.actionDuration = 0.22;
-      target.actionMeta = null;
-
       const opp = this.getOpponent(target);
       const pushDir = normalize2D(opp.x - target.x, opp.z - target.z);
-      this.startSkidKnockback(opp, pushDir.x, pushDir.z, 6.8, 0.52, true);
+      if (isUltimate && attacker) {
+        // v4.3 防吞：大招打过 50% 碎核线时仍让受击方吃满 13.5m 轰飞犁地，绝不打断/反推施法者！
+        this.startSkidKnockback(
+          target,
+          -pushDir.x,
+          -pushDir.z,
+          Math.max(13.5, knockback),
+          0.65,
+          true,
+          3.0,
+        );
+      } else {
+        targetKf.subAction = 'NONE';
+        targetKf.airHeight = 0;
+        target.action = 'CORE_SHATTER';
+        target.actionTimer = 0.22;
+        target.actionDuration = 0.22;
+        target.actionMeta = null;
+        this.startSkidKnockback(opp, pushDir.x, pushDir.z, 7.5, 0.50, true, 2.8);
+      }
 
       const burstColor = V4_MECHA_META[target.id].fistColorHex;
       this.tmpPosB.set(target.x, 2.1, target.z);
@@ -1614,11 +1760,16 @@ export class BattleEngine implements SpectatorControls {
       this.art.vfx.spawnCoreShatter(this.tmpPosB, burstColor);
       this.tmpPosA.set(target.x, 0.2, target.z);
       this.art.vfx.spawnSmokeBurst?.(this.tmpPosA, 8, 1.25);
+      this.art.vfx.spawnFloorScorch?.(this.tmpPosA, 'crater', burstColor, 3.4, target.yaw);
       this.art.vfx.spawnMetalDebris?.(this.tmpPosB, this.tmpDir, 14, 0x2c3340);
       this.art.vfx.spawnShockwave(this.tmpPosB, AIR_SHOCK_WHITE, 10.5, 0.55);
       this.art.arena.triggerFloorImpact(target.x, target.z, burstColor, 1.3);
       this.art.audio.playSfx('core_shatter', 1.0);
-      this.applyHitFeedback(COMBAT_FEEL_CONFIG.coreShatter);
+      this.tmpShakeDir.set(pushDir.x, 0.2, pushDir.z).normalize();
+      this.applyHitFeedback(COMBAT_FEEL_CONFIG.coreShatter, this.tmpShakeDir, suppressShake);
+      if (isUltimate) {
+        this.applyHitFeedback(COMBAT_FEEL_CONFIG.ultimateImpact, this.tmpShakeDir, true);
+      }
       this.directorCam.triggerEvent({
         type: 'core_shatter',
         priority: 2,
@@ -1626,7 +1777,7 @@ export class BattleEngine implements SpectatorControls {
         otherUnit: opp.id,
         focusPos: { x: target.x, y: 2.1, z: target.z },
         duration: CAMERA_CONFIG.breakZoom.durationSec,
-        shakeIntensity: COMBAT_FEEL_CONFIG.coreShatter.shakeAmplitude,
+        shakeIntensity: 0,
       });
       this.pushBanner(
         'core_shatter',
@@ -1648,14 +1799,27 @@ export class BattleEngine implements SpectatorControls {
       if (!isSuperArmor) {
         // 破盾触发立即安全取消 0.40s 爆拳预兆（保留 100% 能量 + 0.85s AI 重试冷却）
         this.cancelUltTelegraph(target, ULT_TELEGRAPH_BREAK_RETRY_CD);
-        targetKf.subAction = 'NONE';
-        targetKf.airHeight = 0;
         target.armorBreakStunTimer = COMBAT_RULES_CONFIG.shield.armorBreakStunDuration;
         target.shieldRebootTimer = 0;
-        target.action = 'ARMOR_BREAK';
-        target.actionTimer = COMBAT_RULES_CONFIG.shield.armorBreakStunDuration;
-        target.actionDuration = COMBAT_RULES_CONFIG.shield.armorBreakStunDuration;
-        target.actionMeta = null;
+        if (isUltimate && attacker && target.hp > 0) {
+          // P0 防吞演出：终极必杀打穿护盾时，仍必须完整执行 13.5m 轰飞犁地，不被原地破盾状态覆盖！
+          this.startSkidKnockback(
+            target,
+            hitNormal.x,
+            hitNormal.z,
+            Math.max(13.5, knockback),
+            skidDuration,
+            true,
+            skidPower,
+          );
+        } else {
+          targetKf.subAction = 'NONE';
+          targetKf.airHeight = 0;
+          target.action = 'ARMOR_BREAK';
+          target.actionTimer = COMBAT_RULES_CONFIG.shield.armorBreakStunDuration;
+          target.actionDuration = COMBAT_RULES_CONFIG.shield.armorBreakStunDuration;
+          target.actionMeta = null;
+        }
       } else {
         target.armorBreakStunTimer = 0;
         target.shieldRebootTimer = COMBAT_RULES_CONFIG.shield.rebootCooldown;
@@ -1667,11 +1831,17 @@ export class BattleEngine implements SpectatorControls {
       this.art.vfx.spawnShieldBreak(this.tmpPosB, shieldColor, 34);
       this.tmpPosA.set(target.x, 0.2, target.z);
       this.art.vfx.spawnSmokeBurst?.(this.tmpPosA, 7, 1.15);
+      this.art.vfx.spawnFloorScorch?.(this.tmpPosA, 'crater', shieldColor, 2.8, target.yaw);
       this.art.vfx.spawnHitSparks(this.tmpPosB, this.tmpDir, SPARK_ORANGE_GOLD, 32, 1.3);
       this.art.vfx.spawnShockwave(this.tmpPosB, AIR_SHOCK_WHITE, 8.5, 0.48);
       this.art.arena.triggerFloorImpact(target.x, target.z, shieldColor, 1.15);
       this.art.audio.playSfx('guard_break', 1.0);
-      this.applyHitFeedback(COMBAT_FEEL_CONFIG.armorBreak);
+      this.tmpShakeDir.set(hitNormal.x, 0.15, hitNormal.z).normalize();
+      // P0 防吞演出：大招触发破盾时，必须按大招规格执行 0.16s 硬顿帧 + 0.25x/0.24s 微慢放！
+      const breakFeel = isUltimate
+        ? COMBAT_FEEL_CONFIG.ultimateImpact
+        : COMBAT_FEEL_CONFIG.armorBreak;
+      this.applyHitFeedback(breakFeel, this.tmpShakeDir, suppressShake || target.hp <= 0);
       if (!isSuperArmor) {
         this.directorCam.triggerEvent({
           type: 'armor_break',
@@ -1680,7 +1850,7 @@ export class BattleEngine implements SpectatorControls {
           otherUnit: this.getOpponent(target).id,
           focusPos: { x: target.x, y: 2.05, z: target.z },
           duration: CAMERA_CONFIG.breakZoom.durationSec,
-          shakeIntensity: COMBAT_FEEL_CONFIG.armorBreak.shakeAmplitude,
+          shakeIntensity: 0,
         });
       }
       this.pushBanner(
@@ -1692,12 +1862,12 @@ export class BattleEngine implements SpectatorControls {
         attacker?.id,
       );
     } else if (
-      !isGuardingFront &&
+      (!isGuardingFront || isUltimate) &&
       !isSuperArmor &&
       !isWallOrBurn &&
-      targetKf.subAction !== 'ULT_TELEGRAPH'
+      (targetKf.subAction !== 'ULT_TELEGRAPH' || isUltimate)
     ) {
-      // 普通轻/中击不打断 0.40s 爆拳预兆（轻霸体免常规硬直与击退，正常扣盾/扣血）
+      // 普通轻/中击不打断 0.40s 爆拳预兆（轻霸体免常规硬直与击退，正常扣盾/扣血）；大招强制贯通轰飞
       // 重击轰飞进入双脚犁地火星滑行 (skid_knockback)！
       if ((triggerSkid || knockback >= 6.5) && attacker && target.hp > 0) {
         this.startSkidKnockback(
@@ -1707,6 +1877,7 @@ export class BattleEngine implements SpectatorControls {
           Math.max(7.2, knockback),
           skidDuration,
           true,
+          skidPower,
         );
         if (isHeavyKnockdown && target.armorBreakStunTimer <= 0) {
           target.invincibleTimer = Math.max(
@@ -1735,30 +1906,33 @@ export class BattleEngine implements SpectatorControls {
       }
     }
 
-    // 6. 铁拳打击视听反馈：拳锋橘金火星雨 + 干脆 6~10 帧顿帧卡肉 + 闷重铁拳音效
+    // 6. 铁拳打击视听反馈：“啪-啪-砰!!”顿帧/微慢放反差 + 拳锋橘金火星雨 + 闷重铁拳音效
     if (!isWallOrBurn && !triggeredCoreShatter && !triggeredArmorBreak) {
       const isHeavy = isHeavyKnockdown || triggerSkid || isUltimate;
-      if (isGuardingFront) {
+      if (isGuardingFront && !isUltimate) {
         target.shieldHitFlash = 0.9;
         this.art.rigs[target.id].triggerShieldHit(this.tmpDir, false);
         this.art.vfx.spawnHitSparks(this.tmpPosA, this.tmpDir, SPARK_HOT_GOLD, 18, 0.9);
         this.art.audio.playSfx('shield_block', isHeavy ? 1.0 : 0.78);
-        this.directorCam.addShake(isHeavy ? 0.16 : 0.1, 0.12);
-        this.hitstopTimer = Math.max(this.hitstopTimer, isHeavy ? 0.085 : 0.05);
+        this.hitstopTimer = Math.max(
+          this.hitstopTimer,
+          isHeavy ? 0.050 : COMBAT_FEEL_CONFIG.lightHit.hitstopSec,
+        );
       } else {
-        if (hitShield) {
-          target.shieldHitFlash = 0.72;
+        if (hitShield || isGuardingFront) {
+          target.shieldHitFlash = 0.78;
           this.art.rigs[target.id].triggerShieldHit(this.tmpDir, false);
-        } else {
-          target.hitFlash = 0.55;
-          this.art.rigs[target.id].triggerHitFlash(0.58);
-          if (sourceType !== 'parryCounter') {
+        }
+        if (!hitShield || isUltimate) {
+          target.hitFlash = isUltimate ? 0.82 : 0.55;
+          this.art.rigs[target.id].triggerHitFlash(isUltimate ? 0.82 : 0.58);
+          if (sourceType !== 'parryCounter' && !isUltimate) {
             this.art.vfx.spawnMetalDebris?.(this.tmpPosA, this.tmpDir, isHeavy ? 12 : 5, 0x363d4a);
           }
         }
 
-        // 拳锋橘金火星雨（参考片标志性炽热铁拳溅火！）
-        if (sourceType !== 'parryCounter') {
+        // 拳锋橘金火星雨（大招命中火花已由 ULTIMATE_ACTIVE 48 粒高规爆裂发射）
+        if (sourceType !== 'parryCounter' && !isUltimate) {
           this.art.vfx.spawnHitSparks(
             this.tmpPosA,
             this.tmpDir,
@@ -1769,28 +1943,51 @@ export class BattleEngine implements SpectatorControls {
         }
 
         const stopSec =
-          hitstopFrames !== undefined
+          hitstopSec !== undefined
+            ? hitstopSec
+            : hitstopFrames !== undefined
             ? hitstopFrames / 60
+            : isUltimate
+            ? COMBAT_FEEL_CONFIG.ultimateImpact.hitstopSec
             : isHeavy
-            ? 9 / 60
-            : 6 / 60;
+            ? COMBAT_FEEL_CONFIG.heavyHit.hitstopSec
+            : COMBAT_FEEL_CONFIG.lightHit.hitstopSec;
 
-        if (isHeavy) {
-          this.directorCam.triggerHitFovPunch(3.5);
+        if (isUltimate) {
+          this.tmpShakeDir.set(hitNormal.x, 0.15, hitNormal.z).normalize();
+          this.applyHitFeedback(
+            {
+              hitstopSec: stopSec,
+              hitstopFrames: Math.round(stopSec * 60),
+              slowMoScale: slowMoScale ?? COMBAT_FEEL_CONFIG.ultimateImpact.slowMoScale,
+              slowMoDurationSec:
+                slowMoDurationSec ?? COMBAT_FEEL_CONFIG.ultimateImpact.slowMoDurationSec,
+              shakeAmplitude: COMBAT_FEEL_CONFIG.ultimateImpact.shakeAmplitude,
+              shakeDurationSec: COMBAT_FEEL_CONFIG.ultimateImpact.shakeDurationSec,
+            },
+            this.tmpShakeDir,
+            suppressShake || target.hp <= 0,
+          );
+        } else if (isHeavy) {
           this.art.vfx.spawnMuzzleShockRing?.(this.tmpPosA, this.tmpDir, AIR_SHOCK_WHITE, 1.55);
           this.tmpPosB.set(target.x, 0.16, target.z);
           this.art.vfx.spawnSmokeBurst?.(this.tmpPosB, 5, 0.95);
           this.art.vfx.spawnShockwave(this.tmpPosA, AIR_SHOCK_WHITE, 5.8, 0.36);
           this.art.arena.triggerFloorImpact(target.x, target.z, SPARK_ORANGE_GOLD, 0.95);
           this.art.audio.playSfx('melee_hit', 1.0);
-          this.applyHitFeedback({
-            hitstopSec: stopSec,
-            hitstopFrames: Math.round(stopSec * 60),
-            slowMoScale: 1.0,
-            slowMoDurationSec: 0,
-            shakeAmplitude: 0.34,
-            shakeDurationSec: 0.22,
-          });
+          this.tmpShakeDir.set(hitNormal.x, 0.1, hitNormal.z).normalize();
+          this.applyHitFeedback(
+            {
+              hitstopSec: stopSec,
+              hitstopFrames: Math.round(stopSec * 60),
+              slowMoScale: slowMoScale ?? COMBAT_FEEL_CONFIG.heavyHit.slowMoScale,
+              slowMoDurationSec: slowMoDurationSec ?? COMBAT_FEEL_CONFIG.heavyHit.slowMoDurationSec,
+              shakeAmplitude: COMBAT_FEEL_CONFIG.heavyHit.shakeAmplitude,
+              shakeDurationSec: COMBAT_FEEL_CONFIG.heavyHit.shakeDurationSec,
+            },
+            this.tmpShakeDir,
+            suppressShake || target.hp <= 0,
+          );
         } else {
           if (sourceType !== 'parryCounter') {
             this.art.vfx.spawnMuzzleShockRing?.(this.tmpPosA, this.tmpDir, AIR_SHOCK_WHITE, 0.95);
@@ -1801,11 +1998,36 @@ export class BattleEngine implements SpectatorControls {
             hitstopFrames: Math.round(stopSec * 60),
             slowMoScale: 1.0,
             slowMoDurationSec: 0,
-            shakeAmplitude: 0.16,
-            shakeDurationSec: 0.14,
+            shakeAmplitude: COMBAT_FEEL_CONFIG.lightHit.shakeAmplitude,
+            shakeDurationSec: COMBAT_FEEL_CONFIG.lightHit.shakeDurationSec,
           });
         }
       }
+    }
+
+    // 6.5 v4.3 Hold-Then-Snap 白块血条滞留与重创徽记字段更新（过滤缩圈低额持续灼烧 tick）
+    if (!(isWallOrBurn && baseDamage < 5)) {
+      const isHeavyForHud =
+        isHeavyKnockdown ||
+        triggerSkid ||
+        sourceType === 'heavy' ||
+        sourceType === 'parryCounter' ||
+        hpDmgDealt >= 26;
+      const dmgTier: 'light' | 'heavy' | 'break' | 'ult' = isUltimate
+        ? 'ult'
+        : triggeredCoreShatter || triggeredArmorBreak
+        ? 'break'
+        : isHeavyForHud
+        ? 'heavy'
+        : 'light';
+      const dmgTag = triggeredCoreShatter
+        ? '碎核'
+        : triggeredArmorBreak
+        ? '破防'
+        : isUltimate || hpDmgDealt >= 120
+        ? '重创!'
+        : undefined;
+      this.recordDamageHudFeedback(target, hpDmgDealt, shieldDmgDealt, dmgTier, dmgTag);
     }
 
     // 7. 必杀充能与战绩统计
@@ -1891,15 +2113,10 @@ export class BattleEngine implements SpectatorControls {
     this.art.pipeline.triggerChromaticPulse(0.40);
     this.art.audio.playSfx('perfect_parry', 1.0);
 
-    // 锁死反击主角特写慢放 0.75s (0.30x)
-    this.applyHitFeedback({
-      hitstopSec: 0.12,
-      hitstopFrames: 7,
-      slowMoScale: 0.30,
-      slowMoDurationSec: 0.45,
-      shakeAmplitude: 0.36,
-      shakeDurationSec: 0.26,
-    });
+    // 锁死反击主角特写慢放 (0.120s 硬顿帧 + 0.25x / 0.35s 慢放 + 0.12/0.11 单向顿震)
+    const parryDir = normalize2D(attacker.x - defender.x, attacker.z - defender.z);
+    this.tmpShakeDir.set(parryDir.x, 0.15, parryDir.z).normalize();
+    this.applyHitFeedback(COMBAT_FEEL_CONFIG.perfectParry, this.tmpShakeDir);
     this.directorCam.triggerEvent({
       type: 'perfect_parry',
       priority: 1,
@@ -1907,7 +2124,7 @@ export class BattleEngine implements SpectatorControls {
       otherUnit: attacker.id,
       focusPos: { x: defender.x, y: 2.1, z: defender.z },
       duration: 0.75,
-      shakeIntensity: 0.36,
+      shakeIntensity: 0,
     });
     this.pushBanner(
       'perfect_parry',
@@ -1941,9 +2158,9 @@ export class BattleEngine implements SpectatorControls {
 
     this.applyKnockback(attacker, dir.x, dir.z, 3.6);
 
-    // 贴身致命反击直拳伤害
+    // 贴身致命反击直拳伤害（读取 KUNG_FU_DAMAGE_CONFIG 30/32，沿用弹反单次顿震防叠加）
     if (dist <= 5.4) {
-      const counterDmg = defender.id === 'ronin' ? 24 : 26;
+      const counterDmg = KUNG_FU_DAMAGE_CONFIG[defender.id].parryCounter;
       this.applyDamage(defender, attacker, {
         baseDamage: counterDmg,
         shieldMultiplier: 1.15,
@@ -1952,7 +2169,8 @@ export class BattleEngine implements SpectatorControls {
         sourceType: 'parryCounter',
         attackOriginX: defender.x,
         attackOriginZ: defender.z,
-        hitstopFrames: 6,
+        hitstopSec: COMBAT_FEEL_CONFIG.heavyHit.hitstopSec,
+        suppressShake: true,
       });
     }
 
@@ -2051,20 +2269,14 @@ export class BattleEngine implements SpectatorControls {
 
   private startMeleeStep(m: MechaRuntime, opp: MechaRuntime, stepIdx: 1 | 2 | 3): boolean {
     const baseStep = m.cfg.meleeCombo[stepIdx - 1];
-    // 均衡双方功夫连拳节奏与伤害（补偿双机护盾/无敌帧差异，稳控 ~50/50 胜率与 68~82s KO）
-    const isRonin = m.id === 'ronin';
+    // 均衡双方功夫连拳节奏与 1:1 伤害守恒（读取 balance.ts KUNG_FU_DAMAGE_CONFIG）
+    const dmgProfile = KUNG_FU_DAMAGE_CONFIG[m.id];
     const dmg =
       stepIdx === 1
-        ? isRonin
-          ? 14
-          : 16
+        ? dmgProfile.melee1
         : stepIdx === 2
-        ? isRonin
-          ? 18
-          : 20
-        : isRonin
-        ? 29
-        : 31;
+        ? dmgProfile.melee2
+        : dmgProfile.melee3;
     const startup = stepIdx === 1 ? 0.13 : stepIdx === 2 ? 0.14 : 0.20;
     const active = stepIdx === 1 ? 0.08 : stepIdx === 2 ? 0.09 : 0.10;
     const recovery = stepIdx === 1 ? 0.20 : stepIdx === 2 ? 0.22 : 0.34;
@@ -2081,7 +2293,7 @@ export class BattleEngine implements SpectatorControls {
       range: stepIdx === 1 ? 4.0 : stepIdx === 2 ? 4.2 : 4.6,
       lungeMaxRange: 5.8,
       lungeDistance: stepIdx === 1 ? 2.2 : stepIdx === 2 ? 1.7 : 2.0,
-      knockback: stepIdx === 1 ? 0.9 : stepIdx === 2 ? 1.4 : 8.2,
+      knockback: stepIdx === 1 ? 0.9 : stepIdx === 2 ? 1.4 : 8.8,
       hitstun: stepIdx === 1 ? 0.22 : stepIdx === 2 ? 0.26 : 0.42,
       isHeavyHit: stepIdx === 3,
     };
@@ -2106,10 +2318,9 @@ export class BattleEngine implements SpectatorControls {
   }
 
   private startDashAttack(m: MechaRuntime, opp: MechaRuntime): boolean {
-    const isRonin = m.id === 'ronin';
     const da = {
       ...m.cfg.dashAttack,
-      damage: isRonin ? 20 : 22,
+      damage: KUNG_FU_DAMAGE_CONFIG[m.id].dashAttack,
       shieldMultiplier: 0.98,
       startup: 0.12,
       active: 0.09,
@@ -2208,20 +2419,7 @@ export class BattleEngine implements SpectatorControls {
     this.art.vfx.spawnSmokeBurst?.(this.tmpPosA, 6, 1.05);
     this.art.vfx.spawnShockwave(this.tmpPosA, AIR_SHOCK_WHITE, 4.2, 0.34);
 
-    // 冷却结束后跟随双机中点拍摄凌空下砸。
-    if (this.overheadCamCooldown <= 0) {
-      this.overheadCamCooldown = 14.0;
-      this.directorCam.triggerEvent({
-        type: 'aerial_slam',
-        priority: 2,
-        focusUnit: m.id,
-        otherUnit: opp.id,
-        focusPos: { x: kf.targetX, y: 1.0, z: kf.targetZ },
-        impactPos: { x: kf.targetX, y: 0.2, z: kf.targetZ },
-        duration: 1.25,
-        shakeIntensity: 0.22,
-      });
-    }
+    // 凌空下砸由主镜头平滑仰跟，不切分镜、不在起跳瞬间叠震屏（仅砸地瞬间单次微震）
     return true;
   }
 
@@ -2303,6 +2501,8 @@ export class BattleEngine implements SpectatorControls {
     this.art.audio.playSfx('perfect_parry', 0.95);
     this.art.audio.playSfx('melee_hit', 1.0);
     this.snapshotBothRenderPrevPoses();
+    this.tmpShakeDir.set(axis.x, 0.1, axis.z).normalize();
+    this.triggerCameraShake(0.10, 0.10, this.tmpShakeDir);
     this.directorCam.triggerEvent({
       type: 'fist_clash',
       priority: 2,
@@ -2311,7 +2511,7 @@ export class BattleEngine implements SpectatorControls {
       focusPos: { x: midX, y: 2.0, z: midZ },
       impactPos: { x: midX, y: 2.25, z: midZ },
       duration: 1.25,
-      shakeIntensity: 0.34,
+      shakeIntensity: 0,
     });
     this.pushBanner(
       'perfect_parry',
@@ -2431,7 +2631,7 @@ export class BattleEngine implements SpectatorControls {
     kf.lastAfterimageTime = this.matchClock;
     this.getAudioExt().stopUltTelegraphCharge?.(m.id);
 
-    const freezeDur = 0.72;
+    const freezeDur = COMBAT_RULES_CONFIG.ultimate.freezePauseDuration; // 1.15s = 0.95s 特写 + 0.20s 音画真空
     m.invincibleTimer = Math.max(m.invincibleTimer, freezeDur);
     m.action = 'ULTIMATE_FREEZE';
     m.actionTimer = freezeDur;
@@ -2449,6 +2649,10 @@ export class BattleEngine implements SpectatorControls {
     };
 
     this.ultFreezeTimer = Math.max(this.ultFreezeTimer, freezeDur);
+    this.isUltCinematicCharge = true;
+    this.ultCasterId = m.id;
+    this.ultMoveName = meta.ultMoveName;
+    this.ultVacuumTriggered = false;
     opp.ultAntiSyncLockTimer = Math.max(
       opp.ultAntiSyncLockTimer,
       AI_CONFIG.ultimateAntiSyncWindowSec + 0.8,
@@ -2456,21 +2660,23 @@ export class BattleEngine implements SpectatorControls {
     this.setAttackCadence(m, 1.0);
     this.snapshotBothRenderPrevPoses();
 
-    // 拳锋蓄能爆发视听 + 双人侧前方镜头覆盖蓄拳、接触和后退。
+    // 拳锋蓄能爆发视听 + 双人侧前方镜头覆盖蓄拳、接触和后退（Stage A 近景特写给克制点火微震，满额 0.16/0.14 留给 Stage C 命中爆裂）
     this.tmpPosA.set(m.x, 2.05, m.z);
     this.tmpDir.set(0, 1, 0);
     this.art.vfx.spawnUltBurst(m.id, this.tmpPosA, meta.fistColorHex);
     this.art.vfx.spawnMuzzleShockRing?.(this.tmpPosA, this.tmpDir, meta.fistColorHex, 1.85);
     this.art.arena.triggerFloorImpact(m.x, m.z, meta.fistColorHex, 1.25);
     this.art.audio.playSfx('ult_startup', 1.0);
+    this.tmpShakeDir.set(dir.x, 0.15, dir.z).normalize();
+    this.triggerCameraShake(0.06, 0.08, this.tmpShakeDir);
     this.directorCam.triggerEvent({
       type: 'ult_startup',
       priority: 3,
       focusUnit: m.id,
       otherUnit: opp.id,
       focusPos: { x: m.x, y: 2.0, z: m.z },
-      duration: 2.17, // 0.72s + 1.45s
-      shakeIntensity: 0.22,
+      duration: freezeDur + 1.45, // 1.15s + 1.45s
+      shakeIntensity: 0,
     });
     this.pushBanner(
       'ult',
@@ -2670,20 +2876,21 @@ export class BattleEngine implements SpectatorControls {
 
         const dist = dist2D(m.x, m.z, opp.x, opp.z);
         if (dist <= 5.0 + COMBAT_RULES_CONFIG.mechaBodyCollisionRadius) {
-          const dmg = m.id === 'ronin' ? 26 : 28;
+          const dmg = KUNG_FU_DAMAGE_CONFIG[m.id].spinKick;
           this.applyDamage(m, opp, {
             baseDamage: dmg,
             shieldMultiplier: 1.1,
-            knockback: 8.6,
+            knockback: 9.0,
             hitstun: 0.42,
             isHeavyKnockdown: true,
             triggerSkid: true,
-            skidDuration: 0.65,
+            skidDuration: 0.62,
+            skidPower: 2.8,
             sourceType: 'melee',
             attackOriginX: m.x,
             attackOriginZ: m.z,
             impactY: 2.15,
-            hitstopFrames: 9,
+            hitstopSec: COMBAT_FEEL_CONFIG.heavyHit.hitstopSec,
           });
         }
       }
@@ -2725,6 +2932,13 @@ export class BattleEngine implements SpectatorControls {
         this.art.vfx.spawnSmokeBurst?.(this.tmpPosA, 14, 1.65);
         this.art.vfx.spawnHitSparks(this.tmpPosA, this.tmpDir, SPARK_ORANGE_GOLD, 42, 1.45);
         this.art.vfx.spawnMetalDebris?.(this.tmpPosA, this.tmpDir, 12, 0x303744);
+        this.art.vfx.spawnFloorScorch?.(
+          this.tmpPosA,
+          'crater',
+          V4_MECHA_META[m.id].fistColorHex,
+          3.6,
+          m.yaw,
+        );
         this.art.arena.triggerFloorImpact(
           this.tmpPosA.x,
           this.tmpPosA.z,
@@ -2732,26 +2946,37 @@ export class BattleEngine implements SpectatorControls {
           1.35,
         );
         this.art.audio.playSfx('wall_impact', 1.0);
-        this.directorCam.addShake(0.42, 0.28);
 
         const dist = dist2D(m.x, m.z, opp.x, opp.z);
         if (dist <= 5.4 + COMBAT_RULES_CONFIG.mechaBodyCollisionRadius) {
-          const dmg = m.id === 'ronin' ? 37 : 40;
+          const dmg = KUNG_FU_DAMAGE_CONFIG[m.id].aerialSlam;
           this.applyDamage(m, opp, {
             baseDamage: dmg,
             shieldMultiplier: 1.18,
             shieldPierceRatio: 0.20,
-            knockback: 9.6,
+            knockback: 10.2,
             hitstun: 0.45,
             isHeavyKnockdown: true,
             triggerSkid: true,
-            skidDuration: 0.65,
+            skidDuration: 0.64,
+            skidPower: 2.8,
             sourceType: 'heavy',
             attackOriginX: m.x,
             attackOriginZ: m.z,
             impactY: 1.4,
-            hitstopFrames: 10,
+            hitstopSec: COMBAT_FEEL_CONFIG.aerialSlam.hitstopSec,
+            slowMoScale: COMBAT_FEEL_CONFIG.aerialSlam.slowMoScale,
+            slowMoDurationSec: COMBAT_FEEL_CONFIG.aerialSlam.slowMoDurationSec,
+            suppressShake: true,
           });
+        }
+        if (opp.hp > 0) {
+          this.tmpShakeDir.set(0, -1, 0);
+          this.triggerCameraShake(
+            COMBAT_FEEL_CONFIG.aerialSlam.shakeAmplitude,
+            COMBAT_FEEL_CONFIG.aerialSlam.shakeDurationSec,
+            this.tmpShakeDir,
+          );
         }
       }
 
@@ -2777,7 +3002,6 @@ export class BattleEngine implements SpectatorControls {
           this.tmpPosA.set(midX, 2.25, midZ);
           this.tmpDir.set((this.rng() - 0.5) * 2, 0.65, (this.rng() - 0.5) * 2).normalize();
           this.art.vfx.spawnHitSparks(this.tmpPosA, this.tmpDir, SPARK_ORANGE_GOLD, 4, 0.58);
-          this.directorCam.addShake(0.14, 0.08);
           if (Math.floor(kf.subElapsed * 10) % 2 === 0) {
             this.art.audio.playSfx('shield_block', 0.82);
           }
@@ -2802,7 +3026,8 @@ export class BattleEngine implements SpectatorControls {
         this.art.vfx.spawnSmokeBurst?.(this.tmpPosB, 9, 1.35);
         this.art.arena.triggerFloorImpact(midX, midZ, SPARK_ORANGE_GOLD, 1.35);
         this.art.audio.playSfx('wall_impact', 1.0);
-        this.directorCam.addShake(0.42, 0.3);
+        this.tmpShakeDir.set(pushAxis.x, 0.15, pushAxis.z).normalize();
+        this.triggerCameraShake(0.10, 0.10, this.tmpShakeDir);
         this.hitstopTimer = Math.max(this.hitstopTimer, 7 / 60);
 
         // 双方微伤（非致死且保护 50% 碎核线）+ 充能 +10% 必杀 + 轰然犁地弹开后立刻互冲！
@@ -2814,19 +3039,19 @@ export class BattleEngine implements SpectatorControls {
           u.hp = nextHp;
           u.stats.damageTaken += actualLoss;
           this.getOpponent(u).stats.damageDealt += actualLoss;
+          this.recordDamageHudFeedback(u, actualLoss, 0, 'light', undefined);
           u.ult = Math.min(COMBAT_RULES_CONFIG.ultimate.max, u.ult + 10);
           u.invincibleTimer = Math.max(u.invincibleTimer, 0.4);
         }
-        this.startSkidKnockback(m, -pushAxis.x, -pushAxis.z, 5.8, 0.45, true);
-        this.startSkidKnockback(opp, pushAxis.x, pushAxis.z, 5.8, 0.45, true);
+        this.startSkidKnockback(m, -pushAxis.x, -pushAxis.z, 5.8, 0.45, true, 2.8);
+        this.startSkidKnockback(opp, pushAxis.x, pushAxis.z, 5.8, 0.45, true, 2.8);
       }
       return;
     }
 
-    // 4. 重击轰飞 + 双脚犁地火星滑行 (SKID_KNOCKBACK): 0.65s 持续喷溅脚下火花与白雾 -> 停稳瞬间爆发低伏冲刺杀回！
+    // 4. 重击轰飞 + 双脚犁地火星滑行 (SKID_KNOCKBACK): 高初速爆发减速（常规 2.8 / 大招 3.0）+ 持久犁地焦痕！
     if (kf.subAction === 'SKID_KNOCKBACK') {
-      // 平滑二次减速曲线：初速爆快，尾段双脚死死煞停
-      const easedFrac = 1 - Math.pow(1 - p, 2.2);
+      const easedFrac = 1 - Math.pow(1 - p, kf.skidPower);
       const deltaDist = (easedFrac - kf.skidPrevFrac) * kf.skidTotalDist;
       kf.skidPrevFrac = easedFrac;
       m.x += kf.skidDirX * deltaDist;
@@ -2845,6 +3070,21 @@ export class BattleEngine implements SpectatorControls {
           .normalize();
         this.art.vfx.spawnHitSparks(this.tmpPosA, this.tmpDir, SPARK_ORANGE_GOLD, 9, 0.92);
         this.art.vfx.spawnSmokeBurst?.(this.tmpPosA, 2, 0.65);
+      }
+      // 高速犁地在停机坪甲板留下永久熔融拖痕 (skid scorch)
+      kf.skidScorchTimer -= simDt;
+      if (kf.skidScorchTimer <= 0 && p < 0.80 && kf.skidTotalDist >= 6.5) {
+        kf.skidScorchTimer = 0.11;
+        this.tmpPosB.set(m.x, 0.04, m.z);
+        const skidYaw = Math.atan2(kf.skidDirX, kf.skidDirZ);
+        const skidRadius = kf.skidPower >= 2.95 ? 1.45 : 1.15;
+        this.art.vfx.spawnFloorScorch?.(
+          this.tmpPosB,
+          'skid',
+          SPARK_ORANGE_GOLD,
+          skidRadius,
+          skidYaw,
+        );
       }
 
       if (kf.subTimer <= 0) {
@@ -2991,11 +3231,17 @@ export class BattleEngine implements SpectatorControls {
             hitstun: step.hitstun,
             isHeavyKnockdown: step.isHeavyHit,
             triggerSkid: step.stepIndex === 3,
-            skidDuration: 0.65,
+            skidDuration: 0.62,
+            skidPower: 2.8,
             sourceType: 'melee',
             attackOriginX: m.x,
             attackOriginZ: m.z,
-            hitstopFrames: step.stepIndex === 3 ? 9 : step.stepIndex === 2 ? 7 : 6,
+            hitstopSec:
+              step.stepIndex === 3
+                ? COMBAT_FEEL_CONFIG.heavyHit.hitstopSec
+                : step.stepIndex === 2
+                ? COMBAT_FEEL_CONFIG.mediumHit.hitstopSec
+                : COMBAT_FEEL_CONFIG.lightHit.hitstopSec,
           });
           const chainOk =
             res.outcome !== 'PARRIED' &&
@@ -3065,7 +3311,7 @@ export class BattleEngine implements SpectatorControls {
             sourceType: 'melee',
             attackOriginX: m.x,
             attackOriginZ: m.z,
-            hitstopFrames: 7,
+            hitstopSec: COMBAT_FEEL_CONFIG.mediumHit.hitstopSec,
           });
           if (
             (res.outcome === 'HIT' || res.outcome === 'ARMOR_BREAK') &&
@@ -3120,9 +3366,15 @@ export class BattleEngine implements SpectatorControls {
           }
         }
 
-        // 抵达拳距或突进满时：终极爆裂直拳轰中！
+        // 抵达拳距或突进满时：终极爆裂直拳轰中！（Stage C 爆裂当帧立即切 isUltCinematicCharge = false！）
         if (dist <= 3.35 || meta.activeElapsed >= 0.34) {
           kf.ultHitLanded = true;
+          this.isUltCinematicCharge = false;
+          // 在拳锋实际命中的精准当帧触发 68ms 一文字裂屏冲击帧（避免远距半空突进段提前闪完）
+          this.art.pipeline.triggerImpactFrame?.(
+            m.id === 'valkyrie' ? 'violet_black' : 'gold_black',
+            0.068,
+          );
           const hand = this.art.rigs[m.id].getSocketWorldPos('rightHand', this.tmpRightHand);
           this.tmpPosA.set(
             (hand.x + opp.x) * 0.5,
@@ -3131,39 +3383,54 @@ export class BattleEngine implements SpectatorControls {
           );
           this.tmpDir.set(dir.x, 0.15, dir.z).normalize();
 
-          // 贯穿空气的超级音爆环 + 橘金火花 + 专属电紫/炽金爆裂！
-          this.art.vfx.spawnMuzzleShockRing?.(this.tmpPosA, this.tmpDir, AIR_SHOCK_WHITE, 1.15);
-          this.art.vfx.spawnMuzzleShockRing?.(this.tmpPosA, this.tmpDir, v4.fistColorHex, 0.78);
-          this.tmpPosB.set(opp.x, 0.18, opp.z);
-          this.art.vfx.spawnShockwave(this.tmpPosB, AIR_SHOCK_WHITE, 4.8, 0.38);
-          this.art.vfx.spawnHitSparks(this.tmpPosA, this.tmpDir, SPARK_ORANGE_GOLD, 16, 0.85);
-          this.art.vfx.spawnHitSparks(this.tmpPosA, this.tmpDir, v4.fistColorHex, 6, 0.65);
-          this.art.vfx.spawnSmokeBurst?.(this.tmpPosB, 10, 1.55);
-          this.art.vfx.spawnMetalDebris?.(this.tmpPosA, this.tmpDir, 18, 0x2c3340);
-          this.art.arena.triggerFloorImpact(opp.x, opp.z, v4.fistColorHex, 1.45);
-          this.art.pipeline.triggerChromaticPulse(0.55);
-          this.art.audio.playSfx('ko_explosion', 0.88);
+          // 3 层贯穿空气音爆环 + 48 粒高规火星 + 32 碎甲 + 空间撕裂斜斩裂隙 + 4.8m 永久焦坑！
+          this.art.vfx.spawnMuzzleShockRing?.(this.tmpPosA, this.tmpDir, AIR_SHOCK_WHITE, 2.2);
+          this.art.vfx.spawnMuzzleShockRing?.(this.tmpPosA, this.tmpDir, v4.fistColorHex, 1.55);
+          this.art.vfx.spawnMuzzleShockRing?.(this.tmpPosA, this.tmpDir, AIR_SHOCK_WHITE, 0.95);
+          this.tmpTargetPos.set(opp.x, 2.0, opp.z);
+          this.art.vfx.spawnUltSlashRift?.(hand, this.tmpTargetPos, v4.fistColorHex, 1.35);
+          this.tmpPosB.set(opp.x, 0.12, opp.z);
+          this.art.vfx.spawnFloorScorch?.(this.tmpPosB, 'crater', v4.fistColorHex, 4.8, m.yaw);
+          this.art.vfx.spawnShockwave(this.tmpPosB, AIR_SHOCK_WHITE, 9.5, 0.48);
+          this.art.vfx.spawnHitSparks(this.tmpPosA, this.tmpDir, SPARK_ORANGE_GOLD, 34, 1.5);
+          this.art.vfx.spawnHitSparks(this.tmpPosA, this.tmpDir, v4.fistColorHex, 14, 1.35);
+          this.art.vfx.spawnSmokeBurst?.(this.tmpPosB, 14, 1.65);
+          this.art.vfx.spawnMetalDebris?.(this.tmpPosA, this.tmpDir, 32, 0x2c3340);
+          this.art.arena.triggerFloorImpact(opp.x, opp.z, v4.fistColorHex, 1.5);
+          this.art.pipeline.triggerChromaticPulse(0.65);
+          this.art.audio.playSfx('ko_explosion', 0.95);
           this.art.audio.playSfx('melee_hit', 1.0);
-          this.directorCam.addShake(0.55, 0.38);
 
           if (dist <= 5.4) {
-            const ultDmg = m.id === 'ronin' ? 98 : 106;
+            const ultDmg = KUNG_FU_DAMAGE_CONFIG[m.id].ultimate;
             this.applyDamage(m, opp, {
               baseDamage: ultDmg,
-              shieldMultiplier: 1.25,
-              shieldPierceRatio: 0.30,
-              knockback: 12.0,
+              shieldMultiplier: KUNG_FU_DAMAGE_CONFIG.ultimateShieldMultiplier,
+              shieldPierceRatio: KUNG_FU_DAMAGE_CONFIG.ultimateShieldPierceRatio,
+              knockback: 13.5,
               hitstun: 0.5,
               isHeavyKnockdown: true,
               triggerSkid: true,
-              skidDuration: 0.78,
+              skidDuration: 0.72,
+              skidPower: 3.0,
               isUltimate: true,
               sourceType: 'ultimate',
               attackOriginX: m.x,
               attackOriginZ: m.z,
               impactY: 2.1,
-              hitstopFrames: 12,
+              hitstopSec: COMBAT_FEEL_CONFIG.ultimateImpact.hitstopSec,
+              slowMoScale: COMBAT_FEEL_CONFIG.ultimateImpact.slowMoScale,
+              slowMoDurationSec: COMBAT_FEEL_CONFIG.ultimateImpact.slowMoDurationSec,
+              suppressShake: true,
             });
+          }
+          if (opp.hp > 0) {
+            this.tmpShakeDir.set(dir.x, 0.15, dir.z).normalize();
+            this.triggerCameraShake(
+              COMBAT_FEEL_CONFIG.ultimateImpact.shakeAmplitude,
+              COMBAT_FEEL_CONFIG.ultimateImpact.shakeDurationSec,
+              this.tmpShakeDir,
+            );
           }
         }
       } else {
@@ -3177,6 +3444,11 @@ export class BattleEngine implements SpectatorControls {
         m.actionDuration = 0.25;
         m.actionMeta = null;
         kf.fistChargeGlow = 0;
+        this.isUltCinematicCharge = false;
+        if (this.ultCasterId === m.id) {
+          this.ultCasterId = null;
+          this.ultMoveName = null;
+        }
       }
       return;
     }
@@ -3247,7 +3519,6 @@ export class BattleEngine implements SpectatorControls {
             this.art.arena.triggerFloorImpact(impactX, impactZ, SPARK_ORANGE_GOLD, 1.05);
           }
           this.art.audio.playSfx('wall_impact', 0.95);
-          this.directorCam.addShake(0.32, 0.22);
 
           this.applyDamage(this.getOpponent(m), m, {
             baseDamage: 24,
@@ -3256,6 +3527,10 @@ export class BattleEngine implements SpectatorControls {
             bypassesShield: true,
             sourceType: 'env',
           });
+          if (m.hp > 0) {
+            this.tmpShakeDir.set(inward.x, 0.1, inward.z).normalize();
+            this.triggerCameraShake(0.10, 0.10, this.tmpShakeDir);
+          }
         } else {
           m.x = -inward.x * maxAllowedR;
           m.z = -inward.z * maxAllowedR;
@@ -3299,6 +3574,11 @@ export class BattleEngine implements SpectatorControls {
     this.koWinnerSettled = false;
     this.ultFreezeTimer = 0;
     this.ultDimIntensity = 0;
+    this.isUltCinematicCharge = false;
+    this.ultCasterId = null;
+    this.ultMoveName = null;
+    this.ultVacuumTriggered = false;
+    this.art.pipeline.setUltDim?.(0);
     this.cancelUltTelegraph(this.p1, 0);
     this.cancelUltTelegraph(this.p2, 0);
 
@@ -3320,7 +3600,8 @@ export class BattleEngine implements SpectatorControls {
     this.art.audio.setBgmStage('ko');
     this.currentBgmStage = 'ko';
     this.spawnKoImpactBurst(loser, true);
-    this.applyHitFeedback(COMBAT_FEEL_CONFIG.knockout);
+    this.tmpShakeDir.set(blastDir.x, 0.15, blastDir.z).normalize();
+    this.applyHitFeedback(COMBAT_FEEL_CONFIG.knockout, this.tmpShakeDir);
 
     this.directorCam.triggerEvent({
       type: 'ko',
@@ -3332,7 +3613,7 @@ export class BattleEngine implements SpectatorControls {
         COMBAT_FEEL_CONFIG.knockout.hitstopSec +
         CAMERA_CONFIG.knockoutOrbit.durationSec +
         0.2,
-      shakeIntensity: COMBAT_FEEL_CONFIG.knockout.shakeAmplitude,
+      shakeIntensity: 0,
     });
 
     this.pushBanner(
@@ -3380,6 +3661,12 @@ export class BattleEngine implements SpectatorControls {
 
     this.cancelUltTelegraph(this.p1, 0);
     this.cancelUltTelegraph(this.p2, 0);
+    this.isUltCinematicCharge = false;
+    this.ultCasterId = null;
+    this.ultMoveName = null;
+    this.ultVacuumTriggered = false;
+    this.ultDimIntensity = 0;
+    this.art.pipeline.setUltDim?.(0);
     this.clearActiveVisuals();
     const winnerMecha = winner === 'valkyrie' ? this.p1 : this.p2;
     const loserMecha = loser === 'valkyrie' ? this.p1 : this.p2;
@@ -3583,7 +3870,12 @@ export class BattleEngine implements SpectatorControls {
     const oppRz = oppKf.prevZ + (opp.z - oppKf.prevZ) * alpha;
     const oppAir = oppKf.prevAirHeight + (oppKf.airHeight - oppKf.prevAirHeight) * alpha;
 
-    return {
+    const ultTelegraph =
+      kf.subAction === 'ULT_TELEGRAPH'
+        ? Math.min(1, Math.max(0, kf.ultTelegraphElapsed / ULT_TELEGRAPH_DURATION))
+        : 0;
+
+    const state: MechaRenderState & { readonly ultTelegraph: number } = {
       id: m.id,
       position: { x: rx, y: ry, z: rz },
       velocity: { x: m.vx, y: m.vy, z: m.vz },
@@ -3610,7 +3902,9 @@ export class BattleEngine implements SpectatorControls {
       targetPos: { x: oppRx, y: oppRy + oppAir + 1.9, z: oppRz },
       fistChargeGlow: kf.fistChargeGlow,
       airHeight: rAir,
+      ultTelegraph,
     };
+    return state;
   }
 
   private buildDisabledNodeRenderState(): CentralNodeRenderState {
@@ -3695,6 +3989,10 @@ export class BattleEngine implements SpectatorControls {
         boostOverheated: m.overheatTimer > 0,
         ultGauge: m.ult,
         ultTelegraph,
+        lastDamageSeq: kf.lastDamageSeq,
+        lastDamageAmount: kf.lastDamageAmount,
+        lastDamageTier: kf.lastDamageTier,
+        lastDamageTag: kf.lastDamageTag,
         coreShattered: m.coreShattered,
         isOverclocked: false,
         overclockRemaining: 0,
@@ -3730,6 +4028,9 @@ export class BattleEngine implements SpectatorControls {
       matchNumber: this.matchNumber,
       fps: Math.round(this.fpsSmoothed),
       letterboxRatio: this.directorCam.getLetterboxRatio(),
+      isUltCinematicCharge: this.isUltCinematicCharge,
+      ultCasterId: this.ultCasterId,
+      ultMoveName: this.ultMoveName,
     };
   }
 

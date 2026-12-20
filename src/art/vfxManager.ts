@@ -1358,7 +1358,7 @@ class MuzzleShockRingPool {
 
         void main() {
           if (vAlpha <= 0.005) discard;
-          float camFade = smoothstep(0.9, 2.2, vCamDist);
+          float camFade = smoothstep(1.6, 3.4, vCamDist);
           if (camFade <= 0.005) discard;
 
           vec2 p = vUv * 2.0 - 1.0;
@@ -1387,7 +1387,7 @@ class MuzzleShockRingPool {
           vec3 airTint = mix(coldAir, vColor, 0.16);
           vec3 col = min(airTint * (1.22 + primaryRing * 0.34), vec3(1.58));
 
-          float finalAlpha = clamp(mask * vAlpha * camFade * 0.78, 0.0, 0.76);
+          float finalAlpha = clamp(mask * vAlpha * camFade * 0.64, 0.0, 0.60);
           gl_FragColor = vec4(col * finalAlpha, finalAlpha);
         }
       `,
@@ -1548,7 +1548,7 @@ function createSupersonicShockwaveMaterial(): THREE.ShaderMaterial {
 
       void main() {
         if (vAlpha <= 0.005) discard;
-        float camFade = smoothstep(0.95, 2.3, vCamDist);
+        float camFade = smoothstep(1.6, 3.4, vCamDist);
         if (camFade <= 0.005) discard;
 
         vec2 p = vUv * 2.0 - 1.0;
@@ -1577,7 +1577,7 @@ function createSupersonicShockwaveMaterial(): THREE.ShaderMaterial {
         vec3 tint = mix(coldVapor, vColor, 0.24);
         vec3 col = min(tint * (1.20 + mainRing * 0.30), vec3(1.54));
 
-        float finalAlpha = clamp(mask * vAlpha * camFade * 0.76, 0.0, 0.74);
+        float finalAlpha = clamp(mask * vAlpha * camFade * 0.66, 0.0, 0.62);
         gl_FragColor = vec4(col * finalAlpha, finalAlpha);
       }
     `,
@@ -1820,6 +1820,682 @@ class InstancedParticlePool {
 }
 
 // ============================================================================
+// 8B. 雷电将军级空间撕裂斜斩裂隙池 (SpatialRiftSlashPool, 4 组, NormalBlending 黑芯 + 紫/金电弧裂边, renderOrder = 16)
+// ============================================================================
+
+interface SpatialRiftSlot {
+  active: boolean;
+  age: number;
+  duration: number;
+  mesh: THREE.Mesh;
+  mat: THREE.ShaderMaterial;
+  baseScale: number;
+}
+
+class SpatialRiftSlashPool {
+  public readonly group = new THREE.Group();
+  private readonly geometry: THREE.BufferGeometry;
+  private readonly slots: SpatialRiftSlot[] = [];
+  private cursor = 0;
+
+  private readonly tmpMid = new THREE.Vector3();
+  private readonly tmpDir = new THREE.Vector3();
+  private readonly tmpUp = new THREE.Vector3(0, 1, 0);
+  private readonly tmpRight = new THREE.Vector3();
+  private readonly tmpOrthoUp = new THREE.Vector3();
+  private readonly tmpRotMat = new THREE.Matrix4();
+  private readonly tmpQuat = new THREE.Quaternion();
+  private readonly tmpRollQuat = new THREE.Quaternion();
+  private readonly zAxis = new THREE.Vector3(0, 0, 1);
+
+  constructor(capacity: number, renderOrder: number) {
+    this.group.name = 'SpatialRiftSlashPool';
+    this.geometry = this.createRiftSlashGeometry();
+
+    for (let i = 0; i < capacity; i++) {
+      const mat = new THREE.ShaderMaterial({
+        uniforms: {
+          uTime: { value: 0 },
+          uProgress: { value: 0 },
+          uSeed: { value: i * 3.71 + 1.13 },
+          uColor: { value: new THREE.Color(0xb44cff) },
+        },
+        vertexShader: /* glsl */ `
+          varying vec2 vUv;
+          varying float vCamDist;
+
+          void main() {
+            vUv = uv;
+            vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+            vCamDist = length(mvPos.xyz);
+            gl_Position = projectionMatrix * mvPos;
+          }
+        `,
+        fragmentShader: /* glsl */ `
+          precision highp float;
+
+          uniform float uTime;
+          uniform float uProgress;
+          uniform float uSeed;
+          uniform vec3 uColor;
+
+          varying vec2 vUv;
+          varying float vCamDist;
+
+          float hash21(vec2 p) {
+            p = fract(p * vec2(127.1, 311.7));
+            p += dot(p, p + 34.23);
+            return fract(p.x * p.y);
+          }
+
+          float vNoise(vec2 p) {
+            vec2 i = floor(p);
+            vec2 f = fract(p);
+            f = f * f * (3.0 - 2.0 * f);
+            float a = hash21(i);
+            float b = hash21(i + vec2(1.0, 0.0));
+            float c = hash21(i + vec2(0.0, 1.0));
+            float d = hash21(i + vec2(1.0, 1.0));
+            return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+          }
+
+          float fbm(vec2 p) {
+            float v = 0.0;
+            float a = 0.5;
+            for (int i = 0; i < 3; i++) {
+              v += a * vNoise(p);
+              p *= 2.1;
+              a *= 0.5;
+            }
+            return v;
+          }
+
+          void main() {
+            // 近镜头平滑淡出，防止特写时空间裂隙贴脸穿帮
+            float camFade = smoothstep(1.2, 2.5, vCamDist);
+            if (camFade <= 0.005) discard;
+
+            float along = sin(clamp(vUv.x, 0.0, 1.0) * 3.14159265);
+            float tipTaper = pow(max(along, 0.0001), 0.55);
+            float centerDist = abs(vUv.y - 0.5) * 2.0;
+
+            // 瞬间撕裂张开 (前 8% 时长) -> 后半段锯齿碎裂消散 (0.55s)
+            float openEnv = smoothstep(0.0, 0.08, uProgress);
+            float fadeEnv = pow(max(1.0 - smoothstep(0.42, 1.0, uProgress), 0.0001), 1.35);
+            float dissolveT = smoothstep(0.24, 1.0, uProgress);
+
+            // 高频锯齿空间裂纹扰动
+            float jagA = fbm(vec2(vUv.x * 16.0 - uTime * 11.0 + uSeed, vUv.y * 5.0 + uSeed)) - 0.5;
+            float jagB = vNoise(vec2(vUv.x * 38.0 + uTime * 18.0, vUv.y * 12.0 + uSeed * 2.1)) - 0.5;
+            float riftHalfW = max(0.02, (0.36 * tipTaper + jagA * 0.24 + jagB * 0.09) * openEnv * (1.0 - dissolveT * 0.62));
+
+            // 空间碎裂晶格消散遮罩
+            float shardCell = vNoise(vec2(vUv.x * 24.0 + uSeed * 3.7, vUv.y * 9.0 - uSeed * 1.9));
+            float shatterMask = smoothstep(dissolveT * 1.18 - 0.22, dissolveT * 1.18 + 0.06, shardCell + (1.0 - centerDist) * 0.30);
+            if (shatterMask <= 0.01) discard;
+
+            // 1. 深黑虚空裂口核心（NormalBlending 深暗吸光黑芯，绝不糊成大白球！）
+            float voidCore = 1.0 - smoothstep(riftHalfW * 0.68, riftHalfW * 1.02, centerDist);
+
+            // 2. 裂口双侧高饱和锯齿电弧裂边（#b44cff 紫电 / #ff981a 炽金，线性硬帽 <= 2.05）
+            float rimDelta = (centerDist - riftHalfW) * 11.5;
+            float primaryRim = exp(-(rimDelta * rimDelta)) * tipTaper;
+            float outerCorona = exp(-((centerDist - riftHalfW * 1.15) * 4.2) * ((centerDist - riftHalfW * 1.15) * 4.2)) * 0.36 * tipTaper;
+
+            // 沿裂口狂躁跳动的锯齿闪电细丝
+            float boltWave = abs(sin((vUv.x * 15.0 + jagA * 7.5 - uTime * 24.0) * 3.14159));
+            float lightningVein = pow(max(1.0 - boltWave, 0.0001), 10.0) * smoothstep(0.95, 0.08, centerDist) * tipTaper;
+
+            // 碎裂边缘微灼亮（消散时裂片边缘带电）
+            float shatterEdge = smoothstep(0.04, 0.24, shatterMask) * (1.0 - smoothstep(0.24, 0.52, shatterMask)) * dissolveT;
+
+            // 合成：中心深黑虚空 + 两侧高饱和锐利彩光 + 极细白金内刃丝（线性硬帽 <= 2.05）
+            vec3 voidBlack = mix(vec3(0.010, 0.005, 0.018), uColor * 0.04, 0.25);
+            vec3 electricRim = uColor * (primaryRim * 1.62 + outerCorona * 0.95 + lightningVein * 1.35 + shatterEdge * 1.15);
+            vec3 razorWhite = mix(uColor, vec3(1.0, 0.97, 1.0), 0.62) * (pow(max(primaryRim, 0.0001), 3.4) * 1.10 + lightningVein * 0.55);
+
+            vec3 col = mix(electricRim + razorWhite, voidBlack + razorWhite * 0.32, voidCore * 0.92);
+            col = min(col, vec3(2.05));
+
+            float alpha = clamp(
+              max(voidCore * 0.94, (primaryRim * 0.95 + outerCorona + lightningVein * 0.85 + shatterEdge * 0.65)) *
+              shatterMask * fadeEnv * camFade * openEnv,
+              0.0,
+              0.96
+            );
+            if (alpha <= 0.006) discard;
+
+            gl_FragColor = vec4(col, alpha);
+          }
+        `,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.NormalBlending,
+        side: THREE.DoubleSide,
+      });
+
+      const mesh = new THREE.Mesh(this.geometry, mat);
+      mesh.visible = false;
+      mesh.frustumCulled = false;
+      mesh.renderOrder = renderOrder;
+      this.group.add(mesh);
+
+      this.slots.push({
+        active: false,
+        age: 0,
+        duration: 0.55,
+        mesh,
+        mat,
+        baseScale: 1.0,
+      });
+    }
+  }
+
+  /** 构建 9.6m 巨型弯曲斜斩空间裂隙几何体（两端尖锐收口，中段带新月弧度） */
+  private createRiftSlashGeometry(): THREE.BufferGeometry {
+    const segs = 28;
+    const vertCount = (segs + 1) * 2;
+    const positions = new Float32Array(vertCount * 3);
+    const uvs = new Float32Array(vertCount * 2);
+    const indices: number[] = [];
+
+    const totalLen = 9.6;
+    const maxHalfH = 0.92;
+    const arcDepth = 1.45;
+
+    for (let i = 0; i <= segs; i++) {
+      const u = i / segs;
+      const x = (u - 0.5) * totalLen;
+      const arc = Math.sin(u * Math.PI);
+      const z = arc * arcDepth - arcDepth * 0.38;
+      const halfH = maxHalfH * Math.pow(Math.max(arc, 0.0001), 0.58);
+
+      const vi = i * 2;
+      positions[vi * 3] = x;
+      positions[vi * 3 + 1] = -halfH;
+      positions[vi * 3 + 2] = z;
+      uvs[vi * 2] = u;
+      uvs[vi * 2 + 1] = 0;
+
+      positions[(vi + 1) * 3] = x;
+      positions[(vi + 1) * 3 + 1] = halfH;
+      positions[(vi + 1) * 3 + 2] = z;
+      uvs[(vi + 1) * 2] = u;
+      uvs[(vi + 1) * 2 + 1] = 1;
+
+      if (i < segs) {
+        const a = vi;
+        const b = vi + 1;
+        const c = vi + 2;
+        const d = vi + 3;
+        indices.push(a, b, c, b, d, c);
+      }
+    }
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+    geo.setIndex(indices);
+    return geo;
+  }
+
+  public spawn(
+    origin: ReadonlyVec3,
+    target: ReadonlyVec3,
+    colorHex: number,
+    scale = 1.0,
+  ): void {
+    const s = this.slots[this.cursor];
+    this.cursor = (this.cursor + 1) % this.slots.length;
+
+    const clampedScale = Math.max(0.84, Math.min(1.22, scale));
+    s.active = true;
+    s.age = 0;
+    s.duration = 0.55;
+    s.baseScale = clampedScale;
+
+    this.tmpDir.set(target.x - origin.x, target.y - origin.y, target.z - origin.z);
+    if (this.tmpDir.lengthSq() < 1e-5) {
+      this.tmpDir.set(0, 0, 1);
+    } else {
+      this.tmpDir.normalize();
+    }
+
+    // 中点偏向目标一侧，抬高至胸腰斩击平面，确保特写镜头中巨刃斜斩完整入画
+    this.tmpMid.set(
+      THREE.MathUtils.lerp(origin.x, target.x, 0.56),
+      Math.max(1.55, THREE.MathUtils.lerp(origin.y, target.y, 0.55) + 0.15),
+      THREE.MathUtils.lerp(origin.z, target.z, 0.56),
+    );
+
+    // 构造正交基使裂隙弧面正面朝向攻击方向，再叠加 32°~46° 斜斩滚转角
+    this.tmpRight.crossVectors(this.tmpUp, this.tmpDir);
+    if (this.tmpRight.lengthSq() < 1e-5) {
+      this.tmpRight.set(1, 0, 0);
+    } else {
+      this.tmpRight.normalize();
+    }
+    this.tmpOrthoUp.crossVectors(this.tmpDir, this.tmpRight).normalize();
+    this.tmpRotMat.makeBasis(this.tmpRight, this.tmpOrthoUp, this.tmpDir);
+    this.tmpQuat.setFromRotationMatrix(this.tmpRotMat);
+
+    const slashSign = this.cursor % 2 === 0 ? 1 : -1;
+    const rollAngle = slashSign * (0.56 + Math.random() * 0.24);
+    this.tmpRollQuat.setFromAxisAngle(this.zAxis, rollAngle);
+    this.tmpQuat.multiply(this.tmpRollQuat);
+
+    s.mesh.visible = true;
+    s.mesh.position.copy(this.tmpMid);
+    s.mesh.quaternion.copy(this.tmpQuat);
+    s.mesh.scale.set(clampedScale, clampedScale, clampedScale);
+
+    (s.mat.uniforms.uColor.value as THREE.Color).setHex(colorHex);
+    s.mat.uniforms.uProgress.value = 0;
+    s.mat.uniforms.uSeed.value = Math.random() * 20.0;
+  }
+
+  public update(dt: number, elapsedTime: number): void {
+    for (let i = 0; i < this.slots.length; i++) {
+      const s = this.slots[i];
+      if (!s.active) continue;
+
+      s.age += dt;
+      if (s.age >= s.duration) {
+        s.active = false;
+        s.mesh.visible = false;
+        continue;
+      }
+
+      const t = s.age / s.duration;
+      // 极速劈开延展（8% 瞬间张满，随后微幅扩裂后定格碎散）
+      const stretch = s.baseScale * (0.65 + 0.42 * Math.min(1.0, t / 0.10) + t * 0.08);
+      s.mesh.scale.set(stretch, s.baseScale * (1.0 + t * 0.12), s.baseScale);
+      s.mat.uniforms.uTime.value = elapsedTime;
+      s.mat.uniforms.uProgress.value = t;
+    }
+  }
+
+  public clear(): void {
+    for (let i = 0; i < this.slots.length; i++) {
+      this.slots[i].active = false;
+      this.slots[i].mesh.visible = false;
+    }
+  }
+
+  public dispose(): void {
+    this.geometry.dispose();
+    for (let i = 0; i < this.slots.length; i++) {
+      this.slots[i].mat.dispose();
+    }
+  }
+}
+
+// ============================================================================
+// 8C. 停机坪永久焦坑裂纹 / 犁地熔融拖痕贴花池 (FloorScorchDecalPool, 24 实例, y = 0.022, renderOrder = 2)
+// ============================================================================
+
+interface FloorScorchSlot {
+  active: boolean;
+  px: number;
+  pz: number;
+  yaw: number;
+  radius: number;
+  mode: number; // 0 = crater, 1 = skid
+  age: number;
+  coolDuration: number; // crater 2.8s, skid 1.6s
+  heat: number;
+  flash: number;
+  seed: number;
+  r: number;
+  g: number;
+  b: number;
+}
+
+class FloorScorchDecalPool {
+  public readonly mesh: THREE.InstancedMesh;
+  private readonly slots: FloorScorchSlot[] = [];
+  private readonly modeArray: Float32Array;
+  private readonly heatArray: Float32Array;
+  private readonly flashArray: Float32Array;
+  private readonly seedArray: Float32Array;
+  private readonly colorArray: Float32Array;
+  private readonly modeAttr: THREE.InstancedBufferAttribute;
+  private readonly heatAttr: THREE.InstancedBufferAttribute;
+  private readonly flashAttr: THREE.InstancedBufferAttribute;
+  private readonly seedAttr: THREE.InstancedBufferAttribute;
+  private readonly colorAttr: THREE.InstancedBufferAttribute;
+  private cursor = 0;
+
+  private readonly tmpPos = new THREE.Vector3();
+  private readonly tmpQuat = new THREE.Quaternion();
+  private readonly tmpScale = new THREE.Vector3();
+  private readonly tmpMat = new THREE.Matrix4();
+  private readonly upAxis = new THREE.Vector3(0, 1, 0);
+
+  constructor(capacity: number, renderOrder: number) {
+    const geo = new THREE.PlaneGeometry(2.0, 2.0);
+    geo.rotateX(-Math.PI * 0.5);
+
+    this.modeArray = new Float32Array(capacity);
+    this.heatArray = new Float32Array(capacity);
+    this.flashArray = new Float32Array(capacity);
+    this.seedArray = new Float32Array(capacity);
+    this.colorArray = new Float32Array(capacity * 3);
+
+    this.modeAttr = new THREE.InstancedBufferAttribute(this.modeArray, 1);
+    this.heatAttr = new THREE.InstancedBufferAttribute(this.heatArray, 1);
+    this.flashAttr = new THREE.InstancedBufferAttribute(this.flashArray, 1);
+    this.seedAttr = new THREE.InstancedBufferAttribute(this.seedArray, 1);
+    this.colorAttr = new THREE.InstancedBufferAttribute(this.colorArray, 3);
+
+    geo.setAttribute('aMode', this.modeAttr);
+    geo.setAttribute('aHeat', this.heatAttr);
+    geo.setAttribute('aFlash', this.flashAttr);
+    geo.setAttribute('aSeed', this.seedAttr);
+    geo.setAttribute('aColor', this.colorAttr);
+
+    const mat = new THREE.ShaderMaterial({
+      vertexShader: /* glsl */ `
+        attribute float aMode;
+        attribute float aHeat;
+        attribute float aFlash;
+        attribute float aSeed;
+        attribute vec3 aColor;
+
+        varying vec2 vUv;
+        varying float vMode;
+        varying float vHeat;
+        varying float vFlash;
+        varying float vSeed;
+        varying vec3 vColor;
+
+        void main() {
+          vUv = uv;
+          vMode = aMode;
+          vHeat = aHeat;
+          vFlash = aFlash;
+          vSeed = aSeed;
+          vColor = aColor;
+          vec4 worldPos = instanceMatrix * vec4(position, 1.0);
+          gl_Position = projectionMatrix * modelViewMatrix * worldPos;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        precision highp float;
+
+        varying vec2 vUv;
+        varying float vMode;
+        varying float vHeat;
+        varying float vFlash;
+        varying float vSeed;
+        varying vec3 vColor;
+
+        float hash21(vec2 p) {
+          p = fract(p * vec2(127.1, 311.7));
+          p += dot(p, p + 34.23);
+          return fract(p.x * p.y);
+        }
+
+        float vNoise(vec2 p) {
+          vec2 i = floor(p);
+          vec2 f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          float a = hash21(i);
+          float b = hash21(i + vec2(1.0, 0.0));
+          float c = hash21(i + vec2(0.0, 1.0));
+          float d = hash21(i + vec2(1.0, 1.0));
+          return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+        }
+
+        void main() {
+          vec2 p = vUv * 2.0 - 1.0;
+
+          if (vMode < 0.5) {
+            // === CRATER：焦黑坑芯 + 锯齿辐射混凝土裂纹（软羽化、透明度严格 <= 0.56 不盖死双白环）===
+            float r = length(p);
+            if (r > 1.0) discard;
+
+            float ang = r > 1e-4 ? atan(p.y, p.x) : 0.0;
+            float nRough = vNoise(p * 4.8 + vec2(vSeed * 3.1, -vSeed * 2.3));
+            float nFine = vNoise(p * 11.5 + vec2(-vSeed * 1.7, vSeed * 4.2));
+
+            // 边缘径向软羽化，确保与湿润停机坪自然融合
+            float radialFeather = smoothstep(0.98, 0.34, r);
+            float scorchCore = smoothstep(0.84, 0.14, r + (nRough - 0.5) * 0.24) * radialFeather;
+
+            // 9 道有机锯齿辐射混凝土裂纹
+            float spokes = 9.0;
+            float sectorAng = ang + vSeed * 1.7 + (nRough - 0.5) * 0.48 + (nFine - 0.5) * 0.18;
+            float rayDist = abs(sin(sectorAng * spokes * 0.5)) * max(r, 0.08);
+            float crackWidth = mix(0.045, 0.014, r);
+            float crackLine = (1.0 - smoothstep(crackWidth * 0.35, crackWidth, rayDist)) *
+                              smoothstep(0.94, 0.52, r) *
+                              smoothstep(0.04, 0.14, r);
+            // 中圈环形崩裂纹
+            float ringCrack = (1.0 - smoothstep(0.015, 0.042, abs(r - (0.36 + (nRough - 0.5) * 0.12)))) *
+                              smoothstep(0.2, 0.8, nFine);
+
+            float cracks = clamp(max(crackLine, ringCrack * 0.85), 0.0, 1.0);
+            float darkAlpha = clamp((scorchCore * 0.44 + cracks * 0.56) * radialFeather, 0.0, 0.56);
+            if (darkAlpha <= 0.005) discard;
+
+            vec3 charBase = vec3(0.016, 0.020, 0.028) * (0.75 + 0.5 * nFine);
+            vec3 col = charBase;
+
+            // 初生 2.8s 内仅限极细裂纹深处透出炽热余温（稳态 <= 1.45，前 0.4s 瞬峰 <= 1.75）
+            if (vHeat > 0.005) {
+              float thinCrack = pow(max(cracks, 0.0001), 2.0) * smoothstep(0.78, 0.10, r);
+              float peakCap = mix(1.45, 1.75, vFlash);
+              vec3 molten = mix(vec3(1.38, 0.44, 0.06), vColor * 1.28, 0.38);
+              vec3 hotGlow = min(molten * (0.92 + 0.38 * vFlash), vec3(peakCap));
+              col = mix(charBase, hotGlow, clamp(thinCrack * vHeat * 1.15, 0.0, 1.0));
+            }
+
+            gl_FragColor = vec4(col, darkAlpha);
+          } else {
+            // === SKID：双轨犁地焦黑拖痕（透明度严格 <= 0.48，初生 1.6s 窄槽余烬）===
+            float endFade = smoothstep(1.0, 0.58, abs(p.y)) * smoothstep(1.0, 0.72, abs(p.x));
+            if (endFade <= 0.005) discard;
+
+            float scrapeNoise = vNoise(vec2(p.x * 10.0 + vSeed, p.y * 6.5 - vSeed * 2.1));
+            float wobble = (scrapeNoise - 0.5) * 0.08;
+            // 双脚金属靴底平行的两道混凝土刮痕
+            float trackL = exp(-((p.x + 0.28 + wobble) * 7.8) * ((p.x + 0.28 + wobble) * 7.8));
+            float trackR = exp(-((p.x - 0.28 - wobble) * 7.8) * ((p.x - 0.28 - wobble) * 7.8));
+            float tracks = clamp(max(trackL, trackR), 0.0, 1.0);
+            float streakTex = 0.55 + 0.45 * vNoise(vec2(p.x * 24.0, p.y * 4.0 + vSeed));
+
+            float darkAlpha = clamp(tracks * streakTex * endFade * 0.48, 0.0, 0.48);
+            if (darkAlpha <= 0.005) discard;
+
+            vec3 charBase = vec3(0.018, 0.022, 0.030);
+            vec3 col = charBase;
+
+            if (vHeat > 0.005) {
+              float narrowGroove = pow(max(tracks, 0.0001), 2.8) * streakTex;
+              float peakCap = mix(1.45, 1.75, vFlash);
+              vec3 ember = min(vec3(1.42, 0.46, 0.06) * (0.90 + 0.36 * vFlash), vec3(peakCap));
+              col = mix(charBase, ember, clamp(narrowGroove * vHeat, 0.0, 1.0));
+            }
+
+            gl_FragColor = vec4(col, darkAlpha);
+          }
+        }
+      `,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.NormalBlending,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+    });
+
+    this.mesh = new THREE.InstancedMesh(geo, mat, capacity);
+    this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.mesh.frustumCulled = false;
+    this.mesh.renderOrder = renderOrder;
+
+    this.tmpMat.makeScale(0, 0, 0);
+    for (let i = 0; i < capacity; i++) {
+      this.mesh.setMatrixAt(i, this.tmpMat);
+      this.slots.push({
+        active: false,
+        px: 0,
+        pz: 0,
+        yaw: 0,
+        radius: 2.2,
+        mode: 0,
+        age: 0,
+        coolDuration: 2.8,
+        heat: 0,
+        flash: 0,
+        seed: 0,
+        r: 1.0,
+        g: 0.52,
+        b: 0.10,
+      });
+    }
+    this.mesh.instanceMatrix.needsUpdate = true;
+  }
+
+  public spawn(
+    pos: ReadonlyVec3,
+    kind: 'crater' | 'skid',
+    color: THREE.Color,
+    radius = 2.6,
+    yaw = 0,
+  ): void {
+    // 坐标夹紧在 r <= 16.2m 混凝土停机坪安全区内，杜绝悬空出边
+    let px = pos.x;
+    let pz = pos.z;
+    const rSq = px * px + pz * pz;
+    const maxR = 16.2;
+    if (rSq > maxR * maxR) {
+      const inv = maxR / Math.sqrt(rSq);
+      px *= inv;
+      pz *= inv;
+    }
+
+    // 去重防中圈叠死黑：新坑距已有活跃坑 < 1.0m 直接覆写旧槽
+    let slotIdx = -1;
+    for (let i = 0; i < this.slots.length; i++) {
+      const existing = this.slots[i];
+      if (!existing.active) continue;
+      const dx = existing.px - px;
+      const dz = existing.pz - pz;
+      if (dx * dx + dz * dz < 1.0) {
+        slotIdx = i;
+        break;
+      }
+    }
+    if (slotIdx < 0) {
+      slotIdx = this.cursor;
+      this.cursor = (this.cursor + 1) % this.slots.length;
+    }
+
+    const s = this.slots[slotIdx];
+    const isSkid = kind === 'skid';
+    const clampedRadius = Math.max(1.0, Math.min(4.2, radius));
+
+    s.active = true;
+    s.px = px;
+    s.pz = pz;
+    s.yaw = yaw;
+    s.radius = clampedRadius;
+    s.mode = isSkid ? 1.0 : 0.0;
+    s.age = 0;
+    s.coolDuration = isSkid ? 1.6 : 2.8;
+    s.heat = 1.0;
+    s.flash = 1.0;
+    s.seed = Math.random() * 12.0;
+    s.r = color.r;
+    s.g = color.g;
+    s.b = color.b;
+
+    this.tmpPos.set(px, 0.022, pz);
+    this.tmpQuat.setFromAxisAngle(this.upAxis, yaw);
+    if (isSkid) {
+      this.tmpScale.set(clampedRadius * 0.58, 1.0, clampedRadius * 1.48);
+    } else {
+      this.tmpScale.set(clampedRadius, 1.0, clampedRadius);
+    }
+    this.tmpMat.compose(this.tmpPos, this.tmpQuat, this.tmpScale);
+    this.mesh.setMatrixAt(slotIdx, this.tmpMat);
+
+    this.modeArray[slotIdx] = s.mode;
+    this.heatArray[slotIdx] = 1.0;
+    this.flashArray[slotIdx] = 1.0;
+    this.seedArray[slotIdx] = s.seed;
+    const ci = slotIdx * 3;
+    this.colorArray[ci] = s.r;
+    this.colorArray[ci + 1] = s.g;
+    this.colorArray[ci + 2] = s.b;
+
+    this.mesh.instanceMatrix.needsUpdate = true;
+    this.modeAttr.needsUpdate = true;
+    this.heatAttr.needsUpdate = true;
+    this.flashAttr.needsUpdate = true;
+    this.seedAttr.needsUpdate = true;
+    this.colorAttr.needsUpdate = true;
+  }
+
+  public update(dt: number): void {
+    let heatDirty = false;
+    let flashDirty = false;
+
+    for (let i = 0; i < this.slots.length; i++) {
+      const s = this.slots[i];
+      if (!s.active) continue;
+      // 冷却完毕的焦坑/拖痕永久保留至 reset()，不再每帧上传属性省带宽
+      if (s.heat <= 0 && s.flash <= 0) continue;
+
+      s.age += dt;
+      if (s.heat > 0) {
+        const nextHeat = Math.max(0, 1.0 - s.age / s.coolDuration);
+        s.heat = nextHeat * nextHeat;
+        this.heatArray[i] = s.heat;
+        heatDirty = true;
+      }
+      if (s.flash > 0) {
+        const nextFlash = Math.max(0, 1.0 - s.age / 0.40);
+        s.flash = nextFlash * nextFlash;
+        this.flashArray[i] = s.flash;
+        flashDirty = true;
+      }
+    }
+
+    if (heatDirty) {
+      this.heatAttr.needsUpdate = true;
+    }
+    if (flashDirty) {
+      this.flashAttr.needsUpdate = true;
+    }
+  }
+
+  public clear(): void {
+    this.tmpMat.makeScale(0, 0, 0);
+    for (let i = 0; i < this.slots.length; i++) {
+      const s = this.slots[i];
+      s.active = false;
+      s.heat = 0;
+      s.flash = 0;
+      this.heatArray[i] = 0;
+      this.flashArray[i] = 0;
+      this.mesh.setMatrixAt(i, this.tmpMat);
+    }
+    this.cursor = 0;
+    this.mesh.instanceMatrix.needsUpdate = true;
+    this.heatAttr.needsUpdate = true;
+    this.flashAttr.needsUpdate = true;
+  }
+
+  public dispose(): void {
+    this.mesh.geometry.dispose();
+    (this.mesh.material as THREE.Material).dispose();
+  }
+}
+
+// ============================================================================
 // 9. 其它对象池结构体（光束、单拳蓄能、弹丸、剑气、残影、冲击波、点光源）
 // ============================================================================
 
@@ -1902,6 +2578,7 @@ interface ChargeVisual {
   ringMeshB: THREE.Mesh;
   ringMat: THREE.ShaderMaterial;
   lastSparkTime: number;
+  lastLightTime: number;
   active: boolean;
 }
 
@@ -1911,8 +2588,10 @@ interface ChargeVisual {
 
 const SPARK_CAPACITY = 640;
 const SMOKE_CAPACITY = 192;
-const DEBRIS_CAPACITY = 128;
+const DEBRIS_CAPACITY = 192;
 const MUZZLE_RING_CAPACITY = 18;
+const RIFT_SLASH_CAPACITY = 4;
+const FLOOR_SCORCH_CAPACITY = 24;
 const PROJECTILE_CAPACITY = 48;
 const AFTERIMAGE_CAPACITY = 16;
 const SHOCKWAVE_CAPACITY = 14;
@@ -1926,6 +2605,8 @@ export class VfxManager implements IVfxManager {
   private readonly smokePool: VolumetricSmokePool;
   private readonly debrisPool: MetalDebrisPool;
   private readonly muzzleRingPool: MuzzleShockRingPool;
+  private readonly riftSlashPool: SpatialRiftSlashPool;
+  private readonly floorScorchPool: FloorScorchDecalPool;
   private readonly sparkPool: MoltenSparkPool;
   private readonly shardPool: InstancedParticlePool;
   private readonly blastPool: InstancedParticlePool;
@@ -2002,6 +2683,8 @@ export class VfxManager implements IVfxManager {
   private readonly fistGoldColor = new THREE.Color(0xff981a);
   private readonly darkMetalColor = new THREE.Color(0x1f2530);
   private readonly gunmetalColor = new THREE.Color(0x647285);
+  private readonly concreteGrayColor = new THREE.Color(0x4b5360);
+  private readonly concreteDarkColor = new THREE.Color(0x2a303b);
   private readonly upAxis = new THREE.Vector3(0, 1, 0);
   private readonly zAxis = new THREE.Vector3(0, 0, 1);
 
@@ -2020,13 +2703,21 @@ export class VfxManager implements IVfxManager {
     this.smokePool = new VolumetricSmokePool(SMOKE_CAPACITY, 11);
     this.root.add(this.smokePool.mesh);
 
-    // 3. PBR 实体受光金属碎甲残骸池 (128 实例, renderOrder = 13)
+    // 3. PBR 实体受光金属碎甲与混凝土碎石池 (192 实例, 1 DrawCall, renderOrder = 13)
     this.debrisPool = new MetalDebrisPool(DEBRIS_CAPACITY, 13);
     this.root.add(this.debrisPool.mesh);
 
     // 4. 白色/冷青超音速空气音爆环池 (18 实例, renderOrder = 15)
     this.muzzleRingPool = new MuzzleShockRingPool(MUZZLE_RING_CAPACITY, 15);
     this.root.add(this.muzzleRingPool.mesh);
+
+    // 4B. 雷电将军级空间撕裂斜斩裂隙池 (4 组, NormalBlending 黑芯 + 紫/金电弧裂边, renderOrder = 16)
+    this.riftSlashPool = new SpatialRiftSlashPool(RIFT_SLASH_CAPACITY, 16);
+    this.root.add(this.riftSlashPool.group);
+
+    // 4C. 停机坪整局留存焦坑裂纹/犁地拖痕贴花池 (24 实例, y = 0.022, renderOrder = 2)
+    this.floorScorchPool = new FloorScorchDecalPool(FLOOR_SCORCH_CAPACITY, 2);
+    this.root.add(this.floorScorchPool.mesh);
 
     // 5. 橘金热熔金属火星雨专精池 (640 实例, 亮金白芯 + 炽橘红尾 + 弹跳微光, renderOrder = 18)
     this.sparkPool = new MoltenSparkPool(SPARK_CAPACITY, 18);
@@ -2220,6 +2911,7 @@ export class VfxManager implements IVfxManager {
         ringMeshB,
         ringMat,
         lastSparkTime: -1,
+        lastLightTime: -1,
         active: false,
       };
     };
@@ -2314,7 +3006,7 @@ export class VfxManager implements IVfxManager {
   ): void {
     const slot = this.lightPool[this.lightCursor];
     this.lightCursor = (this.lightCursor + 1) % LIGHT_POOL_SIZE;
-    const clampedPeak = Math.min(3.2, peakIntensity * 0.24);
+    const clampedPeak = Math.min(2.0, peakIntensity * 0.18);
     slot.light.position.set(x, Math.max(0.55, y), z);
     slot.light.color.setHex(colorHex);
     slot.light.intensity = clampedPeak;
@@ -2610,16 +3302,19 @@ export class VfxManager implements IVfxManager {
           color: fistColor,
         });
       }
-      if (chargeRatio > 0.55) {
-        this.triggerDynamicLight(
-          muzzlePos.x,
-          muzzlePos.y,
-          muzzlePos.z,
-          fistColor.getHex(),
-          3.8 + chargeRatio * 2.8,
-          0.12,
-        );
-      }
+    }
+
+    // 独立 0.12s 点光节流，避免蓄力高频火星连带 30Hz 闪烁地面与白甲
+    if (chargeRatio > 0.55 && this.elapsedTime - cv.lastLightTime >= 0.12) {
+      cv.lastLightTime = this.elapsedTime;
+      this.triggerDynamicLight(
+        muzzlePos.x,
+        muzzlePos.y,
+        muzzlePos.z,
+        fistColor.getHex(),
+        3.8 + chargeRatio * 2.8,
+        0.12,
+      );
     }
   }
 
@@ -2629,6 +3324,7 @@ export class VfxManager implements IVfxManager {
     cv.group.visible = false;
     cv.ringMat.uniforms.uCharge.value = 0;
     cv.lastSparkTime = -1;
+    cv.lastLightTime = -1;
   }
 
   public spawnEnergyWave(
@@ -2728,6 +3424,34 @@ export class VfxManager implements IVfxManager {
         tintMix: 0.0, // 100% 实拍橘金热熔铁花
         color: this.moltenAmberColor,
       });
+    }
+
+    // v4.3 重击增强：intensity >= 1.3 时追加 10~14 粒超高速炽白金长火星针 (18~28 m/s) 穿透景深
+    if (intensity >= 1.3) {
+      const needleCount = 10 + Math.floor(Math.random() * 5);
+      for (let i = 0; i < needleCount; i++) {
+        const speed = 18.0 + Math.random() * 10.0;
+        const spread = 1.08;
+        const vx = (this.tmpDir.x * 0.82 + (Math.random() - 0.5) * spread * 2.0) * speed;
+        const vy = (this.tmpDir.y * 0.65 + (Math.random() - 0.14) * 1.15) * speed * 0.72;
+        const vz = (this.tmpDir.z * 0.82 + (Math.random() - 0.5) * spread * 2.0) * speed;
+
+        this.sparkPool.emit({
+          px: pos.x + (Math.random() - 0.5) * 0.14,
+          py: Math.max(0.08, pos.y + (Math.random() - 0.5) * 0.14),
+          pz: pos.z + (Math.random() - 0.5) * 0.14,
+          vx,
+          vy,
+          vz,
+          maxAge: 0.22 + Math.random() * 0.18,
+          scaleStart: 0.94 + Math.random() * 0.56,
+          scaleEnd: 0.10,
+          gravity: 14.5,
+          drag: 1.25,
+          tintMix: 0.15,
+          color: this.whiteColor,
+        });
+      }
     }
 
     // 重拳暴击瞬间顺手补一缕暖橘金动态点光，把双机胸甲与拳套的金属高光咬出来
@@ -2883,36 +3607,41 @@ export class VfxManager implements IVfxManager {
       this.tmpDir.normalize();
     }
 
-    const n = Math.min(26, Math.max(3, count));
+    const n = Math.min(36, Math.max(4, count));
     for (let i = 0; i < n; i++) {
-      const speed = 4.8 + Math.random() * 9.8;
-      const spread = 1.05;
-      const vx = (this.tmpDir.x * 0.65 + (Math.random() - 0.5) * spread * 2) * speed;
-      const vy = (Math.max(0.25, this.tmpDir.y) + 0.35 + Math.random() * 0.95) * speed * 0.65;
-      const vz = (this.tmpDir.z * 0.65 + (Math.random() - 0.5) * spread * 2) * speed;
+      const speed = 6.5 + Math.random() * 9.0; // v4.3 凶狠初速 6.5 ~ 15.5 m/s
+      const spread = 1.08;
+      const vx = (this.tmpDir.x * 0.68 + (Math.random() - 0.5) * spread * 2) * speed;
+      const vy = (Math.max(0.28, this.tmpDir.y) + 0.38 + Math.random() * 0.98) * speed * 0.68;
+      const vz = (this.tmpDir.z * 0.68 + (Math.random() - 0.5) * spread * 2) * speed;
 
+      // 混合锻钢碎甲片 + 湿灰混凝土碎块，强化停机坪破坏感
       const roll = Math.random();
-      if (roll < 0.42) {
-        this.tmpColor.setHex(colorHex).multiplyScalar(0.65);
-      } else if (roll < 0.76) {
+      if (roll < 0.28) {
+        this.tmpColor.setHex(colorHex).multiplyScalar(0.68);
+      } else if (roll < 0.56) {
         this.tmpColor.copy(this.darkMetalColor);
+      } else if (roll < 0.80) {
+        this.tmpColor.copy(this.concreteGrayColor);
+      } else if (roll < 0.92) {
+        this.tmpColor.copy(this.concreteDarkColor);
       } else {
         this.tmpColor.copy(this.gunmetalColor);
       }
 
-      const baseScale = 0.70 + Math.random() * 0.92;
+      const baseScale = 0.88 + Math.random() * 1.18;
       this.debrisPool.emit({
-        px: pos.x + (Math.random() - 0.5) * 0.36,
-        py: Math.max(0.20, pos.y + (Math.random() - 0.3) * 0.40),
-        pz: pos.z + (Math.random() - 0.5) * 0.36,
+        px: pos.x + (Math.random() - 0.5) * 0.42,
+        py: Math.max(0.20, pos.y + (Math.random() - 0.3) * 0.44),
+        pz: pos.z + (Math.random() - 0.5) * 0.42,
         vx,
         vy,
         vz,
-        maxAge: 1.4 + Math.random() * 0.8,
-        sx: baseScale * (0.75 + Math.random() * 0.65),
-        sy: baseScale * (0.75 + Math.random() * 0.60),
-        sz: baseScale * (0.85 + Math.random() * 0.45),
-        spinSpeed: 10.0 + Math.random() * 14.0,
+        maxAge: 2.4 + Math.random() * 1.2, // v4.3 甲板留存 2.4 ~ 3.6s
+        sx: baseScale * (0.78 + Math.random() * 0.68),
+        sy: baseScale * (0.78 + Math.random() * 0.62),
+        sz: baseScale * (0.85 + Math.random() * 0.48),
+        spinSpeed: 11.0 + Math.random() * 15.0,
         color: this.tmpColor,
       });
     }
@@ -3014,6 +3743,15 @@ export class VfxManager implements IVfxManager {
       Math.min(1.5, clampedScale * 1.18),
     );
     this.spawnShockwave({ x: pos.x, y: 0.12, z: pos.z }, 0xe8f6ff, 5.4 * clampedScale, 0.34);
+    if (pos.y < 3.6) {
+      this.spawnFloorScorch(
+        { x: pos.x, y: 0, z: pos.z },
+        'crater',
+        colorHex,
+        Math.min(3.4, 1.85 * clampedScale),
+        Math.random() * Math.PI * 2,
+      );
+    }
     this.triggerDynamicLight(pos.x, pos.y + 0.55, pos.z, 0xff9224, lightIntensity, 0.32);
   }
 
@@ -3131,16 +3869,83 @@ export class VfxManager implements IVfxManager {
 
     this.spawnHitSparks(pos, { x: 0, y: 1, z: 0 }, 0xff9224, 38, 1.45);
     this.spawnShockwave({ x: pos.x, y: 0.14, z: pos.z }, 0xe8f6ff, 9.0, 0.44);
+    this.spawnFloorScorch({ x: pos.x, y: 0, z: pos.z }, 'crater', colorHex, 2.75, Math.random() * Math.PI * 2);
     this.triggerDynamicLight(pos.x, pos.y + 0.6, pos.z, 0xff9224, 12.5, 0.38);
   }
 
   public spawnUltBurst(_unitId: MechaId, pos: ReadonlyVec3, colorHex: number): void {
-    // 终极蓄能爆拳起手 / 砸地音爆：地面气浪与贴近拳面的短火花
+    // 终极蓄能爆拳起手 / 砸地音爆：地面气浪、永久裂纹焦坑与贴近拳面的短火花
     this.spawnShockwave({ x: pos.x, y: 0.16, z: pos.z }, 0xeef8ff, 4.8, 0.38);
     this.spawnMuzzleShockRing({ x: pos.x, y: pos.y, z: pos.z }, { x: 0, y: 1, z: 0 }, colorHex, 0.65);
     this.spawnSmokeBurst({ x: pos.x, y: 0.22, z: pos.z }, 4, 0.65);
     this.spawnHitSparks({ x: pos.x, y: pos.y, z: pos.z }, { x: 0, y: 1, z: 0 }, 0xff9224, 7, 0.65);
+    this.spawnFloorScorch({ x: pos.x, y: 0, z: pos.z }, 'crater', colorHex, 2.9, Math.random() * Math.PI * 2);
     this.triggerDynamicLight(pos.x, pos.y, pos.z, colorHex, 3.0, 0.18);
+  }
+
+  /** v4.3 雷电将军级深黑虚空芯 + 紫/金电弧锯齿裂边空间斜斩裂隙 */
+  public spawnUltSlashRift(
+    origin: ReadonlyVec3,
+    target: ReadonlyVec3,
+    colorHex: number,
+    scale = 1.0,
+  ): void {
+    this.riftSlashPool.spawn(origin, target, colorHex, scale);
+
+    // 沿裂隙劈落平面同步迸射电浆火花与空气音爆环，并砸出目标脚下永久焦坑
+    const midX = THREE.MathUtils.lerp(origin.x, target.x, 0.60);
+    const midY = Math.max(1.4, THREE.MathUtils.lerp(origin.y, target.y, 0.60));
+    const midZ = THREE.MathUtils.lerp(origin.z, target.z, 0.60);
+    const dx = target.x - origin.x;
+    const dy = target.y - origin.y;
+    const dz = target.z - origin.z;
+
+    this.tmpColor.setHex(colorHex);
+    for (let i = 0; i < 16; i++) {
+      const spd = 12.0 + Math.random() * 16.0;
+      this.sparkPool.emit({
+        px: midX + (Math.random() - 0.5) * 1.4,
+        py: Math.max(0.2, midY + (Math.random() - 0.5) * 1.1),
+        pz: midZ + (Math.random() - 0.5) * 1.4,
+        vx: (Math.random() - 0.5) * spd * 1.6,
+        vy: (Math.random() - 0.25) * spd,
+        vz: (Math.random() - 0.5) * spd * 1.6,
+        maxAge: 0.24 + Math.random() * 0.22,
+        scaleStart: 0.85 + Math.random() * 0.55,
+        scaleEnd: 0.08,
+        gravity: 13.5,
+        drag: 1.5,
+        tintMix: i % 2 === 0 ? 0.85 : 0.0,
+        color: this.tmpColor,
+      });
+    }
+
+    this.spawnMuzzleShockRing(
+      { x: midX, y: midY, z: midZ },
+      { x: dx, y: dy, z: dz },
+      colorHex,
+      Math.max(1.4, 1.8 * scale),
+    );
+    this.spawnFloorScorch(
+      { x: target.x, y: 0, z: target.z },
+      'crater',
+      colorHex,
+      Math.min(3.6, 2.8 * scale),
+      Math.atan2(dx, dz),
+    );
+    this.triggerDynamicLight(midX, midY, midZ, colorHex, 11.5, 0.30);
+  }
+
+  /** v4.3 停机坪整局留存焦坑裂纹 / 犁地熔融拖痕贴花（r <= 16.2m 安全夹紧，< 1m 防叠黑） */
+  public spawnFloorScorch(
+    pos: ReadonlyVec3,
+    kind: 'crater' | 'skid',
+    colorHex: number,
+    radius = 2.6,
+    yaw = 0,
+  ): void {
+    this.tmpColor.setHex(colorHex);
+    this.floorScorchPool.spawn(pos, kind, this.tmpColor, radius, yaw);
   }
 
   public update(scaledDt: number): void {
@@ -3151,10 +3956,12 @@ export class VfxManager implements IVfxManager {
     this.slashTrails.valkyrie.update(dt);
     this.slashTrails.ronin.update(dt);
 
-    // 2. 雨雾水汽/暗烟池 + 实体碎甲池 + 超音速音爆环池
+    // 2. 雨雾水汽/暗烟池 + 实体碎甲池 + 超音速音爆环池 + 空间斩裂池 + 永久焦坑贴花池
     this.smokePool.update(dt);
     this.debrisPool.update(dt);
     this.muzzleRingPool.update(dt);
+    this.riftSlashPool.update(dt, this.elapsedTime);
+    this.floorScorchPool.update(dt);
 
     // 3. 橘金热熔火星雨 + 晶体碎片 + 爆炸核
     this.sparkPool.update(dt);
@@ -3282,6 +4089,8 @@ export class VfxManager implements IVfxManager {
     this.smokePool.clear();
     this.debrisPool.clear();
     this.muzzleRingPool.clear();
+    this.riftSlashPool.clear();
+    this.floorScorchPool.clear();
     this.sparkPool.clear();
     this.shardPool.clear();
     this.blastPool.clear();
@@ -3337,6 +4146,8 @@ export class VfxManager implements IVfxManager {
     this.smokePool.dispose();
     this.debrisPool.dispose();
     this.muzzleRingPool.dispose();
+    this.riftSlashPool.dispose();
+    this.floorScorchPool.dispose();
     this.sparkPool.dispose();
     this.shardPool.dispose();
     this.blastPool.dispose();
