@@ -8,12 +8,16 @@
  */
 
 import { MATCH_CONFIG } from '../config/balance';
+import { DEFAULT_MATCHUP, MECHA_ORDER, MECHA_REGISTRY, getMechaDef } from '../config/mechas';
 import type {
   CameraMode,
   MatchHudSnapshot,
   MatchResult,
+  MatchSlot,
+  MatchupConfig,
   MechaHudState,
   MechaId,
+  MechaThemeCss,
   PlaybackSpeed,
   QualityLevel,
   SpectatorControls,
@@ -22,8 +26,10 @@ import type {
 type UltCueStage = 'idle' | 'near' | 'ready' | 'telegraph';
 
 interface UnitDomRefs {
+  side: MatchSlot;
   slot: HTMLElement;
   panel: HTMLElement;
+  nameEl: HTMLElement;
   aiTag: HTMLElement;
   shieldWrap: HTMLElement;
   shieldFill: HTMLElement;
@@ -49,47 +55,33 @@ interface UnitDomRefs {
   panelShakeUntilMs: number;
   delayedFlashUntilMs: number;
   damageStampUntilMs: number;
+  lastThemeKey: string;
+  lastDisplayName: string;
 }
 
-const V4_UNIT_DISPLAY: Readonly<
-  Record<MechaId, { readonly codeName: string; readonly cnName: string; readonly accentHex: string }>
-> = {
-  valkyrie: {
-    codeName: 'PEARL STRIKER',
-    cnName: '珍珠女武神',
-    accentHex: '#C084FC',
-  },
-  ronin: {
-    codeName: 'OBSIDIAN PHANTOM',
-    cnName: '黑金暗影',
-    accentHex: '#FFAA22',
-  },
+const SHORT_MECHA_NAMES: Readonly<Record<string, string>> = {
+  valkyrie: '女武神',
+  ronin: '暗影',
+  titan: '泰坦',
+  phantom: '幻影',
 };
 
-const V43_ULT_META: Readonly<
-  Record<
-    MechaId,
-    {
-      readonly moveName: string;
-      readonly subName: string;
-      readonly accentHex: string;
-      readonly accentRgb: string;
-    }
-  >
-> = {
-  valkyrie: {
-    moveName: '电浆裂空',
-    subName: 'PLASMA RIFT',
-    accentHex: '#b44cff',
-    accentRgb: '180, 76, 255',
-  },
-  ronin: {
-    moveName: '煌金陨星',
-    subName: 'SOLAR METEOR',
-    accentHex: '#ff981a',
-    accentRgb: '255, 152, 26',
-  },
-};
+const MATCHUP_DEBOUNCE_MS = 350;
+
+function safeGetMechaDef(id: MechaId) {
+  return MECHA_REGISTRY[id] ?? null;
+}
+
+function getCompactMechaName(id: MechaId, fullName: string): string {
+  const preset = SHORT_MECHA_NAMES[id];
+  if (preset) return preset;
+  return fullName.length > 3 ? fullName.slice(-3) : fullName;
+}
+
+function getDefaultThemeCss(): MechaThemeCss {
+  const fallback = getMechaDef(DEFAULT_MATCHUP.p1);
+  return fallback.themeCss;
+}
 
 const SPEED_STEPS: readonly PlaybackSpeed[] = [0.5, 1.0, 1.5];
 const BAR_IDLE_FADE_MS = 4000;
@@ -130,14 +122,22 @@ export class HudOverlay {
 
   // 标题叠层 DOM
   private readonly titleOverlay: HTMLElement;
+  private readonly titleM1: HTMLElement;
+  private readonly titleM2: HTMLElement;
   private readonly launchBtn: HTMLButtonElement;
   private readonly autoStartNote: HTMLElement;
 
-  // 底部导演控制台 + 右下角极简胶囊 DOM
+  // 底部导演控制台 + 极简选边切换胶囊 + 右下角极简胶囊 DOM
   private readonly directorBar: HTMLElement;
   private readonly cornerDock: HTMLElement;
   private readonly cornerAudioBtn: HTMLButtonElement;
   private readonly cornerToggleBtn: HTMLButtonElement;
+  private readonly matchupP1Btn: HTMLButtonElement;
+  private readonly matchupP1Dot: HTMLElement;
+  private readonly matchupP1Text: HTMLElement;
+  private readonly matchupP2Btn: HTMLButtonElement;
+  private readonly matchupP2Dot: HTMLElement;
+  private readonly matchupP2Text: HTMLElement;
   private readonly pauseBtn: HTMLButtonElement;
   private readonly muteBtn: HTMLButtonElement;
   private readonly qualityBtn: HTMLButtonElement;
@@ -156,8 +156,18 @@ export class HudOverlay {
   private readonly rematchCountdownText: HTMLElement;
   private readonly rematchHintText: HTMLElement;
   private readonly rematchFill: HTMLElement;
+  private readonly statsHeadP1: HTMLElement;
+  private readonly statsHeadP2: HTMLElement;
   private readonly statCells: Record<string, [HTMLElement, HTMLElement]> = {};
   private lastRenderedResult: MatchResult | null = null;
+
+  // v5.0 选边状态与 0.35s 热切换防抖定时器
+  private selectedP1Id: MechaId = DEFAULT_MATCHUP.p1;
+  private selectedP2Id: MechaId = DEFAULT_MATCHUP.p2;
+  private lastSnapP1Id: MechaId = DEFAULT_MATCHUP.p1;
+  private lastSnapP2Id: MechaId = DEFAULT_MATCHUP.p2;
+  private lastSeatThemeKey = '';
+  private matchupDebounceTimer: number | null = null;
 
   // 交互与响应式折叠状态
   private minimalHud = false;
@@ -220,8 +230,13 @@ export class HudOverlay {
     this.hudTop = document.createElement('div');
     this.hudTop.className = 'hud-top hidden';
 
-    this.p1Dom = this.createUnitPanel('p1', '1号机', V4_UNIT_DISPLAY.valkyrie.cnName);
-    this.p2Dom = this.createUnitPanel('p2', '2号机', V4_UNIT_DISPLAY.ronin.cnName);
+    const defaultP1Def = getMechaDef(DEFAULT_MATCHUP.p1);
+    const defaultP2Def = getMechaDef(DEFAULT_MATCHUP.p2);
+
+    this.p1Dom = this.createUnitPanel('p1', '1号机', defaultP1Def.displayName);
+    this.p2Dom = this.createUnitPanel('p2', '2号机', defaultP2Def.displayName);
+    this.applySeatThemeVars('p1', defaultP1Def.themeCss, this.p1Dom);
+    this.applySeatThemeVars('p2', defaultP2Def.themeCss, this.p2Dom);
 
     this.clockPanel = document.createElement('div');
     this.clockPanel.className = 'clock-panel';
@@ -277,16 +292,16 @@ export class HudOverlay {
     h1.textContent = 'IRON CLASH // 铁拳对决';
     const matchup = document.createElement('div');
     matchup.className = 'title-matchup';
-    const m1 = document.createElement('span');
-    m1.className = 'm1';
-    m1.textContent = '1号机 · 珍珠女武神';
+    this.titleM1 = document.createElement('span');
+    this.titleM1.className = 'm1';
+    this.titleM1.textContent = `1号机 · ${defaultP1Def.displayName}`;
     const vs = document.createElement('span');
     vs.className = 'vs';
     vs.textContent = 'VS';
-    const m2 = document.createElement('span');
-    m2.className = 'm2';
-    m2.textContent = '2号机 · 黑金暗影';
-    matchup.append(m1, vs, m2);
+    this.titleM2 = document.createElement('span');
+    this.titleM2.className = 'm2';
+    this.titleM2.textContent = `2号机 · ${defaultP2Def.displayName}`;
+    matchup.append(this.titleM1, vs, this.titleM2);
     titleHero.append(kicker, h1, matchup);
 
     const titleBottom = document.createElement('div');
@@ -324,9 +339,27 @@ export class HudOverlay {
       { passive: true },
     );
 
+    // v5.0 极简选边切换胶囊（底部可折叠控制栏最左侧，零弹窗、不增顶栏高度）
+    const matchupGroup = document.createElement('div');
+    matchupGroup.className = 'bar-group matchup-group';
+
+    const p1Pill = this.makeMatchupPill('p1');
+    this.matchupP1Btn = p1Pill.btn;
+    this.matchupP1Dot = p1Pill.dot;
+    this.matchupP1Text = p1Pill.text;
+
+    const p2Pill = this.makeMatchupPill('p2');
+    this.matchupP2Btn = p2Pill.btn;
+    this.matchupP2Dot = p2Pill.dot;
+    this.matchupP2Text = p2Pill.text;
+
+    matchupGroup.append(this.matchupP1Btn, this.matchupP2Btn);
+    this.updateMatchupPillLabels(false);
+
     const matchGroup = document.createElement('div');
     matchGroup.className = 'bar-group';
     const restartBtn = this.makeCtrlBtn('重开 (R)', () => {
+      this.clearPendingMatchupTimer();
       this.attemptAudioUnlock();
       this.controls.restartDuel();
     });
@@ -403,7 +436,7 @@ export class HudOverlay {
     this.fpsReadout.textContent = '60 FPS';
     sysGroup.append(this.muteBtn, this.qualityBtn, uiBtn, collapseBtn, this.fpsReadout);
 
-    this.directorBar.append(matchGroup, camGroup, speedGroup, sysGroup);
+    this.directorBar.append(matchupGroup, matchGroup, camGroup, speedGroup, sysGroup);
     barWrap.appendChild(this.directorBar);
 
     // 5. 右下角超小悬浮胶囊（手机横屏常驻 < 2% 面积）
@@ -472,8 +505,17 @@ export class HudOverlay {
     statsTable.className = 'stats-table';
     const head = document.createElement('div');
     head.className = 'stats-head';
-    head.innerHTML =
-      '<span class="c1">珍珠女武神</span><span style="text-align:center;color:var(--text-dim)">数据对比</span><span class="c3">黑金暗影</span>';
+    this.statsHeadP1 = document.createElement('span');
+    this.statsHeadP1.className = 'c1';
+    this.statsHeadP1.textContent = defaultP1Def.displayName;
+    const headMid = document.createElement('span');
+    headMid.style.textAlign = 'center';
+    headMid.style.color = 'var(--text-dim)';
+    headMid.textContent = '数据对比';
+    this.statsHeadP2 = document.createElement('span');
+    this.statsHeadP2.className = 'c3';
+    this.statsHeadP2.textContent = defaultP2Def.displayName;
+    head.append(this.statsHeadP1, headMid, this.statsHeadP2);
     statsTable.appendChild(head);
 
     const metrics: readonly { key: string; label: string }[] = [
@@ -507,6 +549,7 @@ export class HudOverlay {
     this.rematchBtn.textContent = '立即再战';
     this.rematchBtn.addEventListener('click', () => {
       this.rematchBtn.blur();
+      this.clearPendingMatchupTimer();
       this.attemptAudioUnlock();
       this.controls.restartDuel();
     });
@@ -568,6 +611,7 @@ export class HudOverlay {
           this.drawerOpen = false;
         }
         this.applyBarCollapseClasses();
+        this.updateMatchupPillLabels(this.matchupDebounceTimer !== null);
       }
     };
 
@@ -614,7 +658,177 @@ export class HudOverlay {
     return btn;
   }
 
-  private createUnitPanel(side: 'p1' | 'p2', unitLabel: string, codename: string): UnitDomRefs {
+  private makeMatchupPill(slot: MatchSlot): {
+    btn: HTMLButtonElement;
+    dot: HTMLElement;
+    text: HTMLElement;
+  } {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `ctrl-btn matchup-pill ${slot}`;
+    btn.title = slot === 'p1' ? '切换左侧出战机甲' : '切换右侧出战机甲';
+    const dot = document.createElement('span');
+    dot.className = 'matchup-dot';
+    const text = document.createElement('span');
+    text.className = 'matchup-text';
+    btn.append(dot, text);
+    btn.addEventListener('click', () => {
+      btn.blur();
+      this.attemptAudioUnlock();
+      this.cycleSlotMecha(slot);
+    });
+    return { btn, dot, text };
+  }
+
+  private clearPendingMatchupTimer(): void {
+    if (this.matchupDebounceTimer !== null) {
+      window.clearTimeout(this.matchupDebounceTimer);
+      this.matchupDebounceTimer = null;
+    }
+    this.matchupP1Btn?.classList.remove('pending');
+    this.matchupP2Btn?.classList.remove('pending');
+  }
+
+  private updateMatchupPillLabels(isPending: boolean): void {
+    const updateOne = (
+      slot: MatchSlot,
+      id: MechaId,
+      btn: HTMLButtonElement,
+      dot: HTMLElement,
+      text: HTMLElement,
+    ): void => {
+      const def = safeGetMechaDef(id);
+      const fullName = def?.displayName ?? id;
+      const theme = def?.themeCss ?? getDefaultThemeCss();
+      const sideLabel = slot === 'p1' ? '左' : '右';
+      text.textContent = this.compactMode
+        ? `${sideLabel}:${getCompactMechaName(id, fullName)}`
+        : `${sideLabel}: ${fullName} ↻`;
+      dot.style.backgroundColor = theme.accent;
+      btn.style.setProperty('--pill-accent', theme.accent);
+      btn.style.setProperty('--pill-soft', theme.accentSoft);
+      btn.style.setProperty('--pill-rgb', theme.accentRgb);
+      btn.classList.toggle('pending', isPending);
+    };
+
+    updateOne('p1', this.selectedP1Id, this.matchupP1Btn, this.matchupP1Dot, this.matchupP1Text);
+    updateOne('p2', this.selectedP2Id, this.matchupP2Btn, this.matchupP2Dot, this.matchupP2Text);
+  }
+
+  private cycleSlotMecha(slot: MatchSlot): void {
+    const roster = MECHA_ORDER as readonly MechaId[];
+    if (roster.length === 0) return;
+
+    const currentId = slot === 'p1' ? this.selectedP1Id : this.selectedP2Id;
+    const otherId = slot === 'p1' ? this.selectedP2Id : this.selectedP1Id;
+    const idx = roster.indexOf(currentId);
+    const nextId = roster[(idx + 1) % roster.length] ?? roster[0];
+
+    // 撞机智能互换：选到对手当前机体时自动互换左右槽位，零混淆
+    if (nextId === otherId) {
+      const prevP1 = this.selectedP1Id;
+      this.selectedP1Id = this.selectedP2Id;
+      this.selectedP2Id = prevP1;
+    } else if (slot === 'p1') {
+      this.selectedP1Id = nextId;
+    } else {
+      this.selectedP2Id = nextId;
+    }
+
+    this.lastDrawerInteractMs = performance.now();
+    this.updateMatchupPillLabels(true);
+
+    this.clearPendingMatchupTimer();
+    this.matchupP1Btn.classList.add('pending');
+    this.matchupP2Btn.classList.add('pending');
+    const nextMatchup: MatchupConfig = {
+      p1: this.selectedP1Id,
+      p2: this.selectedP2Id,
+    };
+    this.matchupDebounceTimer = window.setTimeout(() => {
+      this.matchupDebounceTimer = null;
+      this.matchupP1Btn.classList.remove('pending');
+      this.matchupP2Btn.classList.remove('pending');
+      this.controls.setMatchup?.(nextMatchup);
+    }, MATCHUP_DEBOUNCE_MS);
+  }
+
+  private resolveUnitTheme(u: MechaHudState | undefined, fallbackId: MechaId): MechaThemeCss {
+    if (u?.themeCss) return u.themeCss;
+    const def = safeGetMechaDef(u?.id ?? fallbackId) ?? safeGetMechaDef(fallbackId);
+    return def?.themeCss ?? getDefaultThemeCss();
+  }
+
+  private resolveUnitName(u: MechaHudState | undefined, fallbackId: MechaId): string {
+    const raw = (u?.displayName ?? '').trim();
+    if (raw) return raw;
+    const def = safeGetMechaDef(u?.id ?? fallbackId) ?? safeGetMechaDef(fallbackId);
+    return def?.displayName ?? fallbackId;
+  }
+
+  private applySeatThemeVars(slot: MatchSlot, theme: MechaThemeCss, dom: UnitDomRefs): void {
+    const key = `${theme.primary}|${theme.accent}|${theme.accentSoft}|${theme.accentRgb}|${theme.glow}|${theme.deep}`;
+    if (key !== dom.lastThemeKey) {
+      dom.lastThemeKey = key;
+      dom.slot.style.setProperty('--unit-primary', theme.primary);
+      dom.slot.style.setProperty('--unit-accent', theme.accent);
+      dom.slot.style.setProperty('--unit-accent-soft', theme.accentSoft);
+      dom.slot.style.setProperty('--unit-accent-rgb', theme.accentRgb);
+      dom.slot.style.setProperty('--unit-glow', theme.glow);
+      dom.slot.style.setProperty('--unit-deep', theme.deep);
+    }
+
+    const prefix = `--${slot}`;
+    this.host.style.setProperty(`${prefix}-primary`, theme.primary);
+    this.host.style.setProperty(`${prefix}-accent`, theme.accent);
+    this.host.style.setProperty(`${prefix}-accent-soft`, theme.accentSoft);
+    this.host.style.setProperty(`${prefix}-accent-rgb`, theme.accentRgb);
+    this.host.style.setProperty(`${prefix}-glow`, theme.glow);
+    this.host.style.setProperty(`${prefix}-deep`, theme.deep);
+  }
+
+  private syncThemeAndIdentity(snap: MatchHudSnapshot): void {
+    const p1Id = snap.p1MechaId ?? snap.p1.id;
+    const p2Id = snap.p2MechaId ?? snap.p2.id;
+    const p1Theme = this.resolveUnitTheme(snap.p1, p1Id);
+    const p2Theme = this.resolveUnitTheme(snap.p2, p2Id);
+    const p1Name = this.resolveUnitName(snap.p1, p1Id);
+    const p2Name = this.resolveUnitName(snap.p2, p2Id);
+
+    const seatKey = `${p1Id}:${p1Theme.accent}:${p1Theme.glow}|${p2Id}:${p2Theme.accent}:${p2Theme.glow}`;
+    if (seatKey !== this.lastSeatThemeKey) {
+      this.lastSeatThemeKey = seatKey;
+      this.applySeatThemeVars('p1', p1Theme, this.p1Dom);
+      this.applySeatThemeVars('p2', p2Theme, this.p2Dom);
+    }
+
+    if (p1Name !== this.p1Dom.lastDisplayName) {
+      this.p1Dom.lastDisplayName = p1Name;
+      this.p1Dom.nameEl.textContent = p1Name;
+      this.titleM1.textContent = `1号机 · ${p1Name}`;
+      this.statsHeadP1.textContent = p1Name;
+    }
+    if (p2Name !== this.p2Dom.lastDisplayName) {
+      this.p2Dom.lastDisplayName = p2Name;
+      this.p2Dom.nameEl.textContent = p2Name;
+      this.titleM2.textContent = `2号机 · ${p2Name}`;
+      this.statsHeadP2.textContent = p2Name;
+    }
+
+    this.lastSnapP1Id = p1Id;
+    this.lastSnapP2Id = p2Id;
+
+    if (
+      this.matchupDebounceTimer === null &&
+      (p1Id !== this.selectedP1Id || p2Id !== this.selectedP2Id)
+    ) {
+      this.selectedP1Id = p1Id;
+      this.selectedP2Id = p2Id;
+      this.updateMatchupPillLabels(false);
+    }
+  }
+
+  private createUnitPanel(side: MatchSlot, unitLabel: string, displayName: string): UnitDomRefs {
     const slot = document.createElement('div');
     slot.className = `unit-slot ${side}`;
 
@@ -631,7 +845,7 @@ export class HudOverlay {
     codeEl.textContent = unitLabel;
     const nameEl = document.createElement('span');
     nameEl.className = 'unit-name';
-    nameEl.textContent = codename;
+    nameEl.textContent = displayName;
     titleGroup.append(codeEl, nameEl);
 
     const tags = document.createElement('div');
@@ -719,8 +933,10 @@ export class HudOverlay {
     slot.append(panel, comboFloat, damageStamp);
 
     return {
+      side,
       slot,
       panel,
+      nameEl,
       aiTag,
       shieldWrap,
       shieldFill,
@@ -746,6 +962,8 @@ export class HudOverlay {
       panelShakeUntilMs: 0,
       delayedFlashUntilMs: 0,
       damageStampUntilMs: 0,
+      lastThemeKey: '',
+      lastDisplayName: displayName,
     };
   }
 
@@ -762,6 +980,7 @@ export class HudOverlay {
     let handled = true;
     switch (e.code) {
       case 'KeyR':
+        this.clearPendingMatchupTimer();
         this.controls.restartDuel();
         break;
       case 'Space':
@@ -778,6 +997,7 @@ export class HudOverlay {
           this.controls.startDuel();
         } else if (!this.resultPanel.classList.contains('hidden')) {
           e.preventDefault();
+          this.clearPendingMatchupTimer();
           this.controls.restartDuel();
         } else {
           handled = false;
@@ -916,21 +1136,48 @@ export class HudOverlay {
     dom.damageStamp.classList.remove('visible', 'tier-heavy', 'tier-break', 'tier-ult');
   }
 
+  private resolveUltCasterSlot(snap: MatchHudSnapshot): MatchSlot | null {
+    if (snap.ultCasterSlot === 'p1' || snap.ultCasterSlot === 'p2') {
+      return snap.ultCasterSlot;
+    }
+    if (snap.ultCasterId) {
+      const p1Match = snap.ultCasterId === snap.p1.id;
+      const p2Match = snap.ultCasterId === snap.p2.id;
+      if (p1Match && !p2Match) return 'p1';
+      if (p2Match && !p1Match) return 'p2';
+    }
+    return null;
+  }
+
   private showUltMoveStamp(snap: MatchHudSnapshot): void {
-    const caster: MechaId = snap.ultCasterId === 'ronin' ? 'ronin' : 'valkyrie';
-    const meta = V43_ULT_META[caster];
-    const moveName = (snap.ultMoveName ?? '').trim() || meta.moveName;
-    const key = `${caster}:${moveName}`;
+    const casterSlot: MatchSlot = this.resolveUltCasterSlot(snap) ?? 'p1';
+    const casterUnit = casterSlot === 'p1' ? snap.p1 : snap.p2;
+    const casterId = casterUnit.id;
+    const casterDef = safeGetMechaDef(casterId);
+    const theme = this.resolveUnitTheme(casterUnit, casterId);
+    const moveName =
+      (snap.ultMoveName ?? '').trim() ||
+      (casterUnit.ultMoveName ?? '').trim() ||
+      casterDef?.ultMoveName ||
+      '';
+    const subName =
+      (casterUnit.ultMoveSubName ?? '').trim() || casterDef?.ultMoveSubName || '';
+    const key = `${casterSlot}:${casterId}:${moveName}:${theme.accent}`;
     if (key === this.lastUltMoveKey && this.ultMoveStamp.classList.contains('visible')) {
       return;
     }
     this.lastUltMoveKey = key;
-    this.ultMoveStamp.classList.toggle('p1', caster === 'valkyrie');
-    this.ultMoveStamp.classList.toggle('p2', caster === 'ronin');
-    this.ultMoveStamp.style.setProperty('--ult-move-accent', meta.accentHex);
-    this.ultMoveStamp.style.setProperty('--ult-move-rgb', meta.accentRgb);
+    this.ultMoveStamp.classList.toggle('p1', casterSlot === 'p1');
+    this.ultMoveStamp.classList.toggle('p2', casterSlot === 'p2');
+    this.ultMoveStamp.style.setProperty('--unit-primary', theme.primary);
+    this.ultMoveStamp.style.setProperty('--unit-accent', theme.accent);
+    this.ultMoveStamp.style.setProperty('--unit-accent-soft', theme.accentSoft);
+    this.ultMoveStamp.style.setProperty('--unit-accent-rgb', theme.accentRgb);
+    this.ultMoveStamp.style.setProperty('--unit-glow', theme.glow);
+    this.ultMoveStamp.style.setProperty('--unit-deep', theme.deep);
     this.ultMoveTitle.textContent = moveName;
-    this.ultMoveSub.textContent = meta.subName;
+    this.ultMoveSub.textContent = subName;
+    this.ultMoveSub.hidden = subName.length === 0;
     this.ultMoveStamp.classList.remove('visible');
     void this.ultMoveStamp.offsetWidth;
     this.ultMoveStamp.classList.add('visible');
@@ -939,7 +1186,7 @@ export class HudOverlay {
   private syncUnitDamageFeedback(
     dom: UnitDomRefs,
     u: MechaHudState,
-    ultCasterId: MechaId | null | undefined,
+    snap: MatchHudSnapshot,
     now: number,
   ): void {
     const seq = u.lastDamageSeq ?? 0;
@@ -959,15 +1206,13 @@ export class HudOverlay {
         const delayCls = isUlt ? 'is-ult' : 'is-heavy';
 
         if (isUlt) {
-          const attackerId: MechaId =
-            ultCasterId === 'valkyrie' || ultCasterId === 'ronin'
-              ? ultCasterId
-              : u.id === 'valkyrie'
-              ? 'ronin'
-              : 'valkyrie';
-          const attackerMeta = V43_ULT_META[attackerId];
-          dom.panel.style.setProperty('--dmg-flash-accent', attackerMeta.accentHex);
-          dom.panel.style.setProperty('--dmg-flash-rgb', attackerMeta.accentRgb);
+          const victimSlot: MatchSlot = u.slot ?? dom.side;
+          const attackerSlot: MatchSlot =
+            this.resolveUltCasterSlot(snap) ?? (victimSlot === 'p1' ? 'p2' : 'p1');
+          const attackerUnit = attackerSlot === 'p1' ? snap.p1 : snap.p2;
+          const attackerTheme = this.resolveUnitTheme(attackerUnit, attackerUnit.id);
+          dom.panel.style.setProperty('--dmg-flash-accent', attackerTheme.accent);
+          dom.panel.style.setProperty('--dmg-flash-rgb', attackerTheme.accentRgb);
         } else if (isBreak) {
           dom.panel.style.setProperty('--dmg-flash-accent', '#ff5566');
           dom.panel.style.setProperty('--dmg-flash-rgb', '255, 85, 102');
@@ -1137,6 +1382,7 @@ export class HudOverlay {
     }
 
     this.syncControlToggles(snap, audioRunning);
+    this.syncThemeAndIdentity(snap);
 
     if (isTitle) {
       this.autoStartNote.textContent =
@@ -1146,8 +1392,8 @@ export class HudOverlay {
       return;
     }
 
-    this.syncUnit(this.p1Dom, snap.p1, snap.ultCasterId, now);
-    this.syncUnit(this.p2Dom, snap.p2, snap.ultCasterId, now);
+    this.syncUnit(this.p1Dom, snap.p1, snap, now);
+    this.syncUnit(this.p2Dom, snap.p2, snap, now);
 
     // 极净顶部中央时钟（彻底去除节点占领文字）
     this.clockDigits.textContent = snap.timeRemaining.toFixed(1);
@@ -1212,17 +1458,17 @@ export class HudOverlay {
     }
 
     if (isResult && snap.result) {
-      this.syncResultPanel(snap.result, snap.autoRematchCountdown);
+      this.syncResultPanel(snap.result, snap, snap.autoRematchCountdown);
     }
   }
 
   private syncUnit(
     dom: UnitDomRefs,
     u: MechaHudState,
-    ultCasterId: MechaId | null | undefined,
+    snap: MatchHudSnapshot,
     now: number,
   ): void {
-    this.syncUnitDamageFeedback(dom, u, ultCasterId, now);
+    this.syncUnitDamageFeedback(dom, u, snap, now);
     dom.panel.classList.toggle('armor-broken', u.isArmorBroken);
     dom.aiTag.textContent = u.aiTag;
     dom.aiTag.classList.toggle('phase2', u.coreShattered);
@@ -1298,30 +1544,50 @@ export class HudOverlay {
     }
   }
 
-  private syncResultPanel(res: MatchResult, countdown: number | null): void {
+  private syncResultPanel(
+    res: MatchResult,
+    snap: MatchHudSnapshot,
+    countdown: number | null,
+  ): void {
     if (this.lastRenderedResult !== res) {
       this.lastRenderedResult = res;
-      const winMeta = V4_UNIT_DISPLAY[res.winner];
+      const p1Id = this.lastSnapP1Id;
+      const p2Id = this.lastSnapP2Id;
+      const winSlot: MatchSlot =
+        res.winnerSlot === 'p1' || res.winnerSlot === 'p2'
+          ? res.winnerSlot
+          : res.winner === p1Id && p1Id !== p2Id
+          ? 'p1'
+          : 'p2';
+      const winUnit = winSlot === 'p1' ? snap.p1 : snap.p2;
+      const winTheme = this.resolveUnitTheme(winUnit, res.winner);
+      const winName = this.resolveUnitName(winUnit, res.winner);
+      const mirrorPrefix = p1Id === p2Id ? (winSlot === 'p1' ? '左席 · ' : '右席 · ') : '';
+
       this.resultReason.textContent =
         res.reason === 'ko' ? '击倒获胜' : '时间耗尽 · 判定获胜';
-      this.resultWinner.textContent = `${winMeta.cnName} 胜`;
-      this.resultWinner.style.color = winMeta.accentHex;
+      this.resultWinner.textContent = `${mirrorPrefix}${winName} 胜`;
+      this.resultWinner.style.color = winTheme.accentSoft;
       this.resultDuration.textContent = `用时 ${res.duration.toFixed(1)}s`;
       this.resultSeed.textContent = `编号 #${(res.seed % 100000).toString().padStart(5, '0')}`;
 
-      const s1 = res.stats.valkyrie;
-      const s2 = res.stats.ronin;
+      const s1 = res.slotStats?.p1 ?? res.stats[p1Id] ?? res.stats.valkyrie;
+      const s2 = res.slotStats?.p2 ?? res.stats[p2Id] ?? res.stats.ronin;
       const dur = Math.max(0.1, res.duration);
-      this.setStatRow('damage', `${s1.damageDealt}`, `${s2.damageDealt}`);
+      this.setStatRow('damage', `${s1?.damageDealt ?? 0}`, `${s2?.damageDealt ?? 0}`);
       this.setStatRow(
         'dps',
-        `${(s1.damageDealt / dur).toFixed(1)}`,
-        `${(s2.damageDealt / dur).toFixed(1)}`,
+        `${((s1?.damageDealt ?? 0) / dur).toFixed(1)}`,
+        `${((s2?.damageDealt ?? 0) / dur).toFixed(1)}`,
       );
-      this.setStatRow('breaks', `${s1.armorBreaksInflicted}`, `${s2.armorBreaksInflicted}`);
-      this.setStatRow('parries', `${s1.perfectParries}`, `${s2.perfectParries}`);
-      this.setStatRow('combo', `${s1.maxCombo} 连击`, `${s2.maxCombo} 连击`);
-      this.setStatRow('ults', `${s1.ultsUsed}`, `${s2.ultsUsed}`);
+      this.setStatRow(
+        'breaks',
+        `${s1?.armorBreaksInflicted ?? 0}`,
+        `${s2?.armorBreaksInflicted ?? 0}`,
+      );
+      this.setStatRow('parries', `${s1?.perfectParries ?? 0}`, `${s2?.perfectParries ?? 0}`);
+      this.setStatRow('combo', `${s1?.maxCombo ?? 0} 连击`, `${s2?.maxCombo ?? 0} 连击`);
+      this.setStatRow('ults', `${s1?.ultsUsed ?? 0}`, `${s2?.ultsUsed ?? 0}`);
     }
 
     if (countdown !== null) {
@@ -1347,6 +1613,7 @@ export class HudOverlay {
   }
 
   public dispose(): void {
+    this.clearPendingMatchupTimer();
     window.removeEventListener('pointermove', this.onPointerMoveBound);
     window.removeEventListener('touchend', this.onAudioUnlockGestureBound);
     window.removeEventListener('click', this.onAudioUnlockGestureBound);

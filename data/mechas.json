@@ -1,0 +1,883 @@
+{
+  "schemaVersion": "6.0.0",
+  "catalogHash": "9d414f5c7128aa0edfaebee7ae0ec0c1991cd0a2e4c0c2e63a01bb68c8939b33",
+  "defaultMatchup": {
+    "p1": "valkyrie",
+    "p2": "ronin"
+  },
+  "defaultP1MechaId": "valkyrie",
+  "defaultP2MechaId": "ronin",
+  "order": [
+    "valkyrie",
+    "ronin",
+    "titan",
+    "phantom"
+  ],
+  "mechas": {
+    "valkyrie": {
+      "id": "valkyrie",
+      "slotIndex": 1,
+      "displayName": "珍珠女武神",
+      "codename": "PEARL STRIKER",
+      "roleSummary": "全能强袭 · 凌厉连击 · 电浆裂空",
+      "archetype": "striker",
+      "stats": {
+        "height": 4.2,
+        "maxHp": 1000,
+        "maxShield": 315,
+        "shieldRegenRate": 39,
+        "moveSpeed": 10.6,
+        "dashDistance": 6.4,
+        "dashDuration": 0.24,
+        "dashInvincibleSec": 0.18,
+        "dashCooldown": 0.44,
+        "dashBoostCost": 32,
+        "phaseStealth": false,
+        "meleeComboCooldown": 1.15,
+        "coreShatterInvincibleSec": 0.8,
+        "coreShatterUltimateGain": 12,
+        "energyPassiveRateNormal": 0.52,
+        "energyPassiveRateOverdrive": 0.8,
+        "critChance": 0,
+        "critMultiplier": 1
+      },
+      "aiProfile": {
+        "preferredRangeMin": 2.15,
+        "preferredRangeMax": 4.6,
+        "attackCadenceMinSec": 0.48,
+        "attackCadenceMaxSec": 0.82,
+        "aggroWeight": 0.74,
+        "dashEngageChance": 0.72,
+        "dashFollowUpChance": 0.58,
+        "offensePrimaryWeight": 0.36,
+        "offenseSecondaryWeight": 0.17,
+        "defenseBaseChance": {
+          "melee": 0.45,
+          "heavy": 0.36,
+          "ultimate": 0.22
+        },
+        "defenseWeights": {
+          "dodge": 0.35,
+          "parry": 0.19,
+          "guard": 0.46
+        },
+        "parryTimingAccuracy": 0.3,
+        "parryTimingAccuracyPhase2": 0.4,
+        "dodgeLeadTimeSec": 0.13,
+        "parryLeadTimeSec": 0.1,
+        "phase2ParryWeightMult": 1.18
+      },
+      "assembly": {
+        "headStyle": "aero_helmet",
+        "shoulderStyle": "sleek_pauldrons",
+        "chestStyle": "streamlined",
+        "spineStyle": "titanium_violet",
+        "forearmStyle": "gauntlet",
+        "bodyScale": {
+          "width": 1,
+          "height": 1,
+          "depth": 1
+        },
+        "trimRouting": {
+          "pelvisSideSlot": "accent",
+          "beltBuckleSlot": "primary",
+          "trimLineSlot": "coreEmissive",
+          "jointRingSlot": "silver"
+        },
+        "armorFinish": {
+          "metalness": 0.4,
+          "roughness": 0.28,
+          "clearcoat": 0.26,
+          "clearcoatRoughness": 0.14,
+          "envMapIntensity": 1.15,
+          "bumpScale": 0.013,
+          "useDetailMap": false,
+          "frameMetalness": 0.58,
+          "accentFinish": {
+            "metalness": 0.76,
+            "roughness": 0.25,
+            "clearcoat": 0.22,
+            "clearcoatRoughness": 0.16,
+            "envMapIntensity": 1.26
+          },
+          "fistRestHex": 2761016
+        }
+      },
+      "palette": {
+        "primary": {
+          "hex": 14541804,
+          "metalness": 0.4,
+          "roughness": 0.28,
+          "clearcoat": 0.26,
+          "clearcoatRoughness": 0.14,
+          "envMapIntensity": 1.15,
+          "bumpScale": 0.013,
+          "useDetailMap": false
+        },
+        "frame": {
+          "hex": 1843241,
+          "metalness": 0.58,
+          "roughness": 0.56,
+          "envMapIntensity": 0.88,
+          "bumpScale": 0.026
+        },
+        "accent": {
+          "hex": 11582153,
+          "metalness": 0.76,
+          "roughness": 0.25,
+          "clearcoat": 0.22,
+          "clearcoatRoughness": 0.16,
+          "envMapIntensity": 1.26,
+          "bumpScale": 0.01
+        },
+        "silver": {
+          "hex": 13161184,
+          "metalness": 0.91,
+          "roughness": 0.21,
+          "envMapIntensity": 1.32
+        },
+        "visor": {
+          "hex": 461071,
+          "metalness": 0.2,
+          "roughness": 0.06,
+          "clearcoat": 1,
+          "clearcoatRoughness": 0.03,
+          "envMapIntensity": 1.85
+        },
+        "coreGlow": {
+          "hex": 11816191,
+          "baseIntensity": 1.55
+        },
+        "secondaryGlow": {
+          "hex": 8378623,
+          "baseIntensity": 1.35
+        },
+        "fistGlow": {
+          "restHex": 2761016,
+          "activeHex": 11816191,
+          "peakHex": 14922751,
+          "maxIntensity": 2.85
+        },
+        "shieldHex": 11816191,
+        "bladeGlowHex": 11816191,
+        "flameCoreHex": 13138687,
+        "flameEdgeHex": 7284968
+      },
+      "themeCss": {
+        "primary": "#dde3ec",
+        "accent": "#b44cff",
+        "accentSoft": "#c084fc",
+        "accentRgb": "180, 76, 255",
+        "glow": "#c084fc",
+        "deep": "#7c3aed"
+      },
+      "poseModifier": {
+        "tempoScale": 1,
+        "amplitude": 1,
+        "snapScale": 1,
+        "pelvisYOffset": 0
+      },
+      "animProfile": {
+        "idlePhaseOffset": 0,
+        "baseModifier": {
+          "tempoScale": 1,
+          "amplitude": 1,
+          "snapScale": 1,
+          "pelvisYOffset": 0
+        },
+        "actionOverrides": {
+          "dash_attack": {
+            "poseId": "flying_knee"
+          }
+        }
+      },
+      "loadout": {
+        "basicCombo": "valk_combo",
+        "defense": "valk_defense",
+        "offense": [
+          "valk_offense_spin",
+          "valk_offense_slam"
+        ],
+        "ultimate": "valk_ult"
+      },
+      "skillIds": [
+        "valk_combo",
+        "valk_defense",
+        "valk_offense_spin",
+        "valk_offense_slam",
+        "valk_ult"
+      ],
+      "ultMoveName": "电浆裂空",
+      "ultMoveSubName": "PLASMA OVERDRIVE FIST",
+      "ultCnTitle": "电浆贯空爆拳",
+      "ultImpactAccent": 11816191,
+      "ultImpactAngle": -0.38,
+      "ultImpactLegacyStyle": "violet_black"
+    },
+    "ronin": {
+      "id": "ronin",
+      "slotIndex": 2,
+      "displayName": "黑金暗影",
+      "codename": "OBSIDIAN PHANTOM",
+      "roleSummary": "技战反制 · 沉稳居合 · 煌金陨星",
+      "archetype": "counter",
+      "stats": {
+        "height": 4.2,
+        "maxHp": 960,
+        "maxShield": 320,
+        "shieldRegenRate": 42,
+        "moveSpeed": 9.8,
+        "dashDistance": 6.4,
+        "dashDuration": 0.24,
+        "dashInvincibleSec": 0.22,
+        "dashCooldown": 0.44,
+        "dashBoostCost": 32,
+        "phaseStealth": true,
+        "meleeComboCooldown": 1.15,
+        "coreShatterInvincibleSec": 0.8,
+        "coreShatterUltimateGain": 12,
+        "energyPassiveRateNormal": 0.52,
+        "energyPassiveRateOverdrive": 0.8,
+        "critChance": 0,
+        "critMultiplier": 1
+      },
+      "aiProfile": {
+        "preferredRangeMin": 2.15,
+        "preferredRangeMax": 4.6,
+        "attackCadenceMinSec": 0.48,
+        "attackCadenceMaxSec": 0.82,
+        "aggroWeight": 0.58,
+        "dashEngageChance": 0.72,
+        "dashFollowUpChance": 0.58,
+        "offensePrimaryWeight": 0.36,
+        "offenseSecondaryWeight": 0.17,
+        "defenseBaseChance": {
+          "melee": 0.45,
+          "heavy": 0.36,
+          "ultimate": 0.22
+        },
+        "defenseWeights": {
+          "dodge": 0.33,
+          "parry": 0.2,
+          "guard": 0.47
+        },
+        "parryTimingAccuracy": 0.3,
+        "parryTimingAccuracyPhase2": 0.4,
+        "dodgeLeadTimeSec": 0.14,
+        "parryLeadTimeSec": 0.1,
+        "phase2ParryWeightMult": 1.18
+      },
+      "assembly": {
+        "headStyle": "horned_samurai",
+        "shoulderStyle": "layered_blade",
+        "chestStyle": "angular_core",
+        "spineStyle": "gold_crest",
+        "forearmStyle": "bracer_blade",
+        "bodyScale": {
+          "width": 1,
+          "height": 1,
+          "depth": 1
+        },
+        "trimRouting": {
+          "pelvisSideSlot": "primary",
+          "beltBuckleSlot": "accent",
+          "trimLineSlot": "accent",
+          "jointRingSlot": "accent"
+        },
+        "armorFinish": {
+          "metalness": 0.74,
+          "roughness": 0.34,
+          "clearcoat": 0.18,
+          "clearcoatRoughness": 0.24,
+          "envMapIntensity": 1.32,
+          "bumpScale": 0.022,
+          "useDetailMap": true,
+          "frameMetalness": 0.64,
+          "accentFinish": {
+            "metalness": 0.92,
+            "roughness": 0.22,
+            "clearcoat": 0.2,
+            "clearcoatRoughness": 0.16,
+            "envMapIntensity": 1.52
+          },
+          "fistRestHex": 3812635
+        }
+      },
+      "palette": {
+        "primary": {
+          "hex": 1514274,
+          "metalness": 0.74,
+          "roughness": 0.34,
+          "clearcoat": 0.18,
+          "clearcoatRoughness": 0.24,
+          "envMapIntensity": 1.32,
+          "bumpScale": 0.022,
+          "useDetailMap": true
+        },
+        "frame": {
+          "hex": 2369844,
+          "metalness": 0.64,
+          "roughness": 0.56,
+          "envMapIntensity": 0.88,
+          "bumpScale": 0.026
+        },
+        "accent": {
+          "hex": 13935180,
+          "metalness": 0.92,
+          "roughness": 0.22,
+          "clearcoat": 0.2,
+          "clearcoatRoughness": 0.16,
+          "envMapIntensity": 1.52,
+          "bumpScale": 0.01
+        },
+        "silver": {
+          "hex": 7042178,
+          "metalness": 0.91,
+          "roughness": 0.21,
+          "envMapIntensity": 1.32
+        },
+        "visor": {
+          "hex": 724500,
+          "metalness": 0.2,
+          "roughness": 0.06,
+          "clearcoat": 1,
+          "clearcoatRoughness": 0.03,
+          "envMapIntensity": 1.85
+        },
+        "coreGlow": {
+          "hex": 16755234,
+          "baseIntensity": 1.55
+        },
+        "secondaryGlow": {
+          "hex": 14713368,
+          "baseIntensity": 1.35
+        },
+        "fistGlow": {
+          "restHex": 3812635,
+          "activeHex": 16750618,
+          "peakHex": 16769144,
+          "maxIntensity": 2.85
+        },
+        "shieldHex": 16755234,
+        "bladeGlowHex": 16755234,
+        "flameCoreHex": 16760896,
+        "flameEdgeHex": 13914642
+      },
+      "themeCss": {
+        "primary": "#171b22",
+        "accent": "#ff981a",
+        "accentSoft": "#ffaa22",
+        "accentRgb": "255, 152, 26",
+        "glow": "#ffaa22",
+        "deep": "#9a5b13"
+      },
+      "poseModifier": {
+        "tempoScale": 1,
+        "amplitude": 1,
+        "snapScale": 1,
+        "pelvisYOffset": 0
+      },
+      "animProfile": {
+        "idlePhaseOffset": 1.85,
+        "baseModifier": {
+          "tempoScale": 1,
+          "amplitude": 1,
+          "snapScale": 1,
+          "pelvisYOffset": 0
+        },
+        "actionOverrides": {
+          "dash_attack": {
+            "poseId": "low_lunge"
+          }
+        }
+      },
+      "loadout": {
+        "basicCombo": "ronin_combo",
+        "defense": "ronin_defense",
+        "offense": [
+          "ronin_offense_spin",
+          "ronin_offense_slam"
+        ],
+        "ultimate": "ronin_ult"
+      },
+      "skillIds": [
+        "ronin_combo",
+        "ronin_defense",
+        "ronin_offense_spin",
+        "ronin_offense_slam",
+        "ronin_ult"
+      ],
+      "ultMoveName": "煌金陨星",
+      "ultMoveSubName": "SOLAR ECLIPSE FIST",
+      "ultCnTitle": "炽金裂穹爆拳",
+      "ultImpactAccent": 16750618,
+      "ultImpactAngle": 0.34,
+      "ultImpactLegacyStyle": "gold_black"
+    },
+    "titan": {
+      "id": "titan",
+      "slotIndex": 3,
+      "displayName": "赤铸泰坦",
+      "codename": "CRIMSON TITAN",
+      "roleSummary": "重甲压制 · 霸体冲撞 · 熔核崩山",
+      "archetype": "juggernaut",
+      "stats": {
+        "height": 4.55,
+        "maxHp": 1180,
+        "maxShield": 280,
+        "shieldRegenRate": 35,
+        "moveSpeed": 8.6,
+        "dashDistance": 5.4,
+        "dashDuration": 0.26,
+        "dashInvincibleSec": 0.14,
+        "dashCooldown": 0.68,
+        "dashBoostCost": 36,
+        "phaseStealth": false,
+        "meleeComboCooldown": 1.44,
+        "coreShatterInvincibleSec": 0.8,
+        "coreShatterUltimateGain": 12,
+        "energyPassiveRateNormal": 0.52,
+        "energyPassiveRateOverdrive": 0.8,
+        "critChance": 0,
+        "critMultiplier": 1
+      },
+      "aiProfile": {
+        "preferredRangeMin": 2,
+        "preferredRangeMax": 4.2,
+        "attackCadenceMinSec": 0.56,
+        "attackCadenceMaxSec": 0.88,
+        "aggroWeight": 0.72,
+        "dashEngageChance": 0.59,
+        "dashFollowUpChance": 0.51,
+        "offensePrimaryWeight": 0.36,
+        "offenseSecondaryWeight": 0.24,
+        "defenseBaseChance": {
+          "melee": 0.42,
+          "heavy": 0.34,
+          "ultimate": 0.19
+        },
+        "defenseWeights": {
+          "dodge": 0.18,
+          "parry": 0.2,
+          "guard": 0.62
+        },
+        "parryTimingAccuracy": 0.27,
+        "parryTimingAccuracyPhase2": 0.35,
+        "dodgeLeadTimeSec": 0.11,
+        "parryLeadTimeSec": 0.1,
+        "phase2ParryWeightMult": 1.15
+      },
+      "assembly": {
+        "headStyle": "flat_siege",
+        "shoulderStyle": "heavy_bulk",
+        "chestStyle": "fortress_plate",
+        "spineStyle": "dual_exhaust",
+        "forearmStyle": "pile_bunker",
+        "bodyScale": {
+          "width": 1.22,
+          "height": 1.04,
+          "depth": 1.24
+        },
+        "trimRouting": {
+          "pelvisSideSlot": "accent",
+          "beltBuckleSlot": "accent",
+          "trimLineSlot": "coreEmissive",
+          "jointRingSlot": "silver"
+        },
+        "armorFinish": {
+          "metalness": 0.66,
+          "roughness": 0.44,
+          "clearcoat": 0.1,
+          "clearcoatRoughness": 0.32,
+          "envMapIntensity": 1.1,
+          "bumpScale": 0.028,
+          "useDetailMap": true,
+          "frameMetalness": 0.68,
+          "accentFinish": {
+            "metalness": 0.86,
+            "roughness": 0.3,
+            "clearcoat": 0.12,
+            "clearcoatRoughness": 0.24,
+            "envMapIntensity": 1.25
+          },
+          "fistRestHex": 3676438
+        }
+      },
+      "palette": {
+        "primary": {
+          "hex": 6167842,
+          "metalness": 0.66,
+          "roughness": 0.44,
+          "clearcoat": 0.1,
+          "clearcoatRoughness": 0.32,
+          "envMapIntensity": 1.1,
+          "bumpScale": 0.028,
+          "useDetailMap": true
+        },
+        "frame": {
+          "hex": 1579809,
+          "metalness": 0.68,
+          "roughness": 0.6,
+          "envMapIntensity": 0.82,
+          "bumpScale": 0.03
+        },
+        "accent": {
+          "hex": 3817804,
+          "metalness": 0.86,
+          "roughness": 0.3,
+          "clearcoat": 0.12,
+          "clearcoatRoughness": 0.24,
+          "envMapIntensity": 1.25,
+          "bumpScale": 0.016
+        },
+        "silver": {
+          "hex": 8818846,
+          "metalness": 0.92,
+          "roughness": 0.24,
+          "envMapIntensity": 1.3
+        },
+        "visor": {
+          "hex": 591883,
+          "metalness": 0.22,
+          "roughness": 0.08,
+          "clearcoat": 1,
+          "clearcoatRoughness": 0.04,
+          "envMapIntensity": 1.75
+        },
+        "coreGlow": {
+          "hex": 16726832,
+          "baseIntensity": 1.62
+        },
+        "secondaryGlow": {
+          "hex": 16743204,
+          "baseIntensity": 1.38
+        },
+        "fistGlow": {
+          "restHex": 3676438,
+          "activeHex": 16726832,
+          "peakHex": 16754770,
+          "maxIntensity": 2.85
+        },
+        "shieldHex": 16729392,
+        "bladeGlowHex": 16726832,
+        "flameCoreHex": 16746552,
+        "flameEdgeHex": 13180952
+      },
+      "themeCss": {
+        "primary": "#5e1d22",
+        "accent": "#ff3b30",
+        "accentSoft": "#ff6b57",
+        "accentRgb": "255, 59, 48",
+        "glow": "#ff5247",
+        "deep": "#8f1914"
+      },
+      "poseModifier": {
+        "tempoScale": 0.88,
+        "amplitude": 1.12,
+        "snapScale": 0.82,
+        "pelvisYOffset": -0.06
+      },
+      "animProfile": {
+        "idlePhaseOffset": 0.92,
+        "baseModifier": {
+          "tempoScale": 0.88,
+          "amplitude": 1.12,
+          "snapScale": 0.82,
+          "pelvisYOffset": -0.06
+        },
+        "actionOverrides": {
+          "dash": {
+            "poseId": "shoulder_ram",
+            "modifier": {
+              "amplitude": 1.08
+            }
+          },
+          "dash_attack": {
+            "poseId": "shoulder_ram",
+            "modifier": {
+              "amplitude": 1.14
+            }
+          },
+          "spin_kick": {
+            "poseId": "shoulder_ram",
+            "modifier": {
+              "tempoScale": 0.86,
+              "amplitude": 1.14
+            }
+          },
+          "aerial_slam": {
+            "poseId": "aerial_slam",
+            "modifier": {
+              "amplitude": 1.16
+            }
+          },
+          "guard": {
+            "poseId": "guard",
+            "modifier": {
+              "amplitude": 0.65,
+              "pelvisYOffset": -0.06
+            }
+          }
+        }
+      },
+      "loadout": {
+        "basicCombo": "titan_combo",
+        "defense": "titan_defense",
+        "offense": [
+          "titan_offense_ram",
+          "titan_offense_slam"
+        ],
+        "ultimate": "titan_ult"
+      },
+      "skillIds": [
+        "titan_combo",
+        "titan_defense",
+        "titan_offense_ram",
+        "titan_offense_slam",
+        "titan_ult"
+      ],
+      "ultMoveName": "熔核崩山",
+      "ultMoveSubName": "MOLTEN CATACLYSM",
+      "ultCnTitle": "熔核崩山打桩轰",
+      "ultImpactAccent": 16726832,
+      "ultImpactAngle": -0.26,
+      "ultImpactLegacyStyle": "custom_accent"
+    },
+    "phantom": {
+      "id": "phantom",
+      "slotIndex": 4,
+      "displayName": "苍刃幻影",
+      "codename": "CYAN MIRAGE",
+      "roleSummary": "极速奇袭 · 多段暴击 · 断界零闪",
+      "archetype": "skirmisher",
+      "stats": {
+        "height": 3.95,
+        "maxHp": 840,
+        "maxShield": 200,
+        "shieldRegenRate": 39,
+        "moveSpeed": 12.2,
+        "dashDistance": 7.2,
+        "dashDuration": 0.19,
+        "dashInvincibleSec": 0.24,
+        "dashCooldown": 0.32,
+        "dashBoostCost": 28,
+        "phaseStealth": true,
+        "meleeComboCooldown": 1.02,
+        "coreShatterInvincibleSec": 0.8,
+        "coreShatterUltimateGain": 12,
+        "energyPassiveRateNormal": 0.52,
+        "energyPassiveRateOverdrive": 0.8,
+        "critChance": 0.14,
+        "critMultiplier": 1.18
+      },
+      "aiProfile": {
+        "preferredRangeMin": 2.4,
+        "preferredRangeMax": 5,
+        "attackCadenceMinSec": 0.43,
+        "attackCadenceMaxSec": 0.71,
+        "aggroWeight": 0.84,
+        "dashEngageChance": 0.82,
+        "dashFollowUpChance": 0.66,
+        "offensePrimaryWeight": 0.38,
+        "offenseSecondaryWeight": 0.14,
+        "defenseBaseChance": {
+          "melee": 0.51,
+          "heavy": 0.43,
+          "ultimate": 0.24
+        },
+        "defenseWeights": {
+          "dodge": 0.56,
+          "parry": 0.22,
+          "guard": 0.22
+        },
+        "parryTimingAccuracy": 0.37,
+        "parryTimingAccuracyPhase2": 0.47,
+        "dodgeLeadTimeSec": 0.14,
+        "parryLeadTimeSec": 0.11,
+        "phase2ParryWeightMult": 1.22
+      },
+      "assembly": {
+        "headStyle": "sharp_ninja",
+        "shoulderStyle": "wing_fin",
+        "chestStyle": "slim_vector",
+        "spineStyle": "thruster_fins",
+        "forearmStyle": "twin_edge",
+        "bodyScale": {
+          "width": 0.9,
+          "height": 1.03,
+          "depth": 0.9
+        },
+        "trimRouting": {
+          "pelvisSideSlot": "accent",
+          "beltBuckleSlot": "accent",
+          "trimLineSlot": "coreEmissive",
+          "jointRingSlot": "silver"
+        },
+        "armorFinish": {
+          "metalness": 0.62,
+          "roughness": 0.26,
+          "clearcoat": 0.28,
+          "clearcoatRoughness": 0.14,
+          "envMapIntensity": 1.32,
+          "bumpScale": 0.012,
+          "useDetailMap": false,
+          "frameMetalness": 0.56,
+          "accentFinish": {
+            "metalness": 0.84,
+            "roughness": 0.24,
+            "clearcoat": 0.24,
+            "clearcoatRoughness": 0.15,
+            "envMapIntensity": 1.38
+          },
+          "fistRestHex": 1321016
+        }
+      },
+      "palette": {
+        "primary": {
+          "hex": 12109528,
+          "metalness": 0.62,
+          "roughness": 0.26,
+          "clearcoat": 0.28,
+          "clearcoatRoughness": 0.14,
+          "envMapIntensity": 1.32,
+          "bumpScale": 0.012,
+          "useDetailMap": false
+        },
+        "frame": {
+          "hex": 1121590,
+          "metalness": 0.56,
+          "roughness": 0.52,
+          "envMapIntensity": 0.92,
+          "bumpScale": 0.022
+        },
+        "accent": {
+          "hex": 2377346,
+          "metalness": 0.84,
+          "roughness": 0.24,
+          "clearcoat": 0.24,
+          "clearcoatRoughness": 0.15,
+          "envMapIntensity": 1.38,
+          "bumpScale": 0.01
+        },
+        "silver": {
+          "hex": 13951730,
+          "metalness": 0.94,
+          "roughness": 0.18,
+          "envMapIntensity": 1.42
+        },
+        "visor": {
+          "hex": 330518,
+          "metalness": 0.24,
+          "roughness": 0.05,
+          "clearcoat": 1,
+          "clearcoatRoughness": 0.03,
+          "envMapIntensity": 1.9
+        },
+        "coreGlow": {
+          "hex": 58879,
+          "baseIntensity": 1.58
+        },
+        "secondaryGlow": {
+          "hex": 7271423,
+          "baseIntensity": 1.36
+        },
+        "fistGlow": {
+          "restHex": 1321016,
+          "activeHex": 58879,
+          "peakHex": 11992063,
+          "maxIntensity": 2.85
+        },
+        "shieldHex": 58879,
+        "bladeGlowHex": 58879,
+        "flameCoreHex": 5239551,
+        "flameEdgeHex": 26342
+      },
+      "themeCss": {
+        "primary": "#b8c6d8",
+        "accent": "#00e5ff",
+        "accentSoft": "#6ef3ff",
+        "accentRgb": "0, 229, 255",
+        "glow": "#22d3ee",
+        "deep": "#0369a1"
+      },
+      "poseModifier": {
+        "tempoScale": 1.18,
+        "amplitude": 1.06,
+        "snapScale": 1.24,
+        "pelvisYOffset": 0.04
+      },
+      "animProfile": {
+        "idlePhaseOffset": 2.74,
+        "baseModifier": {
+          "tempoScale": 1.18,
+          "amplitude": 1.06,
+          "snapScale": 1.24,
+          "pelvisYOffset": 0.04
+        },
+        "actionOverrides": {
+          "dash": {
+            "poseId": "dash_burst",
+            "modifier": {
+              "pelvisYOffset": -0.08
+            }
+          },
+          "melee2": {
+            "poseId": "combo_hook",
+            "modifier": {
+              "mirror": true,
+              "tempoScale": 1.15
+            }
+          },
+          "melee3": {
+            "poseId": "phase_strike",
+            "modifier": {
+              "tempoScale": 1.12
+            }
+          },
+          "dash_attack": {
+            "poseId": "phase_strike",
+            "modifier": {
+              "tempoScale": 1.18
+            }
+          },
+          "aerial_slam": {
+            "poseId": "phase_strike",
+            "modifier": {
+              "tempoScale": 1.15,
+              "amplitude": 1.06
+            }
+          },
+          "ult_active": {
+            "poseId": "phase_strike",
+            "modifier": {
+              "tempoScale": 1.22,
+              "amplitude": 1.08
+            }
+          }
+        }
+      },
+      "loadout": {
+        "basicCombo": "phantom_combo",
+        "defense": "phantom_defense",
+        "offense": [
+          "phantom_offense_spin",
+          "phantom_offense_slam"
+        ],
+        "ultimate": "phantom_ult"
+      },
+      "skillIds": [
+        "phantom_combo",
+        "phantom_defense",
+        "phantom_offense_spin",
+        "phantom_offense_slam",
+        "phantom_ult"
+      ],
+      "ultMoveName": "断界零闪",
+      "ultMoveSubName": "ZERO RIFT BLITZ",
+      "ultCnTitle": "断界零闪穿界斩",
+      "ultImpactAccent": 58879,
+      "ultImpactAngle": -0.48,
+      "ultImpactLegacyStyle": "custom_accent"
+    }
+  }
+}

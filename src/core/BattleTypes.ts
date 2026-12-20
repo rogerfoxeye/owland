@@ -3,10 +3,8 @@
  */
 
 import type {
-  DashAttackConfig,
   MechaAIPersonalityConfig,
   MechaConfig,
-  MeleeStepConfig,
   RangedLightConfig,
   ThreatCategory,
 } from '../config/balance';
@@ -14,8 +12,23 @@ import type {
   AiTacticalState,
   CentralNodeState,
   HoloPillarId,
+  MatchSlot,
   MechaId,
 } from '../types/game';
+import type {
+  ComboStepDef,
+  DashAttackStepDef,
+  MechaDef,
+  SkillDef,
+} from '../types/registry';
+
+/** 解析后的单机固定 5 槽位技能集合（1 BASIC_COMBO + 1 DEFENSE + 2 OFFENSE + 1 ULTIMATE） */
+export interface ResolvedMechaSkills {
+  readonly basicCombo: SkillDef;
+  readonly defense: SkillDef;
+  readonly offense: readonly [SkillDef, SkillDef];
+  readonly ultimate: SkillDef;
+}
 
 export type RngFn = () => number;
 
@@ -116,17 +129,18 @@ export interface DashActionMeta {
 
 export interface MeleeActionMeta {
   readonly kind: 'MELEE';
-  readonly step: MeleeStepConfig;
+  readonly step: ComboStepDef;
   readonly threatId: number;
   elapsed: number;
   hitResolved: boolean;
+  multiHitCursor: number;
   chainTriggered: boolean;
   swingSfxPlayed: boolean;
 }
 
 export interface DashAttackActionMeta {
   readonly kind: 'DASH_ATTACK';
-  readonly da: DashAttackConfig;
+  readonly da: DashAttackStepDef;
   readonly threatId: number;
   elapsed: number;
   hitResolved: boolean;
@@ -265,7 +279,15 @@ export interface MechaRuntimeStats {
 }
 
 export interface MechaRuntime {
+  /** v5.0 对局席位（p1=左席, p2=右席；全局唯一运行时键，支持对调与镜像战） */
+  readonly slot: MatchSlot;
+  /** 机甲配置原型 ID（如 'valkyrie' | 'ronin' | 'titan' | 'phantom'） */
   readonly id: MechaId;
+  /** v5.0 机甲完整静态定义（来自 MECHA_REGISTRY） */
+  readonly def: MechaDef;
+  /** v5.0 固定 5 槽位技能解析集合（来自 SKILL_REGISTRY） */
+  readonly skills: ResolvedMechaSkills;
+  /** 兼容视图（基于 def.stats 映射，供旧接口读取） */
   readonly cfg: MechaConfig;
   readonly aiCfg: MechaAIPersonalityConfig;
 

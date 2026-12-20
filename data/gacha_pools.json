@@ -1,0 +1,298 @@
+{
+  "schemaVersion": "6.0.0",
+  "ticketCostPerPull": 1,
+  "crystalCostPerPull": 160,
+  "duplicateToShards": {
+    "SSR": {
+      "shards": 30,
+      "bonusAlloy": 150
+    },
+    "SR": {
+      "shards": 15,
+      "bonusAlloy": 80
+    },
+    "R": {
+      "shards": 8,
+      "bonusAlloy": 40
+    }
+  },
+  "pools": [
+    {
+      "id": "standard_hangar",
+      "name": "核心机库常驻池",
+      "subtitle": "全机体 · 核心芯片 · 升星碎片",
+      "active": true,
+      "ticketCost": 1,
+      "crystalCost": 160,
+      "pity": {
+        "srGuaranteeInterval": 10,
+        "ssrSoftPityStart": 30,
+        "ssrSoftPityStepRate": 0.08,
+        "ssrHardPity": 40
+      },
+      "rates": {
+        "SSR": 0.025,
+        "SR": 0.155,
+        "R": 0.82
+      },
+      "featuredMechaIds": [
+        "titan",
+        "phantom"
+      ],
+      "featuredRateUpShare": 0.6,
+      "entries": [
+        {
+          "id": "mecha_titan",
+          "itemType": "mecha",
+          "refId": "titan",
+          "name": "赤铸泰坦",
+          "rarity": "SSR",
+          "weight": 40,
+          "amount": 1
+        },
+        {
+          "id": "mecha_phantom",
+          "itemType": "mecha",
+          "refId": "phantom",
+          "name": "苍刃幻影",
+          "rarity": "SSR",
+          "weight": 40,
+          "amount": 1
+        },
+        {
+          "id": "mecha_ronin_ssr",
+          "itemType": "mecha",
+          "refId": "ronin",
+          "name": "黑金暗影",
+          "rarity": "SSR",
+          "weight": 20,
+          "amount": 1
+        },
+        {
+          "id": "mecha_ronin_sr",
+          "itemType": "mecha",
+          "refId": "ronin",
+          "name": "黑金暗影",
+          "rarity": "SR",
+          "weight": 22,
+          "amount": 1
+        },
+        {
+          "id": "mecha_valkyrie_sr",
+          "itemType": "mecha",
+          "refId": "valkyrie",
+          "name": "珍珠女武神",
+          "rarity": "SR",
+          "weight": 22,
+          "amount": 1
+        },
+        {
+          "id": "chip_sr_aegis",
+          "itemType": "chip",
+          "refId": "chip_sr_aegis_core",
+          "name": "SR 苍穹壁垒芯片",
+          "rarity": "SR",
+          "weight": 18,
+          "amount": 1
+        },
+        {
+          "id": "chip_sr_overclock",
+          "itemType": "chip",
+          "refId": "chip_sr_overclock_edge",
+          "name": "SR 极光过载芯片",
+          "rarity": "SR",
+          "weight": 18,
+          "amount": 1
+        },
+        {
+          "id": "chip_sr_kinetic",
+          "itemType": "chip",
+          "refId": "chip_sr_kinetic_drive",
+          "name": "SR 涡轮动力芯片",
+          "rarity": "SR",
+          "weight": 12,
+          "amount": 1
+        },
+        {
+          "id": "pack_sr_alloy",
+          "itemType": "alloy",
+          "refId": "alloy",
+          "name": "高纯强化合金箱",
+          "rarity": "SR",
+          "weight": 8,
+          "amount": 45
+        },
+        {
+          "id": "chip_r_hull",
+          "itemType": "chip",
+          "refId": "chip_r_titanium_plate",
+          "name": "R 钛钢装甲芯片",
+          "rarity": "R",
+          "weight": 20,
+          "amount": 1
+        },
+        {
+          "id": "chip_r_striker",
+          "itemType": "chip",
+          "refId": "chip_r_pulse_coil",
+          "name": "R 脉冲线圈芯片",
+          "rarity": "R",
+          "weight": 20,
+          "amount": 1
+        },
+        {
+          "id": "chip_r_thruster",
+          "itemType": "chip",
+          "refId": "chip_r_micro_thruster",
+          "name": "R 微型推进芯片",
+          "rarity": "R",
+          "weight": 15,
+          "amount": 1
+        },
+        {
+          "id": "pack_r_alloy",
+          "itemType": "alloy",
+          "refId": "alloy",
+          "name": "强化合金补给",
+          "rarity": "R",
+          "weight": 25,
+          "amount": 18
+        },
+        {
+          "id": "pack_r_credits",
+          "itemType": "credits",
+          "refId": "credits",
+          "name": "信用点补给包",
+          "rarity": "R",
+          "weight": 20,
+          "amount": 320
+        }
+      ]
+    },
+    {
+      "id": "stellar_up_titan_phantom",
+      "name": "星耀限定 · 泰坦与幻影",
+      "subtitle": "SSR 概率提升 · 40 抽必出 SSR",
+      "active": true,
+      "ticketCost": 1,
+      "crystalCost": 160,
+      "pity": {
+        "srGuaranteeInterval": 10,
+        "ssrSoftPityStart": 30,
+        "ssrSoftPityStepRate": 0.08,
+        "ssrHardPity": 40
+      },
+      "rates": {
+        "SSR": 0.028,
+        "SR": 0.162,
+        "R": 0.81
+      },
+      "featuredMechaIds": [
+        "titan",
+        "phantom"
+      ],
+      "featuredRateUpShare": 0.75,
+      "entries": [
+        {
+          "id": "mecha_titan_up",
+          "itemType": "mecha",
+          "refId": "titan",
+          "name": "赤铸泰坦",
+          "rarity": "SSR",
+          "weight": 45,
+          "amount": 1
+        },
+        {
+          "id": "mecha_phantom_up",
+          "itemType": "mecha",
+          "refId": "phantom",
+          "name": "苍刃幻影",
+          "rarity": "SSR",
+          "weight": 45,
+          "amount": 1
+        },
+        {
+          "id": "chip_ssr_singularity",
+          "itemType": "chip",
+          "refId": "chip_ssr_singularity_core",
+          "name": "SSR 奇点核心芯片",
+          "rarity": "SSR",
+          "weight": 10,
+          "amount": 1
+        },
+        {
+          "id": "mecha_ronin_up_sr",
+          "itemType": "mecha",
+          "refId": "ronin",
+          "name": "黑金暗影",
+          "rarity": "SR",
+          "weight": 25,
+          "amount": 1
+        },
+        {
+          "id": "mecha_valkyrie_up_sr",
+          "itemType": "mecha",
+          "refId": "valkyrie",
+          "name": "珍珠女武神",
+          "rarity": "SR",
+          "weight": 25,
+          "amount": 1
+        },
+        {
+          "id": "chip_sr_aegis_up",
+          "itemType": "chip",
+          "refId": "chip_sr_aegis_core",
+          "name": "SR 苍穹壁垒芯片",
+          "rarity": "SR",
+          "weight": 25,
+          "amount": 1
+        },
+        {
+          "id": "chip_sr_overclock_up",
+          "itemType": "chip",
+          "refId": "chip_sr_overclock_edge",
+          "name": "SR 极光过载芯片",
+          "rarity": "SR",
+          "weight": 25,
+          "amount": 1
+        },
+        {
+          "id": "chip_r_hull_up",
+          "itemType": "chip",
+          "refId": "chip_r_titanium_plate",
+          "name": "R 钛钢装甲芯片",
+          "rarity": "R",
+          "weight": 25,
+          "amount": 1
+        },
+        {
+          "id": "chip_r_striker_up",
+          "itemType": "chip",
+          "refId": "chip_r_pulse_coil",
+          "name": "R 脉冲线圈芯片",
+          "rarity": "R",
+          "weight": 25,
+          "amount": 1
+        },
+        {
+          "id": "pack_r_alloy_up",
+          "itemType": "alloy",
+          "refId": "alloy",
+          "name": "强化合金补给",
+          "rarity": "R",
+          "weight": 30,
+          "amount": 20
+        },
+        {
+          "id": "pack_r_credits_up",
+          "itemType": "credits",
+          "refId": "credits",
+          "name": "信用点补给包",
+          "rarity": "R",
+          "weight": 20,
+          "amount": 350
+        }
+      ]
+    }
+  ]
+}

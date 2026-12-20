@@ -8,7 +8,9 @@
 // 基础类型定义（与 src/types/game.ts 字面量联合 100% 严格等价对齐）
 // ============================================================================
 
-export type MechaId = 'valkyrie' | 'ronin';
+export type MechaId = string;
+export type LegacyMechaId = 'valkyrie' | 'ronin';
+export type MatchSlot = 'p1' | 'p2';
 
 export type AiTacticalState =
   | 'CONTEST_NODE'
@@ -217,6 +219,11 @@ export interface ArenaConfig {
   /** 中央超载能量节点 */
   readonly overdriveNode: OverdriveNodeConfig;
 }
+
+export const SPAWN_POSITIONS_BY_SLOT: Readonly<Record<MatchSlot, Vec3Tuple>> = {
+  p1: { x: -11.0, y: 0, z: 0 },
+  p2: { x: 11.0, y: 0, z: 0 },
+};
 
 export const ARENA_CONFIG: ArenaConfig = {
   radius: 19.0,
@@ -1072,14 +1079,14 @@ export interface KungFuMechaDamageProfile {
   readonly ultimate: number;
 }
 
-export interface KungFuDamageConfig {
+export type KungFuDamageConfig = {
   readonly valkyrie: KungFuMechaDamageProfile;
   readonly ronin: KungFuMechaDamageProfile;
   readonly ultimateShieldMultiplier: number;
   readonly ultimateShieldPierceRatio: number;
   /** 终极必杀穿透主动举盾（仅减伤 35%，不可白嫖 65% 常规减伤） */
   readonly ultimateGuardDamageReduction: number;
-}
+} & Readonly<Record<string, KungFuMechaDamageProfile>>;
 
 /** v4.3 近身功夫 1:1 伤害守恒对冲表（对齐 docs/V43_FEEL_TUNING.md §2.2） */
 export const KUNG_FU_DAMAGE_CONFIG: KungFuDamageConfig = {
@@ -1106,7 +1113,7 @@ export const KUNG_FU_DAMAGE_CONFIG: KungFuDamageConfig = {
   ultimateShieldMultiplier: 1.80,
   ultimateShieldPierceRatio: 0.55,
   ultimateGuardDamageReduction: 0.35,
-};
+} as unknown as KungFuDamageConfig;
 
 export interface CombatFeelConfig {
   readonly referenceFps: number;

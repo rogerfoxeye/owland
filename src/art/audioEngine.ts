@@ -14,7 +14,7 @@
  *   14 并发声部软限幅保护、同类防抖、严禁总 sfxGain 挂载 WaveShaper（仅单音色轻度过载）。
  */
 
-import type { BgmStage, IAudioEngine, MechaId, SfxType } from '../types/game';
+import type { BgmStage, IAudioEngine, MatchSlot, SfxType } from '../types/game';
 
 interface SfxPolicy {
   readonly throttleMs: number;
@@ -97,7 +97,7 @@ export class AudioEngine implements IAudioEngine {
   private muted = false;
   private activeVoices = 0;
   private readonly lastPlayedMs = new Map<SfxType, number>();
-  private readonly telegraphHandles = new Map<MechaId, ActiveTelegraphHandle>();
+  private readonly telegraphHandles = new Map<string, ActiveTelegraphHandle>();
 
   // 动态 BGM Lookahead 调度状态
   private bgmRunning = false;
@@ -1636,10 +1636,11 @@ export class AudioEngine implements IAudioEngine {
   }
 
   /**
-   * 0.40s 必杀释放前轻沉低频蓄气升频音（支持随时干净取消，静音/未解锁下安全静默）
+   * 0.40s 必杀释放前轻沉低频蓄气升频音（按 MatchSlot | string 隔离，支持镜像战且支持随时干净取消）
    */
-  public startUltTelegraphCharge(unitId: MechaId, durationSec = 0.4): void {
-    this.stopUltTelegraphCharge(unitId);
+  public startUltTelegraphCharge(slot: MatchSlot | string, durationSec = 0.4): void {
+    const key = String(slot);
+    this.stopUltTelegraphCharge(key);
     const ctx = this.ensureContext();
     if (!ctx || !this.sfxGain || this.muted || ctx.state !== 'running') return;
 
@@ -1683,10 +1684,10 @@ export class AudioEngine implements IAudioEngine {
     oscMid.stop(t + dur + 0.05);
 
     const cleanupTimer = window.setTimeout(() => {
-      this.telegraphHandles.delete(unitId);
+      this.telegraphHandles.delete(key);
     }, Math.ceil((dur + 0.06) * 1000));
 
-    this.telegraphHandles.set(unitId, {
+    this.telegraphHandles.set(key, {
       gain: masterEnv,
       nodes: [oscLow, oscMid],
       cleanupTimer,
@@ -1694,10 +1695,11 @@ export class AudioEngine implements IAudioEngine {
   }
 
   /**
-   * 立即干净停止指定机体（或全部）0.40s 蓄气升频音（预兆被破盾/碎核/KO/超时/抢先定格取消时调用）
+   * 立即干净停止指定席位/机体（或全部）0.40s 蓄气升频音（预兆被破盾/碎核/KO/超时/抢先定格取消时调用）
    */
-  public stopUltTelegraphCharge(unitId?: MechaId): void {
-    const targets: MechaId[] = unitId ? [unitId] : Array.from(this.telegraphHandles.keys());
+  public stopUltTelegraphCharge(slot?: MatchSlot | string): void {
+    const targets: string[] =
+      slot !== undefined ? [String(slot)] : Array.from(this.telegraphHandles.keys());
     const now = this.ctx?.currentTime ?? 0;
 
     for (const id of targets) {

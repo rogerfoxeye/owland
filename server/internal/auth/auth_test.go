@@ -1,0 +1,198 @@
+package auth
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"owland/server/internal/catalog"
+	"owland/server/internal/db"
+)
+
+func setupAuthTest(t *testing.T) (*Service, *Handler, *http.ServeMux, func() *time.Time) {
+	t.Helper()
+	ctx := context.Background()
+
+	dataDir := filepath.Join("..", "..", "..", "data")
+	if _, err := os.Stat(filepath.Join(dataDir, "quiz_bank.json")); err != nil {
+		t.Fatalf("cannot locate data dir: %v", err)
+	}
+	catStore, err := catalog.Load(dataDir)
+	if err != nil {
+		t.Fatalf("catalog.Load failed: %v", err)
+	}
+
+	dbPath := filepath.Join(t.TempDir(), "test.db")
+	sqlDB, err := db.Open(ctx, dbPath)
+	if err != nil {
+		t.Fatalf("db.Open failed: %v", err)
+	}
+	t.Cleanup(func() { _ = sqlDB.Close() })
+
+	if err := db.Migrate(ctx, sqlDB); err != nil {
+		t.Fatalf("db.Migrate failed: %v", err)
+	}
+	if err := catStore.SyncPoolsToDB(ctx, sqlDB); err != nil {
+		t.Fatalf("SyncPoolsToDB failed: %v", err)
+	}
+
+	loc, err := time.LoadLocation("Asia/Shanghai")
+	if err != nil {
+		t.Fatalf("load Asia/Shanghai: %v", err)
+	}
+	curNow := time.Date(2026, 12, 21, 10, 0, 0, 0, loc)
+
+	// 测试环境用较低 bcrypt cost 提速，生产默认配置为 cost=12（见 config.Default()）。
+	svc := NewService(sqlDB, catStore, 7*24*time.Hour, 4)
+	svc.Now = func() time.Time { return curNow }
+
+	handler := NewHandler(svc, "owland_session", false, 7*24*time.Hour)
+	mux := http.NewServeMux()
+	handler.RegisterRoutes(mux)
+
+	return svc, handler, mux, func() *time.Time { return &curNow }
+}
+
+func TestAuthRegisterLoginMeLogoutAndAutoPromote(t *testing.T) {
+	svc, _, mux, nowPtr := setupAuthTest(t)
+
+	// 1. 注册时传入非法年级应返回 400
+	badBody, _ := json.Marshal(map[string]any{
+		"username": "bad_grade_kid",
+		"password": "password123",
+		"grade":    "g99",
+	})
+	recBad := httptest.NewRecorder()
+	mux.ServeHTTP(recBad, httptest.NewRequest(http.MethodPost, "/api/auth/register", bytes.NewReader(badBody)))
+	if recBad.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 for invalid grade, got %d: %s", recBad.Code, recBad.Body.String())
+	}
+
+	// 2. 正常注册：2026-12-21 选择五年级 g5
+	regBody, _ := json.Marshal(map[string]any{
+		"username":    "sz_pilot01",
+		"password":    "pilot2026",
+		"displayName": "深圳小机师",
+		"grade":       "g5",
+		"region":      "shenzhen",
+	})
+	recReg := httptest.NewRecorder()
+	mux.ServeHTTP(recReg, httptest.NewRequest(http.MethodPost, "/api/auth/register", bytes.NewReader(regBody)))
+	if recReg.Code != http.StatusCreated {
+		t.Fatalf("expected 201 on register, got %d: %s", recReg.Code, recReg.Body.String())
+	}
+
+	var regResp AuthResult
+	if err := json.Unmarshal(recReg.Body.Bytes(), &regResp); err != nil {
+		t.Fatalf("decode register response: %v", err)
+	}
+	// 校验原子新手大礼包：valkyrie + 3 券 + 1500 信用点 + 60 强化合金
+	if regResp.Wallet.Tickets != 3 || regResp.Wallet.Credits != 1500 || regResp.Wallet.Alloy != 60 {
+		t.Fatalf("unexpected starter wallet: %+v", regResp.Wallet)
+	}
+	if len(regResp.Mechas) != 1 || regResp.Mechas[0].MechaID != "valkyrie" || !regResp.Mechas[0].IsEquipped {
+		t.Fatalf("unexpected starter mechas: %+v", regResp.Mechas)
+	}
+	if regResp.Token == "" || len(regResp.Token) != 64 {
+		t.Fatalf("expected 64-hex (32B) token, got len=%d", len(regResp.Token))
+	}
+
+	// 校验数据库仅存 SHA-256 哈希，不存明文令牌
+	var storedCount int
+	if err := svc.sqlDB.QueryRow(`SELECT COUNT(1) FROM sessions WHERE token_hash = ?`, regResp.Token).Scan(&storedCount); err != nil {
+		t.Fatal(err)
+	}
+	if storedCount != 0 {
+		t.Fatal("raw session token must NEVER be stored in database")
+	}
+	if err := svc.sqlDB.QueryRow(`SELECT COUNT(1) FROM sessions WHERE token_hash = ?`, HashToken(regResp.Token)).Scan(&storedCount); err != nil {
+		t.Fatal(err)
+	}
+	if storedCount != 1 {
+		t.Fatal("expected SHA-256 hashed session token in database")
+	}
+
+	// 校验 HttpOnly Cookie 已下发
+	cookies := recReg.Result().Cookies()
+	var sessionCookie *http.Cookie
+	for _, c := range cookies {
+		if c.Name == "owland_session" {
+			sessionCookie = c
+		}
+	}
+	if sessionCookie == nil || !sessionCookie.HttpOnly || sessionCookie.Value != regResp.Token {
+		t.Fatalf("expected HttpOnly session cookie, got %+v", sessionCookie)
+	}
+
+	// 3. Cookie 通道请求 /api/auth/me（2026-12-21 -> effectiveGrade=g5, nextPromoteAt=2027-09-01）
+	reqMeCookie := httptest.NewRequest(http.MethodGet, "/api/auth/me", nil)
+	reqMeCookie.AddCookie(sessionCookie)
+	recMeCookie := httptest.NewRecorder()
+	mux.ServeHTTP(recMeCookie, reqMeCookie)
+	if recMeCookie.Code != http.StatusOK {
+		t.Fatalf("expected 200 on /api/auth/me via cookie, got %d", recMeCookie.Code)
+	}
+	var meResp MeResponse
+	if err := json.Unmarshal(recMeCookie.Body.Bytes(), &meResp); err != nil {
+		t.Fatal(err)
+	}
+	if meResp.EffectiveGrade != "g5" || meResp.RegisteredGrade != "g5" || meResp.GradeAnchorYear != 2026 || meResp.NextPromoteAt != "2027-09-01" {
+		t.Fatalf("unexpected me grade info: %+v", meResp)
+	}
+	if len(meResp.Grades) < 3 || len(meResp.Subjects) != 3 {
+		t.Fatalf("expected grades and subjects in /api/auth/me, got grades=%d subjects=%d", len(meResp.Grades), len(meResp.Subjects))
+	}
+
+	// 4. 推进时钟到 2027-09-01 00:00:00（同时重新登录续期会话），验证 Bearer 通道自动升至 g6！
+	loc, _ := time.LoadLocation("Asia/Shanghai")
+	*nowPtr() = time.Date(2027, 9, 1, 0, 0, 0, 0, loc)
+
+	loginBody, _ := json.Marshal(map[string]any{
+		"username": "sz_pilot01",
+		"password": "pilot2026",
+	})
+	recLogin := httptest.NewRecorder()
+	mux.ServeHTTP(recLogin, httptest.NewRequest(http.MethodPost, "/api/auth/login", bytes.NewReader(loginBody)))
+	if recLogin.Code != http.StatusOK {
+		t.Fatalf("expected 200 on login, got %d: %s", recLogin.Code, recLogin.Body.String())
+	}
+	var loginResp AuthResult
+	_ = json.Unmarshal(recLogin.Body.Bytes(), &loginResp)
+	if loginResp.GradeInfo.EffectiveGrade != "g6" || loginResp.GradeInfo.PromotedCount != 1 {
+		t.Fatalf("expected auto promotion to g6 on 2027-09-01, got %+v", loginResp.GradeInfo)
+	}
+
+	reqMeBearer := httptest.NewRequest(http.MethodGet, "/api/auth/me", nil)
+	reqMeBearer.Header.Set("Authorization", "Bearer "+loginResp.Token)
+	recMeBearer := httptest.NewRecorder()
+	mux.ServeHTTP(recMeBearer, reqMeBearer)
+	if recMeBearer.Code != http.StatusOK {
+		t.Fatalf("expected 200 on /api/auth/me via bearer, got %d", recMeBearer.Code)
+	}
+	var mePromoted MeResponse
+	_ = json.Unmarshal(recMeBearer.Body.Bytes(), &mePromoted)
+	if mePromoted.EffectiveGrade != "g6" || mePromoted.PromotedCount != 1 {
+		t.Fatalf("expected effectiveGrade=g6 after 2027-09-01, got %+v", mePromoted)
+	}
+
+	// 5. Logout 后再持旧 Bearer 请求 /api/auth/me 应返回 401
+	reqLogout := httptest.NewRequest(http.MethodPost, "/api/auth/logout", nil)
+	reqLogout.Header.Set("Authorization", "Bearer "+loginResp.Token)
+	recLogout := httptest.NewRecorder()
+	mux.ServeHTTP(recLogout, reqLogout)
+	if recLogout.Code != http.StatusOK {
+		t.Fatalf("expected 200 on logout, got %d", recLogout.Code)
+	}
+
+	recAfterLogout := httptest.NewRecorder()
+	mux.ServeHTTP(recAfterLogout, reqMeBearer)
+	if recAfterLogout.Code != http.StatusUnauthorized {
+		t.Fatalf("expected 401 after logout, got %d", recAfterLogout.Code)
+	}
+}

@@ -18,12 +18,15 @@ import type {
   CameraMode,
   DirectorCameraEvent,
   DirectorCameraEventType,
+  DirectorCameraFrameInput,
   ImpactFrameStyle,
-  MatchPhase,
+  MatchSlot,
   MechaId,
   MechaRenderState,
   ReadonlyVec3,
 } from '../types/game';
+
+export type { DirectorCameraFrameInput } from '../types/game';
 
 const DEG2RAD = Math.PI / 180;
 const RAD2DEG = 180 / Math.PI;
@@ -96,20 +99,8 @@ const ULT_STAGE_A_MAX_YAW_RAD = 5.0 * DEG2RAD;
 export interface ImpactFrameRequest {
   readonly style: ImpactFrameStyle;
   readonly durationSec: number;
-}
-
-export interface DirectorCameraFrameInput {
-  readonly phase: MatchPhase;
-  readonly introProgress: number;
-  readonly p1: MechaRenderState;
-  readonly p2: MechaRenderState;
-  readonly arenaRadius: number;
-  readonly winnerId: MechaId | null;
-  readonly lastAttacker: MechaId | null;
-  readonly playbackSpeed: number;
-  /** 可选：0.40s 爆拳预兆进度 [0, 1]（未传时自动从渲染态拳锋充能安全推断） */
-  readonly ultTelegraph?: number;
-  readonly ultTelegraphUnit?: MechaId | null;
+  readonly accentHex?: number;
+  readonly angleRad?: number;
 }
 
 export interface DirectorCameraTelemetry {
@@ -174,6 +165,37 @@ function getMechaVisualY(m: MechaRenderState): number {
   return m.position.y + (m.airHeight ?? 0);
 }
 
+/**
+ * v5.0 席位解析：彻底解耦 MatchSlot ('p1'|'p2') 与 MechaId，原生支持对调战与同机镜像战。
+ * 优先级：显式 slot -> 非镜像唯一 unitId 匹配 -> 可选空间坐标就近消歧 -> 默认 'p1'。
+ */
+function resolveMatchSlot(
+  explicitSlot: MatchSlot | null | undefined,
+  unitId: MechaId | null | undefined,
+  input: DirectorCameraFrameInput,
+  fallbackPos?: ReadonlyVec3,
+): MatchSlot {
+  if (explicitSlot === 'p1' || explicitSlot === 'p2') {
+    return explicitSlot;
+  }
+  const p1Match = unitId !== undefined && unitId !== null && unitId === input.p1.id;
+  const p2Match = unitId !== undefined && unitId !== null && unitId === input.p2.id;
+  if (p1Match && !p2Match) return 'p1';
+  if (p2Match && !p1Match) return 'p2';
+  if (fallbackPos) {
+    const d1 = Math.hypot(
+      fallbackPos.x - input.p1.position.x,
+      fallbackPos.z - input.p1.position.z,
+    );
+    const d2 = Math.hypot(
+      fallbackPos.x - input.p2.position.x,
+      fallbackPos.z - input.p2.position.z,
+    );
+    return d1 <= d2 ? 'p1' : 'p2';
+  }
+  return 'p1';
+}
+
 export class DirectorCamera {
   public readonly camera: THREE.PerspectiveCamera;
 
@@ -213,9 +235,9 @@ export class DirectorCamera {
   private smoothedSepDist = 5.5;
   private cornerReliefWeight = 0;
 
-  // 0.40s 爆拳预兆平滑联动状态
+  // 0.40s 爆拳预兆平滑联动状态（按 MatchSlot 追踪，支持镜像战零串台）
   private telegraphBlend = 0;
-  private telegraphFocusUnit: MechaId | null = null;
+  private telegraphFocusSlot: MatchSlot | null = null;
   private prevP1FistGlow = 0;
   private prevP2FistGlow = 0;
 
@@ -531,7 +553,7 @@ export class DirectorCamera {
     this.cornerReliefWeight = 0;
 
     this.telegraphBlend = 0;
-    this.telegraphFocusUnit = null;
+    this.telegraphFocusSlot = null;
     this.prevP1FistGlow = 0;
     this.prevP2FistGlow = 0;
 
@@ -694,7 +716,7 @@ export class DirectorCamera {
       }
     } else if (input.phase !== 'fighting' && input.phase !== 'overdrive') {
       this.telegraphBlend = damp(this.telegraphBlend, 0, 8.0, dt);
-      this.telegraphFocusUnit = null;
+      this.telegraphFocusSlot = null;
     }
 
     if (isPaused && !this.isUserOverriding()) {
@@ -809,8 +831,9 @@ export class DirectorCamera {
         targetLambda = 5.0;
         maxLinearSpeed = 8.5;
       }
-    } else if (input.phase === 'result' && input.winnerId) {
-      const winner = input.winnerId === 'valkyrie' ? input.p1 : input.p2;
+    } else if (input.phase === 'result' && (input.winnerSlot || input.winnerId)) {
+      const winnerSlot = resolveMatchSlot(input.winnerSlot, input.winnerId, input);
+      const winner = winnerSlot === 'p1' ? input.p1 : input.p2;
       const firstFrame = !this.resultEntered;
       this.resultEntered = true;
       this.storyboard = null;
@@ -1230,14 +1253,23 @@ export class DirectorCamera {
     const p2Glow = input.p2.fistChargeGlow ?? 0;
 
     let rawTelegraph = 0;
-    let focusUnit: MechaId | null = null;
+    let focusSlot: MatchSlot | null = null;
 
     if (input.ultTelegraph !== undefined) {
       rawTelegraph = clamp(input.ultTelegraph, 0, 1);
-      focusUnit =
-        rawTelegraph > 0
-          ? input.ultTelegraphUnit ?? (p1Glow >= p2Glow ? 'valkyrie' : 'ronin')
-          : null;
+      if (rawTelegraph > 0) {
+        if (input.ultTelegraphSlot === 'p1' || input.ultTelegraphSlot === 'p2') {
+          focusSlot = input.ultTelegraphSlot;
+        } else if (
+          input.ultTelegraphUnit &&
+          input.p1.id !== input.p2.id &&
+          (input.ultTelegraphUnit === input.p1.id || input.ultTelegraphUnit === input.p2.id)
+        ) {
+          focusSlot = input.ultTelegraphUnit === input.p1.id ? 'p1' : 'p2';
+        } else {
+          focusSlot = p1Glow >= p2Glow ? 'p1' : 'p2';
+        }
+      }
     } else if (!this.storyboard) {
       const p1Rising =
         (input.p1.action === 'idle' || input.p1.action === 'move') &&
@@ -1250,10 +1282,10 @@ export class DirectorCamera {
 
       if (p1Rising) {
         rawTelegraph = clamp((p1Glow - 0.16) / 0.46, 0.05, 1);
-        focusUnit = 'valkyrie';
+        focusSlot = 'p1';
       } else if (p2Rising) {
         rawTelegraph = clamp((p2Glow - 0.16) / 0.46, 0.05, 1);
-        focusUnit = 'ronin';
+        focusSlot = 'p2';
       }
     }
 
@@ -1262,13 +1294,13 @@ export class DirectorCamera {
 
     if (rawTelegraph > 0) {
       this.telegraphBlend = damp(this.telegraphBlend, rawTelegraph, 10.0, dt);
-      this.telegraphFocusUnit = focusUnit;
+      this.telegraphFocusSlot = focusSlot;
     } else {
       // 预兆取消时约 0.25s 平滑缓退回稳态 L0
       this.telegraphBlend = damp(this.telegraphBlend, 0, 12.0, dt);
       if (this.telegraphBlend < 0.008) {
         this.telegraphBlend = 0;
-        this.telegraphFocusUnit = null;
+        this.telegraphFocusSlot = null;
       }
     }
   }
@@ -1294,9 +1326,9 @@ export class DirectorCamera {
 
     // 焦点权重恒定 0.50（彻底清除 lastAttacker 乒乓；仅 0.40s 爆拳预兆期极轻偏向蓄能主角 0.58）
     let p1Weight = 0.5;
-    if (this.telegraphBlend > 0.01 && this.telegraphFocusUnit) {
+    if (this.telegraphBlend > 0.01 && this.telegraphFocusSlot) {
       const bias = 0.08 * this.telegraphBlend;
-      p1Weight = this.telegraphFocusUnit === 'valkyrie' ? 0.5 + bias : 0.5 - bias;
+      p1Weight = this.telegraphFocusSlot === 'p1' ? 0.5 + bias : 0.5 - bias;
     }
 
     const rawMidX = p1.position.x * p1Weight + p2.position.x * (1 - p1Weight);
@@ -1402,8 +1434,9 @@ export class DirectorCamera {
     freezeCameraInPlace?: boolean;
   } {
     const event = shot.event;
-    const hero = event.focusUnit === 'valkyrie' ? input.p1 : input.p2;
-    const other = event.focusUnit === 'valkyrie' ? input.p2 : input.p1;
+    const heroSlot = resolveMatchSlot(event.focusSlot, event.focusUnit, input, event.focusPos);
+    const hero = heroSlot === 'p1' ? input.p1 : input.p2;
+    const other = heroSlot === 'p1' ? input.p2 : input.p1;
 
     // 暂停时同步冻结所有分镜（含 KO）计时，避免暂停漏时
     const segDt = isPaused ? 0 : event.priority < 4 ? dt * input.playbackSpeed : dt;
@@ -1599,13 +1632,18 @@ export class DirectorCamera {
       shot.stage = 'shot2';
       shot.phaseTime += segDt;
 
-      const s2Az = wrapAngle(this.masterAxisAzimuth - shot.heroFrontSign * 20 * DEG2RAD);
+      const rawS2Az = wrapAngle(this.masterAxisAzimuth - shot.heroFrontSign * 20 * DEG2RAD);
       if (s2FirstFrame) {
-        shot.lockedAzimuth = s2Az;
+        // 严守单次硬切跳角 <= 82°（防止 Stage A 在外缘避让后切入 Stage C 出现 >82° 大跳切）
+        const cutDelta = wrapAngle(rawS2Az - this.currentAzimuth);
+        const maxCutJump = 80 * DEG2RAD;
+        shot.lockedAzimuth = wrapAngle(
+          this.currentAzimuth + clamp(cutDelta, -maxCutJump, maxCutJump),
+        );
       } else {
         shot.lockedAzimuth = moveAngleTowards(
           shot.lockedAzimuth,
-          s2Az,
+          rawS2Az,
           MAX_EVENT_YAW_RAD_PER_SEC * dt,
         );
       }

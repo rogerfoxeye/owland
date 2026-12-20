@@ -35,3 +35,13 @@ desktop.ini
 
 # Local tooling / MCP cache
 .serena/
+
+# Go server binaries & runtime database
+server/*.exe
+server/*.exe~
+server/owland-server
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3

@@ -1,0 +1,1822 @@
+/**
+ * IRON CLASH // 铁拳对决 v6.0 — 强类型 HTTP API 客户端 (`src/api/client.ts`)
+ *
+ * - 自动 `/api/health` 探测 Go 服务端（默认同源或 Vite 代理，兼容自定义 baseUrl）
+ * - 默认携带 HttpOnly Cookie (`credentials: 'include'`) + 可选 `Authorization: Bearer` 双通道鉴权
+ * - 完整覆盖 `/api/auth/*`, `/api/catalog`, `/api/lobby`, `/api/quiz/*`, `/api/gacha/*`,
+ *   `/api/bag`, `/api/mecha/*`, `/api/match/*`, `/api/seasons/*`, `/api/leaderboards`
+ * - 与 `server/internal/catalog/types.go` 和 `server/internal/auth/service.go` 逐字段对齐
+ */
+
+import type { MechaId } from '../types/game';
+
+// ============================================================================
+// 1. 错误类型与基础响应
+// ============================================================================
+
+export class ApiError extends Error {
+  public readonly status: number;
+  public readonly code: string;
+  public readonly details?: unknown;
+  public readonly retryAfterMs?: number;
+
+  constructor(
+    status: number,
+    code: string,
+    message: string,
+    details?: unknown,
+    retryAfterMs?: number,
+  ) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.code = code;
+    this.details = details;
+    this.retryAfterMs = retryAfterMs;
+  }
+}
+
+export interface HealthResponse {
+  readonly ok: boolean;
+  readonly status?: string;
+  readonly uptimeSec?: number;
+  readonly timestampMs?: number;
+  readonly catalogHash?: string;
+  readonly seasonId?: string;
+  readonly mechas?: number;
+  readonly skills?: number;
+  readonly questions?: number;
+}
+
+// ============================================================================
+// 2. 共享目录与配置类型（对齐 server/internal/catalog/types.go）
+// ============================================================================
+
+export interface GradeDef {
+  readonly id: string;
+  readonly label: string;
+  readonly order: number;
+  readonly nextGradeId: string | null;
+  readonly region: string;
+  readonly defaultDailyFullLimit: number;
+  readonly textbookNote: string;
+  readonly enabled: boolean;
+}
+
+export interface SubjectDef {
+  readonly id: string;
+  readonly label: string;
+  readonly colorHex: string;
+  readonly enabled: boolean;
+}
+
+export interface AcademicYearConfig {
+  readonly timezone: string;
+  readonly rolloverMonth: number;
+  readonly rolloverDay: number;
+}
+
+export interface ChipDef {
+  readonly id: string;
+  readonly name: string;
+  readonly rarity: 'R' | 'SR' | 'SSR' | 'UR' | string;
+  readonly hpPct: number;
+  readonly shieldPct: number;
+  readonly damagePct: number;
+  readonly moveSpeedPct: number;
+  readonly critChanceAdd: number;
+  readonly energyGainPct: number;
+}
+
+export interface LevelCostEntry {
+  readonly toLevel: number;
+  readonly credits: number;
+  readonly alloy: number;
+}
+
+export interface LevelingConfig {
+  readonly minLevel: number;
+  readonly maxLevel: number;
+  readonly hpPctPerLevel: number;
+  readonly shieldPctPerLevel: number;
+  readonly damagePctPerLevel: number;
+  readonly moveSpeedPctPerLevel: number;
+  readonly costs: readonly LevelCostEntry[];
+}
+
+export interface StarTierSpec {
+  readonly toStar: number;
+  readonly shards: number;
+  readonly credits: number;
+  readonly hpPct: number;
+  readonly shieldPct: number;
+  readonly damagePct: number;
+  readonly energyGainPct: number;
+}
+
+export interface StarUpConfig {
+  readonly minStar: number;
+  readonly maxStar: number;
+  readonly tiers: readonly StarTierSpec[];
+}
+
+export interface ChipsConfig {
+  readonly maxSlotsPerMecha: number;
+  readonly slotUnlockLevels: readonly number[];
+  readonly catalog: readonly ChipDef[];
+}
+
+export interface SeasonTierDef {
+  readonly id: string;
+  readonly name: string;
+  readonly minRating: number;
+  readonly seasonRewardTickets: number;
+  readonly seasonRewardCrystals: number;
+}
+
+export interface SeasonConfig {
+  readonly durationDays: number;
+  readonly initialRating: number;
+  readonly minRating: number;
+  readonly winDeltaBase: number;
+  readonly lossDeltaBase: number;
+  readonly matchCreditsWin: number;
+  readonly matchCreditsLoss: number;
+  readonly matchAlloyWin: number;
+  readonly matchAlloyLoss: number;
+  readonly tiers: readonly SeasonTierDef[];
+}
+
+export interface GachaPitySpec {
+  readonly srGuaranteeInterval: number;
+  readonly ssrSoftPityStart: number;
+  readonly ssrSoftPityStepRate: number;
+  readonly ssrHardPity: number;
+}
+
+export interface GachaEntryDef {
+  readonly id: string;
+  readonly itemType: 'mecha' | 'chip' | 'alloy' | 'credits' | 'shards' | string;
+  readonly refId: string;
+  readonly name: string;
+  readonly rarity: 'R' | 'SR' | 'SSR' | 'UR' | string;
+  readonly weight: number;
+  readonly amount: number;
+}
+
+export interface GachaPoolDef {
+  readonly id: string;
+  readonly name: string;
+  readonly subtitle: string;
+  readonly active: boolean;
+  readonly ticketCost: number;
+  readonly crystalCost: number;
+  readonly pity: GachaPitySpec;
+  readonly rates: Readonly<Record<string, number>>;
+  readonly featuredMechaIds: readonly string[];
+  readonly featuredRateUpShare: number;
+  readonly entries: readonly GachaEntryDef[];
+}
+
+export interface GachaPoolsFile {
+  readonly schemaVersion: string;
+  readonly ticketCostPerPull: number;
+  readonly crystalCostPerPull: number;
+  readonly duplicateToShards: Readonly<
+    Record<string, { readonly shards: number; readonly bonusAlloy: number }>
+  >;
+  readonly pools: readonly GachaPoolDef[];
+}
+
+export interface ChestRewardSpec {
+  readonly tier: QuizChestTier;
+  readonly label: string;
+  readonly tickets: number;
+  readonly crystals: number;
+  readonly credits: number;
+  readonly alloy: number;
+  readonly message: string;
+}
+
+export interface QuizProgressionConfig {
+  readonly incentiveModel: string;
+  readonly setSize: number;
+  readonly dailyEyeCareCap: {
+    readonly fullRewardLimit: number;
+    readonly fullRewardMultiplier: number;
+    readonly halfRewardLimit: number;
+    readonly halfRewardMultiplier: number;
+    readonly overCapMultiplier: number;
+    readonly reminderMessage: string;
+  };
+  readonly perCorrectRewards: Readonly<
+    Record<string, { readonly credits: number; readonly alloy: number }>
+  >;
+  readonly attemptMultipliers: {
+    readonly firstTry: number;
+    readonly secondTry: number;
+    readonly thirdOrMore: number;
+  };
+  readonly explanationReadLockSec: number;
+  readonly chestsByFirstTryCorrect: Readonly<Record<string, ChestRewardSpec>>;
+  readonly antiGuess: {
+    readonly minThinkSec: Readonly<Record<string, number>>;
+    readonly wrongRequeueGapMin: number;
+    readonly wrongRequeueGapMax: number;
+    readonly consecutiveWrongTrigger: number;
+    readonly consecutiveWrongCooldownSec: number;
+    readonly downgradeOnCooldown: boolean;
+    readonly blindTapSameSlotStreak: number;
+    readonly blindTapRecentWindow: number;
+    readonly blindTapMaxAccuracy: number;
+    readonly blindTapCooldownSec: number;
+  };
+}
+
+export interface ProgressionConfig {
+  readonly schemaVersion: string;
+  readonly rules: {
+    readonly allMatchesFullStatsActive: boolean;
+    readonly allMatchesRanked: boolean;
+    readonly targetAudience: string;
+  };
+  readonly starterKit: {
+    readonly mechaId: string;
+    readonly tickets: number;
+    readonly credits: number;
+    readonly alloy: number;
+    readonly crystals: number;
+  };
+  readonly leveling: LevelingConfig;
+  readonly starUp: StarUpConfig;
+  readonly chips: ChipsConfig;
+  readonly season: SeasonConfig;
+  readonly quiz: QuizProgressionConfig;
+}
+
+export interface PublicQuizMetadata {
+  readonly defaultRegion: string;
+  readonly defaultGrade: string;
+  readonly academicYear: AcademicYearConfig;
+  readonly grades: readonly GradeDef[];
+  readonly subjects: readonly SubjectDef[];
+  readonly questionCounts: Readonly<Record<string, number>>;
+  readonly totalEnabled: number;
+}
+
+export interface PublicCatalog {
+  readonly schemaVersion: string;
+  readonly catalogHash: string;
+  readonly mechas: {
+    readonly order: readonly string[];
+    readonly defaultP1MechaId?: string;
+    readonly defaultP2MechaId?: string;
+    readonly mechas: Readonly<Record<string, unknown>>;
+  };
+  readonly skills: {
+    readonly order: readonly string[];
+    readonly skills: Readonly<Record<string, unknown>>;
+  };
+  readonly gachaPools: GachaPoolsFile;
+  readonly progression: ProgressionConfig;
+  readonly quizMeta: PublicQuizMetadata;
+}
+
+// ============================================================================
+// 3. 账号、资产与机库类型（对齐 server/internal/auth/service.go）
+// ============================================================================
+
+export interface User {
+  readonly id: number;
+  readonly username: string;
+  readonly displayName: string;
+  readonly registeredGrade: string;
+  readonly region: string;
+  readonly gradeAnchorYear: number;
+  readonly autoPromoteGrade: boolean;
+  readonly createdAt: number;
+  readonly lastLoginAt: number;
+}
+
+export interface EffectiveGradeInfo {
+  readonly effectiveGrade: string;
+  readonly registeredGrade: string;
+  readonly gradeAnchorYear: number;
+  readonly autoPromoteGrade: boolean;
+  readonly promotedCount: number;
+  readonly nextPromoteAt: string;
+}
+
+export interface Wallet {
+  readonly credits: number;
+  readonly alloy: number;
+  readonly crystals: number;
+  readonly tickets: number;
+}
+
+export interface UserMecha {
+  readonly mechaId: MechaId;
+  readonly level: number;
+  readonly star: number;
+  readonly shards: number;
+  readonly chipSlot1: string;
+  readonly chipSlot2: string;
+  readonly isEquipped: boolean;
+}
+
+export interface UserChipStack {
+  readonly chipId: string;
+  readonly quantity: number;
+}
+
+export interface RegisterRequest {
+  readonly username: string;
+  readonly password: string;
+  readonly displayName: string;
+  readonly grade: string;
+  readonly region?: string;
+  readonly autoPromoteGrade?: boolean;
+}
+
+export interface LoginRequest {
+  readonly username: string;
+  readonly password: string;
+}
+
+export interface UpdateGradeRequest {
+  readonly grade: string;
+  readonly region?: string;
+  readonly autoPromoteGrade?: boolean;
+}
+
+export interface AuthResult {
+  readonly token: string;
+  readonly expiresAt: number;
+  readonly user: User;
+  readonly gradeInfo: EffectiveGradeInfo;
+  readonly wallet: Wallet;
+  readonly mechas: readonly UserMecha[];
+}
+
+export interface MeResponse {
+  readonly user: User;
+  readonly effectiveGrade: string;
+  readonly registeredGrade: string;
+  readonly gradeAnchorYear: number;
+  readonly autoPromoteGrade: boolean;
+  readonly promotedCount: number;
+  readonly nextPromoteAt: string;
+  readonly region: string;
+  readonly wallet: Wallet;
+  readonly mechas: readonly UserMecha[];
+  readonly grades: readonly GradeDef[];
+  readonly subjects: readonly SubjectDef[];
+  readonly catalogHash: string;
+}
+
+// ============================================================================
+// 4. 大厅、赛季与排行榜类型
+// ============================================================================
+
+export interface SeasonInfo {
+  readonly id: string;
+  readonly name: string;
+  readonly startsAt: number;
+  readonly endsAt: number;
+  readonly durationDays: number;
+  readonly status: 'active' | 'settling' | 'archived' | string;
+}
+
+export interface SeasonStatsSummary {
+  readonly rating: number;
+  readonly peakRating?: number;
+  readonly wins: number;
+  readonly losses: number;
+  readonly matchesPlayed: number;
+  readonly winStreak?: number;
+  readonly bestWinStreak?: number;
+  readonly tierName?: string;
+  readonly rankWins?: number;
+  readonly rankLosses?: number;
+}
+
+export interface LobbyResponse {
+  readonly user: User;
+  readonly gradeInfo: EffectiveGradeInfo;
+  readonly wallet: Wallet;
+  readonly equippedMecha: UserMecha | null;
+  readonly mechas: readonly UserMecha[];
+  readonly season: SeasonInfo | null;
+  readonly seasonStats: SeasonStatsSummary | null;
+  readonly unopenedChests?: number;
+  readonly quizSummary?: {
+    readonly dailyAnsweredCount: number;
+    readonly dailyFullLimit: number;
+    readonly roundProgress: number;
+    readonly roundSize: number;
+    readonly streak: number;
+    readonly focusMode: boolean;
+  };
+  readonly gachaPity?: Readonly<Record<string, GachaPityState>>;
+}
+
+export interface LeaderboardBoardMeta {
+  readonly key: string;
+  readonly label: string;
+  readonly unit?: string;
+}
+
+export interface LeaderboardEntry {
+  readonly rank: number;
+  readonly userId: number;
+  readonly displayName: string;
+  readonly grade?: string;
+  readonly mechaId?: MechaId;
+  readonly mechaStar?: number;
+  readonly wins: number;
+  readonly losses: number;
+  readonly rating: number;
+  readonly winRate?: number;
+  readonly score: number;
+  readonly isMe?: boolean;
+}
+
+export interface LeaderboardMyRank {
+  readonly rank: number | null;
+  readonly displayName: string;
+  readonly mechaId?: MechaId;
+  readonly wins: number;
+  readonly losses: number;
+  readonly rating: number;
+  readonly score: number;
+  readonly gapToPrev?: number | null;
+  readonly prevRank?: number | null;
+}
+
+export interface LeaderboardResponse {
+  readonly board: string;
+  readonly seasonId: string;
+  readonly season?: SeasonInfo | null;
+  readonly boards?: readonly LeaderboardBoardMeta[];
+  readonly entries: readonly LeaderboardEntry[];
+  readonly myRank: LeaderboardMyRank | null;
+  readonly totalPlayers?: number;
+}
+
+// ============================================================================
+// 5. 做题领奖与 5 题宝箱类型（对齐 V60_QUIZ_ANTIGUESS_SPEC）
+// ============================================================================
+
+export type QuizSubject = 'math' | 'english' | 'chinese' | string;
+export type QuizQuestionType = 'choice' | 'fill_number';
+export type QuizDifficulty = 'easy' | 'medium' | 'hard';
+export type QuizVerdict = 'correct' | 'wrong' | 'too_fast';
+export type QuizChestTier = 'gold' | 'silver' | 'bronze' | 'consolation';
+export type QuizSlotState = 'pending' | 'correct' | 'wrong' | 'too_fast';
+
+export interface QuizChestItem {
+  readonly id?: number;
+  readonly setId?: string;
+  readonly tier: QuizChestTier;
+  readonly label?: string;
+  readonly firstTryCorrect: number;
+  readonly setSize?: number;
+  readonly credits: number;
+  readonly alloy: number;
+  readonly crystals?: number;
+  readonly tickets: number;
+  readonly bonusChipId?: string | null;
+  readonly opened?: boolean;
+  readonly message?: string | null;
+}
+
+export interface QuizCooldownCard {
+  readonly knowledgeTag: string;
+  readonly tipTitle: string;
+  readonly tipBody: string;
+  readonly downgradedTo: QuizDifficulty;
+  readonly lockMs: number;
+}
+
+export interface QuizSessionState {
+  readonly dailyAnsweredCount: number;
+  readonly dailyFullLimit: number;
+  readonly dailyHalfLimit: number;
+  readonly dailyRewardMultiplier: number;
+  readonly currentDifficulty: QuizDifficulty;
+  readonly streak: number;
+  readonly consecutiveWrong: number;
+  readonly roundProgress: number;
+  readonly roundFirstTryCorrect: number;
+  readonly roundSize: number;
+  readonly roundSlots: readonly QuizSlotState[];
+  readonly focusMode: boolean;
+  readonly focusRecoveryStreak: number;
+  readonly cooldownUntilMs: number;
+  readonly pendingRetryCount: number;
+  readonly unopenedChests?: readonly QuizChestItem[];
+}
+
+export interface QuizQuestion {
+  readonly instanceId: string;
+  readonly questionKey: string;
+  readonly subject: QuizSubject;
+  readonly grade?: string;
+  readonly curriculumTag: string;
+  readonly knowledgeTag: string;
+  readonly questionType: QuizQuestionType;
+  readonly difficulty: QuizDifficulty;
+  readonly stem: string;
+  readonly options: readonly string[];
+  readonly inputHint: string | null;
+  readonly unitLabel: string | null;
+  readonly issuedAtMs: number;
+  readonly minThinkMs: number;
+  readonly isRetry: boolean;
+  readonly attemptNo: number;
+  readonly session: QuizSessionState;
+}
+
+export interface QuizSubmitRequest {
+  readonly instanceId: string;
+  readonly chosenIndex?: number;
+  readonly answerText?: string;
+}
+
+export interface QuizSubmitResponse {
+  readonly instanceId: string;
+  readonly verdict: QuizVerdict;
+  readonly isAnswerCorrect: boolean;
+  readonly correctIndex: number | null;
+  readonly correctAnswerDisplay: string;
+  readonly explanation: string;
+  readonly elapsedMs: number;
+  readonly attemptNo: number;
+  readonly attemptRewardRatio: number;
+  readonly explanationLockMs: number;
+  readonly reward: {
+    readonly credits: number;
+    readonly alloy: number;
+    readonly tickets: number;
+    readonly crystals?: number;
+  };
+  readonly chestReward: QuizChestItem | null;
+  readonly cooldownCard: QuizCooldownCard | null;
+  readonly noticeMessage: string | null;
+  readonly session: QuizSessionState;
+  readonly wallet: Wallet;
+}
+
+export interface QuizOpenChestResponse {
+  readonly chest: QuizChestItem;
+  readonly wallet: Wallet;
+  readonly session?: QuizSessionState;
+  readonly grantedChips?: readonly UserChipStack[];
+}
+
+// ============================================================================
+// 6. 抽卡、卡包、养成与对局会话类型
+// ============================================================================
+
+export interface GachaPityState {
+  readonly poolId: string;
+  readonly srPityCount: number;
+  readonly ssrPityCount: number;
+  readonly totalPulls: number;
+}
+
+export interface GachaPoolView extends GachaPoolDef {
+  readonly pityState?: GachaPityState;
+}
+
+export interface GachaPoolsResponse {
+  readonly pools: readonly GachaPoolView[];
+  readonly pity?: Readonly<Record<string, GachaPityState>>;
+  readonly wallet?: Wallet;
+}
+
+export interface GachaPullRequest {
+  readonly poolId: string;
+  readonly count: 1 | 10;
+  readonly payWith?: 'tickets' | 'crystals';
+  readonly costType?: 'tickets' | 'crystals';
+  readonly idempotencyKey?: string;
+}
+
+export interface GachaPullItem {
+  readonly pullIndex: number;
+  readonly rarity: 'R' | 'SR' | 'SSR' | 'UR' | string;
+  readonly itemType: 'mecha' | 'chip' | 'alloy' | 'credits' | 'shards' | string;
+  readonly refId: string;
+  readonly name: string;
+  readonly amount: number;
+  readonly isNew?: boolean;
+  readonly wasDuplicate: boolean;
+  readonly convertedShards: number;
+  readonly bonusAlloy: number;
+}
+
+export interface GachaPullResponse {
+  readonly poolId: string;
+  readonly batchId?: string;
+  readonly idempotentReplay?: boolean;
+  readonly costType?: string;
+  readonly costAmount?: number;
+  readonly items: readonly GachaPullItem[];
+  readonly pity: GachaPityState;
+  readonly wallet: Wallet;
+  readonly mechas?: readonly UserMecha[];
+  readonly chips?: readonly UserChipStack[];
+}
+
+export interface GachaHistoryEntry {
+  readonly id: number;
+  readonly batchId: string;
+  readonly poolId: string;
+  readonly pullIndex: number;
+  readonly rarity: string;
+  readonly itemType: string;
+  readonly refId: string;
+  readonly itemName: string;
+  readonly amount: number;
+  readonly wasDuplicate: boolean;
+  readonly convertedShards: number;
+  readonly createdAtMs: number;
+}
+
+export interface MechaBagPreviewItem extends UserMecha {
+  readonly owned: boolean;
+  readonly totalWins?: number;
+  readonly totalLosses?: number;
+}
+
+export interface BagResponse {
+  readonly wallet: Wallet;
+  readonly activeMechaId?: MechaId;
+  readonly mechas: readonly UserMecha[];
+  readonly allMechas?: readonly MechaBagPreviewItem[];
+  readonly chips: readonly UserChipStack[];
+  readonly unopenedChests?: readonly QuizChestItem[];
+}
+
+export interface MechaMutationResponse {
+  readonly mecha: UserMecha;
+  readonly mechas?: readonly UserMecha[];
+  readonly wallet?: Wallet;
+  readonly chips?: readonly UserChipStack[];
+  readonly activeMechaId?: MechaId;
+}
+
+export interface MatchMechaModifiers {
+  readonly mechaId: MechaId;
+  readonly level: number;
+  readonly star: number;
+  readonly hpMult: number;
+  readonly shieldMult: number;
+  readonly damageMult: number;
+  readonly skillMult: number;
+  readonly moveSpeedMult: number;
+  readonly critChanceAdd: number;
+  readonly critBonus: number;
+  readonly energyGainMult: number;
+  readonly energyRegenBonus: number;
+  readonly powerScore?: number;
+  readonly chipSlot1?: string;
+  readonly chipSlot2?: string;
+}
+
+export interface MatchSession {
+  readonly matchId: number;
+  readonly matchTicket: string;
+  readonly token?: string;
+  readonly seasonId?: string;
+  readonly seed?: number;
+  readonly p1MechaId: MechaId;
+  readonly p2MechaId: MechaId;
+  readonly p1Level?: number;
+  readonly p1Star?: number;
+  readonly p1Modifiers?: MatchMechaModifiers;
+  readonly p2Modifiers?: MatchMechaModifiers;
+  readonly allMatchesFullStatsActive?: boolean;
+  readonly allMatchesRanked?: boolean;
+  readonly expiresAtMs?: number;
+  readonly opponentName?: string;
+}
+
+export interface MatchStartRequest {
+  readonly p1MechaId: MechaId;
+  readonly p2MechaId?: MechaId;
+  readonly p2Level?: number;
+  readonly p2Star?: number;
+}
+
+export interface MatchFinishRequest {
+  readonly matchId: number | string;
+  readonly matchTicket?: string;
+  readonly token?: string;
+  readonly winnerSlot: 'p1' | 'p2';
+  readonly reason: 'ko' | 'timeout';
+  readonly durationSec: number;
+  readonly totalParries?: number;
+  readonly totalDamageDealt?: number;
+  readonly maxCombo?: number;
+  readonly ultsUsed?: number;
+  readonly armorBreaks?: number;
+  readonly seed?: number;
+  readonly stats?: unknown;
+}
+
+export interface MatchFinishResponse {
+  readonly matchId: number;
+  readonly seasonId?: string;
+  readonly winnerSlot?: 'p1' | 'p2';
+  readonly userWon: boolean;
+  readonly ratingBefore?: number;
+  readonly ratingAfter?: number;
+  readonly ratingDelta?: number;
+  readonly creditsReward: number;
+  readonly alloyReward: number;
+  readonly wallet?: Wallet;
+  readonly seasonStats?: SeasonStatsSummary;
+}
+
+// ============================================================================
+// 7. JSON 字段兼容规范化工具（兼容 snake_case / camelCase 服务端响应）
+// ============================================================================
+
+type AnyRec = Record<string, unknown>;
+
+function pick<T>(obj: AnyRec, camel: string, snake: string, fallback: T): T {
+  if (obj[camel] !== undefined) return obj[camel] as T;
+  if (obj[snake] !== undefined) return obj[snake] as T;
+  return fallback;
+}
+
+function normalizeQuizChest(raw: unknown): QuizChestItem | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const o = raw as AnyRec;
+  const tierRaw = String(pick(o, 'tier', 'tier', 'consolation'));
+  const tier: QuizChestTier =
+    tierRaw === 'gold' || tierRaw === 'silver' || tierRaw === 'bronze' ? tierRaw : 'consolation';
+  return {
+    id: o.id !== undefined ? Number(o.id) : undefined,
+    setId: pick<string | undefined>(o, 'setId', 'set_id', undefined),
+    tier,
+    label: pick<string | undefined>(o, 'label', 'label', undefined),
+    firstTryCorrect: Number(pick(o, 'firstTryCorrect', 'first_try_correct', 0)),
+    setSize: Number(pick(o, 'setSize', 'set_size', 5)),
+    credits: Number(o.credits ?? 0),
+    alloy: Number(pick(o, 'alloy', 'alloys', 0)),
+    crystals: Number(o.crystals ?? 0),
+    tickets: Number(o.tickets ?? 0),
+    bonusChipId: pick<string | null>(o, 'bonusChipId', 'bonus_chip_id', null),
+    opened: o.opened !== undefined ? Boolean(o.opened) : undefined,
+    message: pick<string | null>(o, 'message', 'message', null),
+  };
+}
+
+function normalizeQuizSession(raw: unknown): QuizSessionState {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as AnyRec;
+  const rawSlots = pick<unknown[]>(o, 'roundSlots', 'round_slots', []);
+  const roundSize = Math.max(1, Number(pick(o, 'roundSize', 'set_size', rawSlots.length || 5)));
+  const roundSlots: QuizSlotState[] = [];
+  for (let i = 0; i < roundSize; i++) {
+    const s = rawSlots[i];
+    if (s === 'correct' || s === 'wrong' || s === 'too_fast') {
+      roundSlots.push(s);
+    } else {
+      roundSlots.push('pending');
+    }
+  }
+  const rawChests = pick<unknown[]>(o, 'unopenedChests', 'unopened_chests', []);
+  const unopenedChests: QuizChestItem[] = [];
+  if (Array.isArray(rawChests)) {
+    for (const c of rawChests) {
+      const norm = normalizeQuizChest(c);
+      if (norm) unopenedChests.push(norm);
+    }
+  }
+  const diffRaw = String(pick(o, 'currentDifficulty', 'current_difficulty', 'easy'));
+  const currentDifficulty: QuizDifficulty =
+    diffRaw === 'medium' || diffRaw === 'hard' ? diffRaw : 'easy';
+
+  return {
+    dailyAnsweredCount: Number(pick(o, 'dailyAnsweredCount', 'daily_answered_count', 0)),
+    dailyFullLimit: Number(pick(o, 'dailyFullLimit', 'daily_full_limit', 30)),
+    dailyHalfLimit: Number(pick(o, 'dailyHalfLimit', 'daily_half_limit', 45)),
+    dailyRewardMultiplier: Number(pick(o, 'dailyRewardMultiplier', 'daily_reward_multiplier', 1)),
+    currentDifficulty,
+    streak: Number(o.streak ?? 0),
+    consecutiveWrong: Number(pick(o, 'consecutiveWrong', 'consecutive_wrong', 0)),
+    roundProgress: Number(pick(o, 'roundProgress', 'round_progress', 0)),
+    roundFirstTryCorrect: Number(pick(o, 'roundFirstTryCorrect', 'round_first_try_correct', 0)),
+    roundSize,
+    roundSlots,
+    focusMode: Boolean(pick(o, 'focusMode', 'focus_mode', false)),
+    focusRecoveryStreak: Number(pick(o, 'focusRecoveryStreak', 'focus_recovery_streak', 0)),
+    cooldownUntilMs: Number(pick(o, 'cooldownUntilMs', 'cooldown_until_ms', 0)),
+    pendingRetryCount: Number(pick(o, 'pendingRetryCount', 'pending_retry_count', 0)),
+    unopenedChests,
+  };
+}
+
+function normalizeQuizQuestion(raw: unknown): QuizQuestion {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as AnyRec;
+  const qTypeRaw = String(pick(o, 'questionType', 'question_type', 'choice'));
+  const questionType: QuizQuestionType = qTypeRaw === 'fill_number' ? 'fill_number' : 'choice';
+  const diffRaw = String(o.difficulty ?? 'easy');
+  const difficulty: QuizDifficulty =
+    diffRaw === 'medium' || diffRaw === 'hard' ? diffRaw : 'easy';
+  const optionsRaw = o.options;
+  const options = Array.isArray(optionsRaw) ? optionsRaw.map((x) => String(x)) : [];
+
+  return {
+    instanceId: String(pick(o, 'instanceId', 'instance_id', '')),
+    questionKey: String(pick(o, 'questionKey', 'question_key', '')),
+    subject: String(o.subject ?? 'math'),
+    grade: o.grade !== undefined ? String(o.grade) : undefined,
+    curriculumTag: String(pick(o, 'curriculumTag', 'curriculum_tag', '')),
+    knowledgeTag: String(pick(o, 'knowledgeTag', 'knowledge_tag', '')),
+    questionType,
+    difficulty,
+    stem: String(pick(o, 'stem', 'prompt', '')),
+    options,
+    inputHint: pick<string | null>(o, 'inputHint', 'input_hint', null),
+    unitLabel: pick<string | null>(o, 'unitLabel', 'unit_label', null),
+    issuedAtMs: Number(pick(o, 'issuedAtMs', 'issued_at_ms', Date.now())),
+    minThinkMs: Number(pick(o, 'minThinkMs', 'min_think_ms', 2500)),
+    isRetry: Boolean(pick(o, 'isRetry', 'is_retry', false)),
+    attemptNo: Number(pick(o, 'attemptNo', 'attempt_no', 1)),
+    session: normalizeQuizSession(o.session),
+  };
+}
+
+function normalizeQuizSubmitResponse(raw: unknown): QuizSubmitResponse {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as AnyRec;
+  const verdictRaw = String(o.verdict ?? 'wrong');
+  const verdict: QuizVerdict =
+    verdictRaw === 'correct' || verdictRaw === 'too_fast' ? verdictRaw : 'wrong';
+  const rewardObj = (o.reward && typeof o.reward === 'object' ? o.reward : {}) as AnyRec;
+  const walletObj = (o.wallet && typeof o.wallet === 'object' ? o.wallet : {}) as AnyRec;
+  const cdRaw = pick<AnyRec | null>(o, 'cooldownCard', 'cooldown_card', null);
+  const cooldownCard: QuizCooldownCard | null = cdRaw
+    ? {
+        knowledgeTag: String(pick(cdRaw, 'knowledgeTag', 'knowledge_tag', '')),
+        tipTitle: String(pick(cdRaw, 'tipTitle', 'tip_title', '小休一下，充能再战')),
+        tipBody: String(pick(cdRaw, 'tipBody', 'tip_body', '')),
+        downgradedTo: (() => {
+          const d = String(pick(cdRaw, 'downgradedTo', 'downgraded_to', 'easy'));
+          return d === 'medium' || d === 'hard' ? d : 'easy';
+        })(),
+        lockMs: Number(pick(cdRaw, 'lockMs', 'lock_ms', 10000)),
+      }
+    : null;
+
+  return {
+    instanceId: String(pick(o, 'instanceId', 'instance_id', '')),
+    verdict,
+    isAnswerCorrect: Boolean(pick(o, 'isAnswerCorrect', 'is_answer_correct', verdict === 'correct')),
+    correctIndex: pick<number | null>(o, 'correctIndex', 'correct_index', null),
+    correctAnswerDisplay: String(pick(o, 'correctAnswerDisplay', 'correct_answer_display', '')),
+    explanation: String(o.explanation ?? ''),
+    elapsedMs: Number(pick(o, 'elapsedMs', 'elapsed_ms', 0)),
+    attemptNo: Number(pick(o, 'attemptNo', 'attempt_no', 1)),
+    attemptRewardRatio: Number(pick(o, 'attemptRewardRatio', 'attempt_reward_ratio', 0)),
+    explanationLockMs: Number(pick(o, 'explanationLockMs', 'explanation_lock_ms', 0)),
+    reward: {
+      credits: Number(rewardObj.credits ?? 0),
+      alloy: Number(pick(rewardObj, 'alloy', 'alloys', 0)),
+      tickets: Number(rewardObj.tickets ?? 0),
+      crystals: Number(rewardObj.crystals ?? 0),
+    },
+    chestReward: normalizeQuizChest(pick(o, 'chestReward', 'chest_reward', null)),
+    cooldownCard,
+    noticeMessage: pick<string | null>(o, 'noticeMessage', 'notice_message', null),
+    session: normalizeQuizSession(o.session),
+    wallet: {
+      credits: Number(walletObj.credits ?? 0),
+      alloy: Number(pick(walletObj, 'alloy', 'alloys', 0)),
+      crystals: Number(walletObj.crystals ?? 0),
+      tickets: Number(walletObj.tickets ?? 0),
+    },
+  };
+}
+
+function normalizeWallet(raw: unknown): Wallet {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as AnyRec;
+  return {
+    credits: Number(o.credits ?? 0),
+    alloy: Number(pick(o, 'alloy', 'alloys', 0)),
+    crystals: Number(o.crystals ?? 0),
+    tickets: Number(o.tickets ?? 0),
+  };
+}
+
+function normalizeUserMecha(raw: unknown, activeMechaId?: string): MechaBagPreviewItem {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as AnyRec;
+  const mechaId = String(pick(o, 'mechaId', 'mecha_id', 'valkyrie'));
+  const owned = o.owned !== undefined ? Boolean(o.owned) : true;
+  const isActive =
+    o.isEquipped !== undefined
+      ? Boolean(o.isEquipped)
+      : o.isActive !== undefined
+      ? Boolean(o.isActive)
+      : activeMechaId !== undefined && mechaId === activeMechaId;
+  return {
+    mechaId,
+    level: Math.max(1, Number(o.level ?? 1)),
+    star: Math.max(0, Number(o.star ?? 0)),
+    shards: Math.max(0, Number(o.shards ?? 0)),
+    chipSlot1: String(pick(o, 'chipSlot1', 'chip_slot_1', '')),
+    chipSlot2: String(pick(o, 'chipSlot2', 'chip_slot_2', '')),
+    isEquipped: owned && isActive,
+    owned,
+    totalWins: o.totalWins !== undefined ? Number(o.totalWins) : undefined,
+    totalLosses: o.totalLosses !== undefined ? Number(o.totalLosses) : undefined,
+  };
+}
+
+function normalizeCombatModifiers(
+  raw: unknown,
+  mechaId: MechaId,
+  level = 1,
+  star = 0,
+): MatchMechaModifiers | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const o = raw as AnyRec;
+  const hpMult = Number(o.hpMult ?? 1) || 1;
+  const shieldMult = Number(o.shieldMult ?? 1) || 1;
+  const damageMult = Number(o.damageMult ?? 1) || 1;
+  const skillMult = Number(o.skillMult ?? damageMult) || damageMult;
+  const moveSpeedMult = Number(o.moveSpeedMult ?? 1) || 1;
+  const critBonus = Number(o.critBonus ?? o.critChanceAdd ?? 0) || 0;
+  const energyRegenBonus =
+    o.energyRegenBonus !== undefined
+      ? Number(o.energyRegenBonus) || 0
+      : o.energyGainMult !== undefined
+      ? Math.max(0, Number(o.energyGainMult) - 1)
+      : 0;
+  return {
+    mechaId,
+    level: Math.max(1, Number(o.level ?? level)),
+    star: Math.max(0, Number(o.star ?? star)),
+    hpMult,
+    shieldMult,
+    damageMult,
+    skillMult,
+    moveSpeedMult,
+    critChanceAdd: critBonus,
+    critBonus,
+    energyGainMult: 1 + energyRegenBonus,
+    energyRegenBonus,
+    powerScore: o.powerScore !== undefined ? Number(o.powerScore) : undefined,
+    chipSlot1: typeof o.chipSlot1 === 'string' ? o.chipSlot1 : undefined,
+    chipSlot2: typeof o.chipSlot2 === 'string' ? o.chipSlot2 : undefined,
+  };
+}
+
+function normalizeSeasonInfo(raw: unknown): SeasonInfo | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const o = raw as AnyRec;
+  if (!o.id) return null;
+  return {
+    id: String(o.id),
+    name: String(o.name ?? o.id),
+    startsAt: Number(pick(o, 'startsAt', 'starts_at', 0)),
+    endsAt: Number(pick(o, 'endsAt', 'ends_at', 0)),
+    durationDays: Number(pick(o, 'durationDays', 'duration_days', 30)),
+    status: String(o.status ?? 'active'),
+  };
+}
+
+function normalizeSeasonStats(raw: unknown): SeasonStatsSummary | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const o = raw as AnyRec;
+  return {
+    rating: Number(o.rating ?? 1000),
+    peakRating: o.peakRating !== undefined ? Number(o.peakRating) : undefined,
+    wins: Number(o.wins ?? 0),
+    losses: Number(o.losses ?? 0),
+    matchesPlayed: Number(pick(o, 'matchesPlayed', 'matches_played', 0)),
+    winStreak: Number(o.currentWinStreak ?? o.winStreak ?? 0),
+    bestWinStreak: Number(o.bestWinStreak ?? 0),
+    tierName: typeof o.tierName === 'string' ? o.tierName : undefined,
+    rankWins:
+      o.winsRank !== undefined && o.winsRank !== null
+        ? Number(o.winsRank)
+        : o.rankWins !== undefined && o.rankWins !== null
+        ? Number(o.rankWins)
+        : undefined,
+    rankLosses:
+      o.lossesRank !== undefined && o.lossesRank !== null
+        ? Number(o.lossesRank)
+        : o.rankLosses !== undefined && o.rankLosses !== null
+        ? Number(o.rankLosses)
+        : undefined,
+  };
+}
+
+function extractBoardScore(boardType: string, o: AnyRec): number {
+  if (o.score !== undefined) return Number(o.score);
+  switch (boardType) {
+    case 'losses':
+      return Number(o.losses ?? 0);
+    case 'net_wins':
+      return Number(o.wins ?? 0) - Number(o.losses ?? 0);
+    case 'win_rate':
+      return Math.round(Number(o.winRate ?? 0) * 100);
+    case 'best_streak':
+      return Number(o.bestWinStreak ?? 0);
+    case 'total_parries':
+      return Number(o.totalParries ?? 0);
+    case 'wins':
+    default:
+      return Number(o.wins ?? 0);
+  }
+}
+
+function normalizeLeaderboardResponse(raw: unknown, fallbackBoard = 'wins'): LeaderboardResponse {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as AnyRec;
+  const board = String(o.boardType ?? o.board ?? fallbackBoard);
+  const season = normalizeSeasonInfo(o.season);
+  const seasonId = String(o.seasonId ?? season?.id ?? '');
+
+  const rawBoards = Array.isArray(o.availableBoards)
+    ? o.availableBoards
+    : Array.isArray(o.boards)
+    ? o.boards
+    : [];
+  const boards: LeaderboardBoardMeta[] = [];
+  for (const b of rawBoards) {
+    if (!b || typeof b !== 'object') continue;
+    const bo = b as AnyRec;
+    if (bo.enabled === false) continue;
+    const key = String(bo.type ?? bo.key ?? '');
+    if (!key) continue;
+    const label = String(bo.label ?? key);
+    const unit =
+      typeof bo.unit === 'string'
+        ? bo.unit
+        : key === 'losses'
+        ? '负'
+        : key === 'wins'
+        ? '胜'
+        : '';
+    boards.push({ key, label, unit });
+  }
+
+  const rawEntries = Array.isArray(o.entries) ? o.entries : [];
+  const entries: LeaderboardEntry[] = rawEntries.map((item, idx) => {
+    const e = (item && typeof item === 'object' ? item : {}) as AnyRec;
+    const wins = Number(e.wins ?? 0);
+    const losses = Number(e.losses ?? 0);
+    const matchesPlayed = Number(e.matchesPlayed ?? wins + losses);
+    const winRate =
+      e.winRate !== undefined
+        ? Number(e.winRate)
+        : matchesPlayed > 0
+        ? wins / matchesPlayed
+        : 0;
+    return {
+      rank: Number(e.rank ?? idx + 1),
+      userId: Number(e.userId ?? 0),
+      displayName: String(e.displayName ?? e.username ?? '机师'),
+      grade:
+        typeof e.effectiveGrade === 'string'
+          ? e.effectiveGrade
+          : typeof e.grade === 'string'
+          ? e.grade
+          : undefined,
+      mechaId:
+        typeof e.activeMechaId === 'string'
+          ? e.activeMechaId
+          : typeof e.mechaId === 'string'
+          ? e.mechaId
+          : undefined,
+      mechaStar: e.mechaStar !== undefined ? Number(e.mechaStar) : undefined,
+      wins,
+      losses,
+      rating: Number(e.rating ?? 1000),
+      winRate,
+      score: extractBoardScore(board, e),
+      isMe: Boolean(e.isMe),
+    };
+  });
+
+  let myRank: LeaderboardMyRank | null = null;
+  const rawMyEntry = o.myEntry && typeof o.myEntry === 'object' ? (o.myEntry as AnyRec) : null;
+  if (rawMyEntry) {
+    const rankNum =
+      o.myRank !== undefined && o.myRank !== null
+        ? Number(o.myRank)
+        : rawMyEntry.rank !== undefined && rawMyEntry.rank !== null
+        ? Number(rawMyEntry.rank)
+        : null;
+    myRank = {
+      rank: rankNum,
+      displayName: String(rawMyEntry.displayName ?? rawMyEntry.username ?? '我'),
+      mechaId:
+        typeof rawMyEntry.activeMechaId === 'string'
+          ? rawMyEntry.activeMechaId
+          : typeof rawMyEntry.mechaId === 'string'
+          ? rawMyEntry.mechaId
+          : undefined,
+      wins: Number(rawMyEntry.wins ?? 0),
+      losses: Number(rawMyEntry.losses ?? 0),
+      rating: Number(rawMyEntry.rating ?? 1000),
+      score: extractBoardScore(board, rawMyEntry),
+    };
+  } else if (o.myRank && typeof o.myRank === 'object') {
+    const mr = o.myRank as AnyRec;
+    myRank = {
+      rank: mr.rank !== undefined && mr.rank !== null ? Number(mr.rank) : null,
+      displayName: String(mr.displayName ?? '我'),
+      mechaId: typeof mr.mechaId === 'string' ? mr.mechaId : undefined,
+      wins: Number(mr.wins ?? 0),
+      losses: Number(mr.losses ?? 0),
+      rating: Number(mr.rating ?? 1000),
+      score: extractBoardScore(board, mr),
+      gapToPrev: mr.gapToPrev !== undefined ? Number(mr.gapToPrev) : null,
+      prevRank: mr.prevRank !== undefined ? Number(mr.prevRank) : null,
+    };
+  }
+
+  return {
+    board,
+    seasonId,
+    season,
+    boards: boards.length > 0 ? boards : undefined,
+    entries,
+    myRank,
+    totalPlayers: o.total !== undefined ? Number(o.total) : o.totalPlayers !== undefined ? Number(o.totalPlayers) : entries.length,
+  };
+}
+
+function makeIdempotencyKey(prefix: string): string {
+  const rand = Math.random().toString(36).slice(2, 10);
+  return `${prefix}-${Date.now().toString(36)}-${rand}`;
+}
+
+// ============================================================================
+// 8. ApiClient 核心类
+// ============================================================================
+
+const TOKEN_STORAGE_KEY = 'owland_hub_token';
+
+function readStoredToken(): string | null {
+  try {
+    return typeof window !== 'undefined' ? window.localStorage.getItem(TOKEN_STORAGE_KEY) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredToken(token: string | null): void {
+  try {
+    if (typeof window === 'undefined') return;
+    if (token) {
+      window.localStorage.setItem(TOKEN_STORAGE_KEY, token);
+    } else {
+      window.localStorage.removeItem(TOKEN_STORAGE_KEY);
+    }
+  } catch {
+    // 无痕模式或禁用存储时静默回退到内存态 + HttpOnly Cookie
+  }
+}
+
+export class ApiClient {
+  private baseUrl: string;
+  private bearerToken: string | null;
+  private serverOnline = false;
+  private lastHealth: HealthResponse | null = null;
+
+  constructor(baseUrl = '') {
+    this.baseUrl = baseUrl.replace(/\/+$/, '');
+    this.bearerToken = readStoredToken();
+  }
+
+  public setBaseUrl(baseUrl: string): void {
+    this.baseUrl = baseUrl.replace(/\/+$/, '');
+  }
+
+  public getBaseUrl(): string {
+    return this.baseUrl;
+  }
+
+  public setBearerToken(token: string | null): void {
+    this.bearerToken = token;
+    writeStoredToken(token);
+  }
+
+  public getBearerToken(): string | null {
+    return this.bearerToken;
+  }
+
+  public isServerOnline(): boolean {
+    return this.serverOnline;
+  }
+
+  public getLastHealth(): HealthResponse | null {
+    return this.lastHealth;
+  }
+
+  private async request<T>(
+    path: string,
+    init: RequestInit = {},
+    timeoutMs = 10000,
+  ): Promise<T> {
+    const headers = new Headers(init.headers);
+    if (!headers.has('Accept')) {
+      headers.set('Accept', 'application/json');
+    }
+    if (init.body !== undefined && !headers.has('Content-Type')) {
+      headers.set('Content-Type', 'application/json');
+    }
+    if (this.bearerToken && !headers.has('Authorization')) {
+      headers.set('Authorization', `Bearer ${this.bearerToken}`);
+    }
+
+    const controller = new AbortController();
+    const timer =
+      typeof window !== 'undefined'
+        ? window.setTimeout(() => controller.abort(), timeoutMs)
+        : null;
+
+    let res: Response;
+    try {
+      res = await fetch(`${this.baseUrl}${path}`, {
+        ...init,
+        headers,
+        credentials: 'include',
+        signal: controller.signal,
+      });
+    } catch (err) {
+      if (timer !== null) window.clearTimeout(timer);
+      const isAbort = err instanceof Error && err.name === 'AbortError';
+      throw new ApiError(
+        0,
+        isAbort ? 'timeout' : 'network_error',
+        isAbort ? '网络连接超时，请稍后再试' : '未能连接到机库服务器',
+        err,
+      );
+    } finally {
+      if (timer !== null) window.clearTimeout(timer);
+    }
+
+    const text = await res.text();
+    let parsed: unknown = null;
+    if (text) {
+      try {
+        parsed = JSON.parse(text);
+      } catch {
+        parsed = text;
+      }
+    }
+
+    if (!res.ok) {
+      const obj = parsed && typeof parsed === 'object' ? (parsed as AnyRec) : null;
+      const code = String(obj?.error ?? `http_${res.status}`);
+      const message = String(obj?.message ?? `请求失败 (${res.status})`);
+      const retryAfterMs =
+        obj && obj.retry_after_ms !== undefined
+          ? Number(obj.retry_after_ms)
+          : obj && obj.retryAfterMs !== undefined
+          ? Number(obj.retryAfterMs)
+          : undefined;
+      throw new ApiError(res.status, code, message, parsed, retryAfterMs);
+    }
+
+    return parsed as T;
+  }
+
+  /** 探测 Go 服务端 `/api/health`（永不抛错，兼容 `{ status: 'ok' }` 与 `{ ok: true }`） */
+  public async probeHealth(timeoutMs = 2500): Promise<HealthResponse | null> {
+    try {
+      const raw = await this.request<AnyRec>('/api/health', { method: 'GET' }, timeoutMs);
+      const isOk = Boolean(raw && (raw.ok === true || raw.status === 'ok'));
+      if (isOk) {
+        const normalized: HealthResponse = {
+          ok: true,
+          status: typeof raw.status === 'string' ? raw.status : 'ok',
+          uptimeSec: raw.uptimeSec !== undefined ? Number(raw.uptimeSec) : undefined,
+          timestampMs: raw.timestampMs !== undefined ? Number(raw.timestampMs) : undefined,
+          catalogHash: typeof raw.catalogHash === 'string' ? raw.catalogHash : undefined,
+          seasonId: typeof raw.seasonId === 'string' ? raw.seasonId : undefined,
+          mechas: raw.mechas !== undefined ? Number(raw.mechas) : undefined,
+          skills: raw.skills !== undefined ? Number(raw.skills) : undefined,
+          questions: raw.questions !== undefined ? Number(raw.questions) : undefined,
+        };
+        this.serverOnline = true;
+        this.lastHealth = normalized;
+        return normalized;
+      }
+      this.serverOnline = false;
+      return null;
+    } catch {
+      this.serverOnline = false;
+      return null;
+    }
+  }
+
+  // ---- 目录配置 ----
+  public async getCatalog(): Promise<PublicCatalog> {
+    return this.request<PublicCatalog>('/api/catalog', { method: 'GET' });
+  }
+
+  // ---- 认证 / 年级 ----
+  public async register(req: RegisterRequest): Promise<AuthResult> {
+    const res = await this.request<AuthResult>('/api/auth/register', {
+      method: 'POST',
+      body: JSON.stringify(req),
+    });
+    if (res.token) this.setBearerToken(res.token);
+    return res;
+  }
+
+  public async login(req: LoginRequest): Promise<AuthResult> {
+    const res = await this.request<AuthResult>('/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify(req),
+    });
+    if (res.token) this.setBearerToken(res.token);
+    return res;
+  }
+
+  public async logout(): Promise<void> {
+    try {
+      await this.request<{ ok: boolean }>('/api/auth/logout', { method: 'POST' });
+    } finally {
+      this.setBearerToken(null);
+    }
+  }
+
+  public async getMe(): Promise<MeResponse> {
+    return this.request<MeResponse>('/api/auth/me', { method: 'GET' });
+  }
+
+  public async updateGrade(req: UpdateGradeRequest): Promise<MeResponse> {
+    return this.request<MeResponse>('/api/auth/grade', {
+      method: 'PATCH',
+      body: JSON.stringify(req),
+    });
+  }
+
+  // ---- 主界面大厅（对齐 Go `GET /api/lobby` + 自动补全完整已拥有机甲清单） ----
+  public async getLobby(): Promise<LobbyResponse> {
+    const raw = await this.request<AnyRec>('/api/lobby', { method: 'GET' });
+    const user = raw.user as User;
+    const rawGradeInfo = raw.gradeInfo && typeof raw.gradeInfo === 'object' ? (raw.gradeInfo as AnyRec) : null;
+    const gradeInfo: EffectiveGradeInfo = rawGradeInfo
+      ? {
+          effectiveGrade: String(rawGradeInfo.effectiveGrade ?? 'g5'),
+          registeredGrade: String(rawGradeInfo.registeredGrade ?? 'g5'),
+          gradeAnchorYear: Number(rawGradeInfo.gradeAnchorYear ?? new Date().getFullYear()),
+          autoPromoteGrade: Boolean(rawGradeInfo.autoPromoteGrade ?? true),
+          promotedCount: Number(rawGradeInfo.promotedCount ?? 0),
+          nextPromoteAt: String(rawGradeInfo.nextPromoteAt ?? ''),
+        }
+      : {
+          effectiveGrade: String(raw.effectiveGrade ?? user?.registeredGrade ?? 'g5'),
+          registeredGrade: String(raw.registeredGrade ?? user?.registeredGrade ?? 'g5'),
+          gradeAnchorYear: Number(raw.gradeAnchorYear ?? user?.gradeAnchorYear ?? new Date().getFullYear()),
+          autoPromoteGrade: Boolean(raw.autoPromoteGrade ?? user?.autoPromoteGrade ?? true),
+          promotedCount: Number(raw.promotedCount ?? 0),
+          nextPromoteAt: String(raw.nextPromoteAt ?? ''),
+        };
+
+    const wallet = normalizeWallet(raw.wallet);
+    const activeRaw = raw.equippedMecha ?? raw.activeMecha ?? null;
+    const equippedMecha: UserMecha | null = activeRaw ? normalizeUserMecha(activeRaw) : null;
+
+    let mechas: UserMecha[] = [];
+    if (Array.isArray(raw.mechas)) {
+      mechas = raw.mechas
+        .map((m) => normalizeUserMecha(m, equippedMecha?.mechaId))
+        .filter((m) => m.owned);
+    } else {
+      try {
+        const bag = await this.getBag();
+        mechas = [...bag.mechas];
+      } catch {
+        if (equippedMecha) mechas = [equippedMecha];
+      }
+    }
+
+    const season = normalizeSeasonInfo(raw.season ?? raw.currentSeason);
+    const seasonStats = normalizeSeasonStats(raw.seasonStats ?? raw.mySeasonStats);
+    const quizState = raw.quizState ? normalizeQuizSession(raw.quizState) : null;
+    const unopenedChests =
+      raw.unopenedChestCount !== undefined
+        ? Number(raw.unopenedChestCount)
+        : raw.unopenedChests !== undefined
+        ? Number(raw.unopenedChests)
+        : 0;
+
+    return {
+      user,
+      gradeInfo,
+      wallet,
+      equippedMecha: equippedMecha ?? mechas.find((m) => m.isEquipped) ?? mechas[0] ?? null,
+      mechas,
+      season,
+      seasonStats,
+      unopenedChests,
+      quizSummary: quizState
+        ? {
+            dailyAnsweredCount: quizState.dailyAnsweredCount,
+            dailyFullLimit: quizState.dailyFullLimit,
+            roundProgress: quizState.roundProgress,
+            roundSize: quizState.roundSize,
+            streak: quizState.streak,
+            focusMode: quizState.focusMode,
+          }
+        : (raw.quizSummary as LobbyResponse['quizSummary']),
+      gachaPity: raw.gachaPity as LobbyResponse['gachaPity'],
+    };
+  }
+
+  // ---- 做题领奖与宝箱 ----
+  public async getQuizState(): Promise<QuizSessionState> {
+    const raw = await this.request<AnyRec>('/api/quiz/state', { method: 'GET' });
+    const session = normalizeQuizSession(raw);
+    const rawChestCount = Number(raw.unopened_chests ?? 0);
+    if (rawChestCount > 0 && (!session.unopenedChests || session.unopenedChests.length === 0)) {
+      try {
+        const chests = await this.listQuizChests();
+        const unopened = chests.filter((c) => !c.opened);
+        return { ...session, unopenedChests: unopened };
+      } catch {
+        // 宝箱查询失败不阻断答题主流程
+      }
+    }
+    return session;
+  }
+
+  public async listQuizChests(): Promise<readonly QuizChestItem[]> {
+    const raw = await this.request<AnyRec>('/api/quiz/chests', { method: 'GET' });
+    const list = Array.isArray(raw?.chests) ? raw.chests : [];
+    const out: QuizChestItem[] = [];
+    for (const item of list) {
+      const norm = normalizeQuizChest(item);
+      if (norm) out.push(norm);
+    }
+    return out;
+  }
+
+  public async nextQuizQuestion(subject: QuizSubject = 'all'): Promise<QuizQuestion> {
+    const cleanSubject = !subject || subject === 'all' ? '' : subject;
+    const raw = await this.request<AnyRec>('/api/quiz/next', {
+      method: 'POST',
+      body: JSON.stringify({ subject: cleanSubject }),
+    });
+    const q = normalizeQuizQuestion(raw);
+    const rawSession = raw?.session as AnyRec | undefined;
+    const rawChestCount = Number(rawSession?.unopened_chests ?? 0);
+    if (
+      q.session &&
+      rawChestCount > 0 &&
+      (!q.session.unopenedChests || q.session.unopenedChests.length === 0)
+    ) {
+      const chests = await this.listQuizChests().catch(() => []);
+      return { ...q, session: { ...q.session, unopenedChests: chests.filter((c) => !c.opened) } };
+    }
+    return q;
+  }
+
+  public async submitQuizAnswer(req: QuizSubmitRequest): Promise<QuizSubmitResponse> {
+    const payload: AnyRec = {
+      instance_id: req.instanceId,
+    };
+    if (req.chosenIndex !== undefined) {
+      payload.chosen_index = req.chosenIndex;
+    }
+    if (req.answerText !== undefined) {
+      payload.answer_text = req.answerText;
+    }
+    const raw = await this.request<AnyRec>('/api/quiz/submit', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    const res = normalizeQuizSubmitResponse(raw);
+    const rawSession = raw?.session as AnyRec | undefined;
+    const rawChestCount = Number(rawSession?.unopened_chests ?? 0);
+    const hasPendingChest = rawChestCount > 0 || (!!res.chestReward && !res.chestReward.opened);
+    if (hasPendingChest && (!res.session.unopenedChests || res.session.unopenedChests.length === 0)) {
+      const chests = await this.listQuizChests().catch(() => []);
+      return {
+        ...res,
+        session: { ...res.session, unopenedChests: chests.filter((c) => !c.opened) },
+      };
+    }
+    return res;
+  }
+
+  public async openQuizChest(chestId?: number): Promise<QuizOpenChestResponse> {
+    let targetId = chestId;
+    if (targetId === undefined) {
+      const chests = await this.listQuizChests();
+      const firstUnopened = chests.find((c) => !c.opened && c.id !== undefined);
+      if (!firstUnopened || firstUnopened.id === undefined) {
+        throw new ApiError(404, 'CHEST_NOT_FOUND', '当前没有未开启的补给宝箱');
+      }
+      targetId = firstUnopened.id;
+    }
+    const raw = await this.request<AnyRec>(
+      `/api/quiz/chests/${encodeURIComponent(String(targetId))}/open`,
+      { method: 'POST' },
+    );
+    const chest = normalizeQuizChest(raw.chest ?? raw) ?? {
+      id: targetId,
+      tier: 'consolation',
+      firstTryCorrect: 0,
+      credits: 0,
+      alloy: 0,
+      tickets: 0,
+      opened: true,
+    };
+    const bonusChipId = pick<string | null>(raw, 'bonusChipId', 'bonus_chip_id', null);
+    const mergedChest: QuizChestItem = bonusChipId && !chest.bonusChipId ? { ...chest, bonusChipId } : chest;
+    let session = raw.session ? normalizeQuizSession(raw.session) : undefined;
+    if (!session) {
+      try {
+        session = await this.getQuizState();
+      } catch {
+        // 刷新答题状态失败不影响宝箱展示
+      }
+    }
+    return {
+      chest: mergedChest,
+      wallet: normalizeWallet(raw.wallet),
+      session,
+      grantedChips: bonusChipId ? [{ chipId: bonusChipId, quantity: 1 }] : undefined,
+    };
+  }
+
+  // ---- 补给抽卡 ----
+  public async getGachaPools(): Promise<GachaPoolsResponse> {
+    const raw = await this.request<AnyRec>('/api/gacha/pools', { method: 'GET' });
+    const rawPools = Array.isArray(raw.pools) ? raw.pools : [];
+    const pityMap: Record<string, GachaPityState> = {};
+    const pools: GachaPoolView[] = rawPools.map((item) => {
+      const po = (item && typeof item === 'object' ? item : {}) as AnyRec;
+      const pityState = (po.pityState ?? po.pity) as GachaPityState | undefined;
+      if (pityState && typeof po.id === 'string') {
+        pityMap[po.id] = pityState;
+      }
+      return {
+        ...(po as unknown as GachaPoolDef),
+        pityState,
+      };
+    });
+    return {
+      pools,
+      pity: Object.keys(pityMap).length > 0 ? pityMap : undefined,
+      wallet: raw.wallet ? normalizeWallet(raw.wallet) : undefined,
+    };
+  }
+
+  public async pullGacha(req: GachaPullRequest): Promise<GachaPullResponse> {
+    const costType = req.costType ?? req.payWith ?? 'tickets';
+    const idempotencyKey = req.idempotencyKey ?? makeIdempotencyKey('pull');
+    const raw = await this.request<AnyRec>('/api/gacha/pull', {
+      method: 'POST',
+      body: JSON.stringify({
+        poolId: req.poolId,
+        count: req.count,
+        costType,
+        idempotencyKey,
+      }),
+    });
+    return {
+      poolId: String(raw.poolId ?? req.poolId),
+      batchId: typeof raw.batchId === 'string' ? raw.batchId : undefined,
+      idempotentReplay: Boolean(raw.idempotentReplay),
+      costType: typeof raw.costType === 'string' ? raw.costType : costType,
+      costAmount: raw.costAmount !== undefined ? Number(raw.costAmount) : undefined,
+      items: Array.isArray(raw.items) ? (raw.items as GachaPullItem[]) : [],
+      pity: raw.pity as GachaPityState,
+      wallet: normalizeWallet(raw.wallet),
+      mechas: Array.isArray(raw.mechas) ? (raw.mechas as UserMecha[]) : undefined,
+      chips: Array.isArray(raw.chips) ? (raw.chips as UserChipStack[]) : undefined,
+    };
+  }
+
+  public async getGachaHistory(limit = 50): Promise<{ readonly history: readonly GachaHistoryEntry[] }> {
+    const raw = await this.request<AnyRec>(`/api/gacha/history?limit=${encodeURIComponent(String(limit))}`, {
+      method: 'GET',
+    });
+    return {
+      history: Array.isArray(raw.history) ? (raw.history as GachaHistoryEntry[]) : [],
+    };
+  }
+
+  // ---- 个人卡包与机甲三轴养成 ----
+  public async getBag(): Promise<BagResponse> {
+    const raw = await this.request<AnyRec>('/api/bag', { method: 'GET' });
+    const activeMechaId = typeof raw.activeMechaId === 'string' ? raw.activeMechaId : undefined;
+    const rawMechas = Array.isArray(raw.mechas) ? raw.mechas : [];
+    const allMechas = rawMechas.map((m) => normalizeUserMecha(m, activeMechaId));
+    const ownedMechas = allMechas.filter((m) => m.owned);
+    const rawChips = Array.isArray(raw.chips) ? raw.chips : [];
+    const chips: UserChipStack[] = rawChips.map((c) => {
+      const co = (c && typeof c === 'object' ? c : {}) as AnyRec;
+      return {
+        chipId: String(pick(co, 'chipId', 'chip_id', '')),
+        quantity: Number(co.quantity ?? 0),
+      };
+    });
+    return {
+      wallet: normalizeWallet(raw.wallet),
+      activeMechaId,
+      mechas: ownedMechas,
+      allMechas,
+      chips,
+      unopenedChests: Array.isArray(raw.unopenedChests)
+        ? (raw.unopenedChests as QuizChestItem[])
+        : undefined,
+    };
+  }
+
+  public async selectActiveMecha(mechaId: MechaId): Promise<MechaMutationResponse> {
+    const raw = await this.request<AnyRec>(
+      `/api/mecha/${encodeURIComponent(mechaId)}/select-active`,
+      { method: 'POST' },
+    );
+    const activeId = typeof raw.activeMechaId === 'string' ? raw.activeMechaId : mechaId;
+    return {
+      mecha: normalizeUserMecha(raw.mecha ?? { mechaId: activeId, owned: true, isActive: true }, activeId),
+      activeMechaId: activeId,
+      wallet: raw.wallet ? normalizeWallet(raw.wallet) : undefined,
+    };
+  }
+
+  public async equipMecha(mechaId: MechaId): Promise<MechaMutationResponse> {
+    return this.selectActiveMecha(mechaId);
+  }
+
+  public async levelUpMecha(mechaId: MechaId, targetLevels = 1): Promise<MechaMutationResponse> {
+    const raw = await this.request<AnyRec>(
+      `/api/mecha/${encodeURIComponent(mechaId)}/upgrade`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ targetLevels }),
+      },
+    );
+    return {
+      mecha: normalizeUserMecha(raw.mecha),
+      wallet: raw.wallet ? normalizeWallet(raw.wallet) : undefined,
+    };
+  }
+
+  public async starUpMecha(mechaId: MechaId): Promise<MechaMutationResponse> {
+    const raw = await this.request<AnyRec>(
+      `/api/mecha/${encodeURIComponent(mechaId)}/star-up`,
+      { method: 'POST' },
+    );
+    return {
+      mecha: normalizeUserMecha(raw.mecha),
+      wallet: raw.wallet ? normalizeWallet(raw.wallet) : undefined,
+    };
+  }
+
+  public async equipChip(
+    mechaId: MechaId,
+    slot: 1 | 2,
+    chipId: string,
+  ): Promise<MechaMutationResponse> {
+    const raw = await this.request<AnyRec>(
+      `/api/mecha/${encodeURIComponent(mechaId)}/equip`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ slot, chipId }),
+      },
+    );
+    return {
+      mecha: normalizeUserMecha(raw.mecha),
+      wallet: raw.wallet ? normalizeWallet(raw.wallet) : undefined,
+    };
+  }
+
+  // ---- 对局会话上报 ----
+  public async startMatch(req: MatchStartRequest): Promise<MatchSession> {
+    const raw = await this.request<AnyRec>('/api/match/start', {
+      method: 'POST',
+      body: JSON.stringify(req),
+    });
+    const p1MechaId = String(raw.p1MechaId ?? req.p1MechaId);
+    const p2MechaId = String(raw.p2MechaId ?? req.p2MechaId ?? 'ronin');
+    const p1Level = raw.p1Level !== undefined ? Number(raw.p1Level) : 1;
+    const p1Star = raw.p1Star !== undefined ? Number(raw.p1Star) : 0;
+    const matchTicket = String(raw.matchTicket ?? raw.token ?? '');
+    return {
+      matchId: Number(raw.matchId ?? 0),
+      matchTicket,
+      token: matchTicket,
+      seasonId: typeof raw.seasonId === 'string' ? raw.seasonId : undefined,
+      seed: raw.seed !== undefined ? Number(raw.seed) : undefined,
+      p1MechaId,
+      p2MechaId,
+      p1Level,
+      p1Star,
+      p1Modifiers: normalizeCombatModifiers(
+        raw.p1CombatModifiers ?? raw.p1Modifiers,
+        p1MechaId,
+        p1Level,
+        p1Star,
+      ),
+      p2Modifiers: normalizeCombatModifiers(
+        raw.p2CombatModifiers ?? raw.p2Modifiers,
+        p2MechaId,
+        1,
+        0,
+      ),
+      allMatchesFullStatsActive: raw.allMatchesFullStatsActive !== undefined ? Boolean(raw.allMatchesFullStatsActive) : true,
+      allMatchesRanked: raw.allMatchesRanked !== undefined ? Boolean(raw.allMatchesRanked) : true,
+      expiresAtMs: raw.expiresAtMs !== undefined ? Number(raw.expiresAtMs) : undefined,
+      opponentName: typeof raw.opponentName === 'string' ? raw.opponentName : undefined,
+    };
+  }
+
+  public async finishMatch(req: MatchFinishRequest): Promise<MatchFinishResponse> {
+    const payload = {
+      matchId: Number(req.matchId),
+      matchTicket: req.matchTicket ?? req.token ?? '',
+      winnerSlot: req.winnerSlot,
+      reason: req.reason,
+      durationSec: req.durationSec,
+      totalParries: req.totalParries ?? 0,
+      totalDamageDealt: req.totalDamageDealt ?? 0,
+      maxCombo: req.maxCombo ?? 0,
+      ultsUsed: req.ultsUsed ?? 0,
+      armorBreaks: req.armorBreaks ?? 0,
+      stats: req.stats,
+    };
+    const raw = await this.request<AnyRec>('/api/match/finish', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    return {
+      matchId: Number(raw.matchId ?? payload.matchId),
+      seasonId: typeof raw.seasonId === 'string' ? raw.seasonId : undefined,
+      winnerSlot: raw.winnerSlot === 'p1' || raw.winnerSlot === 'p2' ? raw.winnerSlot : req.winnerSlot,
+      userWon: Boolean(raw.userWon ?? req.winnerSlot === 'p1'),
+      ratingBefore: raw.ratingBefore !== undefined ? Number(raw.ratingBefore) : undefined,
+      ratingAfter: raw.ratingAfter !== undefined ? Number(raw.ratingAfter) : undefined,
+      ratingDelta: raw.ratingDelta !== undefined ? Number(raw.ratingDelta) : undefined,
+      creditsReward: Number(raw.creditsReward ?? 0),
+      alloyReward: Number(raw.alloyReward ?? 0),
+      wallet: raw.wallet ? normalizeWallet(raw.wallet) : undefined,
+      seasonStats: normalizeSeasonStats(raw.seasonStats) ?? undefined,
+    };
+  }
+
+  // ---- 赛季与多榜排行榜 ----
+  public async getCurrentSeason(): Promise<SeasonInfo> {
+    const raw = await this.request<unknown>('/api/seasons/current', { method: 'GET' });
+    const s = normalizeSeasonInfo(raw);
+    if (!s) throw new ApiError(500, 'invalid_season', '当前赛季信息格式异常');
+    return s;
+  }
+
+  public async getSeasons(): Promise<{ readonly seasons: readonly SeasonInfo[] }> {
+    const raw = await this.request<AnyRec>('/api/seasons', { method: 'GET' });
+    const list = Array.isArray(raw.seasons) ? raw.seasons : [];
+    const seasons: SeasonInfo[] = [];
+    for (const item of list) {
+      const s = normalizeSeasonInfo(item);
+      if (s) seasons.push(s);
+    }
+    return { seasons };
+  }
+
+  public async getSeasonDetail(seasonId: string): Promise<SeasonInfo> {
+    if (!seasonId || seasonId === 'current') {
+      return this.getCurrentSeason();
+    }
+    const { seasons } = await this.getSeasons();
+    const found = seasons.find((s) => s.id === seasonId);
+    if (found) return found;
+    return this.getCurrentSeason();
+  }
+
+  public async getLeaderboards(params: {
+    readonly board?: string;
+    readonly type?: string;
+    readonly seasonId?: string;
+    readonly season?: string;
+    readonly limit?: number;
+    readonly offset?: number;
+  }): Promise<LeaderboardResponse> {
+    const boardType = params.type ?? params.board ?? 'wins';
+    const season = params.season ?? params.seasonId ?? 'current';
+    const q = new URLSearchParams();
+    q.set('type', boardType);
+    if (season) q.set('season', season);
+    if (params.limit !== undefined) q.set('limit', String(params.limit));
+    if (params.offset !== undefined) q.set('offset', String(params.offset));
+    const raw = await this.request<unknown>(`/api/leaderboards?${q.toString()}`, { method: 'GET' });
+    return normalizeLeaderboardResponse(raw, boardType);
+  }
+}
+
+export const apiClient = new ApiClient();

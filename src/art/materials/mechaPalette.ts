@@ -1,17 +1,26 @@
 /**
- * v4.0《IRON CLASH // 赛博楼顶机甲对拳》双仿生格斗机甲 PBR 材质工厂
- * - `ronin`    → OBSIDIAN PHANTOM（黑金暗影格斗机）：哑光碳黑仿生装甲 + 炭灰机械肌束 + 拉丝暗金边饰 + 琥珀金目镜与炽金拳锋
- * - `valkyrie` → PEARL STRIKER（珍珠白/紫纹女武神）：高光珍珠白流线装甲 + 深炭黑机械肌纤维 + 黑色曲面玻璃面罩 + 电浆紫罗兰关节缝与电紫拳锋
+ * v5.0《IRON CLASH // 赛博楼顶机甲对拳》—— 数据驱动模块化 PBR 材质工厂
+ *
+ * 彻底消灭 `isRonin` 与 `'valkyrie' | 'ronin'` 硬编码分支，全部参数直驱自 `MechaDef.palette` +
+ * `MechaDef.assembly.armorFinish`（来自 `src/config/mechas.ts` 统一注册表，支持任意第 5+ 台新机体零改代码）。
  *
  * 铁律：
- * 1. primary / frame / accent / silver / visorGlass 五大实体材质在任何状态下 emissiveIntensity 恒为 0.0！
- *    绝不出现全身泛白、全身染黄或塑料发光。
- * 2. 仅新增的 `fistGlowMat`（仅挂在双拳指节护甲与小臂能量导管上）随 `fistChargeGlow (0..1)` 点亮耀眼拳锋能量！
- * 3. `coreEmissive` / `secondaryEmissive` 仅用于极细目镜光缝与微弱躯干刻缝，稳控不泛白。
+ * 1. `primary` / `frame` / `accent` / `silver` / `visorGlass` 五大实体装甲材质：
+ *    - 编译期由 `SolidArmorMaterialSpec` 禁止任何 `emissive` / `emissiveIntensity` 字段；
+ *    - 运行期在构造与每帧 `updateVisualState` 中强制锁定 `emissive = 0x000000`、`emissiveIntensity = 0.0`！
+ * 2. 所有可选材质参数（`map` / `bumpMap` / `bumpScale` / `clearcoat` / `clearcoatRoughness`）
+ *    严格使用条件展开，确保零 `THREE.Material: parameter '...' has value of undefined` 控制台警告！
+ * 3. 仅 `fistGlowMat`（仅挂在双拳护指、小臂导管或臂刃极细能量缘上）随 `fistChargeGlow (0..1)` 点亮。
  */
 
 import * as THREE from 'three';
-import type { MechaId } from '../../types/game';
+import type {
+  MechaDef,
+  MechaId,
+  MechaPaletteSpec,
+  SolidArmorMaterialSpec,
+} from '../../types/registry';
+import { getMechaDef, MECHA_REGISTRY } from '../../config/mechas';
 import type { ProceduralTexturePack } from './proceduralTextures';
 
 export interface MechaPaletteColors {
@@ -30,38 +39,36 @@ export interface MechaPaletteColors {
   readonly flameEdgeHex: number;
 }
 
-export const MECHA_PALETTES: Record<MechaId, MechaPaletteColors> = {
-  valkyrie: {
-    primaryHex: 0xdde3ec,       // 珍珠白 / 浅冷钛白流线仿生装甲
-    frameHex: 0x1c2029,         // 深炭黑机械肌纤维关节
-    accentHex: 0xb0bac9,        // 绸缎钛银次级轮廓饰片
-    silverHex: 0xc8d2e0,        // 拉丝冷铬细关节件
-    visorGlassHex: 0x07090f,    // 深黑曲面航空玻璃面罩
-    coreGlowHex: 0xb44cff,      // 极细电浆紫罗兰关节光缝
-    secondaryGlowHex: 0x7fd8ff, // 冰蓝/淡紫极细目镜眼纹
-    fistGlowHex: 0xb44cff,      // 拳锋蓄能电浆紫罗兰
-    fistGlowPeakHex: 0xe3b3ff,  // 拳锋满蓄电紫高能核心
-    bladeGlowHex: 0xb44cff,     // 兼容字段（拳风轨迹色）
-    shieldHex: 0xb44cff,        // 小臂硬派格挡微弧闪光色
-    flameCoreHex: 0xc87aff,     // 极细微喷口：电紫核心气焰
-    flameEdgeHex: 0x6f28e8,     // 极细微喷口：深紫边缘
-  },
-  ronin: {
-    primaryHex: 0x171b22,       // 哑光碳黑仿生装甲
-    frameHex: 0x242934,         // 炭灰机械肌理内构
-    accentHex: 0xd4a24c,        // 极细拉丝暗金边饰
-    silverHex: 0x6b7482,        // 暗枪钛金属关节枢轴
-    visorGlassHex: 0x0b0e14,    // 暗熏黑面甲内槽
-    coreGlowHex: 0xffaa22,      // 锐利琥珀金目镜缝
-    secondaryGlowHex: 0xe08218, // 暖暗琥珀金微弱能量缝
-    fistGlowHex: 0xff981a,      // 拳锋蓄能炽金烈焰
-    fistGlowPeakHex: 0xffe078,  // 拳锋满蓄炽金高能核心
-    bladeGlowHex: 0xffaa22,     // 兼容字段（拳风轨迹色）
-    shieldHex: 0xffaa22,        // 小臂硬派格挡微弧闪光色
-    flameCoreHex: 0xffc040,     // 极细微喷口：炽金核心气焰
-    flameEdgeHex: 0xd45212,     // 极细微喷口：灼橙边缘
-  },
-};
+/** 将纯数据 `MechaPaletteSpec` 投影为向后兼容的 `MechaPaletteColors` 摘要表 */
+export function toMechaPaletteColors(spec: MechaPaletteSpec): MechaPaletteColors {
+  return {
+    primaryHex: spec.primary.hex,
+    frameHex: spec.frame.hex,
+    accentHex: spec.accent.hex,
+    silverHex: spec.silver.hex,
+    visorGlassHex: spec.visor.hex,
+    coreGlowHex: spec.coreGlow.hex,
+    secondaryGlowHex: spec.secondaryGlow.hex,
+    fistGlowHex: spec.fistGlow.activeHex,
+    fistGlowPeakHex: spec.fistGlow.peakHex,
+    bladeGlowHex: spec.bladeGlowHex,
+    shieldHex: spec.shieldHex,
+    flameCoreHex: spec.flameCoreHex,
+    flameEdgeHex: spec.flameEdgeHex,
+  };
+}
+
+/** 动态由 `MECHA_REGISTRY` 构建的向后兼容色板只读索引（零硬编码机甲 ID） */
+export const MECHA_PALETTES: Readonly<Record<MechaId, MechaPaletteColors>> = Object.freeze(
+  Object.fromEntries(
+    Object.entries(MECHA_REGISTRY).map(([id, def]) => [id, toMechaPaletteColors(def.palette)]),
+  ),
+);
+
+/** 向后兼容查表入口：按 `MechaId` 从 `getMechaDef(id)` 解析完整色板 */
+export function createMechaPalette(id: MechaId): MechaPaletteColors {
+  return toMechaPaletteColors(getMechaDef(id).palette);
+}
 
 export interface MechaMaterialSet {
   readonly id: MechaId;
@@ -73,7 +80,7 @@ export interface MechaMaterialSet {
   readonly visorGlass: THREE.MeshPhysicalMaterial;
   readonly coreEmissive: THREE.MeshStandardMaterial;
   readonly secondaryEmissive: THREE.MeshStandardMaterial;
-  /** 仅挂在双拳护指与小臂能量导管上：随 fistChargeGlow (0..1) 点亮紫罗兰电浆 / 炽金火焰 */
+  /** 仅挂在双拳护指、小臂导管或臂刃能量缘上：随 fistChargeGlow (0..1) 燃亮 */
   readonly fistGlowMat: THREE.MeshStandardMaterial;
   readonly bladeCore: THREE.MeshStandardMaterial;
   readonly bladeEdge: THREE.MeshStandardMaterial;
@@ -96,103 +103,148 @@ export interface MechaMaterialSet {
 const ZERO_COLOR = new THREE.Color(0x000000);
 const OVERCLOCK_AMBER = new THREE.Color(0xffb830);
 
+/**
+ * 实体装甲物理材质构造器（MeshPhysicalMaterial）：
+ * - 类型级接收 `SolidArmorMaterialSpec`，编译期杜绝传入任何 `emissive` 字段；
+ * - 所有可选属性严格条件展开，杜绝 `THREE.Material: parameter '...' has value of undefined`。
+ */
+function buildSolidPhysicalArmor(
+  spec: SolidArmorMaterialSpec,
+  textures: ProceduralTexturePack,
+  overrides?: {
+    readonly metalness?: number;
+    readonly roughness?: number;
+    readonly clearcoat?: number;
+    readonly clearcoatRoughness?: number;
+    readonly envMapIntensity?: number;
+    readonly bumpScale?: number;
+    readonly useDetailMap?: boolean;
+    readonly useRoughnessMap?: boolean;
+  },
+): THREE.MeshPhysicalMaterial {
+  const useDetailMap = overrides?.useDetailMap ?? spec.useDetailMap ?? false;
+  const bumpScale = overrides?.bumpScale ?? spec.bumpScale;
+  const clearcoat = overrides?.clearcoat ?? spec.clearcoat;
+  const clearcoatRoughness = overrides?.clearcoatRoughness ?? spec.clearcoatRoughness;
+  const useRoughnessMap = overrides?.useRoughnessMap ?? true;
+
+  return new THREE.MeshPhysicalMaterial({
+    color: spec.hex,
+    ...(useDetailMap ? { map: textures.armorDetailMap } : {}),
+    metalness: overrides?.metalness ?? spec.metalness,
+    roughness: overrides?.roughness ?? spec.roughness,
+    ...(clearcoat !== undefined ? { clearcoat } : {}),
+    ...(clearcoatRoughness !== undefined ? { clearcoatRoughness } : {}),
+    envMapIntensity: overrides?.envMapIntensity ?? spec.envMapIntensity,
+    ...(bumpScale !== undefined ? { bumpMap: textures.armorBumpMap, bumpScale } : {}),
+    ...(useRoughnessMap ? { roughnessMap: textures.metalRoughnessMap } : {}),
+    emissive: ZERO_COLOR.clone(),
+    emissiveIntensity: 0.0,
+  });
+}
+
+/**
+ * 实体内构/金属枢轴构造器（MeshStandardMaterial）：
+ * - 同样强制零自发光 + 零 `undefined` 参数。
+ */
+function buildSolidStandardArmor(
+  spec: SolidArmorMaterialSpec,
+  textures: ProceduralTexturePack,
+  overrides?: {
+    readonly metalness?: number;
+    readonly roughness?: number;
+    readonly envMapIntensity?: number;
+    readonly bumpScale?: number;
+  },
+): THREE.MeshStandardMaterial {
+  const bumpScale = overrides?.bumpScale ?? spec.bumpScale;
+
+  return new THREE.MeshStandardMaterial({
+    color: spec.hex,
+    metalness: overrides?.metalness ?? spec.metalness,
+    roughness: overrides?.roughness ?? spec.roughness,
+    envMapIntensity: overrides?.envMapIntensity ?? spec.envMapIntensity,
+    ...(bumpScale !== undefined ? { bumpMap: textures.armorBumpMap, bumpScale } : {}),
+    roughnessMap: textures.metalRoughnessMap,
+    emissive: ZERO_COLOR.clone(),
+    emissiveIntensity: 0.0,
+  });
+}
+
+/**
+ * 纯数据驱动实例化机甲材质集：
+ * - 支持传入 `MechaId`（自动通过 `getMechaDef` 查表）或直接传入任意 `MechaDef`（零改代码支持第 5+ 台测试机）。
+ */
 export function createMechaMaterialSet(
-  id: MechaId,
+  idOrDef: MechaId | MechaDef,
   textures: ProceduralTexturePack,
 ): MechaMaterialSet {
-  const c = MECHA_PALETTES[id];
-  const isRonin = id === 'ronin';
+  const def: MechaDef = typeof idOrDef === 'string' ? getMechaDef(idOrDef) : idOrDef;
+  const p = def.palette;
+  const finish = def.assembly.armorFinish;
+  const c = toMechaPaletteColors(p);
 
-  // 1. 主装甲：黑金暗影机为高级哑光碳黑，珍珠白女武神为丝滑珍珠冷钛白；恒定零自发光
-  const primary = new THREE.MeshPhysicalMaterial({
-    color: c.primaryHex,
-    ...(isRonin ? { map: textures.armorDetailMap } : {}),
-    metalness: isRonin ? 0.74 : 0.40,
-    roughness: isRonin ? 0.34 : 0.28,
-    clearcoat: isRonin ? 0.18 : 0.26,
-    clearcoatRoughness: isRonin ? 0.24 : 0.14,
-    envMapIntensity: isRonin ? 1.32 : 1.15,
-    bumpMap: textures.armorBumpMap,
-    bumpScale: isRonin ? 0.022 : 0.013,
-    roughnessMap: textures.metalRoughnessMap,
-    emissive: ZERO_COLOR.clone(),
-    emissiveIntensity: 0.0,
+  // 1. 主装甲（恒定零自发光；所有质感参数均由 armorFinish / palette.primary 驱动）
+  const primary = buildSolidPhysicalArmor(p.primary, textures, {
+    metalness: finish.metalness,
+    roughness: finish.roughness,
+    clearcoat: finish.clearcoat,
+    clearcoatRoughness: finish.clearcoatRoughness,
+    envMapIntensity: finish.envMapIntensity,
+    bumpScale: finish.bumpScale,
+    useDetailMap: finish.useDetailMap,
+    useRoughnessMap: true,
   });
 
-  // 2. 机械肌纤维内构骨架：哑光炭灰 / 深炭黑肌束，拉出强烈明暗反差与生物机械肌肉感；恒定零自发光
-  const frame = new THREE.MeshStandardMaterial({
-    color: c.frameHex,
-    metalness: isRonin ? 0.64 : 0.58,
-    roughness: 0.56,
-    envMapIntensity: 0.88,
-    bumpMap: textures.armorBumpMap,
-    bumpScale: 0.026,
-    roughnessMap: textures.metalRoughnessMap,
-    emissive: ZERO_COLOR.clone(),
-    emissiveIntensity: 0.0,
+  // 2. 机械肌纤维内构骨架（恒定零自发光）
+  const frame = buildSolidStandardArmor(p.frame, textures, {
+    metalness: finish.frameMetalness,
   });
 
-  // 3. 装饰金属甲：Ronin 极细拉丝暗金边饰 / Valkyrie 绸缎冷钛轮廓件；恒定零自发光
-  const accent = new THREE.MeshPhysicalMaterial({
-    color: c.accentHex,
-    metalness: isRonin ? 0.92 : 0.76,
-    roughness: isRonin ? 0.22 : 0.25,
-    clearcoat: isRonin ? 0.20 : 0.22,
-    clearcoatRoughness: 0.16,
-    envMapIntensity: isRonin ? 1.52 : 1.26,
-    bumpMap: textures.armorBumpMap,
-    bumpScale: 0.010,
-    roughnessMap: textures.metalRoughnessMap,
-    emissive: ZERO_COLOR.clone(),
-    emissiveIntensity: 0.0,
+  // 3. 装饰金属甲（恒定零自发光）
+  const accent = buildSolidPhysicalArmor(p.accent, textures, {
+    metalness: finish.accentFinish.metalness,
+    roughness: finish.accentFinish.roughness,
+    clearcoat: finish.accentFinish.clearcoat,
+    clearcoatRoughness: finish.accentFinish.clearcoatRoughness,
+    envMapIntensity: finish.accentFinish.envMapIntensity,
+    useRoughnessMap: true,
   });
 
-  // 4. 关节枢轴拉丝金属；恒定零自发光
-  const silver = new THREE.MeshStandardMaterial({
-    color: c.silverHex,
-    metalness: 0.91,
-    roughness: 0.21,
-    envMapIntensity: 1.32,
-    roughnessMap: textures.metalRoughnessMap,
-    emissive: ZERO_COLOR.clone(),
-    emissiveIntensity: 0.0,
-  });
+  // 4. 关节枢轴拉丝金属（恒定零自发光）
+  const silver = buildSolidStandardArmor(p.silver, textures);
 
-  // 5. 曲面深黑航空玻璃面罩（女武神标志性黑面罩 / 暗影机熏黑面槽）；恒定零自发光
-  const visorGlass = new THREE.MeshPhysicalMaterial({
-    color: c.visorGlassHex,
-    metalness: 0.20,
-    roughness: 0.06,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.03,
-    envMapIntensity: 1.85,
-    emissive: ZERO_COLOR.clone(),
-    emissiveIntensity: 0.0,
+  // 5. 曲面航空玻璃面罩（恒定零自发光；无 roughnessMap 保持通透镜面清漆反射）
+  const visorGlass = buildSolidPhysicalArmor(p.visor, textures, {
+    useRoughnessMap: false,
   });
 
   // 6. 极细目镜缝与关节微光缝（克制高饱和，绝不泛白过曝）
-  const coreBaseColor = new THREE.Color(c.coreGlowHex);
+  const coreBaseColor = new THREE.Color(p.coreGlow.hex);
+  const coreBaseIntensity = p.coreGlow.baseIntensity;
   const coreEmissive = new THREE.MeshStandardMaterial({
-    color: c.coreGlowHex,
+    color: p.coreGlow.hex,
     metalness: 0.12,
     roughness: 0.18,
     emissive: coreBaseColor.clone(),
-    emissiveIntensity: 1.55,
+    emissiveIntensity: coreBaseIntensity,
   });
 
-  const secBaseColor = new THREE.Color(c.secondaryGlowHex);
+  const secBaseColor = new THREE.Color(p.secondaryGlow.hex);
+  const secBaseIntensity = p.secondaryGlow.baseIntensity;
   const secondaryEmissive = new THREE.MeshStandardMaterial({
-    color: c.secondaryGlowHex,
+    color: p.secondaryGlow.hex,
     metalness: 0.12,
     roughness: 0.20,
     emissive: secBaseColor.clone(),
-    emissiveIntensity: 1.35,
+    emissiveIntensity: secBaseIntensity,
   });
 
-  // 7. 专属拳锋与小臂导管蓄能材质：平时为冷峻暗金属（零发光），随 fistChargeGlow (0..1) 燃起紫电 / 炽金烈焰！
-  const fistRestColor = new THREE.Color(isRonin ? 0x3a2d1b : 0x2a2138);
-  const fistGlowColor = new THREE.Color(c.fistGlowHex);
-  const fistPeakColor = new THREE.Color(c.fistGlowPeakHex);
+  // 7. 专属拳锋与小臂导管蓄能材质：平时为冷峻暗金属（零发光），仅随 fistChargeGlow (0..1) 燃亮！
+  const fistRestColor = new THREE.Color(finish.fistRestHex ?? p.fistGlow.restHex);
+  const fistGlowColor = new THREE.Color(p.fistGlow.activeHex);
+  const fistPeakColor = new THREE.Color(p.fistGlow.peakHex);
+  const fistMaxIntensity = p.fistGlow.maxIntensity;
   const fistGlowMat = new THREE.MeshStandardMaterial({
     color: fistRestColor.clone(),
     metalness: 0.78,
@@ -202,9 +254,9 @@ export function createMechaMaterialSet(
     emissiveIntensity: 0.0,
   });
 
-  // 8. 兼容旧接口字段（纯拳脚版本不使用长刀，但保留接口完整性）
+  // 8. 兼容接口字段（纯拳脚版本不使用长刀，保留完整材质槽接口）
   const bladeCore = new THREE.MeshStandardMaterial({
-    color: c.fistGlowPeakHex,
+    color: p.fistGlow.peakHex,
     metalness: 0.1,
     roughness: 0.16,
     emissive: fistGlowColor.clone(),
@@ -212,10 +264,10 @@ export function createMechaMaterialSet(
   });
 
   const bladeEdge = new THREE.MeshStandardMaterial({
-    color: c.bladeGlowHex,
+    color: p.bladeGlowHex,
     metalness: 0.12,
     roughness: 0.18,
-    emissive: new THREE.Color(c.bladeGlowHex),
+    emissive: new THREE.Color(p.bladeGlowHex),
     emissiveIntensity: 1.4,
     transparent: true,
     opacity: 0.85,
@@ -237,6 +289,8 @@ export function createMechaMaterialSet(
 
   let wasPhaseTransparent = false;
   const tmpColor = new THREE.Color();
+  const coreIdleFloor = Math.max(0.4, coreBaseIntensity - 0.07);
+  const secIdleFloor = Math.max(0.35, secBaseIntensity - 0.03);
 
   const updateVisualState: MechaMaterialSet['updateVisualState'] = ({
     hitFlash,
@@ -263,7 +317,7 @@ export function createMechaMaterialSet(
       fistGlowMat.needsUpdate = true;
     }
 
-    // 铁律：五大实体装甲/肌纤维/玻璃材质恒定 emissiveIntensity === 0.0！绝不全身发光！
+    // 运行期铁律：五大实体装甲/肌纤维/玻璃材质恒定 emissiveIntensity === 0.0！绝不全身发光！
     for (let i = 0; i < armorMaterials.length; i++) {
       const m = armorMaterials[i];
       m.opacity = clampedAlpha;
@@ -292,13 +346,13 @@ export function createMechaMaterialSet(
     }
     coreEmissive.emissiveIntensity = Math.min(
       2.05,
-      1.48 + (phaseTwo ? 0.18 * pulse : 0) + (overdrive ? 0.14 : 0) + clampedFlash * 0.20,
+      coreIdleFloor + (phaseTwo ? 0.18 * pulse : 0) + (overdrive ? 0.14 : 0) + clampedFlash * 0.20,
     );
 
     secondaryEmissive.emissive.copy(secBaseColor);
     secondaryEmissive.emissiveIntensity = Math.min(
       1.85,
-      1.32 + (phaseTwo ? 0.14 * pulse : 0.06 * pulse) + chargeRatio * 0.15,
+      secIdleFloor + (phaseTwo ? 0.14 * pulse : 0.06 * pulse) + chargeRatio * 0.15,
     );
 
     // 专属拳锋能量（仅双拳护指 + 小臂能量导管）：严格由 fistChargeGlow (0..1) 驱动！
@@ -312,13 +366,15 @@ export function createMechaMaterialSet(
       tmpColor.copy(fistGlowColor).lerp(fistPeakColor, glow * glow * 0.65);
       fistGlowMat.color.copy(fistRestColor).lerp(tmpColor, Math.min(1, glow * 1.25));
       fistGlowMat.emissive.copy(tmpColor);
-      // 充能拳锋耀眼醒目，且不污染躯干与四肢主装甲
-      fistGlowMat.emissiveIntensity = Math.min(2.85, Math.pow(glow, 0.82) * 2.65 * crackle);
+      fistGlowMat.emissiveIntensity = Math.min(
+        fistMaxIntensity,
+        Math.pow(glow, 0.82) * 2.65 * crackle,
+      );
     }
   };
 
   return {
-    id,
+    id: def.id,
     colors: c,
     primary,
     frame,

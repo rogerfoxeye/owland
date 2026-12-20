@@ -11,7 +11,7 @@
  */
 
 import * as THREE from 'three';
-import type { IVfxManager, MechaId, ReadonlyVec3 } from '../types/game';
+import type { IVfxManager, MatchSlot, MechaId, ReadonlyVec3 } from '../types/game';
 import { createBeamMaterial, createChargeRingMaterial } from './shaders/beamShader';
 
 // ============================================================================
@@ -2601,7 +2601,7 @@ const LIGHT_POOL_SIZE = 4;
 
 export class VfxManager implements IVfxManager {
   private readonly root = new THREE.Group();
-  private readonly slashTrails: Record<MechaId, SlashRibbon>;
+  private readonly slashTrails = new Map<string, SlashRibbon>();
   private readonly smokePool: VolumetricSmokePool;
   private readonly debrisPool: MetalDebrisPool;
   private readonly muzzleRingPool: MuzzleShockRingPool;
@@ -2628,13 +2628,10 @@ export class VfxManager implements IVfxManager {
   private readonly afterimageAlphaAttr: THREE.InstancedBufferAttribute;
   private readonly afterimageColorAttr: THREE.InstancedBufferAttribute;
   private afterimageCursor = 0;
-  private readonly lastAfterimagePos: Record<
-    MechaId,
+  private readonly lastAfterimagePos = new Map<
+    string,
     { valid: boolean; x: number; y: number; z: number }
-  > = {
-    valkyrie: { valid: false, x: 0, y: 0, z: 0 },
-    ronin: { valid: false, x: 0, y: 0, z: 0 },
-  };
+  >();
 
   // 3D 超音速扩散冲击波圆环 InstancedMesh
   private readonly shockMesh: THREE.InstancedMesh;
@@ -2651,8 +2648,9 @@ export class VfxManager implements IVfxManager {
   private readonly beams: BeamSlot[] = [];
   private beamCursor = 0;
 
-  // 双机单拳蓄能电浆脉冲环（彻底关闭冗余红色全图瞄准激光线）
-  private readonly chargeVisuals: Record<MechaId, ChargeVisual>;
+  // 双机/多席位单拳蓄能电浆脉冲环（Map<slot|id> 隔离，彻底根治镜像战串台）
+  private readonly chargeVisuals = new Map<string, ChargeVisual>();
+  private readonly chargePlaneGeo: THREE.PlaneGeometry;
 
   // 冲击波能量刃池
   private readonly waves: EnergyWaveSlot[] = [];
@@ -2692,12 +2690,9 @@ export class VfxManager implements IVfxManager {
     this.root.name = 'CyberVfxRoot';
     scene.add(this.root);
 
-    // 1. 精简凌厉拳风撕裂弧带 (严格对齐 mechaPalette: 女武神淡紫 / 浪人淡金, renderOrder = 13)
-    this.slashTrails = {
-      valkyrie: new SlashRibbon(0xc8a4ff),
-      ronin: new SlashRibbon(0xffe0a8),
-    };
-    this.root.add(this.slashTrails.valkyrie.mesh, this.slashTrails.ronin.mesh);
+    // 1. 精简凌厉拳风撕裂弧带 (预热 p1/p2 双席，任意新 slot/id 按需独立创建绝不串台, renderOrder = 13)
+    this.getOrCreateSlashTrail('p1', 0xc8a4ff);
+    this.getOrCreateSlashTrail('p2', 0xffe0a8);
 
     // 2. 雨雾水汽尘埃与暗黑重击烟团池 (192 实例, renderOrder = 11, 距相机 < 2.8m 平滑淡出)
     this.smokePool = new VolumetricSmokePool(SMOKE_CAPACITY, 11);
@@ -2885,40 +2880,14 @@ export class VfxManager implements IVfxManager {
       });
     }
 
-    // 11. 单拳蓄能紧致电浆脉冲环（双交叉体积片，全视角立体现出 00:17 单拳蓄满紫电/炽金电弧！）
+    // 11. 单拳蓄能紧致电浆脉冲环（双交叉体积片，Map 按席位/机体 ID 独立隔离防镜像战串台）
     //     彻底关闭冗余红色全图瞄准激光线
-    const chargePlaneGeo = new THREE.PlaneGeometry(1.55, 1.55);
-    this.sharedGeos.push(chargePlaneGeo);
+    this.chargePlaneGeo = new THREE.PlaneGeometry(1.55, 1.55);
+    this.sharedGeos.push(this.chargePlaneGeo);
 
-    const makeChargeVisual = (hex: number): ChargeVisual => {
-      const group = new THREE.Group();
-      group.visible = false;
-      const ringMat = createChargeRingMaterial(hex);
-
-      const ringMeshA = new THREE.Mesh(chargePlaneGeo, ringMat);
-      ringMeshA.renderOrder = 15;
-
-      const ringMeshB = new THREE.Mesh(chargePlaneGeo, ringMat);
-      ringMeshB.rotation.y = Math.PI * 0.5;
-      ringMeshB.rotation.z = Math.PI * 0.25;
-      ringMeshB.renderOrder = 15;
-
-      group.add(ringMeshA, ringMeshB);
-      this.root.add(group);
-      return {
-        group,
-        ringMeshA,
-        ringMeshB,
-        ringMat,
-        lastSparkTime: -1,
-        lastLightTime: -1,
-        active: false,
-      };
-    };
-    this.chargeVisuals = {
-      valkyrie: makeChargeVisual(0xb44cff), // 珍珠白女武神：电浆紫罗兰电流脉冲拳锋（复刻 00:17！）
-      ronin: makeChargeVisual(0xff981a),    // 黑金暗影机：炽金烈焰电流脉冲拳锋
-    };
+    // 预热双席 p1 / p2（兼容旧调用传 valkyrie / ronin 或任意新 key 按需惰性创建）
+    this.getOrCreateChargeVisual('p1', 0xb44cff);
+    this.getOrCreateChargeVisual('p2', 0xff981a);
 
     // 12. 6 组压缩气浪/拳压能量波 (renderOrder = 14)
     const waveGeo = this.createCrescentWaveGeometry();
@@ -3019,22 +2988,80 @@ export class VfxManager implements IVfxManager {
   // IVfxManager 对外方法实现
   // --------------------------------------------------------------------------
 
+  private getOrCreateSlashTrail(key: MatchSlot | string, defaultHex = 0xc8a4ff): SlashRibbon {
+    const id = String(key);
+    let trail = this.slashTrails.get(id);
+    if (!trail) {
+      trail = new SlashRibbon(defaultHex);
+      this.slashTrails.set(id, trail);
+      this.root.add(trail.mesh);
+    }
+    return trail;
+  }
+
+  private getOrCreateChargeVisual(key: MatchSlot | string, defaultHex = 0xb44cff): ChargeVisual {
+    const id = String(key);
+    let cv = this.chargeVisuals.get(id);
+    if (!cv) {
+      const group = new THREE.Group();
+      group.visible = false;
+      const ringMat = createChargeRingMaterial(defaultHex);
+
+      const ringMeshA = new THREE.Mesh(this.chargePlaneGeo, ringMat);
+      ringMeshA.renderOrder = 15;
+
+      const ringMeshB = new THREE.Mesh(this.chargePlaneGeo, ringMat);
+      ringMeshB.rotation.y = Math.PI * 0.5;
+      ringMeshB.rotation.z = Math.PI * 0.25;
+      ringMeshB.renderOrder = 15;
+
+      group.add(ringMeshA, ringMeshB);
+      this.root.add(group);
+      cv = {
+        group,
+        ringMeshA,
+        ringMeshB,
+        ringMat,
+        lastSparkTime: -1,
+        lastLightTime: -1,
+        active: false,
+      };
+      this.chargeVisuals.set(id, cv);
+    }
+    return cv;
+  }
+
+  private getOrCreateAfterimagePos(
+    key: MatchSlot | string,
+  ): { valid: boolean; x: number; y: number; z: number } {
+    const id = String(key);
+    let entry = this.lastAfterimagePos.get(id);
+    if (!entry) {
+      entry = { valid: false, x: 0, y: 0, z: 0 };
+      this.lastAfterimagePos.set(id, entry);
+    }
+    return entry;
+  }
+
   public updateSlashTrail(
-    unitId: MechaId,
+    unitId: MatchSlot | MechaId,
     bladeBase: THREE.Vector3,
     bladeTip: THREE.Vector3,
     active: boolean,
     colorHex?: number,
   ): void {
-    // 拳风残影严格对齐双机配色（女武神淡紫 0xc8a4ff / 浪人淡金 0xffe0a8），绝不画成荧光棒
+    // 保留旧 valkyrie/ronin 配色并兼容任意新机自定义 colorHex
     const windHex =
-      colorHex === 0xffd700
-        ? 0xffe0a8
-        : unitId === 'valkyrie'
+      colorHex !== undefined
+        ? colorHex === 0xffd700
+          ? 0xffe0a8
+          : colorHex
+        : unitId === 'valkyrie' || unitId === 'p1'
           ? 0xc8a4ff
           : 0xffe0a8;
 
-    const distSq = this.slashTrails[unitId].sample(
+    const trail = this.getOrCreateSlashTrail(unitId, windHex);
+    const distSq = trail.sample(
       bladeBase,
       bladeTip,
       active,
@@ -3067,8 +3094,8 @@ export class VfxManager implements IVfxManager {
     }
   }
 
-  public clearSlashTrail(unitId: MechaId): void {
-    this.slashTrails[unitId].clear();
+  public clearSlashTrail(unitId: MatchSlot | MechaId): void {
+    this.slashTrails.get(String(unitId))?.clear();
   }
 
   public spawnProjectile(
@@ -3230,32 +3257,32 @@ export class VfxManager implements IVfxManager {
   }
 
   public updateChargeEffect(
-    unitId: MechaId,
+    unitId: MatchSlot | MechaId,
     muzzlePos: ReadonlyVec3,
     targetPos: ReadonlyVec3,
     chargeRatio: number,
     colorHex: number,
     _showWarningLine = false,
   ): void {
-    const cv = this.chargeVisuals[unitId];
     if (chargeRatio <= 0.01) {
       this.clearChargeEffect(unitId);
       return;
     }
 
-    // 复刻参考片 00:17 单拳蓄满紫电 / 炽金电弧冲拳！严格对齐 mechaPalette：
-    // valkyrie (珍珠白女武神) = 电浆紫罗兰 0xb44cff；ronin (黑金暗影机) = 炽金烈焰 0xff981a
-    // 将旧版警示红/品红/旧青色统一映射到与拳套零色差的双机单拳电弧色
+    // 复刻参考片 00:17 单拳蓄满紫电 / 炽金 / 任意新机主题电弧冲拳：
+    // 将旧版警示红/品红/旧青色映射到默认紫/金，其余新机专属色（如 0xff4422 / 0x00e5ff）透传直用
     const isLegacyAccent =
       colorHex === 0xff2244 ||
       colorHex === 0xff1e8e ||
       colorHex === 0x00f0ff ||
       colorHex === 0x00e8ff;
     const fistColor = isLegacyAccent
-      ? unitId === 'valkyrie'
+      ? unitId === 'valkyrie' || unitId === 'p1'
         ? this.fistVioletColor
         : this.fistGoldColor
       : this.tmpColor.setHex(colorHex);
+
+    const cv = this.getOrCreateChargeVisual(unitId, fistColor.getHex());
 
     cv.active = true;
     cv.group.visible = true;
@@ -3318,8 +3345,9 @@ export class VfxManager implements IVfxManager {
     }
   }
 
-  public clearChargeEffect(unitId: MechaId): void {
-    const cv = this.chargeVisuals[unitId];
+  public clearChargeEffect(unitId: MatchSlot | MechaId): void {
+    const cv = this.chargeVisuals.get(String(unitId));
+    if (!cv) return;
     cv.active = false;
     cv.group.visible = false;
     cv.ringMat.uniforms.uCharge.value = 0;
@@ -3788,14 +3816,14 @@ export class VfxManager implements IVfxManager {
   }
 
   public spawnAfterimage(
-    unitId: MechaId,
+    unitId: MatchSlot | MechaId,
     position: ReadonlyVec3,
     yaw: number,
     colorHex: number,
     isDashing = true,
   ): void {
-    // 同机 >= 1.2m 间距兜底，杜绝冲刺/短距滑步在主角躯干原地堆叠重影
-    const last = this.lastAfterimagePos[unitId];
+    // 同席位/同机 >= 1.2m 间距兜底，杜绝冲刺/短距滑步在主角躯干原地堆叠重影（镜像战按席位独立统计）
+    const last = this.getOrCreateAfterimagePos(unitId);
     if (last.valid) {
       const dx = position.x - last.x;
       const dy = position.y - last.y;
@@ -3873,7 +3901,7 @@ export class VfxManager implements IVfxManager {
     this.triggerDynamicLight(pos.x, pos.y + 0.6, pos.z, 0xff9224, 12.5, 0.38);
   }
 
-  public spawnUltBurst(_unitId: MechaId, pos: ReadonlyVec3, colorHex: number): void {
+  public spawnUltBurst(_unitId: MatchSlot | MechaId, pos: ReadonlyVec3, colorHex: number): void {
     // 终极蓄能爆拳起手 / 砸地音爆：地面气浪、永久裂纹焦坑与贴近拳面的短火花
     this.spawnShockwave({ x: pos.x, y: 0.16, z: pos.z }, 0xeef8ff, 4.8, 0.38);
     this.spawnMuzzleShockRing({ x: pos.x, y: pos.y, z: pos.z }, { x: 0, y: 1, z: 0 }, colorHex, 0.65);
@@ -3953,8 +3981,9 @@ export class VfxManager implements IVfxManager {
     this.elapsedTime += dt;
 
     // 1. 拳风撕裂弧带
-    this.slashTrails.valkyrie.update(dt);
-    this.slashTrails.ronin.update(dt);
+    for (const trail of this.slashTrails.values()) {
+      trail.update(dt);
+    }
 
     // 2. 雨雾水汽/暗烟池 + 实体碎甲池 + 超音速音爆环池 + 空间斩裂池 + 永久焦坑贴花池
     this.smokePool.update(dt);
@@ -4084,8 +4113,9 @@ export class VfxManager implements IVfxManager {
   }
 
   public reset(): void {
-    this.slashTrails.valkyrie.clear();
-    this.slashTrails.ronin.clear();
+    for (const trail of this.slashTrails.values()) {
+      trail.clear();
+    }
     this.smokePool.clear();
     this.debrisPool.clear();
     this.muzzleRingPool.clear();
@@ -4094,8 +4124,9 @@ export class VfxManager implements IVfxManager {
     this.sparkPool.clear();
     this.shardPool.clear();
     this.blastPool.clear();
-    this.clearChargeEffect('valkyrie');
-    this.clearChargeEffect('ronin');
+    for (const key of this.chargeVisuals.keys()) {
+      this.clearChargeEffect(key);
+    }
 
     this.tmpMat.makeScale(0, 0, 0);
     this.projMap.clear();
@@ -4108,8 +4139,9 @@ export class VfxManager implements IVfxManager {
     this.projMesh.instanceMatrix.needsUpdate = true;
     this.projAlphaAttr.needsUpdate = true;
 
-    this.lastAfterimagePos.valkyrie.valid = false;
-    this.lastAfterimagePos.ronin.valid = false;
+    for (const entry of this.lastAfterimagePos.values()) {
+      entry.valid = false;
+    }
     for (let i = 0; i < AFTERIMAGE_CAPACITY; i++) {
       this.afterimageSlots[i].active = false;
       this.afterimageAlpha[i] = 0;
@@ -4141,8 +4173,10 @@ export class VfxManager implements IVfxManager {
   }
 
   public dispose(): void {
-    this.slashTrails.valkyrie.dispose();
-    this.slashTrails.ronin.dispose();
+    for (const trail of this.slashTrails.values()) {
+      trail.dispose();
+    }
+    this.slashTrails.clear();
     this.smokePool.dispose();
     this.debrisPool.dispose();
     this.muzzleRingPool.dispose();
@@ -4163,8 +4197,11 @@ export class VfxManager implements IVfxManager {
       b.mat.dispose();
       b.capMat.dispose();
     }
-    this.chargeVisuals.valkyrie.ringMat.dispose();
-    this.chargeVisuals.ronin.ringMat.dispose();
+    for (const cv of this.chargeVisuals.values()) {
+      cv.ringMat.dispose();
+    }
+    this.chargeVisuals.clear();
+    this.lastAfterimagePos.clear();
     for (const w of this.waves) w.mat.dispose();
     for (const g of this.sharedGeos) g.dispose();
     for (const m of this.sharedMats) m.dispose();

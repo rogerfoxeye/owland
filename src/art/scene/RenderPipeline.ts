@@ -18,7 +18,12 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
-import type { ImpactFrameStyle, IRenderPipeline, QualityLevel } from '../../types/game';
+import type {
+  ImpactFrameOverride,
+  ImpactFrameStyle,
+  IRenderPipeline,
+  QualityLevel,
+} from '../../types/game';
 
 const IMPACT_MODE_MAP: Record<ImpactFrameStyle, number> = {
   none: 0,
@@ -26,6 +31,7 @@ const IMPACT_MODE_MAP: Record<ImpactFrameStyle, number> = {
   violet_black: 2,
   gold_black: 3,
   crimson_flash: 4,
+  custom_accent: 5,
 };
 
 const IMPACT_COOLDOWN_SEC = 3.0;
@@ -39,9 +45,11 @@ const VignetteChromaticShader = {
     uOverdriveTint: { value: 0.0 },
     uUltDim: { value: 0.0 },        // [0, 1] v4.3 大招舞台聚光压暗与去饱和权重
     uUltAccent: { value: new THREE.Color(0xb44cff) },
-    uImpactMode: { value: 0.0 },    // 0 = none, 1 = bw_invert, 2 = violet_black, 3 = gold_black, 4 = crimson_flash
+    uImpactMode: { value: 0.0 },    // 0 = none, 1 = bw_invert, 2 = violet_black, 3 = gold_black, 4 = crimson_flash, 5 = custom_accent
     uImpactAmount: { value: 0.0 },  // [0, 1] 冲击帧混合强度
     uImpactPhase: { value: 0.0 },   // [0, 1] 冲击帧时间推进
+    uImpactAccent: { value: new THREE.Color(0xb44cff) }, // v5.0 custom_accent 任意主题强调色
+    uImpactAngle: { value: -0.38 }, // v5.0 custom_accent 一文字斜斩倾角 (rad)
   },
   vertexShader: /* glsl */ `
     varying vec2 vUv;
@@ -62,6 +70,8 @@ const VignetteChromaticShader = {
     uniform float uImpactMode;
     uniform float uImpactAmount;
     uniform float uImpactPhase;
+    uniform vec3 uImpactAccent;
+    uniform float uImpactAngle;
 
     varying vec2 vUv;
 
@@ -198,7 +208,7 @@ const VignetteChromaticShader = {
           impactCol = mix(obsidian, mix(moltenGold, whiteGold, hotCore), silMask);
           impactCol = mix(impactCol, moltenGold * 1.12, scar.y * 0.88);
           impactCol = mix(impactCol, whiteGold, scar.x);
-        } else {
+        } else if (uImpactMode < 4.5) {
           // 4: crimson_flash — KO 终结：深黑墨底 + 绯红硬剪影 + 斜向绯红斩痕
           vec3 abyss = vec3(0.018, 0.004, 0.006);
           vec3 scarlet = vec3(1.0, 0.11, 0.16);
@@ -208,6 +218,17 @@ const VignetteChromaticShader = {
           impactCol = mix(abyss, mix(scarlet, searing, hotCore), silMask);
           impactCol = mix(impactCol, scarlet * 1.15, scar.y * 0.88);
           impactCol = mix(impactCol, searing, scar.x);
+        } else {
+          // 5: custom_accent — v5.0 通用主题色 + 倾角一文字撕裂光痕
+          // 100% 维持暗墨黑底 >= 70%、白芯 <= 0.008 UV、电弧边 <= 0.028 UV 防眩晕铁律
+          vec3 customInk = vec3(0.011, 0.011, 0.015) + uImpactAccent * 0.012;
+          vec3 customHot = mix(uImpactAccent, vec3(1.0), 0.78);
+          vec2 customNormal = vec2(-sin(uImpactAngle), cos(uImpactAngle));
+          vec2 scar = oneStrokeSlashScar(centered, customNormal, uImpactPhase, 5.0);
+          float silMask = clamp(hiSil * 0.92 + lines * 0.62, 0.0, 1.0);
+          impactCol = mix(customInk, mix(uImpactAccent, customHot, hotCore), silMask);
+          impactCol = mix(impactCol, uImpactAccent * 1.12, scar.y * 0.88);
+          impactCol = mix(impactCol, customHot, scar.x);
         }
 
         col = mix(col, impactCol, clamp(uImpactAmount, 0.0, 1.0) * 0.82);
@@ -249,6 +270,8 @@ export class RenderPipeline implements IRenderPipeline {
   private impactDuration = 0.068;
   private impactCooldownRemaining = 0;
   private impactCountThisMatch = 0;
+  private readonly impactAccentColor = new THREE.Color(0xb44cff);
+  private impactAngleRad = -0.38;
 
   constructor(
     container: HTMLElement,
@@ -399,8 +422,13 @@ export class RenderPipeline implements IRenderPipeline {
    * 触发 4 帧（默认 68ms）剧场版暗墨一文字冲击帧：
    * - 硬冷却 >= 3.0s（仅 'crimson_flash' KO 允许穿透冷却）
    * - 单局至多触发 3 次（reset() 局间清零）
+   * - v5.0 支持 style = 'custom_accent' + override 写入任意主题色与一文字倾角
    */
-  public triggerImpactFrame(style: ImpactFrameStyle, durationSec = 0.068): void {
+  public triggerImpactFrame(
+    style: ImpactFrameStyle,
+    durationSec = 0.068,
+    override?: ImpactFrameOverride,
+  ): void {
     if (style === 'none' || durationSec <= 0) {
       this.impactStyle = 'none';
       this.impactTimer = 0;
@@ -413,6 +441,14 @@ export class RenderPipeline implements IRenderPipeline {
     }
     if (!isKoOverride && this.impactCooldownRemaining > 0) {
       return;
+    }
+
+    if (override) {
+      this.impactAccentColor.setHex(override.accentHex);
+      this.impactAngleRad = override.angleRad ?? -0.38;
+    } else if (style === 'custom_accent') {
+      this.impactAccentColor.copy(this.ultAccentColor);
+      this.impactAngleRad = -0.38;
     }
 
     this.impactStyle = style;
@@ -433,6 +469,8 @@ export class RenderPipeline implements IRenderPipeline {
     this.impactTimer = 0;
     this.impactCooldownRemaining = 0;
     this.impactCountThisMatch = 0;
+    this.impactAccentColor.setHex(0xb44cff);
+    this.impactAngleRad = -0.38;
 
     const vu = this.vignettePass.uniforms;
     vu.uChromatic.value = 0;
@@ -442,6 +480,8 @@ export class RenderPipeline implements IRenderPipeline {
     vu.uImpactMode.value = 0;
     vu.uImpactAmount.value = 0;
     vu.uImpactPhase.value = 0;
+    (vu.uImpactAccent.value as THREE.Color).setHex(0xb44cff);
+    vu.uImpactAngle.value = -0.38;
   }
 
   public resize(width: number, height: number): void {
@@ -515,6 +555,8 @@ export class RenderPipeline implements IRenderPipeline {
     vu.uImpactMode.value = impactMode;
     vu.uImpactAmount.value = impactAmount;
     vu.uImpactPhase.value = impactPhase;
+    (vu.uImpactAccent.value as THREE.Color).copy(this.impactAccentColor);
+    vu.uImpactAngle.value = this.impactAngleRad;
 
     this.composer.render(safeDt);
   }

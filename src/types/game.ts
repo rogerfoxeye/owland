@@ -11,13 +11,37 @@
  */
 
 import type * as THREE from 'three';
+import type {
+  ActionState,
+  ImpactFrameOverride,
+  ImpactFrameStyle,
+  LegacyMechaId,
+  MatchSlot,
+  MatchupConfig,
+  MechaId,
+  MechaThemeCss,
+  PoseModifier,
+  PosePrimitiveId,
+  SfxType,
+} from './registry';
+
+export type {
+  ActionState,
+  ImpactFrameOverride,
+  ImpactFrameStyle,
+  LegacyMechaId,
+  MatchSlot,
+  MatchupConfig,
+  MechaId,
+  MechaThemeCss,
+  PoseModifier,
+  PosePrimitiveId,
+  SfxType,
+};
 
 // ============================================================================
 // 1. 基础枚举与 ID (Core Enums & Identifiers)
 // ============================================================================
-
-/** 固定对决双机甲 ID：Unit-01 绯红女武神 vs Unit-02 黑曜浪人 */
-export type MechaId = 'valkyrie' | 'ronin';
 
 /** 单局战斗主流程阶段 */
 export type MatchPhase =
@@ -27,31 +51,6 @@ export type MatchPhase =
   | 'overdrive'
   | 'ko_slowmo'
   | 'result';
-
-/** 机甲动作状态机枚举（供逻辑状态机与骨骼动画严格对齐） */
-export type ActionState =
-  | 'idle'
-  | 'move'
-  | 'dash'
-  | 'melee1'
-  | 'melee2'
-  | 'melee3'
-  | 'dash_attack'
-  | 'ranged_light'
-  | 'charge_start'
-  | 'ranged_heavy'
-  | 'guard'
-  | 'parry_counter'
-  | 'ult_startup'
-  | 'ult_active'
-  | 'hitstun'
-  | 'armor_break'
-  | 'core_shatter'
-  | 'ko'
-  | 'fist_clash'
-  | 'spin_kick'
-  | 'aerial_slam'
-  | 'skid_knockback';
 
 /** 观战镜头模式 */
 export type CameraMode = 'auto_cinematic' | 'orbital' | 'follow_p1' | 'follow_p2';
@@ -109,26 +108,6 @@ export type MechaSocketName =
 /** Web Audio 动态配乐情绪阶段（于 4/4 小节首拍无痕切换） */
 export type BgmStage = 'normal' | 'intense' | 'overdrive' | 'ko';
 
-/** Web Audio 程序化科幻音效事件名 */
-export type SfxType =
-  | 'melee_swing'
-  | 'melee_hit'
-  | 'shoot_railgun'
-  | 'laser_charge'
-  | 'laser_fire'
-  | 'dash_boost'
-  | 'shield_block'
-  | 'perfect_parry'
-  | 'guard_break'
-  | 'core_shatter'
-  | 'node_spawn'
-  | 'node_captured'
-  | 'ult_startup'
-  | 'wall_impact'
-  | 'overdrive'
-  | 'ko_explosion'
-  | 'ui_click';
-
 /** 轻量只读三维向量（与 THREE.Vector3 结构兼容，避免热循环额外分配） */
 export interface ReadonlyVec3 {
   readonly x: number;
@@ -143,6 +122,8 @@ export interface ReadonlyVec3 {
 /** 单台机甲的每帧渲染与骨骼动画同步快照 */
 export interface MechaRenderState {
   readonly id: MechaId;
+  /** v5.0 对局席位（p1=左席, p2=右席；支持对调与镜像战） */
+  readonly slot?: MatchSlot;
   /** 世界坐标（Y = 0 为舞台地面，支持入场降落与滞空动作） */
   readonly position: ReadonlyVec3;
   /** 世界速度向量 (m/s)，用于移动前倾/侧滚与尾焰朝向计算 */
@@ -193,6 +174,12 @@ export interface MechaRenderState {
   readonly fistChargeGlow?: number;
   /** 凌空跃击 / 旋风飞踢 / 空中下砸重拳离地高度 (m) */
   readonly airHeight?: number;
+  /** v5.0 可选显式动作原语 ID 覆盖（未传时按 ActionState 默认映射） */
+  readonly poseId?: PosePrimitiveId;
+  /** v5.0 可选动作质感修饰器覆盖（tempoScale / amplitude / snapScale / pelvisYOffset / mirror） */
+  readonly poseModifier?: PoseModifier;
+  /** 0.40s 爆拳预兆进度 [0, 1]（供镜头与骨骼同步读取） */
+  readonly ultTelegraph?: number;
 }
 
 /** 单根全息屏障柱渲染状态 */
@@ -227,10 +214,14 @@ export interface CentralNodeRenderState {
   readonly captureProgress: number;
   /** 当前正在推进占领的机体 ID（无人占领时为 null） */
   readonly capturingUnit: MechaId | null;
+  /** v5.0 当前正在推进占领的席位（镜像战零歧义） */
+  readonly capturingSlot?: MatchSlot | null;
   /** 双方同时在圈内时为 true（进度暂停并高亮 CONTESTED） */
   readonly contested: boolean;
   /** 上一次夺取方（用于夺取瞬间爆色与 HUD 提示） */
   readonly lastCapturedBy: MechaId | null;
+  /** v5.0 上一次夺取席位 */
+  readonly lastCapturedSlot?: MatchSlot | null;
   /** 距下一次节点刷新的剩余秒数（活跃或不再刷新时为 0） */
   readonly nextSpawnIn: number;
 }
@@ -268,8 +259,17 @@ export interface ArenaRenderState {
 /** 单台机甲 HUD 展示数据 */
 export interface MechaHudState {
   readonly id: MechaId;
+  /** v5.0 对局席位（p1=左席, p2=右席） */
+  readonly slot?: MatchSlot;
   readonly unitLabel: string;
   readonly codename: string;
+  /** v5.0 机甲中文显示名（由 MECHA_REGISTRY 填入，UI 零硬编码） */
+  readonly displayName?: string;
+  /** v5.0 机甲动态 CSS 主题变量组（驱动 --unit-* 零改 CSS 换肤） */
+  readonly themeCss?: MechaThemeCss;
+  /** v5.0 机甲专属大招四字角标与英文副标 */
+  readonly ultMoveName?: string;
+  readonly ultMoveSubName?: string;
   readonly hp: number;
   readonly maxHp: number;
   /** 延迟掉血白色残影条比例 [0, 1] */
@@ -319,6 +319,8 @@ export interface BannerEvent {
   /** CSS 强调色（如 '#00F0FF', '#FF1E8E', '#FFB800', '#FF3344'） */
   readonly accentColor: string;
   readonly sourceId?: MechaId;
+  /** v5.0 事件触发方席位（支持镜像战区分左右席位） */
+  readonly sourceSlot?: MatchSlot;
   readonly duration: number;
   readonly remaining: number;
 }
@@ -359,8 +361,13 @@ export interface MatchHudSnapshot {
   readonly isUltCinematicCharge?: boolean;
   /** 当前大招施放者 ID（驱动下黑边四字招式角标与强调色） */
   readonly ultCasterId?: MechaId | null;
-  /** 当前大招四字招式角标（如 '电浆裂空' / '煌金陨星'） */
+  /** v5.0 当前大招施放者席位（镜像战零碰撞） */
+  readonly ultCasterSlot?: MatchSlot | null;
+  /** 当前大招四字招式角标（如 '电浆裂空' / '煌金陨星' / '熔核崩山' / '断界零闪'） */
   readonly ultMoveName?: string | null;
+  /** v5.0 当前左右席位出战机甲原型 ID（供选边控制条与主题同步） */
+  readonly p1MechaId?: MechaId;
+  readonly p2MechaId?: MechaId;
 }
 
 // ============================================================================
@@ -572,11 +579,14 @@ export interface IAudioEngine {
   playSfx(name: SfxType, intensity?: number): void;
   /** v4.3 大招爆发前瞬时抽空静默（Audio Vacuum，结束自动弹回当前 BGM 阶段频点） */
   triggerAudioVacuum?(durationSec?: number, depth?: number): void;
+  /** v5.0 正式纳入大招满能就绪轻提示音 */
+  playUltReadyChime?(): void;
+  /** v5.0 正式纳入 0.40s 爆拳预兆蓄能音效（按席位或机体 ID 隔离，支持镜像战） */
+  startUltTelegraphCharge?(slot: MatchSlot | string, durationSec?: number): void;
+  /** v5.0 停止指定席位（省略时停止全部）预兆蓄能音效 */
+  stopUltTelegraphCharge?(slot?: MatchSlot | string): void;
   dispose(): void;
 }
-
-/** 剧场版 2~4 帧电影冲击帧风格 */
-export type ImpactFrameStyle = 'none' | 'bw_invert' | 'violet_black' | 'gold_black' | 'crimson_flash';
 
 /** Three.js HDR 后处理渲染管线接口 (Render -> Bloom -> Output -> VignetteChromatic + ImpactFrame) */
 export interface IRenderPipeline {
@@ -589,8 +599,12 @@ export interface IRenderPipeline {
   setUltDim?(intensity: number, accentHex?: number): void;
   /** 触发重击 / 完美弹反 / KO 瞬间的径向色散脉冲 [0, 1] */
   triggerChromaticPulse(intensity: number): void;
-  /** 触发 2~3 帧（33~50ms）电影原画级冲击帧（黑白反色 / 黑金 / 绯红硬剪影） */
-  triggerImpactFrame?(style: ImpactFrameStyle, durationSec?: number): void;
+  /** 触发 2~3 帧（33~68ms）电影原画级冲击帧（v5.0 新增可选第 3 参通用色/斜角覆盖） */
+  triggerImpactFrame?(
+    style: ImpactFrameStyle,
+    durationSec?: number,
+    override?: ImpactFrameOverride,
+  ): void;
   resize(width: number, height: number): void;
   render(dt: number): void;
   dispose(): void;
@@ -606,17 +620,20 @@ export interface IArtContext {
   readonly audio: IAudioEngine;
   /** 每帧同步环境光照与相机相对轮廓背光 */
   updateEnvironment(camera: THREE.Camera, arenaState: ArenaRenderState, dt: number): void;
+  /** v5.0 可选局间热切换双机对阵并重建双 Rig */
+  setMatchup?(matchup: MatchupConfig): void;
   /** 局间重置全部视觉特效、舞台状态与机甲姿态 */
   reset(): void;
   /** 销毁全部 GPU/Audio 资源 */
   dispose(): void;
 }
 
-/** `src/art/index.ts` 工厂函数签名 */
+/** `src/art/index.ts` 工厂函数签名（v5.0 新增可选第 4 参 matchup） */
 export type CreateArtContextFn = (
   container: HTMLElement,
   camera: THREE.PerspectiveCamera,
   initialQuality?: QualityLevel,
+  matchup?: MatchupConfig,
 ) => IArtContext;
 
 // ============================================================================
@@ -626,6 +643,8 @@ export type CreateArtContextFn = (
 /** 单台机甲单局战绩统计 */
 export interface MechaMatchStats {
   readonly id: MechaId;
+  /** v5.0 对局席位（支持镜像战独立区分 1/2 号席战绩） */
+  readonly slot?: MatchSlot;
   /** 总有效输出伤害（主装甲 + 护盾） */
   readonly damageDealt: number;
   /** 总承受伤害 */
@@ -658,12 +677,18 @@ export interface MechaMatchStats {
 export interface MatchResult {
   readonly winner: MechaId;
   readonly loser: MechaId;
+  /** v5.0 胜负席位（支持对调与镜像战） */
+  readonly winnerSlot?: MatchSlot;
+  readonly loserSlot?: MatchSlot;
   readonly reason: MatchEndReason;
-  /** 本局实际战斗时长 (秒，不含开场 Drop-in 与大招 0.45s 停表) */
+  /** 本局实际战斗时长 (秒，不含开场 Drop-in 与大招定格停表) */
   readonly duration: number;
   /** 本局 AI 性格微扰随机种子 */
   readonly seed: number;
+  /** 兼容旧调用方的按机甲 ID 索引战绩 */
   readonly stats: Record<MechaId, MechaMatchStats>;
+  /** v5.0 主索引：按席位存储战绩，镜像战零键碰撞 */
+  readonly slotStats?: Readonly<Record<MatchSlot, MechaMatchStats>>;
 }
 
 /** 高优先级电影导演镜头演出事件类型 (L1 ~ L4) */
@@ -687,6 +712,12 @@ export interface DirectorCameraEvent {
   readonly focusUnit: MechaId;
   /** 构图辅助机体 */
   readonly otherUnit: MechaId;
+  /** v5.0 焦点席位与辅机席位（彻底消除对调/镜像战锁错镜头） */
+  readonly focusSlot?: MatchSlot;
+  readonly otherSlot?: MatchSlot;
+  /** v5.0 可选大招冲击帧强调色与斜斩倾角覆盖 */
+  readonly impactAccentHex?: number;
+  readonly impactAngleRad?: number;
   /** 事件触发瞬间焦点世界坐标 */
   readonly focusPos: ReadonlyVec3;
   /** 碰撞/爆点世界坐标（可选） */
@@ -695,6 +726,24 @@ export interface DirectorCameraEvent {
   readonly duration: number;
   /** 触发瞬间的相机震屏强度 (m) */
   readonly shakeIntensity: number;
+}
+
+/** 360° 电影导演镜头每帧输入契约（v5.0 上提至全局类型，支持 MatchSlot 席位追踪） */
+export interface DirectorCameraFrameInput {
+  readonly phase: MatchPhase;
+  readonly introProgress: number;
+  readonly p1: MechaRenderState;
+  readonly p2: MechaRenderState;
+  readonly arenaRadius: number;
+  readonly winnerId: MechaId | null;
+  readonly winnerSlot?: MatchSlot | null;
+  readonly lastAttacker: MechaId | null;
+  readonly lastAttackerSlot?: MatchSlot | null;
+  readonly playbackSpeed: number;
+  /** 可选：0.40s 爆拳预兆进度 [0, 1] */
+  readonly ultTelegraph?: number;
+  readonly ultTelegraphUnit?: MechaId | null;
+  readonly ultTelegraphSlot?: MatchSlot | null;
 }
 
 /** 观战控制台 UI -> 游戏引擎指令回调契约 */
@@ -707,4 +756,6 @@ export interface SpectatorControls {
   setQuality(quality: QualityLevel): void;
   toggleMute(): void;
   cancelAutoCountdown(): void;
+  /** v5.0 可选局间换机对阵切换回调 */
+  setMatchup?(matchup: MatchupConfig): void;
 }

@@ -1,14 +1,11 @@
 /**
- * v4.0《IRON CLASH // 赛博楼顶机甲对拳》—— 流线仿生格斗机甲工厂 × 15 关节功夫拳脚骨骼动画器
- * - `ronin`    → OBSIDIAN PHANTOM（黑金暗影格斗机）：哑光碳黑流线仿生甲 + 炭灰肌束 + 拉丝暗金边饰 + 双后掠锐角头盔 + 重装指节铁拳
- * - `valkyrie` → PEARL STRIKER（珍珠白/紫纹女武神）：光滑珍珠白流线仿生甲 + 深炭黑肌纤维关节 + 封闭黑玻璃航空面罩 + 电浆紫罗兰关节纹与重装拳套
+ * v5.0《IRON CLASH // 赛博楼顶机甲对拳》—— 模块化程序化格斗机甲工厂 × 15 关节动作原语动画器
  *
- * 核心美术标准：
- * 1. 彻底告别方块积木高达、大翅膀、大炮、长刀与泡泡护盾球！全部采用光滑回转曲面 + 多段流线椭圆放样 + 双曲厚壁甲片打造 ~3.8m 健美仿生人形。
- * 2. 五大实体材质恒定零自发光 (emissiveIntensity === 0.0)，仅双拳护指与小臂能量导管的 `fistGlowMat` 随 `state.fistChargeGlow` 燃起紫电/炽金拳锋！
- * 3. `shieldMesh` 彻底废除大泡泡球，仅在格挡受击/弹反瞬间于交叉双小臂前方 0.55m 闪出极小面积的硬派偏转弧光。
- * 4. 极度克制微喷口尾焰：平时 uThrust === 0.0 完全隐藏，仅冲刺/高跃/爆裂冲拳瞬间短暂喷出极细流线气焰（硬帽 <= 1.38）。
- * 5. 完整 15 关节武术/MMA/拳击实战动画，原生支持 `airHeight` 腾空、`fist_clash`、`spin_kick`、`aerial_slam`、`skid_knockback` 等全套动作！
+ * 彻底消灭 `isRonin` / `'valkyrie' | 'ronin'` 硬编码分支，完全由 `MechaDef.assembly` + `MechaDef.animProfile` 驱动：
+ * - 5 大部件插槽 × 20 种零外部资源程序化几何样式（`headStyle / shoulderStyle / chestStyle / spineStyle / forearmStyle`）
+ * - `Bake-at-Build` 体型缩放（`rot -> pos -> bakeScale -> applyBoxTriplanarUV`），`{1,1,1}` 零浮点漂移 100% 复刻 `valkyrie`/`ronin`
+ * - `PosePrimitive` 24 动作原语 + 行为元数据表（`spinYaw / snappy / leaping / burstJet`）+ 解剖学限位修饰器
+ * - 攻守独立 `upperLen + lowerLen - 0.04` 臂展约束与精确 BVH 弹反接触、整身/靴底实零接地
  */
 
 import * as THREE from 'three';
@@ -19,7 +16,20 @@ import type {
   MechaId,
   MechaRenderState,
   MechaSocketName,
+  PoseModifier,
+  PosePrimitiveId,
 } from '../types/game';
+import type {
+  BodyScale,
+  ChestStyle,
+  ForearmStyle,
+  HeadStyle,
+  MechaDef,
+  ShoulderStyle,
+  SpineStyle,
+  TrimMaterialRouting,
+} from '../types/registry';
+import { getMechaDef } from '../config/mechas';
 import type { ProceduralTexturePack } from './materials/proceduralTextures';
 import {
   createMechaMaterialSet,
@@ -422,9 +432,23 @@ function createRoundedStrip(
   return geo;
 }
 
-/** 单骨骼刚体零件收集器：同骨骼同材质自动 mergeGeometries 合批（完整保留平滑法线） */
+/**
+ * 单骨骼刚体零件收集器：同骨骼同材质自动 mergeGeometries 合批（完整保留平滑法线）
+ * 严格遵循 P1-1 Bake-at-Build 顺序：`localScale -> rot -> pos -> bakeScale -> applyBoxTriplanarUV`；
+ * 当 `bakeScale` 为单位 `{1, 1, 1}` 时跳过缩放，保证 `valkyrie` / `ronin` 0.0000m 零浮点漂移！
+ */
 class PartCollector {
   private readonly buckets = new Map<MaterialSlot, THREE.BufferGeometry[]>();
+  private readonly bakeScale: readonly [number, number, number];
+  private readonly hasBakeScale: boolean;
+
+  constructor(bakeScale: readonly [number, number, number] = [1, 1, 1]) {
+    this.bakeScale = bakeScale;
+    this.hasBakeScale =
+      Math.abs(bakeScale[0] - 1) > 1e-6 ||
+      Math.abs(bakeScale[1] - 1) > 1e-6 ||
+      Math.abs(bakeScale[2] - 1) > 1e-6;
+  }
 
   public add(
     slot: MaterialSlot,
@@ -432,6 +456,7 @@ class PartCollector {
     pos?: [number, number, number],
     rot?: [number, number, number],
     scale?: [number, number, number],
+    preserveRound = false,
   ): void {
     const g = normalizeGeometry(geo);
     if (scale) g.scale(scale[0], scale[1], scale[2]);
@@ -441,7 +466,18 @@ class PartCollector {
       );
       g.applyMatrix4(m);
     }
-    if (pos) g.translate(pos[0], pos[1], pos[2]);
+    if (preserveRound && this.hasBakeScale) {
+      // 关节球窝/枢轴圆柱保持正圆，仅将其局部中心按 bakeScale 平移
+      const [bx, by, bz] = this.bakeScale;
+      const u = Math.sqrt(bx * bz);
+      g.scale(u, u, u);
+      if (pos) g.translate(pos[0] * bx, pos[1] * by, pos[2] * bz);
+    } else {
+      if (pos) g.translate(pos[0], pos[1], pos[2]);
+      if (this.hasBakeScale) {
+        g.scale(this.bakeScale[0], this.bakeScale[1], this.bakeScale[2]);
+      }
+    }
     applyBoxTriplanarUV(g, 1.15);
 
     let list = this.buckets.get(slot);
@@ -517,6 +553,8 @@ interface MechaBones {
   readonly rightAnkle: THREE.Group;
   // 挂点锚点（精准对应双拳锋与胸口）
   readonly sockets: Record<MechaSocketName, THREE.Object3D>;
+  /** 可选目镜中心锚点（供特写镜头与眼纹特效定位） */
+  readonly visorSocket: THREE.Object3D;
 }
 
 interface PoseTarget {
@@ -637,6 +675,11 @@ class MechaRig implements IMechaRig {
   public readonly id: MechaId;
   public readonly root = new THREE.Group();
 
+  private readonly def: MechaDef;
+  private readonly bodyScale: BodyScale;
+  private readonly limbRad: number;
+  private readonly headScale: number;
+  private readonly isUnitBodyScale: boolean;
   private readonly bones: MechaBones;
   private readonly fistSupportClouds: Record<'left' | 'right', Float32Array>;
   private readonly fistExactMeshes: Record<'left' | 'right', FistExactMesh>;
@@ -661,6 +704,7 @@ class MechaRig implements IMechaRig {
   private overdriveOverride = false;
   private currentThrust = 0.0;
   private lastAction: ActionState = 'idle';
+  private lastPoseId: PosePrimitiveId = 'idle_stance';
   private koPostImpactTime = 0;
 
   private readonly tmpVec = new THREE.Vector3();
@@ -671,11 +715,23 @@ class MechaRig implements IMechaRig {
   private readonly clashAxis = new THREE.Vector3();
   private readonly pose: PoseTarget = createCombatStancePose();
 
-  constructor(id: MechaId, textures: ProceduralTexturePack) {
-    this.id = id;
-    this.root.name = `Mecha_${id}`;
+  constructor(idOrDef: MechaId | MechaDef, textures: ProceduralTexturePack) {
+    this.def = typeof idOrDef === 'string' ? getMechaDef(idOrDef) : idOrDef;
+    this.id = this.def.id;
+    this.root.name = `Mecha_${this.id}`;
 
-    this.materials = createMechaMaterialSet(id, textures);
+    const bs = this.def.assembly.bodyScale;
+    this.bodyScale = bs;
+    this.isUnitBodyScale =
+      Math.abs(bs.width - 1) < 1e-6 &&
+      Math.abs(bs.height - 1) < 1e-6 &&
+      Math.abs(bs.depth - 1) < 1e-6;
+    this.limbRad = this.isUnitBodyScale ? 1.0 : Math.sqrt(bs.width * bs.depth);
+    this.headScale = this.isUnitBodyScale
+      ? 1.0
+      : Math.cbrt(bs.width * bs.height * bs.depth) * 0.5 + 0.5;
+
+    this.materials = createMechaMaterialSet(this.def, textures);
 
     this.thrusterMat = createThrusterFlameMaterial(
       this.materials.colors.flameCoreHex,
@@ -684,6 +740,7 @@ class MechaRig implements IMechaRig {
     this.extraMaterials.push(this.thrusterMat);
 
     this.bones = this.buildBionicFighterSkeleton();
+    this.pose.pelvisY = 1.82 * this.bodyScale.height;
     this.fistSupportClouds = {
       left: this.buildFistSupportCloud(this.bones.leftFist),
       right: this.buildFistSupportCloud(this.bones.rightFist),
@@ -698,11 +755,13 @@ class MechaRig implements IMechaRig {
     };
     this.bodyGroundParts = this.buildBodyGroundParts();
 
-    // 彻底取消大泡泡护盾球！仅构建一块极小曲弧冲击闪光片，置于交叉双小臂前方 0.55m，平时隐藏！
+    // 彻底取消大泡泡护盾球！极小曲弧冲击闪光片同步适配 bodyScale，置于交叉小臂前方且平时隐藏！
+    const arcRadius = 0.56 * this.limbRad;
+    const arcHeight = 0.58 * this.bodyScale.height;
     const arcGeo = new THREE.CylinderGeometry(
-      0.56,
-      0.56,
-      0.58,
+      arcRadius,
+      arcRadius,
+      arcHeight,
       14,
       1,
       true,
@@ -713,7 +772,7 @@ class MechaRig implements IMechaRig {
     this.shieldMat = createEnergyShieldMaterial(this.materials.colors.shieldHex);
     this.extraMaterials.push(this.shieldMat);
     this.shieldMesh = new THREE.Mesh(arcGeo, this.shieldMat);
-    this.shieldMesh.position.set(0, 2.38, 0.34);
+    this.shieldMesh.position.set(0, 2.38 * this.bodyScale.height, 0.34 * this.bodyScale.depth);
     this.shieldMesh.renderOrder = 12;
     this.shieldMesh.visible = false;
     this.root.add(this.shieldMesh);
@@ -725,11 +784,12 @@ class MechaRig implements IMechaRig {
     rot: [number, number, number],
     radius = 0.045,
     length = 0.68,
+    bakeScale: readonly [number, number, number] = [1, 1, 1],
   ): void {
     const geo = createThrusterFlameGeometry(radius, length);
     this.geometries.push(geo);
     const flame = new THREE.Mesh(geo, this.thrusterMat);
-    flame.position.set(pos[0], pos[1], pos[2]);
+    flame.position.set(pos[0] * bakeScale[0], pos[1] * bakeScale[1], pos[2] * bakeScale[2]);
     flame.rotation.set(rot[0], rot[1], rot[2]);
     flame.visible = false;
     flame.renderOrder = 9;
@@ -737,77 +797,91 @@ class MechaRig implements IMechaRig {
     this.thrusterFlames.push(flame);
   }
 
-  /** 铸造 1:1 对标参考视频的流线仿生格斗机甲（~3.8m 健美人形，零直角方块、零大翅膀、零大炮长刀） */
+  /**
+   * 数据驱动 5 插槽模块化程序化机甲骨架装配（零外部资源、零 isRonin 硬编码）：
+   * - `valkyrie` / `ronin`（bodyScale = {1,1,1}）保持 0.0000m 几何/材质/法线/挂点完全一致；
+   * - `titan` / `phantom` 及任意第 5+ 台注册机甲自动按 assembly 5 插槽 + bodyScale 烘焙装配。
+   */
   private buildBionicFighterSkeleton(): MechaBones {
-    const isRonin = this.id === 'ronin';
+    const asm = this.def.assembly;
+    const trim: TrimMaterialRouting = asm.trimRouting;
+    const sx = this.bodyScale.width;
+    const sy = this.bodyScale.height;
+    const sz = this.bodyScale.depth;
+    const lr = this.limbRad;
+    const hs = this.headScale;
+
+    const torsoBake: readonly [number, number, number] = this.isUnitBodyScale ? [1, 1, 1] : [sx, sy, sz];
+    const headBake: readonly [number, number, number] = this.isUnitBodyScale ? [1, 1, 1] : [hs, hs, hs];
+    const limbBake: readonly [number, number, number] = this.isUnitBodyScale ? [1, 1, 1] : [lr, sy, lr];
 
     const pelvis = new THREE.Group();
-    pelvis.position.set(0, 1.82, 0);
+    pelvis.position.set(0, 1.82 * sy, 0);
     this.root.add(pelvis);
 
     const torso = new THREE.Group();
-    torso.position.set(0, 0.24, 0);
+    torso.position.set(0, 0.24 * sy, 0);
     pelvis.add(torso);
 
     const head = new THREE.Group();
-    head.position.set(0, 1.12, 0.03);
+    head.position.set(0, 1.12 * sy, 0.03 * sz);
     torso.add(head);
 
-    // 宽肩倒三角健美比例（肩枢轴距 ±0.54m）
+    // 宽肩倒三角健美比例（随 bodyScale.width / height 同步缩放枢纽，杜绝关节剪切！）
     const rightShoulder = new THREE.Group();
-    rightShoulder.position.set(-0.54, 0.94, 0.0);
+    rightShoulder.position.set(-0.54 * sx, 0.94 * sy, 0.0);
     torso.add(rightShoulder);
 
     const rightForearm = new THREE.Group();
-    rightForearm.position.set(0, -0.64, 0.0);
+    rightForearm.position.set(0, -0.64 * sy, 0.0);
     rightShoulder.add(rightForearm);
 
     const rightFist = new THREE.Group();
-    rightFist.position.set(0, -0.58, 0.02);
+    rightFist.position.set(0, -0.58 * sy, 0.02 * lr);
     rightForearm.add(rightFist);
 
     const leftShoulder = new THREE.Group();
-    leftShoulder.position.set(0.54, 0.94, 0.0);
+    leftShoulder.position.set(0.54 * sx, 0.94 * sy, 0.0);
     torso.add(leftShoulder);
 
     const leftForearm = new THREE.Group();
-    leftForearm.position.set(0, -0.64, 0.0);
+    leftForearm.position.set(0, -0.64 * sy, 0.0);
     leftShoulder.add(leftForearm);
 
     const leftFist = new THREE.Group();
-    leftFist.position.set(0, -0.58, 0.02);
+    leftFist.position.set(0, -0.58 * sy, 0.02 * lr);
     leftForearm.add(leftFist);
 
-    // 修长流线格斗双腿（总腿长 1.95m，直立时脚底精确贴合 Y=0）
+    // 修长流线格斗双腿（总腿长 1.95 * sy，实零接地由 bootSupportClouds 精确保证）
     const leftHip = new THREE.Group();
-    leftHip.position.set(0.22, -0.06, 0.0);
+    leftHip.position.set(0.22 * sx, -0.06 * sy, 0.0);
     pelvis.add(leftHip);
 
     const leftKnee = new THREE.Group();
-    leftKnee.position.set(0, -0.90, 0.0);
+    leftKnee.position.set(0, -0.90 * sy, 0.0);
     leftHip.add(leftKnee);
 
     const leftAnkle = new THREE.Group();
-    leftAnkle.position.set(0, -0.84, 0.0);
+    leftAnkle.position.set(0, -0.84 * sy, 0.0);
     leftKnee.add(leftAnkle);
 
     const rightHip = new THREE.Group();
-    rightHip.position.set(-0.22, -0.06, 0.0);
+    rightHip.position.set(-0.22 * sx, -0.06 * sy, 0.0);
     pelvis.add(rightHip);
 
     const rightKnee = new THREE.Group();
-    rightKnee.position.set(0, -0.90, 0.0);
+    rightKnee.position.set(0, -0.90 * sy, 0.0);
     rightHip.add(rightKnee);
 
     const rightAnkle = new THREE.Group();
-    rightAnkle.position.set(0, -0.84, 0.0);
+    rightAnkle.position.set(0, -0.84 * sy, 0.0);
     rightKnee.add(rightAnkle);
 
     // =========================================================================
-    // (A) 仿生骨盆 & 紧致格斗胯甲 (Pelvis) — 零臃肿高达裙甲，修长干练！
+    // (A) 仿生骨盆 & 紧致格斗胯甲 (Pelvis) — 完全由 trimRouting 驱动
     // =========================================================================
     {
-      const c = new PartCollector();
+      const c = new PartCollector(torsoBake);
       // 炭黑机械肌纤维骨盆核（光滑椭圆放样）
       c.add(
         'frame',
@@ -852,12 +926,12 @@ class MechaRig implements IMechaRig {
         ),
       );
 
-      // 左右紧致流线胯侧弧形护片 + 极细金属饰条
-      for (const sx of [-1, 1]) {
-        const startA = sx > 0 ? -Math.PI * 0.16 : Math.PI * 0.84;
-        const endA = sx > 0 ? Math.PI * 0.16 : Math.PI * 1.16;
+      // 左右紧致流线胯侧弧形护片 + 极细金属/光缝饰条
+      for (const sideX of [-1, 1]) {
+        const startA = sideX > 0 ? -Math.PI * 0.16 : Math.PI * 0.84;
+        const endA = sideX > 0 ? Math.PI * 0.16 : Math.PI * 1.16;
         c.add(
-          isRonin ? 'primary' : 'accent',
+          trim.pelvisSideSlot,
           createThickArcShell(
             [
               { y: -0.06, rx: 0.35, rz: 0.20 },
@@ -870,20 +944,26 @@ class MechaRig implements IMechaRig {
             8,
           ),
         );
-        // 髋关节球窝金属枢轴
-        c.add('silver', createSculptedSphere(0.11, 0.11, 0.11, 12, 10), [sx * 0.22, -0.06, 0]);
-        // 腰侧极细边饰（Ronin 暗金 / Valkyrie 紫罗兰光缝）
+        // 髋关节球窝金属枢轴（保持正圆）
         c.add(
-          isRonin ? 'accent' : 'coreEmissive',
+          'silver',
+          createSculptedSphere(0.11, 0.11, 0.11, 12, 10),
+          [sideX * 0.22, -0.06, 0],
+          undefined,
+          undefined,
+          true,
+        );
+        c.add(
+          trim.trimLineSlot,
           createRoundedStrip(0.025, 0.18, 0.06, 0.008),
-          [sx * 0.35, 0.11, 0.06],
-          [0.12, 0, sx * -0.18],
+          [sideX * 0.35, 0.11, 0.06],
+          [0.12, 0, sideX * -0.18],
         );
       }
 
-      // 骨盆腰带中扣（Ronin 暗金 V 扣 / Valkyrie 钛银流线扣）
+      // 骨盆腰带中扣
       c.add(
-        isRonin ? 'accent' : 'primary',
+        trim.beltBuckleSlot,
         createRoundedStrip(0.16, 0.085, 0.055, 0.02),
         [0, 0.15, 0.235],
         [-0.12, 0, 0],
@@ -893,192 +973,563 @@ class MechaRig implements IMechaRig {
     }
 
     // =========================================================================
-    // (B) 倒三角健美仿生胸背 & 收束肌束腰腹 (Torso)
+    // (B) 模块化胸腹甲 (`chestStyle`) + 脊背与微喷口 (`spineStyle`) (Torso)
     // =========================================================================
     {
-      const c = new PartCollector();
+      const c = new PartCollector(torsoBake);
 
-      // 1. 仿生机械肌束核心躯干（细腰 -> 健美背阔肌 -> 宽阔胸廓 -> 强壮斜方肌）
+      // 1. 仿生机械肌束核心躯干（全样式共享基础内核）
       c.add(
         'frame',
         createBionicLoft(
           [
             { y: 0.0, rx: 0.26, rz: 0.18 },
-            { y: 0.18, rx: 0.24, rz: 0.175, frontScale: 1.05, backScale: 1.02 }, // 紧致收腰
-            { y: 0.42, rx: 0.32, rz: 0.22, frontScale: 1.12, backScale: 1.08 },  // 肋廓扩张
-            { y: 0.68, rx: 0.44, rz: 0.27, frontScale: 1.18, backScale: 1.14 },  // 饱满胸背
-            { y: 0.94, rx: 0.49, rz: 0.26, frontScale: 1.12, backScale: 1.10 },  // 宽肩倒三角
-            { y: 1.08, rx: 0.34, rz: 0.20, frontScale: 1.02, backScale: 1.06 },  // 斜方肌收束
-            { y: 1.15, rx: 0.15, rz: 0.14 },                                     // 颈根
+            { y: 0.18, rx: 0.24, rz: 0.175, frontScale: 1.05, backScale: 1.02 },
+            { y: 0.42, rx: 0.32, rz: 0.22, frontScale: 1.12, backScale: 1.08 },
+            { y: 0.68, rx: 0.44, rz: 0.27, frontScale: 1.18, backScale: 1.14 },
+            { y: 0.94, rx: 0.49, rz: 0.26, frontScale: 1.12, backScale: 1.10 },
+            { y: 1.08, rx: 0.34, rz: 0.20, frontScale: 1.02, backScale: 1.06 },
+            { y: 1.15, rx: 0.15, rz: 0.14 },
           ],
           20,
         ),
       );
 
-      // 2. 左右对称雕塑感分段胸肌外甲（贴合胸廓弧度，中间留出深邃胸骨暗缝）
-      for (const sx of [-1, 1]) {
-        const pStart = sx > 0 ? Math.PI * 0.10 : Math.PI * 0.56;
-        const pEnd = sx > 0 ? Math.PI * 0.44 : Math.PI * 0.90;
-        c.add(
-          'primary',
-          createThickArcShell(
-            [
-              { y: 0.52, rx: 0.38, rz: 0.24, frontScale: 1.24 },
-              { y: 0.72, rx: 0.47, rz: 0.29, frontScale: 1.28 },
-              { y: 0.93, rx: 0.49, rz: 0.28, frontScale: 1.20 },
-              { y: 1.05, rx: 0.38, rz: 0.22, frontScale: 1.08 },
-            ],
-            pStart,
-            pEnd,
-            0.052,
-            10,
-          ),
-        );
+      // 2. 胸腹模块分派（4 种 chestStyle）
+      const chestStyle: ChestStyle = asm.chestStyle;
+      switch (chestStyle) {
+        case 'streamlined':
+        case 'angular_core': {
+          // 100% 精确复刻 v4.x Valkyrie (streamlined) 与 Ronin (angular_core)
+          const clavicleSlot: MaterialSlot = chestStyle === 'angular_core' ? 'accent' : 'primary';
+          for (const sideX of [-1, 1]) {
+            const pStart = sideX > 0 ? Math.PI * 0.10 : Math.PI * 0.56;
+            const pEnd = sideX > 0 ? Math.PI * 0.44 : Math.PI * 0.90;
+            c.add(
+              'primary',
+              createThickArcShell(
+                [
+                  { y: 0.52, rx: 0.38, rz: 0.24, frontScale: 1.24 },
+                  { y: 0.72, rx: 0.47, rz: 0.29, frontScale: 1.28 },
+                  { y: 0.93, rx: 0.49, rz: 0.28, frontScale: 1.20 },
+                  { y: 1.05, rx: 0.38, rz: 0.22, frontScale: 1.08 },
+                ],
+                pStart,
+                pEnd,
+                0.052,
+                10,
+              ),
+            );
+            c.add(
+              clavicleSlot,
+              createSweptHorn(
+                [
+                  [sideX * 0.08, 0.98, 0.24],
+                  [sideX * 0.28, 1.02, 0.21],
+                  [sideX * 0.46, 0.98, 0.08],
+                ],
+                [0.022, 0.028, 0.020],
+                10,
+                8,
+              ),
+            );
+            c.add(
+              trim.trimLineSlot,
+              createSweptHorn(
+                [
+                  [sideX * 0.06, 0.56, 0.32],
+                  [sideX * 0.24, 0.52, 0.27],
+                  [sideX * 0.40, 0.60, 0.15],
+                ],
+                [0.011, 0.013, 0.009],
+                8,
+                6,
+              ),
+            );
+          }
+          c.add(
+            'coreEmissive',
+            createRoundedStrip(0.022, 0.22, 0.032, 0.008),
+            [0, 0.76, 0.335],
+            [-0.08, 0, 0],
+          );
+          for (let row = 0; row < 3; row++) {
+            const y0 = 0.12 + row * 0.125;
+            const wRx = 0.22 + row * 0.028;
+            const dRz = 0.195 + row * 0.018;
+            c.add(
+              'primary',
+              createThickArcShell(
+                [
+                  { y: y0, rx: wRx * 0.94, rz: dRz, frontScale: 1.16 },
+                  { y: y0 + 0.095, rx: wRx, rz: dRz * 1.04, frontScale: 1.18 },
+                ],
+                Math.PI * 0.24,
+                Math.PI * 0.76,
+                0.034,
+                10,
+              ),
+            );
+          }
+          c.add(
+            'primary',
+            createThickArcShell(
+              [
+                { y: 1.04, rx: 0.20, rz: 0.19 },
+                { y: 1.14, rx: 0.18, rz: 0.18 },
+              ],
+              Math.PI * 0.85,
+              Math.PI * 2.15,
+              0.034,
+              12,
+            ),
+          );
+          break;
+        }
 
-        // 锁骨与肩胛流线弧脊（Ronin 拉丝暗金饰条 / Valkyrie 珍珠白斜方甲+电紫细缝）
-        c.add(
-          isRonin ? 'accent' : 'primary',
-          createSweptHorn(
-            [
-              [sx * 0.08, 0.98, 0.24],
-              [sx * 0.28, 1.02, 0.21],
-              [sx * 0.46, 0.98, 0.08],
-            ],
-            [0.022, 0.028, 0.020],
-            10,
-            8,
-          ),
-        );
+        case 'fortress_plate': {
+          // 赤铸泰坦堡垒重胸盾：厚重前倾胸甲 + 中央重工防撞胸梁 + 沉嵌双熔岩散热格栅 + 高耸防爆护领
+          for (const sideX of [-1, 1]) {
+            const pStart = sideX > 0 ? Math.PI * 0.08 : Math.PI * 0.53;
+            const pEnd = sideX > 0 ? Math.PI * 0.47 : Math.PI * 0.92;
+            c.add(
+              'primary',
+              createThickArcShell(
+                [
+                  { y: 0.48, rx: 0.40, rz: 0.26, frontScale: 1.32 },
+                  { y: 0.72, rx: 0.50, rz: 0.32, frontScale: 1.38 },
+                  { y: 0.95, rx: 0.52, rz: 0.31, frontScale: 1.28 },
+                  { y: 1.08, rx: 0.42, rz: 0.24, frontScale: 1.14 },
+                ],
+                pStart,
+                pEnd,
+                0.068,
+                10,
+              ),
+            );
+            // 锁骨厚重防撞铁梁
+            c.add(
+              'accent',
+              createSweptHorn(
+                [
+                  [sideX * 0.10, 1.02, 0.27],
+                  [sideX * 0.32, 1.06, 0.22],
+                  [sideX * 0.50, 1.00, 0.06],
+                ],
+                [0.032, 0.038, 0.028],
+                10,
+                8,
+              ),
+            );
+            // 外挂斜切反应装甲胸块
+            c.add(
+              'accent',
+              createRoundedStrip(0.18, 0.16, 0.055, 0.018),
+              [sideX * 0.26, 0.80, 0.39],
+              [-0.18, sideX * 0.34, sideX * -0.08],
+            );
+          }
+          // 中央锻铁胸梁 + 深嵌双条熔岩橙散热核心缝（克制高对比，零全身发光）
+          c.add(
+            'accent',
+            createThickArcShell(
+              [
+                { y: 0.54, rx: 0.22, rz: 0.33, frontScale: 1.22 },
+                { y: 0.94, rx: 0.24, rz: 0.36, frontScale: 1.20 },
+              ],
+              Math.PI * 0.34,
+              Math.PI * 0.66,
+              0.054,
+              8,
+            ),
+          );
+          c.add('coreEmissive', createRoundedStrip(0.14, 0.022, 0.028, 0.006), [0, 0.79, 0.435], [-0.08, 0, 0]);
+          c.add('coreEmissive', createRoundedStrip(0.12, 0.020, 0.028, 0.006), [0, 0.70, 0.425], [-0.08, 0, 0]);
+          // 2 段宽厚重装腹盾
+          for (let row = 0; row < 2; row++) {
+            const y0 = 0.11 + row * 0.17;
+            c.add(
+              'primary',
+              createThickArcShell(
+                [
+                  { y: y0, rx: 0.27 + row * 0.035, rz: 0.22 + row * 0.02, frontScale: 1.24 },
+                  { y: y0 + 0.14, rx: 0.30 + row * 0.035, rz: 0.24 + row * 0.02, frontScale: 1.26 },
+                ],
+                Math.PI * 0.20,
+                Math.PI * 0.80,
+                0.050,
+                10,
+              ),
+            );
+          }
+          // 高耸厚壁防爆护喉重领
+          c.add(
+            'accent',
+            createThickArcShell(
+              [
+                { y: 1.04, rx: 0.25, rz: 0.23 },
+                { y: 1.18, rx: 0.23, rz: 0.22 },
+              ],
+              Math.PI * 0.78,
+              Math.PI * 2.22,
+              0.048,
+              12,
+            ),
+          );
+          break;
+        }
 
-        // 胸肌下缘 / 肋骨极细光缝或暗金边饰
-        c.add(
-          isRonin ? 'accent' : 'coreEmissive',
-          createSweptHorn(
-            [
-              [sx * 0.06, 0.56, 0.32],
-              [sx * 0.24, 0.52, 0.27],
-              [sx * 0.40, 0.60, 0.15],
-            ],
-            [0.011, 0.013, 0.009],
-            8,
-            6,
-          ),
-        );
-
-        // 背部雕塑感肩胛甲片（无臃肿大背包、无翅膀！干练如猎豹背部）
-        const bStart = sx > 0 ? Math.PI * 1.56 : Math.PI * 1.08;
-        const bEnd = sx > 0 ? Math.PI * 1.92 : Math.PI * 1.44;
-        c.add(
-          'primary',
-          createThickArcShell(
-            [
-              { y: 0.48, rx: 0.36, rz: 0.24, backScale: 1.22 },
-              { y: 0.72, rx: 0.46, rz: 0.29, backScale: 1.28 },
-              { y: 0.96, rx: 0.46, rz: 0.27, backScale: 1.18 },
-            ],
-            bStart,
-            bEnd,
-            0.048,
-            10,
-          ),
-        );
-
-        // 背部极细微喷口金属槽（仅冲刺/高跃瞬间喷出极细流线气焰）
-        c.add(
-          'silver',
-          createLathePart(
-            [
-              [0.038, -0.09],
-              [0.048, -0.05],
-              [0.056, 0.0],
-            ],
-            10,
-          ),
-          [sx * 0.20, 0.80, -0.32],
-          [0.42, 0, sx * 0.14],
-        );
-        this.attachMicroThruster(
-          torso,
-          [sx * 0.20, 0.74, -0.34],
-          [0.42, 0, sx * 0.14],
-          0.042,
-          0.66,
-        );
+        case 'slim_vector': {
+          // 苍刃幻影纤细矢量胸甲：紧凑 V 型倒三角分段甲 + 双斜切导流槽 + 极细量子纵缝 + 4 段纤腹甲
+          for (const sideX of [-1, 1]) {
+            const pStart = sideX > 0 ? Math.PI * 0.12 : Math.PI * 0.56;
+            const pEnd = sideX > 0 ? Math.PI * 0.44 : Math.PI * 0.88;
+            c.add(
+              'primary',
+              createThickArcShell(
+                [
+                  { y: 0.54, rx: 0.36, rz: 0.23, frontScale: 1.20 },
+                  { y: 0.76, rx: 0.46, rz: 0.27, frontScale: 1.26 },
+                  { y: 0.96, rx: 0.48, rz: 0.26, frontScale: 1.18 },
+                  { y: 1.07, rx: 0.36, rz: 0.20, frontScale: 1.06 },
+                ],
+                pStart,
+                pEnd,
+                0.038,
+                10,
+              ),
+            );
+            // V 型锐切金属深钴导流脊
+            c.add(
+              'accent',
+              createSweptHorn(
+                [
+                  [sideX * 0.04, 0.58, 0.32],
+                  [sideX * 0.24, 0.78, 0.30],
+                  [sideX * 0.45, 0.98, 0.12],
+                ],
+                [0.016, 0.022, 0.014],
+                10,
+                6,
+              ),
+            );
+            // 极细量子青 V 翼光槽
+            c.add(
+              'coreEmissive',
+              createSweptHorn(
+                [
+                  [sideX * 0.05, 0.62, 0.335],
+                  [sideX * 0.22, 0.80, 0.315],
+                  [sideX * 0.38, 0.94, 0.18],
+                ],
+                [0.008, 0.010, 0.007],
+                8,
+                6,
+              ),
+            );
+          }
+          // 细长量子纵缝核心
+          c.add(
+            'coreEmissive',
+            createRoundedStrip(0.016, 0.28, 0.028, 0.006),
+            [0, 0.77, 0.33],
+            [-0.10, 0, 0],
+          );
+          // 4 段精细窄腹甲（侧腰大面积露出深海暗蓝肌束）
+          for (let row = 0; row < 4; row++) {
+            const y0 = 0.10 + row * 0.102;
+            const wRx = 0.20 + row * 0.022;
+            const dRz = 0.185 + row * 0.015;
+            c.add(
+              'primary',
+              createThickArcShell(
+                [
+                  { y: y0, rx: wRx * 0.92, rz: dRz, frontScale: 1.15 },
+                  { y: y0 + 0.075, rx: wRx, rz: dRz * 1.03, frontScale: 1.16 },
+                ],
+                Math.PI * 0.28,
+                Math.PI * 0.72,
+                0.028,
+                10,
+              ),
+            );
+          }
+          c.add(
+            'accent',
+            createThickArcShell(
+              [
+                { y: 1.05, rx: 0.19, rz: 0.18 },
+                { y: 1.14, rx: 0.17, rz: 0.17 },
+              ],
+              Math.PI * 0.88,
+              Math.PI * 2.12,
+              0.028,
+              12,
+            ),
+          );
+          break;
+        }
       }
 
-      // 3. 中央胸骨极细核心线槽（克制精致，绝不大面积发光）
-      c.add(
-        isRonin ? 'coreEmissive' : 'coreEmissive',
-        createRoundedStrip(0.022, 0.22, 0.032, 0.008),
-        [0, 0.76, 0.335],
-        [-0.08, 0, 0],
-      );
+      // 3. 脊背与微喷口模块分派（4 种 spineStyle；微喷口位置同步乘 torsoBake 防埋胸/悬空！）
+      const spineStyle: SpineStyle = asm.spineStyle;
+      switch (spineStyle) {
+        case 'titanium_violet':
+        case 'gold_crest': {
+          // 100% 精确复刻 v4.x Valkyrie (titanium_violet) 与 Ronin (gold_crest)
+          for (const sideX of [-1, 1]) {
+            const bStart = sideX > 0 ? Math.PI * 1.56 : Math.PI * 1.08;
+            const bEnd = sideX > 0 ? Math.PI * 1.92 : Math.PI * 1.44;
+            c.add(
+              'primary',
+              createThickArcShell(
+                [
+                  { y: 0.48, rx: 0.36, rz: 0.24, backScale: 1.22 },
+                  { y: 0.72, rx: 0.46, rz: 0.29, backScale: 1.28 },
+                  { y: 0.96, rx: 0.46, rz: 0.27, backScale: 1.18 },
+                ],
+                bStart,
+                bEnd,
+                0.048,
+                10,
+              ),
+            );
+            c.add(
+              'silver',
+              createLathePart(
+                [
+                  [0.038, -0.09],
+                  [0.048, -0.05],
+                  [0.056, 0.0],
+                ],
+                10,
+              ),
+              [sideX * 0.20, 0.80, -0.32],
+              [0.42, 0, sideX * 0.14],
+            );
+            this.attachMicroThruster(
+              torso,
+              [sideX * 0.20, 0.74, -0.34],
+              [0.42, 0, sideX * 0.14],
+              0.042,
+              0.66,
+              torsoBake,
+            );
+          }
+          const vertSlot: MaterialSlot = spineStyle === 'gold_crest' ? 'accent' : 'silver';
+          for (let v = 0; v < 5; v++) {
+            const y = 0.18 + v * 0.16;
+            const z = -0.21 - Math.sin((v / 4) * Math.PI) * 0.08;
+            c.add(vertSlot, createSculptedSphere(0.045, 0.052, 0.045, 10, 8), [0, y, z]);
+          }
+          if (spineStyle === 'titanium_violet') {
+            c.add(
+              'coreEmissive',
+              createRoundedStrip(0.016, 0.52, 0.022, 0.006),
+              [0, 0.56, -0.285],
+            );
+          }
+          break;
+        }
 
-      // 4. 分段仿生腹肌弧形装甲片（3 段流线叠甲，两侧露出深炭黑机械肌束，1:1 对标参考视频！）
-      for (let row = 0; row < 3; row++) {
-        const y0 = 0.12 + row * 0.125;
-        const wRx = 0.22 + row * 0.028;
-        const dRz = 0.195 + row * 0.018;
-        c.add(
-          'primary',
-          createThickArcShell(
-            [
-              { y: y0, rx: wRx * 0.94, rz: dRz, frontScale: 1.16 },
-              { y: y0 + 0.095, rx: wRx, rz: dRz * 1.04, frontScale: 1.18 },
-            ],
-            Math.PI * 0.24,
-            Math.PI * 0.76,
-            0.034,
-            10,
-          ),
-        );
-      }
+        case 'dual_exhaust': {
+          // 赤铸泰坦双联重排气管 + 工业脊柱散热鳍 + 强化双喷口
+          for (const sideX of [-1, 1]) {
+            const bStart = sideX > 0 ? Math.PI * 1.54 : Math.PI * 1.06;
+            const bEnd = sideX > 0 ? Math.PI * 1.94 : Math.PI * 1.46;
+            c.add(
+              'primary',
+              createThickArcShell(
+                [
+                  { y: 0.44, rx: 0.38, rz: 0.26, backScale: 1.28 },
+                  { y: 0.74, rx: 0.48, rz: 0.31, backScale: 1.34 },
+                  { y: 0.98, rx: 0.48, rz: 0.28, backScale: 1.24 },
+                ],
+                bStart,
+                bEnd,
+                0.062,
+                10,
+              ),
+            );
+            // 工业双联斜上高压热排气管（高出肩背形成独特霸气轮廓）
+            c.add(
+              'accent',
+              createLathePart(
+                [
+                  [0.068, 0.0],
+                  [0.072, 0.18],
+                  [0.064, 0.34],
+                  [0.052, 0.40],
+                ],
+                12,
+              ),
+              [sideX * 0.27, 0.82, -0.34],
+              [-0.36, 0, sideX * -0.18],
+            );
+            c.add(
+              'silver',
+              createLathePart(
+                [
+                  [0.078, 0.0],
+                  [0.078, 0.05],
+                ],
+                12,
+              ),
+              [sideX * 0.29, 0.98, -0.40],
+              [-0.36, 0, sideX * -0.18],
+            );
+            c.add(
+              'secondaryEmissive',
+              createSculptedSphere(0.032, 0.018, 0.032, 8, 6),
+              [sideX * 0.32, 1.15, -0.46],
+            );
+            // 下方强化推力微喷口（平时隐藏，冲刺/重砸爆发）
+            c.add(
+              'silver',
+              createLathePart(
+                [
+                  [0.048, -0.10],
+                  [0.062, -0.05],
+                  [0.072, 0.0],
+                ],
+                10,
+              ),
+              [sideX * 0.23, 0.72, -0.36],
+              [0.48, 0, sideX * 0.12],
+            );
+            this.attachMicroThruster(
+              torso,
+              [sideX * 0.23, 0.65, -0.39],
+              [0.48, 0, sideX * 0.12],
+              0.052,
+              0.72,
+              torsoBake,
+            );
+          }
+          // 工业脊柱横向散热鳍（5 片）
+          for (let v = 0; v < 5; v++) {
+            const y = 0.22 + v * 0.15;
+            const z = -0.25 - Math.sin((v / 4) * Math.PI) * 0.10;
+            c.add('accent', createRoundedStrip(0.18, 0.046, 0.072, 0.014), [0, y, z]);
+          }
+          break;
+        }
 
-      // 5. 仿生脊椎骨节（背部中轴精雕，Ronin 暗金脊节 / Valkyrie 钛银+紫罗兰微光）
-      for (let v = 0; v < 5; v++) {
-        const y = 0.18 + v * 0.16;
-        const z = -0.21 - Math.sin((v / 4) * Math.PI) * 0.08;
-        c.add(
-          isRonin ? 'accent' : 'silver',
-          createSculptedSphere(0.045, 0.052, 0.045, 10, 8),
-          [0, y, z],
-        );
+        case 'thruster_fins': {
+          // 苍刃幻影后掠推进稳定光翼 + 四联极细矢量微喷口（紧凑凌厉，非臃肿大翅膀！）
+          for (const sideX of [-1, 1]) {
+            const bStart = sideX > 0 ? Math.PI * 1.56 : Math.PI * 1.08;
+            const bEnd = sideX > 0 ? Math.PI * 1.92 : Math.PI * 1.44;
+            c.add(
+              'primary',
+              createThickArcShell(
+                [
+                  { y: 0.50, rx: 0.35, rz: 0.23, backScale: 1.20 },
+                  { y: 0.74, rx: 0.45, rz: 0.27, backScale: 1.25 },
+                  { y: 0.96, rx: 0.45, rz: 0.25, backScale: 1.15 },
+                ],
+                bStart,
+                bEnd,
+                0.040,
+                10,
+              ),
+            );
+            // 紧凑后掠矢量稳定主翼（长度 0.58m，战机尾翼感）
+            c.add(
+              'accent',
+              createSweptHorn(
+                [
+                  [sideX * 0.18, 0.80, -0.28],
+                  [sideX * 0.29, 0.90, -0.48],
+                  [sideX * 0.40, 1.04, -0.72],
+                  [sideX * 0.44, 1.10, -0.84],
+                ],
+                [0.046, 0.036, 0.022, 0.005],
+                12,
+                6,
+              ),
+            );
+            // 翼缘极细量子青矢量光导
+            c.add(
+              'coreEmissive',
+              createSweptHorn(
+                [
+                  [sideX * 0.19, 0.78, -0.32],
+                  [sideX * 0.31, 0.89, -0.52],
+                  [sideX * 0.41, 1.02, -0.74],
+                ],
+                [0.009, 0.010, 0.005],
+                10,
+                6,
+              ),
+            );
+            // 副稳定小翼
+            c.add(
+              'primary',
+              createSweptHorn(
+                [
+                  [sideX * 0.16, 0.62, -0.28],
+                  [sideX * 0.28, 0.56, -0.46],
+                  [sideX * 0.34, 0.52, -0.60],
+                ],
+                [0.030, 0.022, 0.006],
+                8,
+                6,
+              ),
+            );
+            // 主/副四联极细微喷口（平时完全隐藏，冲刺瞬闪拉出细锐青焰）
+            c.add(
+              'silver',
+              createLathePart(
+                [
+                  [0.030, -0.08],
+                  [0.040, -0.04],
+                  [0.048, 0.0],
+                ],
+                10,
+              ),
+              [sideX * 0.20, 0.78, -0.31],
+              [0.46, 0, sideX * 0.16],
+            );
+            this.attachMicroThruster(
+              torso,
+              [sideX * 0.20, 0.72, -0.34],
+              [0.46, 0, sideX * 0.16],
+              0.034,
+              0.62,
+              torsoBake,
+            );
+            this.attachMicroThruster(
+              torso,
+              [sideX * 0.28, 0.82, -0.48],
+              [0.54, 0, sideX * 0.22],
+              0.028,
+              0.52,
+              torsoBake,
+            );
+          }
+          // 极细流线背脊量子中线
+          for (let v = 0; v < 4; v++) {
+            const y = 0.20 + v * 0.18;
+            const z = -0.21 - Math.sin((v / 3) * Math.PI) * 0.07;
+            c.add('silver', createSculptedSphere(0.036, 0.044, 0.036, 10, 8), [0, y, z]);
+          }
+          c.add('coreEmissive', createRoundedStrip(0.014, 0.54, 0.020, 0.005), [0, 0.56, -0.28]);
+          break;
+        }
       }
-      if (!isRonin) {
-        c.add(
-          'coreEmissive',
-          createRoundedStrip(0.016, 0.52, 0.022, 0.006),
-          [0, 0.56, -0.285],
-        );
-      }
-
-      // 6. 高领颈部保护环
-      c.add(
-        'primary',
-        createThickArcShell(
-          [
-            { y: 1.04, rx: 0.20, rz: 0.19 },
-            { y: 1.14, rx: 0.18, rz: 0.18 },
-          ],
-          Math.PI * 0.85,
-          Math.PI * 2.15,
-          0.034,
-          12,
-        ),
-      );
 
       c.buildInto(torso, this.materials, SHADOW_SLOTS, this.geometries);
     }
 
     // =========================================================================
-    // (C) 雕塑感仿生格斗头雕 (Head) — 1:1 复刻参考视频！
-    //   - Ronin: 暗影武士/黑豹流线碳黑头盔 + 尖锐后掠双角 + 暗金额纹 + 锐利琥珀金眼缝
-    //   - Valkyrie: 光滑圆润珍珠白封闭航空头盔 + 深黑曲面玻璃面罩 + 极细冰蓝/紫罗兰眼纹
+    // (C) 模块化头雕插槽 (`headStyle`: 4 种迥异程序化头雕) (Head)
     // =========================================================================
+    let visorLocalPos: readonly [number, number, number] = [0, 0.295, 0.245];
     {
-      const c = new PartCollector();
+      const c = new PartCollector(headBake);
 
-      // 机械仿生颈肌柱
+      // 机械仿生颈肌柱（全头雕共享）
       c.add(
         'frame',
         createLathePart(
@@ -1091,194 +1542,341 @@ class MechaRig implements IMechaRig {
         ),
       );
 
-      if (isRonin) {
-        // ---- OBSIDIAN PHANTOM 黑金暗影头盔 ----
-        // 流线后掠碳黑颅壳
-        c.add(
-          'primary',
-          createBionicLoft(
-            [
-              { y: 0.13, rx: 0.11, rz: 0.14, oz: 0.02 },
-              { y: 0.21, rx: 0.155, rz: 0.20, oz: 0.01, frontScale: 1.12, backScale: 1.15 },
-              { y: 0.32, rx: 0.175, rz: 0.23, oz: -0.02, frontScale: 1.06, backScale: 1.24 },
-              { y: 0.42, rx: 0.145, rz: 0.20, oz: -0.05, backScale: 1.22 },
-              { y: 0.48, rx: 0.06, rz: 0.10, oz: -0.06 },
-            ],
-            18,
-          ),
-        );
-        // 深黑面甲内槽
-        c.add('visorGlass', createSculptedSphere(0.142, 0.11, 0.14, 14, 10), [0, 0.27, 0.10]);
-        // 凌厉下颌碳黑面罩 + 暗金下颌脊线
-        c.add(
-          'primary',
-          createBionicLoft(
-            [
-              { y: 0.13, rx: 0.075, rz: 0.11, oz: 0.09 },
-              { y: 0.20, rx: 0.125, rz: 0.15, oz: 0.08 },
-              { y: 0.25, rx: 0.135, rz: 0.14, oz: 0.07 },
-            ],
-            12,
-          ),
-        );
-        c.add('accent', createRoundedStrip(0.022, 0.11, 0.04, 0.008), [0, 0.19, 0.215], [0.22, 0, 0]);
-
-        // 锐利倒八字琥珀金目镜缝（左右双锐眼）
-        for (const sx of [-1, 1]) {
-          c.add(
-            'coreEmissive',
-            createRoundedStrip(0.088, 0.018, 0.022, 0.006),
-            [sx * 0.066, 0.295, 0.218],
-            [-0.08, sx * -0.34, sx * 0.22],
-          );
-          // 压眉暗金饰线
-          c.add(
-            'accent',
-            createSweptHorn(
-              [
-                [0, 0.325, 0.232],
-                [sx * 0.09, 0.345, 0.205],
-                [sx * 0.165, 0.335, 0.08],
-              ],
-              [0.012, 0.015, 0.010],
-              8,
-              6,
-            ),
-          );
-          // 标志性尖锐后掠双角（参考视频黑金暗影机最抢眼剪影！）
+      const headStyle: HeadStyle = asm.headStyle;
+      switch (headStyle) {
+        case 'horned_samurai': {
+          // 100% 精确复刻 v4.x Ronin 黑金暗影双角头盔
+          visorLocalPos = [0, 0.295, 0.220];
           c.add(
             'primary',
-            createSweptHorn(
+            createBionicLoft(
               [
-                [sx * 0.115, 0.36, 0.08],
-                [sx * 0.175, 0.45, -0.06],
-                [sx * 0.225, 0.56, -0.24],
-                [sx * 0.245, 0.64, -0.38],
+                { y: 0.13, rx: 0.11, rz: 0.14, oz: 0.02 },
+                { y: 0.21, rx: 0.155, rz: 0.20, oz: 0.01, frontScale: 1.12, backScale: 1.15 },
+                { y: 0.32, rx: 0.175, rz: 0.23, oz: -0.02, frontScale: 1.06, backScale: 1.24 },
+                { y: 0.42, rx: 0.145, rz: 0.20, oz: -0.05, backScale: 1.22 },
+                { y: 0.48, rx: 0.06, rz: 0.10, oz: -0.06 },
               ],
-              [0.042, 0.032, 0.020, 0.004],
-              14,
-              8,
+              18,
             ),
           );
-          // 双角前缘拉丝暗金锋刃饰条
+          c.add('visorGlass', createSculptedSphere(0.142, 0.11, 0.14, 14, 10), [0, 0.27, 0.10]);
+          c.add(
+            'primary',
+            createBionicLoft(
+              [
+                { y: 0.13, rx: 0.075, rz: 0.11, oz: 0.09 },
+                { y: 0.20, rx: 0.125, rz: 0.15, oz: 0.08 },
+                { y: 0.25, rx: 0.135, rz: 0.14, oz: 0.07 },
+              ],
+              12,
+            ),
+          );
+          c.add('accent', createRoundedStrip(0.022, 0.11, 0.04, 0.008), [0, 0.19, 0.215], [0.22, 0, 0]);
+          for (const sideX of [-1, 1]) {
+            c.add(
+              'coreEmissive',
+              createRoundedStrip(0.088, 0.018, 0.022, 0.006),
+              [sideX * 0.066, 0.295, 0.218],
+              [-0.08, sideX * -0.34, sideX * 0.22],
+            );
+            c.add(
+              'accent',
+              createSweptHorn(
+                [
+                  [0, 0.325, 0.232],
+                  [sideX * 0.09, 0.345, 0.205],
+                  [sideX * 0.165, 0.335, 0.08],
+                ],
+                [0.012, 0.015, 0.010],
+                8,
+                6,
+              ),
+            );
+            c.add(
+              'primary',
+              createSweptHorn(
+                [
+                  [sideX * 0.115, 0.36, 0.08],
+                  [sideX * 0.175, 0.45, -0.06],
+                  [sideX * 0.225, 0.56, -0.24],
+                  [sideX * 0.245, 0.64, -0.38],
+                ],
+                [0.042, 0.032, 0.020, 0.004],
+                14,
+                8,
+              ),
+            );
+            c.add(
+              'accent',
+              createSweptHorn(
+                [
+                  [sideX * 0.112, 0.375, 0.105],
+                  [sideX * 0.172, 0.468, -0.04],
+                  [sideX * 0.222, 0.578, -0.22],
+                ],
+                [0.011, 0.012, 0.005],
+                10,
+                6,
+              ),
+            );
+            c.add(
+              'accent',
+              createSweptHorn(
+                [
+                  [sideX * 0.155, 0.24, 0.10],
+                  [sideX * 0.175, 0.26, -0.04],
+                  [sideX * 0.145, 0.29, -0.16],
+                ],
+                [0.016, 0.018, 0.008],
+                8,
+                6,
+              ),
+            );
+          }
           c.add(
             'accent',
             createSweptHorn(
               [
-                [sx * 0.112, 0.375, 0.105],
-                [sx * 0.172, 0.468, -0.04],
-                [sx * 0.222, 0.578, -0.22],
+                [0, 0.34, 0.22],
+                [0, 0.465, 0.05],
+                [0, 0.48, -0.15],
               ],
-              [0.011, 0.012, 0.005],
+              [0.014, 0.018, 0.008],
               10,
               6,
             ),
           );
-          // 脸颊流线碳黑护鳃
+          break;
+        }
+
+        case 'aero_helmet': {
+          // 100% 精确复刻 v4.x Valkyrie 珍珠白光滑封闭航空头盔
+          visorLocalPos = [0, 0.295, 0.245];
           c.add(
-            'accent',
+            'primary',
+            createBionicLoft(
+              [
+                { y: 0.12, rx: 0.115, rz: 0.14, oz: 0.01 },
+                { y: 0.20, rx: 0.155, rz: 0.195, oz: 0.0, frontScale: 1.06, backScale: 1.12 },
+                { y: 0.31, rx: 0.178, rz: 0.225, oz: -0.015, frontScale: 1.04, backScale: 1.22 },
+                { y: 0.42, rx: 0.152, rz: 0.205, oz: -0.035, backScale: 1.20 },
+                { y: 0.485, rx: 0.085, rz: 0.12, oz: -0.04 },
+                { y: 0.50, rx: 0.02, rz: 0.03, oz: -0.04 },
+              ],
+              22,
+            ),
+          );
+          c.add(
+            'visorGlass',
+            createSculptedSphere(0.156, 0.132, 0.155, 20, 14),
+            [0, 0.285, 0.092],
+            [0.08, 0, 0],
+          );
+          c.add(
+            'primary',
+            createThickArcShell(
+              [
+                { y: 0.13, rx: 0.12, rz: 0.155, frontScale: 1.12 },
+                { y: 0.19, rx: 0.158, rz: 0.195, frontScale: 1.10 },
+              ],
+              Math.PI * 0.14,
+              Math.PI * 0.86,
+              0.032,
+              14,
+            ),
+          );
+          c.add(
+            'secondaryEmissive',
             createSweptHorn(
               [
-                [sx * 0.155, 0.24, 0.10],
-                [sx * 0.175, 0.26, -0.04],
-                [sx * 0.145, 0.29, -0.16],
+                [-0.105, 0.305, 0.208],
+                [-0.045, 0.295, 0.244],
+                [0.0, 0.292, 0.252],
+                [0.045, 0.295, 0.244],
+                [0.105, 0.305, 0.208],
               ],
-              [0.016, 0.018, 0.008],
-              8,
+              [0.007, 0.009, 0.008, 0.009, 0.007],
+              12,
               6,
             ),
           );
+          for (const sideX of [-1, 1]) {
+            c.add(
+              'frame',
+              createLathePart(
+                [
+                  [0.0, 0],
+                  [0.058, 0.005],
+                  [0.052, 0.028],
+                  [0.0, 0.032],
+                ],
+                14,
+              ),
+              [sideX * 0.165, 0.29, -0.01],
+              [0, 0, sideX * -Math.PI * 0.5],
+            );
+            c.add(
+              'coreEmissive',
+              new THREE.TorusGeometry(0.040, 0.007, 6, 16),
+              [sideX * 0.192, 0.29, -0.01],
+              [0, Math.PI * 0.5, 0],
+            );
+          }
+          break;
         }
-        // 头顶中脊暗金冠线
-        c.add(
-          'accent',
-          createSweptHorn(
-            [
-              [0, 0.34, 0.22],
-              [0, 0.465, 0.05],
-              [0, 0.48, -0.15],
-            ],
-            [0.014, 0.018, 0.008],
-            10,
-            6,
-          ),
-        );
-      } else {
-        // ---- PEARL STRIKER 珍珠白封闭航空头盔 ----
-        // 圆润光滑流线珍珠白主头盔壳（精准复刻参考视频珍珠白女武神光滑未来感头盔！）
-        c.add(
-          'primary',
-          createBionicLoft(
-            [
-              { y: 0.12, rx: 0.115, rz: 0.14, oz: 0.01 },
-              { y: 0.20, rx: 0.155, rz: 0.195, oz: 0.0, frontScale: 1.06, backScale: 1.12 },
-              { y: 0.31, rx: 0.178, rz: 0.225, oz: -0.015, frontScale: 1.04, backScale: 1.22 },
-              { y: 0.42, rx: 0.152, rz: 0.205, oz: -0.035, backScale: 1.20 },
-              { y: 0.485, rx: 0.085, rz: 0.12, oz: -0.04 },
-              { y: 0.50, rx: 0.02, rz: 0.03, oz: -0.04 },
-            ],
-            22,
-          ),
-        );
-        // 大面积光滑深黑曲面玻璃面罩（无缝镶嵌在珍珠白头盔前脸！）
-        c.add(
-          'visorGlass',
-          createSculptedSphere(0.156, 0.132, 0.155, 20, 14),
-          [0, 0.285, 0.092],
-          [0.08, 0, 0],
-        );
-        // 下巴精致珍珠白流线护颌缘
-        c.add(
-          'primary',
-          createThickArcShell(
-            [
-              { y: 0.13, rx: 0.12, rz: 0.155, frontScale: 1.12 },
-              { y: 0.19, rx: 0.158, rz: 0.195, frontScale: 1.10 },
-            ],
-            Math.PI * 0.14,
-            Math.PI * 0.86,
-            0.032,
-            14,
-          ),
-        );
-        // 黑玻璃面罩内部：极细冰蓝/电紫未来感眼纹光带
-        c.add(
-          'secondaryEmissive',
-          createSweptHorn(
-            [
-              [-0.105, 0.305, 0.208],
-              [-0.045, 0.295, 0.244],
-              [0.0, 0.292, 0.252],
-              [0.045, 0.295, 0.244],
-              [0.105, 0.305, 0.208],
-            ],
-            [0.007, 0.009, 0.008, 0.009, 0.007],
-            12,
-            6,
-          ),
-        );
-        // 两侧精致圆形航空耳罩 + 电浆紫罗兰细环纹
-        for (const sx of [-1, 1]) {
+
+        case 'flat_siege': {
+          // 赤铸泰坦平顶重装攻城盔：宽厚平顶盔壳 + 压眉防爆额甲 + 沉嵌单横槽熔岩目镜 + 重腮防撞甲
+          visorLocalPos = [0, 0.285, 0.235];
           c.add(
-            'frame',
-            createLathePart(
+            'primary',
+            createBionicLoft(
               [
-                [0.0, 0],
-                [0.058, 0.005],
-                [0.052, 0.028],
-                [0.0, 0.032],
+                { y: 0.12, rx: 0.145, rz: 0.165, oz: 0.01 },
+                { y: 0.22, rx: 0.195, rz: 0.220, oz: 0.0, frontScale: 1.08, backScale: 1.12 },
+                { y: 0.34, rx: 0.205, rz: 0.230, oz: -0.01, frontScale: 1.08, backScale: 1.16 },
+                { y: 0.425, rx: 0.175, rz: 0.200, oz: -0.02 },
+                { y: 0.445, rx: 0.145, rz: 0.165, oz: -0.02 }, // 标志性宽平顶重盔！
               ],
-              14,
+              16,
             ),
-            [sx * 0.165, 0.29, -0.01],
-            [0, 0, sx * -Math.PI * 0.5],
+          );
+          // 压眉外突防爆重额甲
+          c.add(
+            'accent',
+            createThickArcShell(
+              [
+                { y: 0.31, rx: 0.205, rz: 0.228, frontScale: 1.18 },
+                { y: 0.42, rx: 0.190, rz: 0.215, frontScale: 1.14 },
+              ],
+              Math.PI * 0.12,
+              Math.PI * 0.88,
+              0.046,
+              12,
+            ),
+          );
+          // 深嵌暗黑玻璃目镜槽 + 炽烈单条水平熔岩扫描光缝
+          c.add('visorGlass', createSculptedSphere(0.168, 0.072, 0.155, 16, 10), [0, 0.275, 0.105]);
+          c.add('coreEmissive', createRoundedStrip(0.21, 0.022, 0.026, 0.006), [0, 0.280, 0.242]);
+          // 重装下颌防爆面罩
+          c.add(
+            'primary',
+            createThickArcShell(
+              [
+                { y: 0.12, rx: 0.155, rz: 0.195, frontScale: 1.18 },
+                { y: 0.23, rx: 0.195, rz: 0.225, frontScale: 1.16 },
+              ],
+              Math.PI * 0.14,
+              Math.PI * 0.86,
+              0.044,
+              12,
+            ),
+          );
+          for (const sideX of [-1, 1]) {
+            c.add('accent', createRoundedStrip(0.055, 0.15, 0.16, 0.015), [sideX * 0.205, 0.25, 0.02]);
+            c.add(
+              'silver',
+              new THREE.CylinderGeometry(0.028, 0.028, 0.14, 10),
+              [sideX * 0.135, 0.08, 0.04],
+              [0.12, 0, sideX * -0.18],
+            );
+          }
+          break;
+        }
+
+        case 'sharp_ninja': {
+          // 苍刃幻影尖锐楔形疾风面甲：锐前鼻 + 后掠战机双耳翼 + V 型量子青复眼
+          visorLocalPos = [0, 0.290, 0.240];
+          c.add(
+            'primary',
+            createBionicLoft(
+              [
+                { y: 0.13, rx: 0.10, rz: 0.14, oz: 0.02 },
+                { y: 0.22, rx: 0.145, rz: 0.205, oz: 0.01, frontScale: 1.24, backScale: 1.16 },
+                { y: 0.33, rx: 0.165, rz: 0.235, oz: -0.02, frontScale: 1.16, backScale: 1.32 },
+                { y: 0.43, rx: 0.128, rz: 0.205, oz: -0.06, backScale: 1.30 },
+                { y: 0.48, rx: 0.045, rz: 0.095, oz: -0.08 },
+              ],
+              18,
+            ),
+          );
+          // 倾斜流线深蓝黑光学面罩 + 下巴尖收面罩
+          c.add(
+            'visorGlass',
+            createSculptedSphere(0.142, 0.105, 0.165, 16, 12),
+            [0, 0.285, 0.105],
+            [0.14, 0, 0],
           );
           c.add(
-            'coreEmissive',
-            new THREE.TorusGeometry(0.040, 0.007, 6, 16),
-            [sx * 0.192, 0.29, -0.01],
-            [0, Math.PI * 0.5, 0],
+            'accent',
+            createBionicLoft(
+              [
+                { y: 0.125, rx: 0.062, rz: 0.115, oz: 0.10 },
+                { y: 0.21, rx: 0.112, rz: 0.155, oz: 0.09, frontScale: 1.18 },
+                { y: 0.25, rx: 0.125, rz: 0.145, oz: 0.08 },
+              ],
+              12,
+            ),
           );
+          // V 型锐利量子青复眼与后掠双战机耳翼
+          for (const sideX of [-1, 1]) {
+            c.add(
+              'coreEmissive',
+              createSweptHorn(
+                [
+                  [0, 0.275, 0.256],
+                  [sideX * 0.068, 0.298, 0.236],
+                  [sideX * 0.132, 0.318, 0.168],
+                ],
+                [0.008, 0.011, 0.006],
+                10,
+                6,
+              ),
+            );
+            // 锐直后掠双耳翼（明显区别于浪人弯角，更具高速隐身战机感）
+            c.add(
+              'accent',
+              createSweptHorn(
+                [
+                  [sideX * 0.155, 0.29, 0.04],
+                  [sideX * 0.195, 0.36, -0.12],
+                  [sideX * 0.230, 0.44, -0.32],
+                ],
+                [0.030, 0.022, 0.004],
+                12,
+                6,
+              ),
+            );
+            c.add(
+              'coreEmissive',
+              createSweptHorn(
+                [
+                  [sideX * 0.162, 0.285, 0.02],
+                  [sideX * 0.200, 0.355, -0.14],
+                  [sideX * 0.228, 0.425, -0.29],
+                ],
+                [0.007, 0.008, 0.003],
+                8,
+                6,
+              ),
+            );
+          }
+          // 头顶纤细银色气动脊线
+          c.add(
+            'silver',
+            createSweptHorn(
+              [
+                [0, 0.34, 0.22],
+                [0, 0.465, 0.02],
+                [0, 0.475, -0.20],
+              ],
+              [0.012, 0.015, 0.006],
+              10,
+              6,
+            ),
+          );
+          break;
         }
       }
 
@@ -1286,62 +1884,182 @@ class MechaRig implements IMechaRig {
     }
 
     // =========================================================================
-    // (D) 左右流线仿生双臂 + 重装格斗铁拳 (Shoulders / Forearms / Fists)
+    // (D) 左右模块化双臂 (`shoulderStyle` + `forearmStyle`) & 重装格斗铁拳
     // =========================================================================
+    const shoulderStyle: ShoulderStyle = asm.shoulderStyle;
+    const forearmStyle: ForearmStyle = asm.forearmStyle;
+
     const buildBionicArm = (
       side: 'right' | 'left',
       shoulder: THREE.Group,
       forearm: THREE.Group,
       fist: THREE.Group,
     ) => {
-      const sx = side === 'left' ? 1 : -1;
+      const sideX = side === 'left' ? 1 : -1;
+      const shStart = sideX > 0 ? -Math.PI * 0.34 : Math.PI * 0.66;
+      const shEnd = sideX > 0 ? Math.PI * 0.34 : Math.PI * 1.34;
 
-      // --- 1. 肩部与上臂 (圆弧流线三角肌甲 + 仿生肱二头肌纤维) ---
+      // --- 1. 肩部与上臂 (`shoulderStyle`) ---
       {
-        const c = new PartCollector();
-        // 肩关节暗色球窝 + 金属枢轴环
+        const c = new PartCollector(limbBake);
+        // 肩关节暗色球窝 + 枢轴环（保持正圆）
         c.add('frame', createSculptedSphere(0.145, 0.145, 0.145, 14, 12), [0, 0, 0]);
         c.add(
-          isRonin ? 'accent' : 'coreEmissive',
+          trim.trimLineSlot,
           new THREE.TorusGeometry(0.138, 0.010, 6, 18),
-          [sx * -0.05, 0.0, 0],
+          [sideX * -0.05, 0.0, 0],
           [0, Math.PI * 0.5, 0],
         );
 
-        // 圆弧雕塑感三角肌肩甲（双层流线贴合，绝不是大号方块！）
-        const shStart = sx > 0 ? -Math.PI * 0.34 : Math.PI * 0.66;
-        const shEnd = sx > 0 ? Math.PI * 0.34 : Math.PI * 1.34;
-        c.add(
-          'primary',
-          createThickArcShell(
-            [
-              { y: -0.22, rx: 0.165, rz: 0.155 },
-              { y: -0.04, rx: 0.205, rz: 0.185 },
-              { y: 0.12, rx: 0.175, rz: 0.160 },
-              { y: 0.19, rx: 0.095, rz: 0.095, ox: sx * -0.04 },
-            ],
-            shStart,
-            shEnd,
-            0.042,
-            12,
-          ),
-        );
-        // 肩甲下缘拉丝暗金 / 紫罗兰流线细饰
-        c.add(
-          isRonin ? 'accent' : 'coreEmissive',
-          createSweptHorn(
-            [
-              [sx * 0.15, -0.17, 0.12],
-              [sx * 0.21, -0.19, 0.0],
-              [sx * 0.15, -0.17, -0.12],
-            ],
-            [0.010, 0.013, 0.010],
-            8,
-            6,
-          ),
-        );
+        switch (shoulderStyle) {
+          case 'sleek_pauldrons':
+          case 'layered_blade': {
+            // 100% 精确复刻 v4.x Valkyrie (sleek_pauldrons) 与 Ronin (layered_blade)
+            c.add(
+              'primary',
+              createThickArcShell(
+                [
+                  { y: -0.22, rx: 0.165, rz: 0.155 },
+                  { y: -0.04, rx: 0.205, rz: 0.185 },
+                  { y: 0.12, rx: 0.175, rz: 0.160 },
+                  { y: 0.19, rx: 0.095, rz: 0.095, ox: sideX * -0.04 },
+                ],
+                shStart,
+                shEnd,
+                0.042,
+                12,
+              ),
+            );
+            c.add(
+              trim.trimLineSlot,
+              createSweptHorn(
+                [
+                  [sideX * 0.15, -0.17, 0.12],
+                  [sideX * 0.21, -0.19, 0.0],
+                  [sideX * 0.15, -0.17, -0.12],
+                ],
+                [0.010, 0.013, 0.010],
+                8,
+                6,
+              ),
+            );
+            break;
+          }
 
-        // 仿生上臂肌纤维（饱满肱二头/三头肌自然收束至肘部）
+          case 'heavy_bulk': {
+            // 赤铸泰坦宽厚重盾肩甲：内层厚甲 + 外层斜切反应重盾 + 3 防撞钢肋 + 熔岩细缝
+            const hbStart = sideX > 0 ? -Math.PI * 0.42 : Math.PI * 0.58;
+            const hbEnd = sideX > 0 ? Math.PI * 0.42 : Math.PI * 1.42;
+            c.add(
+              'primary',
+              createThickArcShell(
+                [
+                  { y: -0.26, rx: 0.21, rz: 0.20 },
+                  { y: -0.02, rx: 0.26, rz: 0.24 },
+                  { y: 0.18, rx: 0.23, rz: 0.21 },
+                  { y: 0.25, rx: 0.15, rz: 0.14, ox: sideX * -0.03 },
+                ],
+                hbStart,
+                hbEnd,
+                0.056,
+                12,
+              ),
+            );
+            // 外挂斜切反应重盾壳
+            c.add(
+              'accent',
+              createThickArcShell(
+                [
+                  { y: -0.16, rx: 0.275, rz: 0.24 },
+                  { y: 0.06, rx: 0.295, rz: 0.25 },
+                  { y: 0.24, rx: 0.245, rz: 0.20 },
+                ],
+                shStart,
+                shEnd,
+                0.046,
+                10,
+              ),
+            );
+            // 防撞钢肋 + 极细熔岩警示缝
+            for (let r = -1; r <= 1; r++) {
+              c.add(
+                'primary',
+                createRoundedStrip(0.042, 0.22, 0.036, 0.010),
+                [sideX * 0.29, 0.05, r * 0.095],
+                [0, 0, sideX * -0.14],
+              );
+            }
+            c.add(
+              'coreEmissive',
+              createRoundedStrip(0.024, 0.022, 0.18, 0.006),
+              [sideX * 0.285, -0.12, 0],
+            );
+            break;
+          }
+
+          case 'wing_fin': {
+            // 苍刃幻影上掠翼状切风肩甲：紧凑肩壳 + 双片后上掠刀锋翼鳍 + 极细量子青光槽
+            c.add(
+              'primary',
+              createThickArcShell(
+                [
+                  { y: -0.20, rx: 0.155, rz: 0.148 },
+                  { y: -0.04, rx: 0.182, rz: 0.168 },
+                  { y: 0.10, rx: 0.155, rz: 0.145 },
+                  { y: 0.16, rx: 0.088, rz: 0.088, ox: sideX * -0.03 },
+                ],
+                shStart,
+                shEnd,
+                0.032,
+                12,
+              ),
+            );
+            // 主切风上掠肩翼
+            c.add(
+              'accent',
+              createSweptHorn(
+                [
+                  [sideX * 0.12, 0.06, 0.06],
+                  [sideX * 0.24, 0.16, -0.06],
+                  [sideX * 0.35, 0.28, -0.22],
+                ],
+                [0.042, 0.030, 0.005],
+                12,
+                6,
+              ),
+            );
+            // 下副切风翼片 + 量子青导流细缝
+            c.add(
+              'primary',
+              createSweptHorn(
+                [
+                  [sideX * 0.16, -0.08, 0.04],
+                  [sideX * 0.26, -0.02, -0.08],
+                  [sideX * 0.32, 0.06, -0.20],
+                ],
+                [0.028, 0.020, 0.004],
+                10,
+                6,
+              ),
+            );
+            c.add(
+              'coreEmissive',
+              createSweptHorn(
+                [
+                  [sideX * 0.15, 0.04, 0.04],
+                  [sideX * 0.25, 0.14, -0.08],
+                  [sideX * 0.33, 0.24, -0.20],
+                ],
+                [0.008, 0.009, 0.004],
+                8,
+                6,
+              ),
+            );
+            break;
+          }
+        }
+
+        // 仿生上臂肌纤维与外甲 + 肘关节双轴金属枢纽（全样式共享）
         c.add(
           'frame',
           createBionicLoft(
@@ -1354,7 +2072,6 @@ class MechaRig implements IMechaRig {
             14,
           ),
         );
-        // 上臂外侧流线装甲贴片
         c.add(
           'primary',
           createThickArcShell(
@@ -1369,7 +2086,6 @@ class MechaRig implements IMechaRig {
             10,
           ),
         );
-        // 肘关节双轴金属枢纽
         c.add(
           'silver',
           new THREE.CylinderGeometry(0.082, 0.082, 0.19, 12),
@@ -1380,9 +2096,9 @@ class MechaRig implements IMechaRig {
         c.buildInto(shoulder, this.materials, SHADOW_SLOTS, this.geometries);
       }
 
-      // --- 2. 前臂重装格斗护腕 + 专属蓄能导管 (`fistGlowMat`) ---
+      // --- 2. 前臂与格斗护腕 (`forearmStyle` — 严禁探出拳锋 BVH 包络面！) ---
       {
-        const c = new PartCollector();
+        const c = new PartCollector(limbBake);
         // 前臂仿生肌束内核
         c.add(
           'frame',
@@ -1396,78 +2112,214 @@ class MechaRig implements IMechaRig {
             14,
           ),
         );
-        // 流线空气动力学重装前臂护甲（上厚下收，格挡格斗极具厚重感）
-        c.add(
-          'primary',
-          createBionicLoft(
-            [
-              { y: -0.54, rx: 0.108, rz: 0.114, oz: -0.01 },
-              { y: -0.32, rx: 0.148, rz: 0.156, frontScale: 1.05, backScale: 1.18 },
-              { y: -0.10, rx: 0.154, rz: 0.162, backScale: 1.24 },
-              { y: 0.04, rx: 0.105, rz: 0.125, oz: -0.04 }, // 肘尖流线护盾突刺
-            ],
-            16,
-          ),
-        );
-        // 格挡外侧强化臂脊（Ronin 拉丝暗金护臂脊 / Valkyrie 钛银流线臂甲）
-        c.add(
-          isRonin ? 'accent' : 'accent',
-          createSweptHorn(
-            [
-              [sx * 0.135, -0.04, -0.06],
-              [sx * 0.158, -0.26, -0.04],
-              [sx * 0.122, -0.50, -0.01],
-            ],
-            [0.022, 0.028, 0.018],
-            10,
-            6,
-          ),
-        );
-        // 专属小臂能量导管（仅用 fistGlowMat：平时暗金属，拳锋蓄能时流淌紫电/炽金！）
-        c.add(
-          'fistGlowMat',
-          createSweptHorn(
-            [
-              [sx * 0.115, -0.12, 0.065],
-              [sx * 0.132, -0.32, 0.075],
-              [sx * 0.098, -0.53, 0.062],
-            ],
-            [0.016, 0.020, 0.018],
-            10,
-            6,
-          ),
-        );
-        c.add(
-          'fistGlowMat',
-          createSweptHorn(
-            [
-              [sx * 0.055, -0.18, -0.155],
-              [sx * 0.062, -0.36, -0.148],
-              [sx * 0.048, -0.53, -0.105],
-            ],
-            [0.013, 0.016, 0.015],
-            10,
-            6,
-          ),
-        );
+
+        switch (forearmStyle) {
+          case 'gauntlet':
+          case 'bracer_blade': {
+            // 100% 精确复刻 v4.x Valkyrie (gauntlet) 与 Ronin (bracer_blade)
+            c.add(
+              'primary',
+              createBionicLoft(
+                [
+                  { y: -0.54, rx: 0.108, rz: 0.114, oz: -0.01 },
+                  { y: -0.32, rx: 0.148, rz: 0.156, frontScale: 1.05, backScale: 1.18 },
+                  { y: -0.10, rx: 0.154, rz: 0.162, backScale: 1.24 },
+                  { y: 0.04, rx: 0.105, rz: 0.125, oz: -0.04 },
+                ],
+                16,
+              ),
+            );
+            c.add(
+              'accent',
+              createSweptHorn(
+                [
+                  [sideX * 0.135, -0.04, -0.06],
+                  [sideX * 0.158, -0.26, -0.04],
+                  [sideX * 0.122, -0.50, -0.01],
+                ],
+                [0.022, 0.028, 0.018],
+                10,
+                6,
+              ),
+            );
+            c.add(
+              'fistGlowMat',
+              createSweptHorn(
+                [
+                  [sideX * 0.115, -0.12, 0.065],
+                  [sideX * 0.132, -0.32, 0.075],
+                  [sideX * 0.098, -0.53, 0.062],
+                ],
+                [0.016, 0.020, 0.018],
+                10,
+                6,
+              ),
+            );
+            c.add(
+              'fistGlowMat',
+              createSweptHorn(
+                [
+                  [sideX * 0.055, -0.18, -0.155],
+                  [sideX * 0.062, -0.36, -0.148],
+                  [sideX * 0.048, -0.53, -0.105],
+                ],
+                [0.013, 0.016, 0.015],
+                10,
+                6,
+              ),
+            );
+            break;
+          }
+
+          case 'pile_bunker': {
+            // 赤铸泰坦重盾打桩臂：全部几何严格止步于 y >= -0.54（腕关节以上，严禁探出拳锋 BVH！）
+            c.add(
+              'primary',
+              createBionicLoft(
+                [
+                  { y: -0.54, rx: 0.132, rz: 0.138, oz: -0.01 },
+                  { y: -0.30, rx: 0.176, rz: 0.184, frontScale: 1.06, backScale: 1.22 },
+                  { y: -0.08, rx: 0.182, rz: 0.188, backScale: 1.26 },
+                  { y: 0.05, rx: 0.128, rz: 0.145, oz: -0.04 },
+                ],
+                16,
+              ),
+            );
+            // 外侧重型防撞弧盾板（严格位于 y ∈ [-0.52, +0.02]）
+            c.add(
+              'accent',
+              createThickArcShell(
+                [
+                  { y: -0.52, rx: 0.165, rz: 0.160 },
+                  { y: -0.26, rx: 0.205, rz: 0.195 },
+                  { y: 0.02, rx: 0.195, rz: 0.185 },
+                ],
+                shStart,
+                shEnd,
+                0.044,
+                10,
+              ),
+            );
+            // 外脊液压打桩撞针滑轨 + 拉丝钢活塞柱（止于 y = -0.50，绝不侵入拳锋！）
+            c.add(
+              'silver',
+              createLathePart(
+                [
+                  [0.028, -0.50],
+                  [0.032, -0.24],
+                  [0.044, -0.22],
+                  [0.044, 0.02],
+                ],
+                10,
+              ),
+              [sideX * 0.195, 0, -0.04],
+            );
+            // 打桩热能充能槽（fistGlowMat）
+            c.add(
+              'fistGlowMat',
+              createRoundedStrip(0.026, 0.34, 0.028, 0.008),
+              [sideX * 0.162, -0.28, 0.095],
+            );
+            c.add(
+              'fistGlowMat',
+              createRoundedStrip(0.024, 0.32, 0.026, 0.008),
+              [sideX * 0.085, -0.30, -0.185],
+            );
+            break;
+          }
+
+          case 'twin_edge': {
+            // 苍刃幻影双刃前臂：流线纤细护臂 + 后掠双联高频切风臂刃（向肘后方延伸 y ∈ [-0.46, +0.16]，100% 远离拳锋 BVH！）
+            c.add(
+              'primary',
+              createBionicLoft(
+                [
+                  { y: -0.54, rx: 0.098, rz: 0.104, oz: -0.01 },
+                  { y: -0.30, rx: 0.132, rz: 0.140, frontScale: 1.04, backScale: 1.18 },
+                  { y: -0.08, rx: 0.138, rz: 0.146, backScale: 1.24 },
+                  { y: 0.05, rx: 0.092, rz: 0.115, oz: -0.04 },
+                ],
+                16,
+              ),
+            );
+            // 主高频切风臂刃（外背侧后掠至肘尖上方 y = +0.16）
+            c.add(
+              'accent',
+              createSweptHorn(
+                [
+                  [sideX * 0.125, -0.44, -0.04],
+                  [sideX * 0.165, -0.20, -0.09],
+                  [sideX * 0.185, 0.04, -0.15],
+                  [sideX * 0.175, 0.16, -0.19],
+                ],
+                [0.012, 0.026, 0.022, 0.004],
+                12,
+                6,
+              ),
+            );
+            // 副切风短刃（内偏交错成双刃剪影，同样后掠远离腕部）
+            c.add(
+              'accent',
+              createSweptHorn(
+                [
+                  [sideX * 0.095, -0.40, -0.10],
+                  [sideX * 0.125, -0.16, -0.15],
+                  [sideX * 0.130, 0.06, -0.20],
+                ],
+                [0.010, 0.020, 0.004],
+                10,
+                6,
+              ),
+            );
+            // 双刃极细高频能量刃缘（fistGlowMat：蓄力/瞬切瞬间亮起量子青锋！）
+            c.add(
+              'fistGlowMat',
+              createSweptHorn(
+                [
+                  [sideX * 0.136, -0.43, -0.05],
+                  [sideX * 0.180, -0.19, -0.10],
+                  [sideX * 0.196, 0.05, -0.16],
+                ],
+                [0.007, 0.010, 0.004],
+                10,
+                6,
+              ),
+            );
+            c.add(
+              'fistGlowMat',
+              createSweptHorn(
+                [
+                  [sideX * 0.102, -0.14, 0.065],
+                  [sideX * 0.118, -0.32, 0.072],
+                  [sideX * 0.092, -0.50, 0.058],
+                ],
+                [0.012, 0.015, 0.013],
+                10,
+                6,
+              ),
+            );
+            break;
+          }
+        }
 
         c.buildInto(forearm, this.materials, SHADOW_SLOTS, this.geometries);
       }
 
-      // --- 3. 重装指节格斗铁拳 (`fistGlowMat` 蓄能护指) ---
+      // --- 3. 重装指节格斗铁拳 (`fistGlowMat` 蓄能护指，严格保持紧凑干净拳锋 BVH) ---
       {
-        const c = new PartCollector();
+        const c = new PartCollector(limbBake);
         // 腕部球形强力关节
         c.add('silver', createSculptedSphere(0.078, 0.070, 0.078, 12, 10), [0, 0, 0]);
-        // 饱满重装拳背与拳掌核（握紧的重拳轮廓）
+        // 饱满重装拳背与拳掌核（pile_bunker 略宽厚但严格不超 y=-0.20 撞击面）
+        const fistRadMul = forearmStyle === 'pile_bunker' ? 1.12 : forearmStyle === 'twin_edge' ? 0.94 : 1.0;
         c.add(
           'primary',
           createBionicLoft(
             [
-              { y: -0.20, rx: 0.092, rz: 0.108, oz: 0.01 },
-              { y: -0.13, rx: 0.118, rz: 0.132, oz: 0.015, frontScale: 1.15 },
-              { y: -0.05, rx: 0.112, rz: 0.120, oz: 0.01 },
-              { y: 0.01, rx: 0.088, rz: 0.095 },
+              { y: -0.20, rx: 0.092 * fistRadMul, rz: 0.108 * fistRadMul, oz: 0.01 },
+              { y: -0.13, rx: 0.118 * fistRadMul, rz: 0.132 * fistRadMul, oz: 0.015, frontScale: 1.15 },
+              { y: -0.05, rx: 0.112 * fistRadMul, rz: 0.120 * fistRadMul, oz: 0.01 },
+              { y: 0.01, rx: 0.088 * fistRadMul, rz: 0.095 * fistRadMul },
             ],
             14,
           ),
@@ -1478,7 +2330,7 @@ class MechaRig implements IMechaRig {
           c.add(
             'frame',
             createSculptedSphere(0.052, 0.052, 0.022, 10, 8),
-            [sx * -0.035, -0.155, zOff + 0.03],
+            [sideX * -0.035, -0.155, zOff + 0.03],
           );
         }
         // 横扣在拳面外侧的强壮拇指
@@ -1491,37 +2343,35 @@ class MechaRig implements IMechaRig {
             ],
             10,
           ),
-          [sx * -0.075, -0.02, 0.075],
-          [0.45, 0, sx * 0.42],
+          [sideX * -0.075, -0.02, 0.075],
+          [0.45, 0, sideX * 0.42],
         );
 
-        // 重装指节铁拳护手 + 拳锋能量护指（使用 `fistGlowMat`：蓄力/对拳/大招瞬间燃爆！）
+        // 重装指节铁拳护手 + 拳锋能量护指（`fistGlowMat`）
         c.add(
           'fistGlowMat',
-          createRoundedStrip(0.165, 0.078, 0.068, 0.024),
-          [sx * 0.022, -0.155, 0.088],
-          [0.14, sx * 0.12, 0],
+          createRoundedStrip(0.165 * fistRadMul, 0.078, 0.068, 0.024),
+          [sideX * 0.022, -0.155, 0.088],
+          [0.14, sideX * 0.12, 0],
         );
-        // 4 枚凸起撞击指节铆钉（对拳正面打击点！）
         for (let k = 0; k < 4; k++) {
-          const kx = sx * (-0.042 + k * 0.032);
+          const kx = sideX * (-0.042 + k * 0.032);
           c.add(
             'fistGlowMat',
             createSculptedSphere(0.024, 0.028, 0.026, 8, 8),
             [kx, -0.185, 0.072],
           );
         }
-        // 拳背能量核纹
         c.add(
           'fistGlowMat',
           createRoundedStrip(0.062, 0.105, 0.026, 0.012),
-          [sx * 0.095, -0.095, 0.015],
+          [sideX * 0.095 * fistRadMul, -0.095, 0.015],
           [0, Math.PI * 0.5, 0],
         );
-        // 暗金/钛银腕环
+        // 腕环（由 trimRouting.jointRingSlot 驱动）
         c.add(
-          isRonin ? 'accent' : 'silver',
-          new THREE.TorusGeometry(0.098, 0.014, 8, 16),
+          trim.jointRingSlot,
+          new THREE.TorusGeometry(0.098 * fistRadMul, 0.014, 8, 16),
           [0, -0.02, 0],
           [Math.PI * 0.5, 0, 0],
         );
@@ -1542,12 +2392,11 @@ class MechaRig implements IMechaRig {
       knee: THREE.Group,
       ankle: THREE.Group,
     ) => {
-      const sx = side === 'left' ? 1 : -1;
+      const sideX = side === 'left' ? 1 : -1;
 
-      // --- 1. 健美流线大腿 (股四头肌外甲 + 炭黑内侧肌束) ---
+      // --- 1. 健美流线大腿 ---
       {
-        const c = new PartCollector();
-        // 大腿机械肌束核心
+        const c = new PartCollector(limbBake);
         c.add(
           'frame',
           createBionicLoft(
@@ -1560,9 +2409,8 @@ class MechaRig implements IMechaRig {
             16,
           ),
         );
-        // 前外侧雕塑流线大腿装甲壳（圆润曲面，彻底告别方形大柱腿）
-        const thStart = sx > 0 ? -Math.PI * 0.25 : Math.PI * 0.42;
-        const thEnd = sx > 0 ? Math.PI * 0.58 : Math.PI * 1.25;
+        const thStart = sideX > 0 ? -Math.PI * 0.25 : Math.PI * 0.42;
+        const thEnd = sideX > 0 ? Math.PI * 0.58 : Math.PI * 1.25;
         c.add(
           'primary',
           createThickArcShell(
@@ -1578,9 +2426,8 @@ class MechaRig implements IMechaRig {
             12,
           ),
         );
-        // 大腿后侧流线护肌片
-        const tbStart = sx > 0 ? Math.PI * 1.25 : Math.PI * 1.18;
-        const tbEnd = sx > 0 ? Math.PI * 1.82 : Math.PI * 1.75;
+        const tbStart = sideX > 0 ? Math.PI * 1.25 : Math.PI * 1.18;
+        const tbEnd = sideX > 0 ? Math.PI * 1.82 : Math.PI * 1.75;
         c.add(
           'primary',
           createThickArcShell(
@@ -1595,21 +2442,19 @@ class MechaRig implements IMechaRig {
             10,
           ),
         );
-        // 大腿外侧极细装饰线条（Ronin 暗金修身线 / Valkyrie 电浆紫罗兰细光条）
         c.add(
-          isRonin ? 'accent' : 'coreEmissive',
+          trim.trimLineSlot,
           createSweptHorn(
             [
-              [sx * 0.205, -0.16, 0.04],
-              [sx * 0.202, -0.46, 0.06],
-              [sx * 0.148, -0.78, 0.04],
+              [sideX * 0.205, -0.16, 0.04],
+              [sideX * 0.202, -0.46, 0.06],
+              [sideX * 0.148, -0.78, 0.04],
             ],
             [0.012, 0.015, 0.010],
             10,
             6,
           ),
         );
-        // 膝关节双轴精密金属枢轴
         c.add(
           'silver',
           new THREE.CylinderGeometry(0.095, 0.095, 0.22, 14),
@@ -1620,10 +2465,9 @@ class MechaRig implements IMechaRig {
         c.buildInto(hip, this.materials, SHADOW_SLOTS, this.geometries);
       }
 
-      // --- 2. 凌厉流线小腿 & 雕塑护膝 (Knee -> Shin -> Calf) ---
+      // --- 2. 凌厉流线小腿 & 雕塑护膝 ---
       {
-        const c = new PartCollector();
-        // 小腿仿生肌骨核心（腓肠肌饱满，脚踝精致收细）
+        const c = new PartCollector(limbBake);
         c.add(
           'frame',
           createBionicLoft(
@@ -1637,7 +2481,6 @@ class MechaRig implements IMechaRig {
             16,
           ),
         );
-        // 飞踢破空流线护膝盾（前倾流线曲面）
         c.add(
           'primary',
           createThickArcShell(
@@ -1653,13 +2496,11 @@ class MechaRig implements IMechaRig {
           ),
         );
         c.add(
-          isRonin ? 'accent' : 'coreEmissive',
+          trim.trimLineSlot,
           createRoundedStrip(0.024, 0.14, 0.032, 0.008),
           [0, 0.03, 0.228],
           [-0.14, 0, 0],
         );
-
-        // 流线护胫前甲 + 饱满腓肠肌后甲
         c.add(
           'primary',
           createThickArcShell(
@@ -1688,16 +2529,14 @@ class MechaRig implements IMechaRig {
             12,
           ),
         );
-        // 脚踝球窝金属关节
         c.add('silver', createSculptedSphere(0.082, 0.078, 0.088, 12, 10), [0, -0.84, 0]);
 
         c.buildInto(knee, this.materials, SHADOW_SLOTS, this.geometries);
       }
 
-      // --- 3. 流线仿生格斗战靴 + 脚跟极细微喷口 (Ankle / Boot) ---
+      // --- 3. 流线仿生格斗战靴 + 脚跟极细微喷口 ---
       {
-        const c = new PartCollector();
-        // 战靴脚背流线主壳（前伸至 +0.30m，总高度到底部 -0.15m 精确踩地）
+        const c = new PartCollector(limbBake);
         c.add(
           'primary',
           createBionicLoft(
@@ -1710,7 +2549,6 @@ class MechaRig implements IMechaRig {
             14,
           ),
         );
-        // 防滑暗色橡胶/碳纤维靴底（Y = -0.15m 贴地）
         c.add(
           'frame',
           createBionicLoft(
@@ -1721,16 +2559,14 @@ class MechaRig implements IMechaRig {
             14,
           ),
         );
-        // 脚踝两侧流线护踝圆片
         c.add(
-          isRonin ? 'accent' : 'silver',
+          trim.jointRingSlot,
           new THREE.CylinderGeometry(0.052, 0.052, 0.20, 12),
           [0, -0.02, 0],
           [0, 0, Math.PI * 0.5],
         );
-        // 后跟微喷口导流槽（仅腾空跃击/冲刺瞬间喷出极细气焰）
         c.add('silver', createSculptedSphere(0.048, 0.042, 0.062, 10, 8), [0, -0.06, -0.14]);
-        this.attachMicroThruster(ankle, [0, -0.07, -0.18], [0.85, 0, 0], 0.036, 0.52);
+        this.attachMicroThruster(ankle, [0, -0.07, -0.18], [0.85, 0, 0], 0.036, 0.52, limbBake);
 
         c.buildInto(ankle, this.materials, SHADOW_SLOTS, this.geometries);
       }
@@ -1740,32 +2576,35 @@ class MechaRig implements IMechaRig {
     buildBionicLeg('right', rightHip, rightKnee, rightAnkle);
 
     // =========================================================================
-    // (F) 精准挂点锚点（双拳锋精确供火花/蓄能电弧/对拳冲击定位）
+    // (F) 精准挂点锚点（按 bodyScale 同步缩放，{1,1,1} 时与 v4.x 逐位一致！）
     // =========================================================================
     const rightHandSocket = new THREE.Object3D();
-    rightHandSocket.position.set(0, -0.18, 0.10);
+    rightHandSocket.position.set(0, -0.18 * sy, 0.10 * lr);
     rightFist.add(rightHandSocket);
 
     const leftHandSocket = new THREE.Object3D();
-    leftHandSocket.position.set(0, -0.18, 0.10);
+    leftHandSocket.position.set(0, -0.18 * sy, 0.10 * lr);
     leftFist.add(leftHandSocket);
 
-    // bladeTip / muzzle 严格映射到右拳锋 / 左拳锋，保证任何旧特效查询零报错
     const bladeTipSocket = new THREE.Object3D();
-    bladeTipSocket.position.set(0, -0.20, 0.11);
+    bladeTipSocket.position.set(0, -0.20 * sy, 0.11 * lr);
     rightFist.add(bladeTipSocket);
 
     const bladeBaseSocket = new THREE.Object3D();
-    bladeBaseSocket.position.set(0, -0.48, 0.04);
+    bladeBaseSocket.position.set(0, -0.48 * sy, 0.04 * lr);
     rightForearm.add(bladeBaseSocket);
 
     const muzzleSocket = new THREE.Object3D();
-    muzzleSocket.position.set(0, -0.18, 0.11);
+    muzzleSocket.position.set(0, -0.18 * sy, 0.11 * lr);
     leftFist.add(muzzleSocket);
 
     const chestSocket = new THREE.Object3D();
-    chestSocket.position.set(0, 0.72, 0.34);
+    chestSocket.position.set(0, 0.72 * sy, 0.34 * sz);
     torso.add(chestSocket);
+
+    const visorSocket = new THREE.Object3D();
+    visorSocket.position.set(visorLocalPos[0] * hs, visorLocalPos[1] * hs, visorLocalPos[2] * hs);
+    head.add(visorSocket);
 
     return {
       root: this.root,
@@ -1792,16 +2631,229 @@ class MechaRig implements IMechaRig {
         bladeTip: bladeTipSocket,
         bladeBase: bladeBaseSocket,
       },
+      visorSocket,
     };
   }
 
   // ===========================================================================
-  // 4. 全套功夫 / MMA / 拳击 15 关节骨骼动画解算
+  // 4. 全套 24 动作原语 (Pose Primitives) + 行为元数据表 + 解剖学限位修饰器
   // ===========================================================================
 
-  private computeTargetPose(state: MechaRenderState, t: number): PoseTarget {
-    const p = Math.min(1, Math.max(0, state.actionProgress));
-    const phaseOff = this.id === 'valkyrie' ? 0 : 1.85;
+  private static readonly DEFAULT_ACTION_TO_POSE: Readonly<Record<ActionState, PosePrimitiveId>> = {
+    idle: 'idle_stance',
+    move: 'locomotion_run',
+    dash: 'dash_burst',
+    melee1: 'combo_jab',
+    melee2: 'combo_hook',
+    melee3: 'combo_uppercut',
+    dash_attack: 'low_lunge',
+    ranged_light: 'shockwave_jab',
+    charge_start: 'ult_charge',
+    ranged_heavy: 'shockwave_straight',
+    guard: 'guard',
+    parry_counter: 'parry_counter',
+    ult_startup: 'ult_charge',
+    ult_active: 'ult_dash',
+    hitstun: 'hitstun',
+    armor_break: 'armor_break',
+    core_shatter: 'core_shatter',
+    ko: 'ko_collapse',
+    fist_clash: 'fist_clash',
+    spin_kick: 'spin_kick',
+    aerial_slam: 'aerial_slam',
+    skid_knockback: 'skid_knockback',
+  };
+
+  /**
+   * P1-3 行为元数据表：彻底替代 `updatePose` 中残余的 `state.action` 硬编码判断！
+   * - `spinYaw`: 整周 360° 旋踢高刚度跟踪且退出时归约 [-π, π]
+   * - `snappy`: 高爆发阻尼档 (30.0 vs 16.0)
+   * - `leaping`: 跃击动作单向防穿台托底（不把空中摆动脚强行拉地）
+   * - `burstJet`: 微喷口瞬时气焰窗（boolean 或归一化进度区间 [minP, maxP]）
+   * - `defaultFistGlow`: 未显式传 `state.fistChargeGlow` 时的拳锋蓄能回退策略
+   * - `useClashIk`: 启用双拳对撞二骨 IK
+   * - `wholeBodyGround`: KO 态按整身 15 部件实零接地并走真实展示时钟
+   */
+  private static readonly POSE_PRIMITIVE_META: Readonly<
+    Record<
+      PosePrimitiveId,
+      {
+        readonly spinYaw: boolean;
+        readonly snappy: boolean;
+        readonly leaping: boolean;
+        readonly burstJet: boolean | { readonly minP: number; readonly maxP: number };
+        readonly defaultFistGlow: 'none' | 'charge' | number;
+        readonly useClashIk: boolean;
+        readonly wholeBodyGround: boolean;
+      }
+    >
+  > = {
+    idle_stance: { spinYaw: false, snappy: false, leaping: false, burstJet: false, defaultFistGlow: 'none', useClashIk: false, wholeBodyGround: false },
+    locomotion_run: { spinYaw: false, snappy: false, leaping: false, burstJet: false, defaultFistGlow: 'none', useClashIk: false, wholeBodyGround: false },
+    dash_burst: { spinYaw: false, snappy: false, leaping: false, burstJet: true, defaultFistGlow: 'none', useClashIk: false, wholeBodyGround: false },
+    combo_jab: { spinYaw: false, snappy: true, leaping: false, burstJet: false, defaultFistGlow: 'none', useClashIk: false, wholeBodyGround: false },
+    combo_hook: { spinYaw: false, snappy: true, leaping: false, burstJet: false, defaultFistGlow: 'none', useClashIk: false, wholeBodyGround: false },
+    combo_uppercut: { spinYaw: false, snappy: true, leaping: true, burstJet: false, defaultFistGlow: 'none', useClashIk: false, wholeBodyGround: false },
+    flying_knee: { spinYaw: false, snappy: true, leaping: true, burstJet: true, defaultFistGlow: 'none', useClashIk: false, wholeBodyGround: false },
+    low_lunge: { spinYaw: false, snappy: true, leaping: true, burstJet: true, defaultFistGlow: 'none', useClashIk: false, wholeBodyGround: false },
+    shoulder_ram: { spinYaw: false, snappy: true, leaping: false, burstJet: true, defaultFistGlow: 0.75, useClashIk: false, wholeBodyGround: false },
+    spin_kick: { spinYaw: true, snappy: true, leaping: true, burstJet: { minP: 0.12, maxP: 0.80 }, defaultFistGlow: 'none', useClashIk: false, wholeBodyGround: false },
+    aerial_slam: { spinYaw: false, snappy: true, leaping: true, burstJet: { minP: 0.0, maxP: 0.72 }, defaultFistGlow: 0.95, useClashIk: false, wholeBodyGround: false },
+    phase_strike: { spinYaw: false, snappy: true, leaping: true, burstJet: true, defaultFistGlow: 0.92, useClashIk: false, wholeBodyGround: false },
+    fist_clash: { spinYaw: false, snappy: true, leaping: false, burstJet: false, defaultFistGlow: 0.95, useClashIk: true, wholeBodyGround: false },
+    guard: { spinYaw: false, snappy: false, leaping: false, burstJet: false, defaultFistGlow: 'none', useClashIk: false, wholeBodyGround: false },
+    parry_counter: { spinYaw: false, snappy: true, leaping: false, burstJet: false, defaultFistGlow: 'none', useClashIk: false, wholeBodyGround: false },
+    skid_knockback: { spinYaw: false, snappy: false, leaping: false, burstJet: false, defaultFistGlow: 'none', useClashIk: false, wholeBodyGround: false },
+    ult_charge: { spinYaw: false, snappy: false, leaping: false, burstJet: false, defaultFistGlow: 'charge', useClashIk: false, wholeBodyGround: false },
+    ult_dash: { spinYaw: false, snappy: true, leaping: false, burstJet: true, defaultFistGlow: 0.95, useClashIk: false, wholeBodyGround: false },
+    shockwave_jab: { spinYaw: false, snappy: false, leaping: false, burstJet: false, defaultFistGlow: 'none', useClashIk: false, wholeBodyGround: false },
+    shockwave_straight: { spinYaw: false, snappy: false, leaping: false, burstJet: false, defaultFistGlow: 'none', useClashIk: false, wholeBodyGround: false },
+    hitstun: { spinYaw: false, snappy: false, leaping: false, burstJet: false, defaultFistGlow: 'none', useClashIk: false, wholeBodyGround: false },
+    armor_break: { spinYaw: false, snappy: false, leaping: false, burstJet: false, defaultFistGlow: 'none', useClashIk: false, wholeBodyGround: false },
+    core_shatter: { spinYaw: false, snappy: false, leaping: false, burstJet: false, defaultFistGlow: 'none', useClashIk: false, wholeBodyGround: false },
+    ko_collapse: { spinYaw: false, snappy: false, leaping: false, burstJet: false, defaultFistGlow: 'none', useClashIk: false, wholeBodyGround: true },
+  };
+
+  /** 按优先级解析当前帧应执行的动作原语 ID 与合成修饰器（零硬编码机甲 ID） */
+  private resolvePoseSpec(state: MechaRenderState): {
+    readonly poseId: PosePrimitiveId;
+    readonly tempoScale: number;
+    readonly amplitude: number;
+    readonly snapScale: number;
+    readonly pelvisYOffset: number;
+    readonly mirror: boolean;
+  } {
+    const profile = this.def.animProfile;
+    const override = profile.actionOverrides?.[state.action];
+    const poseId: PosePrimitiveId =
+      state.poseId ?? override?.poseId ?? MechaRig.DEFAULT_ACTION_TO_POSE[state.action];
+
+    const base = profile.baseModifier;
+    const ov = override?.modifier;
+    const st = state.poseModifier;
+
+    return {
+      poseId,
+      tempoScale: st?.tempoScale ?? ov?.tempoScale ?? base.tempoScale ?? 1.0,
+      amplitude: st?.amplitude ?? ov?.amplitude ?? base.amplitude ?? 1.0,
+      snapScale: st?.snapScale ?? ov?.snapScale ?? base.snapScale ?? 1.0,
+      pelvisYOffset: st?.pelvisYOffset ?? ov?.pelvisYOffset ?? base.pelvisYOffset ?? 0.0,
+      mirror: st?.mirror ?? ov?.mirror ?? base.mirror ?? false,
+    };
+  }
+
+  /**
+   * P1-4 姿态修饰器合成 + 严格解剖学限位 + `pelvisY` 按 `bodyScale.height` 缩放：
+   * - 单位参数且单位体型（valkyrie / ronin）直通恒等返回，杜绝浮点偏差；
+   * - 非单位幅值/镜像/身高自动执行肘膝防反折限位（lElX/rElX <= -0.02, lKneeX/rKneeX >= 0.02）。
+   */
+  private applyPoseModifier(
+    pose: PoseTarget,
+    poseId: PosePrimitiveId,
+    mod: {
+      readonly amplitude: number;
+      readonly pelvisYOffset: number;
+      readonly mirror: boolean;
+    },
+  ): PoseTarget {
+    const meta = MechaRig.POSE_PRIMITIVE_META[poseId];
+    const hScale = this.bodyScale.height;
+    const isIdentity =
+      Math.abs(mod.amplitude - 1.0) < 1e-6 &&
+      Math.abs(mod.pelvisYOffset) < 1e-6 &&
+      !mod.mirror &&
+      Math.abs(hScale - 1.0) < 1e-6;
+    if (isIdentity) {
+      return pose;
+    }
+
+    // 1. 幅度缩放（以基础战姿为原点，保护 360° 旋踢整周旋转与 KO 倒地终态不被放大歪斜）
+    const amp = meta.wholeBodyGround ? 1.0 : mod.amplitude;
+    if (Math.abs(amp - 1.0) > 1e-6) {
+      const base = createCombatStancePose();
+      const scaleAngle = (cur: number, ref: number) => ref + (cur - ref) * amp;
+      pose.pelvisPitch = scaleAngle(pose.pelvisPitch, base.pelvisPitch);
+      if (!meta.spinYaw) {
+        pose.pelvisYaw = scaleAngle(pose.pelvisYaw, base.pelvisYaw);
+      }
+      pose.pelvisRoll = scaleAngle(pose.pelvisRoll, base.pelvisRoll);
+      pose.torsoPitch = scaleAngle(pose.torsoPitch, base.torsoPitch);
+      pose.torsoYaw = scaleAngle(pose.torsoYaw, base.torsoYaw);
+      pose.torsoRoll = scaleAngle(pose.torsoRoll, base.torsoRoll);
+      pose.headPitch = scaleAngle(pose.headPitch, base.headPitch);
+      pose.headRoll = scaleAngle(pose.headRoll, base.headRoll);
+
+      pose.rShX = scaleAngle(pose.rShX, base.rShX);
+      pose.rShY = scaleAngle(pose.rShY, base.rShY);
+      pose.rShZ = scaleAngle(pose.rShZ, base.rShZ);
+      pose.rElX = scaleAngle(pose.rElX, base.rElX);
+      pose.rElY = scaleAngle(pose.rElY, base.rElY);
+      pose.rFistX = scaleAngle(pose.rFistX, base.rFistX);
+
+      pose.lShX = scaleAngle(pose.lShX, base.lShX);
+      pose.lShY = scaleAngle(pose.lShY, base.lShY);
+      pose.lShZ = scaleAngle(pose.lShZ, base.lShZ);
+      pose.lElX = scaleAngle(pose.lElX, base.lElX);
+      pose.lElY = scaleAngle(pose.lElY, base.lElY);
+      pose.lFistX = scaleAngle(pose.lFistX, base.lFistX);
+
+      pose.lLegX = scaleAngle(pose.lLegX, base.lLegX);
+      pose.lLegZ = scaleAngle(pose.lLegZ, base.lLegZ);
+      pose.lKneeX = scaleAngle(pose.lKneeX, base.lKneeX);
+      pose.lAnkleX = scaleAngle(pose.lAnkleX, base.lAnkleX);
+
+      pose.rLegX = scaleAngle(pose.rLegX, base.rLegX);
+      pose.rLegZ = scaleAngle(pose.rLegZ, base.rLegZ);
+      pose.rKneeX = scaleAngle(pose.rKneeX, base.rKneeX);
+      pose.rAnkleX = scaleAngle(pose.rAnkleX, base.rAnkleX);
+    }
+
+    // 2. 水平镜像翻转（可一键派生反向勾拳 / 反向肩撞）
+    if (mod.mirror) {
+      pose.pelvisYaw = -pose.pelvisYaw;
+      pose.pelvisRoll = -pose.pelvisRoll;
+      pose.torsoYaw = -pose.torsoYaw;
+      pose.torsoRoll = -pose.torsoRoll;
+      if (pose.headYaw !== undefined) pose.headYaw = -pose.headYaw;
+      pose.headRoll = -pose.headRoll;
+
+      const tShX = pose.rShX, tShY = pose.rShY, tShZ = pose.rShZ;
+      const tElX = pose.rElX, tElY = pose.rElY, tFiX = pose.rFistX;
+      pose.rShX = pose.lShX; pose.rShY = -pose.lShY; pose.rShZ = -pose.lShZ;
+      pose.rElX = pose.lElX; pose.rElY = -pose.lElY; pose.rFistX = pose.lFistX;
+      pose.lShX = tShX; pose.lShY = -tShY; pose.lShZ = -tShZ;
+      pose.lElX = tElX; pose.lElY = -tElY; pose.lFistX = tFiX;
+
+      const tLegX = pose.rLegX, tLegZ = pose.rLegZ, tKnX = pose.rKneeX, tAnX = pose.rAnkleX;
+      pose.rLegX = pose.lLegX; pose.rLegZ = -pose.lLegZ; pose.rKneeX = pose.lKneeX; pose.rAnkleX = pose.lAnkleX;
+      pose.lLegX = tLegX; pose.lLegZ = -tLegZ; pose.lKneeX = tKnX; pose.lAnkleX = tAnX;
+    }
+
+    // 3. 骨盆重心高度偏移 + 按 bodyScale.height 等比缩放（KO 地面阶段不叠加战姿偏移）
+    const yOff = meta.wholeBodyGround ? 0 : mod.pelvisYOffset;
+    pose.pelvisY = Math.max(0.28, (pose.pelvisY + yOff) * hScale);
+
+    // 4. 严格解剖学限位：杜绝肘关节与膝关节在高 amplitude 下反折！
+    pose.lElX = THREE.MathUtils.clamp(pose.lElX, -2.55, -0.02);
+    pose.rElX = THREE.MathUtils.clamp(pose.rElX, -2.55, -0.02);
+    pose.lKneeX = THREE.MathUtils.clamp(pose.lKneeX, 0.02, 2.25);
+    pose.rKneeX = THREE.MathUtils.clamp(pose.rKneeX, 0.02, 2.25);
+
+    return pose;
+  }
+
+  private computeTargetPose(
+    state: MechaRenderState,
+    t: number,
+    poseId: PosePrimitiveId,
+    tempoScale: number,
+  ): PoseTarget {
+    const rawP = Math.min(1, Math.max(0, state.actionProgress));
+    const p =
+      Math.abs(tempoScale - 1.0) < 1e-6 || rawP <= 0 || rawP >= 1
+        ? rawP
+        : Math.min(1, Math.max(0, Math.pow(rawP, 1 / Math.max(0.25, tempoScale))));
+    const phaseOff = this.def.animProfile.idlePhaseOffset;
     const bounce = Math.sin(t * 5.2 + phaseOff);
     const guardBob = Math.sin(t * 2.6 + phaseOff);
 
@@ -1820,12 +2872,11 @@ class MechaRig implements IMechaRig {
     const localSide = state.velocity.x * cosY - state.velocity.z * sinY;
     const horizSpeed = Math.hypot(state.velocity.x, state.velocity.z);
 
-    const act: ActionState = state.action;
-    switch (act) {
-      case 'idle':
+    switch (poseId) {
+      case 'idle_stance':
         break;
 
-      case 'move': {
+      case 'locomotion_run': {
         // 实战高速步法 / 冲刺前倾跑步摆臂！
         const fwdNorm = THREE.MathUtils.clamp(localForward / 12, -1, 1);
         const sideNorm = THREE.MathUtils.clamp(localSide / 12, -1, 1);
@@ -1840,7 +2891,6 @@ class MechaRig implements IMechaRig {
         target.torsoPitch = 0.14 + Math.max(0, fwdNorm) * 0.14;
         target.torsoYaw = -0.18 * (1 - speedWeight) + stride * 0.24 * speedWeight;
 
-        // 动态交替迈腿 + 提膝蹬地
         const amp = 0.68 * speedWeight;
         target.lLegX = -0.18 + stride * amp;
         target.rLegX = -0.18 - stride * amp;
@@ -1849,7 +2899,6 @@ class MechaRig implements IMechaRig {
         target.lAnkleX = -0.16 + Math.max(0, stride) * 0.24;
         target.rAnkleX = -0.16 + Math.max(0, -stride) * 0.24;
 
-        // 紧握双拳配合跑步高频摆臂
         target.lShX = -0.82 - stride * 0.56 * speedWeight;
         target.lElX = -1.68 + Math.max(0, -stride) * 0.35;
         target.rShX = -0.82 + stride * 0.56 * speedWeight;
@@ -1857,7 +2906,7 @@ class MechaRig implements IMechaRig {
         break;
       }
 
-      case 'dash': {
+      case 'dash_burst': {
         // 猎豹级低伏极速突进（前倾 35°+，如贴地炮弹爆发冲刺）
         const bank = THREE.MathUtils.clamp(-localSide / 16, -0.42, 0.42);
         target.pelvisY = 1.56;
@@ -1865,7 +2914,7 @@ class MechaRig implements IMechaRig {
         target.pelvisRoll = bank;
         target.torsoPitch = 0.24;
         target.torsoYaw = -0.22;
-        target.headPitch = -0.58; // 抬头死盯敌手！
+        target.headPitch = -0.58;
 
         target.lShX = -0.55;
         target.lShZ = 0.35;
@@ -1882,7 +2931,7 @@ class MechaRig implements IMechaRig {
         break;
       }
 
-      case 'melee1': {
+      case 'combo_jab': {
         // 左拳极速刺拳 Jab：左肩猛送、躯干向右拧转、右拳死死护颌！
         const snap =
           p < 0.20
@@ -1895,23 +2944,19 @@ class MechaRig implements IMechaRig {
         target.pelvisY = THREE.MathUtils.lerp(1.82, 1.72, snap);
         target.pelvisPitch = THREE.MathUtils.lerp(0.10, 0.24, snap);
         target.torsoPitch = THREE.MathUtils.lerp(0.12, 0.18, snap);
-        // 左肩前送：torsoYaw 从 -0.20 急速拧向 -0.78（左肩直冲正前方 +Z）
         target.torsoYaw = THREE.MathUtils.lerp(-0.22 + coil * 0.14, -0.78, snap);
 
-        // 左直刺拳爆发伸直 + 拳面内旋发力
         target.lShX = THREE.MathUtils.lerp(-0.88, -1.58, snap);
         target.lShY = THREE.MathUtils.lerp(-0.20, -0.32, snap);
         target.lShZ = THREE.MathUtils.lerp(-0.14, -0.10, snap);
         target.lElX = THREE.MathUtils.lerp(-1.68, -0.05, snap);
         target.lElY = THREE.MathUtils.lerp(-0.25, -0.85, snap);
 
-        // 右拳死守下巴不露破绽
         target.rShX = -0.64;
         target.rShY = 0.36;
         target.rShZ = 0.20;
         target.rElX = -2.02;
 
-        // 前弓步发力蹬踏
         target.lLegX = THREE.MathUtils.lerp(-0.34, -0.58, snap);
         target.lKneeX = THREE.MathUtils.lerp(0.52, 0.78, snap);
         target.rLegX = THREE.MathUtils.lerp(0.32, 0.54, snap);
@@ -1919,8 +2964,8 @@ class MechaRig implements IMechaRig {
         break;
       }
 
-      case 'melee2': {
-        // 右拳大弧度重勾拳 Cross / Power Hook：后脚蹬地腰胯爆发旋转 > 65°，右重拳横扫轰向对方面门！
+      case 'combo_hook': {
+        // 右拳大弧度重勾拳 Cross / Power Hook：后脚蹬地腰胯爆发旋转 > 65°！
         const windup = p < 0.24 ? easeInOutQuad(p / 0.24) : 1;
         const swing =
           p < 0.24
@@ -1932,24 +2977,20 @@ class MechaRig implements IMechaRig {
         target.pelvisY = THREE.MathUtils.lerp(1.74, 1.78, swing);
         target.pelvisPitch = THREE.MathUtils.lerp(0.12, 0.26, swing);
         target.pelvisYaw = THREE.MathUtils.lerp(-0.28 * windup, 0.42, swing);
-        // 腰胯爆发拧转超过 65° (-0.64 -> +0.88 rad)
         target.torsoYaw = THREE.MathUtils.lerp(-0.64 * windup, 0.88, swing);
         target.torsoPitch = THREE.MathUtils.lerp(0.10, 0.22, swing);
         target.torsoRoll = THREE.MathUtils.lerp(0.14 * windup, -0.16, swing);
 
-        // 右重勾拳：先大开大合蓄力外展，再横扫砸向敌方面门！
         target.rShX = THREE.MathUtils.lerp(-0.92, -1.52, swing);
         target.rShY = THREE.MathUtils.lerp(-0.88 * windup, 0.96, swing);
         target.rShZ = THREE.MathUtils.lerp(-0.86 * windup, 0.28, swing);
-        target.rElX = THREE.MathUtils.lerp(-1.38, -0.74, swing); // 典型重勾拳屈肘发力角
+        target.rElX = THREE.MathUtils.lerp(-1.38, -0.74, swing);
         target.rElY = THREE.MathUtils.lerp(0.25, 0.72, swing);
 
-        // 左拳下沉拉回护肋制造反转力矩
         target.lShX = THREE.MathUtils.lerp(-0.98, 0.24, swing);
         target.lShZ = THREE.MathUtils.lerp(-0.14, 0.38, swing);
         target.lElX = -1.78;
 
-        // 后脚蹬转、重心前压
         target.lLegX = THREE.MathUtils.lerp(-0.36, -0.62, swing);
         target.lKneeX = THREE.MathUtils.lerp(0.56, 0.84, swing);
         target.rLegX = THREE.MathUtils.lerp(0.38, 0.62, swing);
@@ -1957,8 +2998,8 @@ class MechaRig implements IMechaRig {
         break;
       }
 
-      case 'melee3': {
-        // 下潜爆裂上勾拳 Uppercut：前 28% 深蹲下潜蓄势，随后双腿蹬地爆发轰出冲天上勾重拳！
+      case 'combo_uppercut': {
+        // 下潜爆裂上勾拳 Uppercut：前 28% 深蹲蓄势，随后双腿蹬地轰出冲天上勾重拳！
         const crouch = p < 0.28 ? easeInOutQuad(p / 0.28) : 1;
         const launch = p < 0.28 ? 0 : easeOutBack(Math.min(1, (p - 0.28) / 0.38));
         const launchClamped = THREE.MathUtils.clamp(launch, 0, 1.12);
@@ -1973,19 +3014,16 @@ class MechaRig implements IMechaRig {
         target.torsoYaw = THREE.MathUtils.lerp(-0.68 * crouch, 0.84, Math.min(1, launchClamped));
         target.torsoRoll = THREE.MathUtils.lerp(0.24 * crouch, -0.22, Math.min(1, launchClamped));
 
-        // 右拳从膝侧极低位如火箭般向上撕裂轰出！
         target.rShX = THREE.MathUtils.lerp(0.34 * crouch, -2.35, launchClamped);
         target.rShY = THREE.MathUtils.lerp(-0.42 * crouch, 0.56, Math.min(1, launchClamped));
         target.rShZ = THREE.MathUtils.lerp(-0.32 * crouch, 0.22, Math.min(1, launchClamped));
         target.rElX = THREE.MathUtils.lerp(-1.42, -0.92, Math.min(1, launchClamped));
-        target.rElY = -0.45; // 掌心朝内经典上勾拳！
+        target.rElY = -0.45;
 
-        // 左臂顺势拉护胸侧
         target.lShX = THREE.MathUtils.lerp(-0.65, 0.42, Math.min(1, launchClamped));
         target.lShZ = 0.46;
         target.lElX = -1.65;
 
-        // 双腿从深蹲瞬间蹬直爆发！
         target.lLegX = THREE.MathUtils.lerp(-0.88 * crouch, -0.16, Math.min(1, launchClamped));
         target.lKneeX = THREE.MathUtils.lerp(1.36 * crouch, 0.16, Math.min(1, launchClamped));
         target.rLegX = THREE.MathUtils.lerp(0.68 * crouch, 0.24, Math.min(1, launchClamped));
@@ -1993,8 +3031,8 @@ class MechaRig implements IMechaRig {
         break;
       }
 
-      case 'dash_attack': {
-        // 飞膝冲撞 / 蹬地猛冲破空重拳！
+      case 'flying_knee': {
+        // 凌厉飞膝 + 超人突刺重拳（原 Valkyrie dash_attack 精确原语）
         const prep = p < 0.22 ? p / 0.22 : 1;
         const thrust = p < 0.22 ? 0 : easeOutExpo(Math.min(1, (p - 0.22) / 0.46));
 
@@ -2004,38 +3042,124 @@ class MechaRig implements IMechaRig {
         target.torsoYaw = THREE.MathUtils.lerp(-0.56 * prep, 0.78, thrust);
         target.headPitch = -0.52;
 
-        if (this.id === 'valkyrie') {
-          // 珍珠白女武神：凌厉飞膝 + 超人突刺重拳！
-          target.lLegX = THREE.MathUtils.lerp(-0.35, -1.48, thrust);
-          target.lKneeX = THREE.MathUtils.lerp(0.65, 1.78, thrust);
-          target.rLegX = THREE.MathUtils.lerp(0.42, 0.78, thrust);
-          target.rKneeX = THREE.MathUtils.lerp(0.55, 0.26, thrust);
-          target.rShX = THREE.MathUtils.lerp(0.45 * prep, -1.62, thrust);
-          target.rElX = THREE.MathUtils.lerp(-1.45, -0.05, thrust);
-          target.lShX = THREE.MathUtils.lerp(-0.85, 0.88, thrust);
-          target.lShZ = 0.42;
-          target.lElX = -0.75;
-        } else {
-          // 黑金暗影机：贴地猎豹贯拳直刺！
-          target.pelvisY = THREE.MathUtils.lerp(1.52, 1.66, thrust);
-          target.rShX = THREE.MathUtils.lerp(0.58 * prep, -1.66, thrust);
-          target.rShY = THREE.MathUtils.lerp(-0.45, 0.26, thrust);
-          target.rElX = THREE.MathUtils.lerp(-1.40, -0.04, thrust);
-          target.lShX = THREE.MathUtils.lerp(-0.75, 0.96, thrust);
-          target.lShZ = 0.52;
-          target.lElX = -0.45;
-          target.lLegX = THREE.MathUtils.lerp(-0.55, -0.82, thrust);
-          target.lKneeX = THREE.MathUtils.lerp(0.88, 1.05, thrust);
-          target.rLegX = THREE.MathUtils.lerp(0.52, 0.88, thrust);
-          target.rKneeX = 0.24;
-        }
+        target.lLegX = THREE.MathUtils.lerp(-0.35, -1.48, thrust);
+        target.lKneeX = THREE.MathUtils.lerp(0.65, 1.78, thrust);
+        target.rLegX = THREE.MathUtils.lerp(0.42, 0.78, thrust);
+        target.rKneeX = THREE.MathUtils.lerp(0.55, 0.26, thrust);
+        target.rShX = THREE.MathUtils.lerp(0.45 * prep, -1.62, thrust);
+        target.rElX = THREE.MathUtils.lerp(-1.45, -0.05, thrust);
+        target.lShX = THREE.MathUtils.lerp(-0.85, 0.88, thrust);
+        target.lShZ = 0.42;
+        target.lElX = -0.75;
+        break;
+      }
+
+      case 'low_lunge': {
+        // 贴地猎豹贯拳直刺（原 Ronin dash_attack 精确原语）
+        const prep = p < 0.22 ? p / 0.22 : 1;
+        const thrust = p < 0.22 ? 0 : easeOutExpo(Math.min(1, (p - 0.22) / 0.46));
+
+        target.pelvisY = THREE.MathUtils.lerp(1.52, 1.66, thrust);
+        target.pelvisPitch = THREE.MathUtils.lerp(0.46 * prep, 0.54, thrust);
+        target.torsoPitch = 0.24;
+        target.torsoYaw = THREE.MathUtils.lerp(-0.56 * prep, 0.78, thrust);
+        target.headPitch = -0.52;
+
+        target.rShX = THREE.MathUtils.lerp(0.58 * prep, -1.66, thrust);
+        target.rShY = THREE.MathUtils.lerp(-0.45, 0.26, thrust);
+        target.rElX = THREE.MathUtils.lerp(-1.40, -0.04, thrust);
+        target.lShX = THREE.MathUtils.lerp(-0.75, 0.96, thrust);
+        target.lShZ = 0.52;
+        target.lElX = -0.45;
+        target.lLegX = THREE.MathUtils.lerp(-0.55, -0.82, thrust);
+        target.lKneeX = THREE.MathUtils.lerp(0.88, 1.05, thrust);
+        target.rLegX = THREE.MathUtils.lerp(0.52, 0.88, thrust);
+        target.rKneeX = 0.24;
+        break;
+      }
+
+      case 'shoulder_ram': {
+        // 【v5.0 新增原语】泰坦铁山靠 / 重甲沉肩蛮牛冲撞！
+        const coil = p < 0.22 ? easeInOutQuad(p / 0.22) : 1;
+        const ram =
+          p < 0.22
+            ? 0
+            : p < 0.74
+              ? easeOutExpo((p - 0.22) / 0.42)
+              : 1 - easeInOutQuad((p - 0.74) / 0.26) * 0.45;
+
+        target.pelvisY = THREE.MathUtils.lerp(1.74 - 0.20 * coil, 1.56, ram);
+        target.pelvisPitch = THREE.MathUtils.lerp(0.18 * coil, 0.44, ram);
+        target.torsoPitch = THREE.MathUtils.lerp(0.14 * coil, 0.28, ram);
+        // 蓄力右转 -> 爆发左拧，将左重盾肩甲如攻城锤顶向前方 +Z！
+        target.torsoYaw = THREE.MathUtils.lerp(0.52 * coil, -0.88, ram);
+        target.torsoRoll = THREE.MathUtils.lerp(-0.14 * coil, 0.20, ram);
+        target.headPitch = -0.36;
+
+        // 左盾臂紧锁护胸加固铁山靠撞击面，右桩臂拉腰蓄势
+        target.lShX = THREE.MathUtils.lerp(-0.92, -0.72, ram);
+        target.lShY = THREE.MathUtils.lerp(-0.24, -0.62, ram);
+        target.lShZ = THREE.MathUtils.lerp(-0.14, -0.34, ram);
+        target.lElX = THREE.MathUtils.lerp(-1.58, -1.96, ram);
+        target.lElY = -0.42;
+
+        target.rShX = THREE.MathUtils.lerp(-0.52, 0.68, ram);
+        target.rShY = 0.20;
+        target.rShZ = -0.28;
+        target.rElX = -1.36;
+
+        // 蛮牛冲锋深弓步
+        target.lLegX = THREE.MathUtils.lerp(-0.45, -0.78, ram);
+        target.lLegZ = 0.20;
+        target.lKneeX = THREE.MathUtils.lerp(0.72, 1.06, ram);
+        target.rLegX = THREE.MathUtils.lerp(0.42, 0.78, ram);
+        target.rLegZ = -0.20;
+        target.rKneeX = THREE.MathUtils.lerp(0.58, 0.26, ram);
+        target.rAnkleX = 0.28 * ram;
+        break;
+      }
+
+      case 'phase_strike': {
+        // 【v5.0 新增原语】苍刃幻影极速穿刺 / 双臂刃交叉瞬切！
+        const crouch = p < 0.20 ? easeInOutQuad(p / 0.20) : 1;
+        const slash =
+          p < 0.20
+            ? 0
+            : p < 0.68
+              ? easeOutExpo((p - 0.20) / 0.34)
+              : 1 - easeInOutQuad((p - 0.68) / 0.32) * 0.40;
+
+        target.pelvisY = THREE.MathUtils.lerp(1.82 - 0.34 * crouch, 1.72, slash);
+        target.pelvisPitch = THREE.MathUtils.lerp(0.42 * crouch, 0.56, slash);
+        target.torsoPitch = THREE.MathUtils.lerp(0.24 * crouch, 0.22, slash);
+        target.torsoYaw = THREE.MathUtils.lerp(-0.78 * crouch, 0.96, slash);
+        target.torsoRoll = THREE.MathUtils.lerp(0.18 * crouch, -0.18, slash);
+        target.headPitch = -0.56;
+
+        // 右臂刃如音速长枪直刺穿心，左臂刃顺势斜切上撩成交叉斩！
+        target.rShX = THREE.MathUtils.lerp(0.72 * crouch, -1.62, slash);
+        target.rShY = THREE.MathUtils.lerp(-0.48 * crouch, 0.24, slash);
+        target.rShZ = THREE.MathUtils.lerp(-0.56 * crouch, 0.08, slash);
+        target.rElX = THREE.MathUtils.lerp(-1.25, -0.05, slash);
+        target.rElY = 0.75 * slash;
+
+        target.lShX = THREE.MathUtils.lerp(0.64 * crouch, -1.24, slash);
+        target.lShY = THREE.MathUtils.lerp(0.32 * crouch, -0.35, slash);
+        target.lShZ = THREE.MathUtils.lerp(0.58 * crouch, -0.42, slash);
+        target.lElX = THREE.MathUtils.lerp(-1.18, -0.45, slash);
+        target.lElY = -0.65 * slash;
+
+        target.lLegX = THREE.MathUtils.lerp(-0.62, -0.84, slash);
+        target.lKneeX = THREE.MathUtils.lerp(1.04, 1.12, slash);
+        target.rLegX = THREE.MathUtils.lerp(0.58, 0.86, slash);
+        target.rKneeX = THREE.MathUtils.lerp(0.48, 0.22, slash);
+        target.rAnkleX = 0.42 * slash;
         break;
       }
 
       case 'spin_kick': {
-        // 360° 腾空回旋飞踢！全身离地高速旋转 360°，右腿如战斧笔直横扫踢出、左腿紧收！
+        // 360° 腾空回旋飞踢！
         if (p < 0.15) {
-          // 起跳蓄转
           const k = easeInOutQuad(p / 0.15);
           target.pelvisY = THREE.MathUtils.lerp(1.82, 1.54, k);
           target.pelvisYaw = -0.42 * k;
@@ -2045,28 +3169,23 @@ class MechaRig implements IMechaRig {
           target.rLegX = 0.48 * k;
           target.rKneeX = 0.88 * k;
         } else if (p < 0.84) {
-          // 凌空 360° 旋风横扫腿！
           const spinT = (p - 0.15) / 0.69;
           const kickPeak = Math.sin(spinT * Math.PI);
-          // 完整 360° 顺畅旋转（-0.42 -> 2π）
           target.pelvisYaw = THREE.MathUtils.lerp(-0.42, Math.PI * 2, easeInOutQuad(spinT));
           target.pelvisY = 2.02 + kickPeak * 0.34;
           target.pelvisPitch = -0.24 * kickPeak;
-          target.pelvisRoll = -0.42 * kickPeak; // 上身向左侧反倾配重，右腿高位如鞭水平横扫！
+          target.pelvisRoll = -0.42 * kickPeak;
           target.torsoPitch = 0.14;
           target.torsoYaw = 0.38 * kickPeak;
 
-          // 右腿笔直鞭踢横扫！
           target.rLegX = THREE.MathUtils.lerp(-0.35, -1.52, kickPeak);
           target.rLegZ = THREE.MathUtils.lerp(-0.14, -0.62, kickPeak);
           target.rKneeX = THREE.MathUtils.lerp(0.55, 0.04, kickPeak);
-          target.rAnkleX = 0.55 * kickPeak; // 脚背绷直如刀锋！
+          target.rAnkleX = 0.55 * kickPeak;
 
-          // 左腿凌空收膝折叠，超级帅气！
           target.lLegX = THREE.MathUtils.lerp(-0.35, -0.82, kickPeak);
           target.lKneeX = THREE.MathUtils.lerp(0.55, 1.72, kickPeak);
 
-          // 双臂收紧贴胸加速旋转角动量
           target.rShX = -0.78;
           target.rShZ = 0.36;
           target.rElX = -1.85;
@@ -2074,7 +3193,6 @@ class MechaRig implements IMechaRig {
           target.lShZ = -0.36;
           target.lElX = -1.85;
         } else {
-          // 落地稳收
           const landT = easeOutExpo((p - 0.84) / 0.16);
           target.pelvisYaw = Math.PI * 2;
           target.pelvisY = THREE.MathUtils.lerp(1.62, 1.82, landT);
@@ -2086,7 +3204,7 @@ class MechaRig implements IMechaRig {
       }
 
       case 'aerial_slam': {
-        // 高空纵跃 Meteor 下砸重拳！跃起双拳高举过顶蓄势 -> 下落暴扣砸裂停机坪！
+        // 高空纵跃 Meteor 下砸重拳！
         if (p < 0.46) {
           const rise = easeInOutQuad(p / 0.46);
           target.pelvisY = 1.92 + Math.sin(rise * Math.PI * 0.5) * 0.24;
@@ -2094,7 +3212,6 @@ class MechaRig implements IMechaRig {
           target.torsoPitch = THREE.MathUtils.lerp(0.10, -0.38, rise);
           target.torsoYaw = 0;
 
-          // 双拳高举过头顶蓄势待发！
           target.rShX = THREE.MathUtils.lerp(-0.85, -2.86, rise);
           target.rShZ = THREE.MathUtils.lerp(0.15, 0.24, rise);
           target.rElX = THREE.MathUtils.lerp(-1.65, -0.38, rise);
@@ -2103,13 +3220,11 @@ class MechaRig implements IMechaRig {
           target.lShZ = THREE.MathUtils.lerp(-0.15, -0.24, rise);
           target.lElX = THREE.MathUtils.lerp(-1.55, -0.38, rise);
 
-          // 空中蓄力收腿
           target.lLegX = -0.78 * rise;
           target.lKneeX = 1.48 * rise;
           target.rLegX = -0.52 * rise;
           target.rKneeX = 1.25 * rise;
         } else if (p < 0.76) {
-          // 陨石暴扣砸地！
           const slam = easeOutExpo((p - 0.46) / 0.30);
           target.pelvisY = THREE.MathUtils.lerp(2.12, 1.22, slam);
           target.pelvisPitch = THREE.MathUtils.lerp(-0.28, 0.54, slam);
@@ -2117,7 +3232,6 @@ class MechaRig implements IMechaRig {
           target.torsoYaw = THREE.MathUtils.lerp(0, 0.32, slam);
           target.headPitch = -0.35 * slam;
 
-          // 右重拳为主、左拳为辅轰然砸向地面！
           target.rShX = THREE.MathUtils.lerp(-2.86, -0.46, slam);
           target.rShZ = THREE.MathUtils.lerp(0.24, 0.12, slam);
           target.rElX = THREE.MathUtils.lerp(-0.38, -0.10, slam);
@@ -2126,13 +3240,11 @@ class MechaRig implements IMechaRig {
           target.lShZ = THREE.MathUtils.lerp(-0.24, -0.18, slam);
           target.lElX = THREE.MathUtils.lerp(-0.38, -0.36, slam);
 
-          // 超级英雄三点式深蹲砸坑落地！
           target.lLegX = THREE.MathUtils.lerp(-0.78, -1.08, slam);
           target.lKneeX = THREE.MathUtils.lerp(1.48, 1.72, slam);
           target.rLegX = THREE.MathUtils.lerp(-0.52, 0.58, slam);
           target.rKneeX = THREE.MathUtils.lerp(1.25, 1.32, slam);
         } else {
-          // 震坑起身
           const rec = easeInOutQuad((p - 0.76) / 0.24);
           target.pelvisY = THREE.MathUtils.lerp(1.22, 1.82, rec);
           target.pelvisPitch = THREE.MathUtils.lerp(0.54, 0.08, rec);
@@ -2150,7 +3262,6 @@ class MechaRig implements IMechaRig {
       }
 
       case 'fist_clash': {
-        // 黄金名场面：双拳硬碰硬死磕角力！弓步死蹬、右拳极限前顶、肌肉高频爆发震颤！
         const strain = Math.sin(t * 74.0 + phaseOff) * 0.032;
         const strain2 = Math.cos(t * 62.0 + phaseOff) * 0.024;
         const pushPulse = Math.sin(p * Math.PI * 3.0) * 0.05;
@@ -2158,23 +3269,20 @@ class MechaRig implements IMechaRig {
         target.pelvisY = 1.66 + strain * 0.4;
         target.pelvisPitch = 0.28 + pushPulse;
         target.torsoPitch = 0.22 + strain;
-        target.torsoYaw = 0.78 + strain2; // 右肩极限前压顶死拳锋！
+        target.torsoYaw = 0.78 + strain2;
         target.torsoRoll = -0.10;
         target.headPitch = -0.28;
 
-        // 右重拳笔直前顶到极限位置 + 高频角力发力震颤
         target.rShX = -1.58 + strain;
         target.rShY = 0.24 + strain2;
         target.rShZ = 0.06;
         target.rElX = -0.04 + Math.abs(strain) * 0.5;
         target.rElY = 0.65;
 
-        // 左臂反拉绷紧肌肉维持角力重心
         target.lShX = 0.54 + strain2;
         target.lShZ = 0.52;
         target.lElX = -1.32;
 
-        // 深沉弓步双脚死蹬地面
         target.lLegX = -0.74;
         target.lLegZ = 0.18;
         target.lKneeX = 0.96;
@@ -2187,7 +3295,6 @@ class MechaRig implements IMechaRig {
       }
 
       case 'guard': {
-        // 硬派双臂交叉硬架格挡！绝无泡泡护盾，全靠铁臂贴面紧锁抗击！
         const hitRecoil = this.localShieldHit * 0.22;
         const hitVib = this.localShieldHit > 0.05 ? Math.sin(t * 85.0) * 0.05 * this.localShieldHit : 0;
 
@@ -2195,9 +3302,8 @@ class MechaRig implements IMechaRig {
         target.pelvisPitch = 0.18 - hitRecoil * 0.5;
         target.torsoPitch = 0.18 - hitRecoil * 0.75 + hitVib;
         target.torsoYaw = -0.16 + hitVib * 1.4;
-        target.headPitch = 0.14; // 收下巴藏于交叉双臂之后！
+        target.headPitch = 0.14;
 
-        // 双小臂在面门与胸口前方死死交叉成 X 盾墙！
         target.lShX = -1.32 + hitRecoil * 0.55;
         target.lShY = -0.56;
         target.lShZ = -0.58;
@@ -2210,7 +3316,6 @@ class MechaRig implements IMechaRig {
         target.rElX = -1.84;
         target.rElY = 0.52;
 
-        // 沉马屈膝死死顶住冲击
         target.lLegX = -0.54;
         target.lLegZ = 0.20;
         target.lKneeX = 0.88;
@@ -2221,17 +3326,15 @@ class MechaRig implements IMechaRig {
       }
 
       case 'parry_counter': {
-        // 电影级拳击：前 30% 侧身闪头滑步避开拳锋，后 70% 瞬间爆步拧腰轰出贴脸致命直拳！
         if (p < 0.30) {
           const slip = easeOutExpo(p / 0.30);
           target.pelvisY = THREE.MathUtils.lerp(1.66, 1.58, slip);
           target.pelvisPitch = THREE.MathUtils.lerp(0.18, 0.22, slip);
           target.torsoPitch = THREE.MathUtils.lerp(0.18, 0.26, slip);
-          target.torsoRoll = THREE.MathUtils.lerp(0.14, 0.46, slip); // 上半身向右侧极速闪身避拳！
+          target.torsoRoll = THREE.MathUtils.lerp(0.14, 0.46, slip);
           target.torsoYaw = THREE.MathUtils.lerp(-0.28, -0.56, slip);
           target.headRoll = THREE.MathUtils.lerp(0.08, 0.28, slip);
 
-          // 左臂从架挡起势拍格偏转（避免 p=0 掉臂跳变），右重拳蓄在颊侧准备反杀
           target.lShX = THREE.MathUtils.lerp(-1.26, -1.24, slip);
           target.lShY = THREE.MathUtils.lerp(-0.22, 0.42, slip);
           target.lShZ = THREE.MathUtils.lerp(-0.26, -0.14, slip);
@@ -2251,9 +3354,8 @@ class MechaRig implements IMechaRig {
           target.pelvisPitch = THREE.MathUtils.lerp(0.22, 0.32, counter);
           target.torsoPitch = THREE.MathUtils.lerp(0.26, 0.16, counter);
           target.torsoRoll = THREE.MathUtils.lerp(0.46, -0.14, counter);
-          target.torsoYaw = THREE.MathUtils.lerp(-0.56, 0.98, counter); // 惊人爆发拧腰！
+          target.torsoYaw = THREE.MathUtils.lerp(-0.56, 0.98, counter);
 
-          // 致命贴脸迎击直拳轰穿面门！
           target.rShX = THREE.MathUtils.lerp(-0.32, -1.62, counter);
           target.rShY = THREE.MathUtils.lerp(-0.35, 0.28, counter);
           target.rShZ = THREE.MathUtils.lerp(-0.12, 0.12, counter);
@@ -2274,17 +3376,15 @@ class MechaRig implements IMechaRig {
       }
 
       case 'skid_knockback': {
-        // 被重拳轰飞双脚犁地后滑！后仰 25°、双膝深屈双脚死踩地面刹车摩擦、双臂大张平衡！
         const skidVib = Math.sin(t * 58.0) * 0.025 * (1 - p * 0.5);
         const brace = Math.sin(Math.min(1, p / 0.85) * Math.PI * 0.5);
 
         target.pelvisY = 1.50 + skidVib;
-        target.pelvisPitch = -0.44 * brace; // 明显后仰 -25°
+        target.pelvisPitch = -0.44 * brace;
         target.torsoPitch = -0.18 * brace + skidVib;
         target.torsoYaw = -0.16;
-        target.headPitch = 0.36; // 死死盯住前方对手
+        target.headPitch = 0.36;
 
-        // 双臂张开稳住后滑平衡
         target.rShX = -0.62;
         target.rShZ = -0.88;
         target.rElX = -0.52;
@@ -2292,11 +3392,10 @@ class MechaRig implements IMechaRig {
         target.lShZ = 0.88;
         target.lElX = -0.48;
 
-        // 双腿前伸屈膝、脚跟死死犁地刹停！
         target.lLegX = -0.86;
         target.lLegZ = 0.24;
         target.lKneeX = 0.96;
-        target.lAnkleX = -0.42; // 脚尖翘起、脚跟犁地摩擦！
+        target.lAnkleX = -0.42;
         target.rLegX = -0.70;
         target.rLegZ = -0.24;
         target.rKneeX = 0.88;
@@ -2304,9 +3403,7 @@ class MechaRig implements IMechaRig {
         break;
       }
 
-      case 'charge_start':
-      case 'ult_startup': {
-        // 超级蓄力拉拳！深沉马步下蹲、左臂前探瞄准、右重拳死拉腰后蓄满紫电/炽金并剧烈震颤！
+      case 'ult_charge': {
         const charge = Math.max(state.chargeRatio, state.fistChargeGlow ?? 0, p);
         const vibAmp = 0.016 + charge * 0.036;
         const vib = Math.sin(t * 68.0) * vibAmp;
@@ -2315,24 +3412,21 @@ class MechaRig implements IMechaRig {
         target.pelvisY = 1.52;
         target.pelvisPitch = 0.22;
         target.torsoPitch = 0.16 + vib * 0.4;
-        target.torsoYaw = -0.94 + vib * 0.8; // 极致拧腰蓄势拉弓！
+        target.torsoYaw = -0.94 + vib * 0.8;
         target.torsoRoll = 0.14;
         target.headPitch = -0.18;
 
-        // 左臂笔直前探锁定敌机距离
         target.lShX = -1.48 + vib2 * 0.5;
         target.lShY = -0.28;
         target.lShZ = -0.06;
         target.lElX = -0.16;
 
-        // 右重拳死死拉到腰后蓄满恐怖能量，剧烈震颤！
         target.rShX = 0.62 + vib;
         target.rShY = -0.46 + vib2;
         target.rShZ = -0.32;
         target.rElX = -1.52 + vib;
         target.rFistX = 0.15;
 
-        // 稳如磐石深蹲弓马步
         target.lLegX = -0.78;
         target.lLegZ = 0.24;
         target.lKneeX = 1.12;
@@ -2344,30 +3438,26 @@ class MechaRig implements IMechaRig {
         break;
       }
 
-      case 'ult_active': {
-        // 音速爆裂冲拳！全身前倾 35°+ 如炮弹贯穿，右重拳爆裂前冲到底！
+      case 'ult_dash': {
         const blast = easeOutExpo(Math.min(1, p / 0.36));
         const trem = Math.sin(t * 78.0) * 0.02;
 
         target.pelvisY = 1.70;
-        target.pelvisPitch = THREE.MathUtils.lerp(0.28, 0.64, blast); // 前倾 > 36° 如音速炮弹
+        target.pelvisPitch = THREE.MathUtils.lerp(0.28, 0.64, blast);
         target.torsoPitch = THREE.MathUtils.lerp(0.18, 0.26, blast);
         target.torsoYaw = THREE.MathUtils.lerp(-0.94, 1.12, blast);
         target.headPitch = -0.62;
 
-        // 右重拳全力贯穿轰出到极限！
         target.rShX = THREE.MathUtils.lerp(0.62, -1.66, blast) + trem;
         target.rShY = THREE.MathUtils.lerp(-0.46, 0.24, blast);
         target.rShZ = THREE.MathUtils.lerp(-0.32, 0.06, blast);
         target.rElX = THREE.MathUtils.lerp(-1.52, -0.02, blast);
         target.rElY = 0.82 * blast;
 
-        // 左臂顺势爆甩至身后
         target.lShX = THREE.MathUtils.lerp(-1.48, 1.05, blast);
         target.lShZ = 0.48;
         target.lElX = -0.38;
 
-        // 后脚蹬直爆射
         target.lLegX = THREE.MathUtils.lerp(-0.78, -0.84, blast);
         target.lKneeX = THREE.MathUtils.lerp(1.12, 0.92, blast);
         target.rLegX = THREE.MathUtils.lerp(0.68, 0.92, blast);
@@ -2376,8 +3466,7 @@ class MechaRig implements IMechaRig {
         break;
       }
 
-      case 'ranged_light': {
-        // 寸劲震气左掌/快拳冲击（纯拳脚流，无枪炮！）
+      case 'shockwave_jab': {
         const snap = easeOutExpo(Math.min(1, p / 0.35));
         const back = p > 0.45 ? (p - 0.45) / 0.55 : 0;
         const w = snap * (1 - back * 0.65);
@@ -2391,8 +3480,7 @@ class MechaRig implements IMechaRig {
         break;
       }
 
-      case 'ranged_heavy': {
-        // 爆裂冲击波重拳直轰（右重拳轰出拳风激波，后坐微顿）
+      case 'shockwave_straight': {
         const punch = easeOutExpo(Math.min(1, p / 0.28));
         const recoil = Math.exp(-p * 5.0);
 
@@ -2412,13 +3500,12 @@ class MechaRig implements IMechaRig {
       }
 
       case 'hitstun': {
-        // 受击仰头震退！下巴被重击震仰，上半身后甩失衡
         const flinch = Math.sin(p * Math.PI);
         target.pelvisY = 1.78 - flinch * 0.10;
         target.pelvisPitch = -0.28 * flinch;
         target.torsoPitch = -0.44 * flinch;
         target.torsoYaw = 0.42 * flinch;
-        target.headPitch = -0.58 * flinch; // 仰头受击感拉满！
+        target.headPitch = -0.58 * flinch;
 
         target.rShX = -0.42 * flinch;
         target.rShZ = -0.78 * flinch;
@@ -2430,7 +3517,6 @@ class MechaRig implements IMechaRig {
       }
 
       case 'armor_break': {
-        // 防御崩解：屈膝踉跄低头震颤
         const shake = Math.sin(t * 44.0) * 0.055;
         target.pelvisY = 1.38;
         target.pelvisPitch = 0.34;
@@ -2452,7 +3538,6 @@ class MechaRig implements IMechaRig {
       }
 
       case 'core_shatter': {
-        // 觉醒爆气咆哮：挺胸双拳下压爆发全身战意！
         target.pelvisY = 1.88;
         target.pelvisPitch = -0.18;
         target.torsoPitch = -0.34;
@@ -2473,8 +3558,7 @@ class MechaRig implements IMechaRig {
         break;
       }
 
-      case 'ko': {
-        // 剧场版两拍崩塌倒地：先单膝重重砸跪停机坪 -> 再失能轰然倒地、轻度回弹阻尼、自然卸力沉落！
+      case 'ko_collapse': {
         if (p < 0.44) {
           const kneel = easeOutExpo(p / 0.44);
           target.pelvisY = THREE.MathUtils.lerp(1.88, 1.38, kneel);
@@ -2499,7 +3583,6 @@ class MechaRig implements IMechaRig {
           target.rAnkleX = 0.28 * kneel;
         } else {
           const u = (p - 0.44) / 0.56;
-          // 躯干在 1.47s 前先砸触甲板并产生一次克制的阻尼回弹，双臂略滞后惯性拍落
           const bodyFall = easeInOutQuad(Math.min(1, u / 0.74));
           const impactU = Math.max(0, (u - 0.70) / 0.30);
           const bodyBounce =
@@ -2510,9 +3593,7 @@ class MechaRig implements IMechaRig {
           const armBounce =
             armImpactU > 0 ? Math.sin(armImpactU * Math.PI) * Math.exp(-armImpactU * 1.25) : 0;
 
-          // 倒地后持续卸力微沉（覆盖 ko-45 -> ko-66 -> 切镜前，消除僵直死冻）
           const settle = 1 - Math.exp(-this.koPostImpactTime * 2.5);
-          // 倒地过渡期右腿自然屈膝微抬随重心后倒，再于躺稳时双腿自然贴放甲板，消除过渡上弹与悬脚
           const legSwingT = Math.min(1, u / 0.42);
           const legSwing = 1 - (1 - legSwingT) * (1 - legSwingT);
           const midTuck = Math.sin(Math.min(1, u / 0.78) * Math.PI);
@@ -2528,13 +3609,11 @@ class MechaRig implements IMechaRig {
           target.torsoYaw = THREE.MathUtils.lerp(-0.20, 0.24, bodyFall) + settle * 0.04;
           target.torsoRoll = 0.02 * bodyFall + settle * 0.02;
 
-          // 头部停止死盯对手，随倒地侧翻重心自然微偏（转向镜头/低肩一侧，兼顾黑金暗影双角不穿地）
           target.headPitch =
             THREE.MathUtils.lerp(0.54, 0.10, bodyFall) - bodyBounce * 0.12 + settle * 0.04;
           target.headYaw = THREE.MathUtils.lerp(0.0, 0.22, armFall) + settle * 0.14;
           target.headRoll = THREE.MathUtils.lerp(0.0, -0.14, armFall) - settle * 0.08;
 
-          // 右臂（侧翻高位侧）：外展斜甩过肩摊落甲板，先轻度回弹阻尼，再于 ko-45 -> ko-66 持续舒展沉地
           target.rShX = THREE.MathUtils.lerp(0.38, 1.26, armFall) - armBounce * 0.14 - settle * 0.10;
           target.rShY = THREE.MathUtils.lerp(0.30, -0.96, armFall) + armBounce * 0.08 - settle * 0.08;
           target.rShZ = THREE.MathUtils.lerp(-0.48, -1.36, armFall) - armBounce * 0.08 + settle * 0.09;
@@ -2542,7 +3621,6 @@ class MechaRig implements IMechaRig {
           target.rElY = THREE.MathUtils.lerp(0.35, -0.14, armFall) - settle * 0.14;
           target.rFistX = THREE.MathUtils.lerp(0.06, -0.04, armFall) + settle * 0.18;
 
-          // 左臂（侧翻低位侧）：斜向髋侧自然摊落贴近甲板，侧面剪影完整舒展，ko-45 -> ko-66 明显卸力微沉
           target.lShX = THREE.MathUtils.lerp(0.44, 0.88, armFall) - armBounce * 0.14 + settle * 0.54;
           target.lShY = THREE.MathUtils.lerp(-0.24, -1.22, armFall) - armBounce * 0.06 - settle * 0.03;
           target.lShZ = THREE.MathUtils.lerp(0.48, 0.96, armFall) + armBounce * 0.08 + settle * 0.40;
@@ -2550,7 +3628,6 @@ class MechaRig implements IMechaRig {
           target.lElY = THREE.MathUtils.lerp(-0.32, 0.16, armFall) + settle * 0.16;
           target.lFistX = THREE.MathUtils.lerp(0.06, -0.04, armFall) + settle * 0.18;
 
-          // 仰倒后双腿自然微屈且双踝放松跖屈，随 settle 重力微沉贴台，让真正承重的躯干/肩背与双靴共同贴合甲板
           target.lLegX = THREE.MathUtils.lerp(-1.24, -0.275, bodyFall) + settle * 0.042;
           target.lKneeX = THREE.MathUtils.lerp(1.66, 0.32, bodyFall) - settle * 0.03;
           target.lAnkleX = THREE.MathUtils.lerp(-0.40, 0.44, bodyFall) + settle * 0.06;
@@ -2572,6 +3649,15 @@ class MechaRig implements IMechaRig {
     joint.quaternion.multiply(this.tmpQuat.setFromUnitVectors(this.tmpVec, this.tmpLocalDir));
   }
 
+  /** 计算指定手臂当前真实可用最大臂展 (upperLen + lowerLen - 0.04)，按攻守各自体型独立约束 */
+  private getMaxArmReach(side: 'left' | 'right'): number {
+    const forearm = side === 'left' ? this.bones.leftForearm : this.bones.rightForearm;
+    const socket = side === 'left' ? this.bones.sockets.leftHand : this.bones.sockets.rightHand;
+    const upper = forearm.position.length();
+    const lower = socket.getWorldPosition(this.tmpVec).distanceTo(forearm.getWorldPosition(this.tmpLocalDir));
+    return Math.max(Math.abs(upper - lower) + 0.02, upper + lower - 0.04);
+  }
+
   /** Two-bone solve to the shared knuckle contact point, with the elbow below the fist. */
   private poseClashArm(state: MechaRenderState): void {
     const { rightShoulder, rightForearm, sockets } = this.bones;
@@ -2582,7 +3668,8 @@ class MechaRig implements IMechaRig {
     const axis = this.clashAxis.subVectors(this.clashGoal, shoulder);
     const upper = rightForearm.position.length();
     const lower = knuckle.getWorldPosition(this.tmpVec).distanceTo(rightForearm.getWorldPosition(this.tmpLocalDir));
-    const distance = THREE.MathUtils.clamp(axis.length(), Math.abs(upper - lower) + 0.001, upper + lower - 0.001);
+    const maxReach = Math.max(Math.abs(upper - lower) + 0.004, upper + lower - 0.04);
+    const distance = THREE.MathUtils.clamp(axis.length(), Math.abs(upper - lower) + 0.002, maxReach);
     axis.normalize();
     const along = (upper * upper - lower * lower + distance * distance) / (2 * distance);
     const bend = Math.sqrt(Math.max(0, upper * upper - along * along));
@@ -3799,6 +4886,7 @@ class MechaRig implements IMechaRig {
     const shMid = new THREE.Vector3().addVectors(defShW, attShW).multiplyScalar(0.5);
     const shDist = defShW.distanceTo(attShW);
 
+    const avgHeightScale = (this.bodyScale.height + attackerRig.bodyScale.height) * 0.5;
     let contactGoal: THREE.Vector3;
     if (bothOnCam) {
       // Center along fighter axis between the two shoulders and project cleanly in front of BOTH
@@ -3806,8 +4894,12 @@ class MechaRig implements IMechaRig {
       const defLat = (defShW.x - mid.x) * camSide.x + (defShW.z - mid.z) * camSide.z;
       const attLat = (attShW.x - mid.x) * camSide.x + (attShW.z - mid.z) * camSide.z;
       const shMidAlongAxis = (shMid.x - mid.x) * axis.x + (shMid.z - mid.z) * axis.z;
-      const lateral = THREE.MathUtils.clamp(Math.max(0.46, Math.max(defLat, attLat) + 0.24), 0.44, 0.72);
-      const goalY = THREE.MathUtils.clamp(shMid.y - 0.28, mid.y + 2.24, mid.y + 2.38);
+      const lateral = THREE.MathUtils.clamp(Math.max(0.46, Math.max(defLat, attLat) + 0.24), 0.44, 0.78);
+      const goalY = THREE.MathUtils.clamp(
+        shMid.y - 0.28 * avgHeightScale,
+        mid.y + 2.24 * avgHeightScale,
+        mid.y + 2.38 * avgHeightScale,
+      );
       contactGoal = new THREE.Vector3(
         mid.x + axis.x * shMidAlongAxis + camSide.x * lateral,
         goalY,
@@ -3817,18 +4909,24 @@ class MechaRig implements IMechaRig {
       const lateral = THREE.MathUtils.clamp(0.42 - Math.max(0, shDist - 1.75) * 0.22, 0.16, 0.42);
       contactGoal = new THREE.Vector3(
         mid.x + camSide.x * lateral,
-        mid.y + 2.38,
+        mid.y + 2.38 * avgHeightScale,
         mid.z + camSide.z * lateral,
       );
     }
 
-    // Clamp contactGoal inside comfortable dual-arm reach so neither arm hyperextends
-    const maxArmReach = 1.24;
-    for (let iter = 0; iter < 2; iter++) {
-      for (const shW of [defShW, attShW]) {
+    // P1-2: 按攻守双方各自实际臂展 (upperLen + lowerLen - 0.04) 独立约束 contactGoal，支持异体型弹反零拉断
+    const defMaxReach = this.getMaxArmReach(guardSide);
+    const attMaxReach = attackerRig.getMaxArmReach(incomingSide);
+    const reachConstraints: ReadonlyArray<readonly [THREE.Vector3, number]> = [
+      [defShW, defMaxReach],
+      [attShW, attMaxReach],
+    ];
+    for (let iter = 0; iter < 3; iter++) {
+      for (let cIdx = 0; cIdx < reachConstraints.length; cIdx++) {
+        const [shW, maxReach] = reachConstraints[cIdx];
         const d = contactGoal.distanceTo(shW);
-        if (d > maxArmReach) {
-          contactGoal.lerp(shMid, THREE.MathUtils.clamp((d - maxArmReach) / d + 0.06, 0, 0.85));
+        if (d > maxReach) {
+          contactGoal.lerp(shMid, THREE.MathUtils.clamp((d - maxReach) / d + 0.06, 0, 0.85));
         }
       }
     }
@@ -3958,53 +5056,48 @@ class MechaRig implements IMechaRig {
   }
 
   public updatePose(state: MechaRenderState, scaledDt: number, unscaledDt: number): void {
-    // The KO animation progress uses the unscaled presentation clock after hitstop.
-    const poseDt = state.action === 'ko' && scaledDt > 0 ? unscaledDt : scaledDt;
+    const resolved = this.resolvePoseSpec(state);
+    const meta = MechaRig.POSE_PRIMITIVE_META[resolved.poseId];
+    const prevMeta = MechaRig.POSE_PRIMITIVE_META[this.lastPoseId];
+
+    // KO 倒地动画在 hitstop 结束后使用真实展示步长
+    const poseDt = meta.wholeBodyGround && scaledDt > 0 ? unscaledDt : scaledDt;
     const dt = Math.min(Math.max(poseDt, 0), 0.1);
     const realDt = Math.min(Math.max(unscaledDt, 0), 0.1);
     this.elapsedTime += dt;
     const t = this.elapsedTime;
 
-    // 离开 spin_kick 时将 pelvisYaw 归一化到 [-π, π]，防止回转抽搐
-    if (this.lastAction === 'spin_kick' && state.action !== 'spin_kick') {
+    // 离开整周旋踢原语 (spinYaw) 时将 pelvisYaw 归约到 [-π, π]，防止回转抽搐
+    if (prevMeta.spinYaw && !meta.spinYaw) {
       const twoPi = Math.PI * 2;
       let wrapped = ((this.pose.pelvisYaw % twoPi) + twoPi) % twoPi;
       if (wrapped > Math.PI) wrapped -= twoPi;
       this.pose.pelvisYaw = wrapped;
     }
-    if (state.action !== 'ko' || this.lastAction !== 'ko') {
+    if (!meta.wholeBodyGround || !prevMeta.wholeBodyGround) {
       this.koPostImpactTime = 0;
     } else if (state.actionProgress >= 0.999) {
       this.koPostImpactTime += dt;
     }
     this.lastAction = state.action;
+    this.lastPoseId = resolved.poseId;
 
     // 1. 根节点世界坐标（精准叠加 state.airHeight 实现真实腾空飞踢、高跃下砸与空中交锋！）
     const airH = state.airHeight ?? 0;
     this.root.position.set(state.position.x, state.position.y + airH, state.position.z);
     this.root.rotation.set(0, state.yaw, 0);
 
-    // 2. 爆发力阻尼驱动 15 关节武术骨骼
-    const target = this.computeTargetPose(state, t);
-    const isSnappyCombat =
-      state.action === 'melee1' ||
-      state.action === 'melee2' ||
-      state.action === 'melee3' ||
-      state.action === 'dash_attack' ||
-      state.action === 'parry_counter' ||
-      state.action === 'spin_kick' ||
-      state.action === 'aerial_slam' ||
-      state.action === 'fist_clash' ||
-      state.action === 'ult_active';
-    const snapLambda = isSnappyCombat ? 30.0 : 16.0;
+    // 2. 爆发力阻尼驱动 15 关节武术骨骼（原语解算 + 修饰器合成与解剖学限位）
+    const rawTarget = this.computeTargetPose(state, t, resolved.poseId, resolved.tempoScale);
+    const target = this.applyPoseModifier(rawTarget, resolved.poseId, resolved);
+    const baseLambda = meta.snappy ? 30.0 : 16.0;
+    const snapLambda = baseLambda * resolved.snapScale;
 
     this.pose.pelvisY = damp(this.pose.pelvisY, target.pelvisY, snapLambda, dt);
     this.pose.pelvisPitch = damp(this.pose.pelvisPitch, target.pelvisPitch, snapLambda, dt);
-    // spin_kick 期间高响应跟随 360° 旋踢角度
-    this.pose.pelvisYaw =
-      state.action === 'spin_kick'
-        ? damp(this.pose.pelvisYaw, target.pelvisYaw, 42.0, dt)
-        : damp(this.pose.pelvisYaw, target.pelvisYaw, snapLambda, dt);
+    this.pose.pelvisYaw = meta.spinYaw
+      ? damp(this.pose.pelvisYaw, target.pelvisYaw, 42.0 * resolved.snapScale, dt)
+      : damp(this.pose.pelvisYaw, target.pelvisYaw, snapLambda, dt);
     this.pose.pelvisRoll = damp(this.pose.pelvisRoll, target.pelvisRoll, snapLambda, dt);
 
     this.pose.torsoPitch = damp(this.pose.torsoPitch, target.torsoPitch, snapLambda, dt);
@@ -4073,7 +5166,7 @@ class MechaRig implements IMechaRig {
     const headTargetYaw =
       target.headYaw !== undefined
         ? target.headYaw
-        : state.action === 'spin_kick'
+        : meta.spinYaw
           ? 0
           : THREE.MathUtils.clamp(relYaw, -0.62, 0.62);
     b.head.rotation.set(
@@ -4098,14 +5191,11 @@ class MechaRig implements IMechaRig {
     b.rightKnee.rotation.set(this.pose.rKneeX, 0, 0);
     b.rightAnkle.rotation.set(this.pose.rAnkleX, 0, 0);
 
-    // 2.8 真实靴底/整身承重点接地约束（不透明停机坪顶面 Y = 0.000m；仅留 0.1mm 浮点余量实零贴合，避免负值穿台与 Z-fighting）
-    // - 地面承重动作：将真实最低靴底精准贴合台面实零（不穿地不浮空）；
-    // - 腾空/跃击动作（含 airHeight > 0 过渡帧）：仅单向防穿台托底，绝不将空中摆动脚强行拉地；
-    // - KO 动作：按整身 15 部件实际最低承重点贴合台面，保留已签收双臂卸力终态。
+    // 2.8 真实靴底/整身承重点接地约束（不透明停机坪顶面 Y = 0.000m；实零贴合，适配任意 bodyScale！）
     const GROUND_TARGET_Y = 0.0001;
     this.root.updateMatrixWorld(true);
     const isAirborne = airH > 0.001 || state.position.y > 0.001;
-    if (state.action === 'ko') {
+    if (meta.wholeBodyGround) {
       const wholeMinY = this.measureWholeBodyMinY();
       if (Number.isFinite(wholeMinY)) {
         if (!isAirborne || wholeMinY < GROUND_TARGET_Y) {
@@ -4119,12 +5209,7 @@ class MechaRig implements IMechaRig {
         this.measureCloudMinY(b.rightAnkle, this.bootSupportClouds.right),
       );
       if (Number.isFinite(bootMinY)) {
-        const isLeapingAction =
-          isAirborne ||
-          state.action === 'spin_kick' ||
-          state.action === 'aerial_slam' ||
-          state.action === 'melee3' ||
-          state.action === 'dash_attack';
+        const isLeapingAction = isAirborne || meta.leaping;
         if (isLeapingAction) {
           if (bootMinY < GROUND_TARGET_Y) {
             b.pelvis.position.y += GROUND_TARGET_Y - bootMinY;
@@ -4137,18 +5222,15 @@ class MechaRig implements IMechaRig {
       }
     }
 
-    if (state.action === 'fist_clash') this.poseClashArm(state);
+    if (meta.useClashIk) this.poseClashArm(state);
 
-    // 3. 极度克制微喷口尾焰：平时 0.0 完全隐藏，仅冲刺/高跃/音速冲拳瞬间短暂喷出极细气焰（硬帽 <= 1.38）
+    // 3. 极度克制微喷口尾焰：严格由 POSE_PRIMITIVE_META.burstJet 驱动（硬帽 <= 1.38）
     const isAirBurst = airH > 0.35 || state.position.y > 0.55;
-    const isBurstJet =
-      state.isDashing ||
-      state.action === 'dash' ||
-      state.action === 'dash_attack' ||
-      state.action === 'ult_active' ||
-      (state.action === 'aerial_slam' && state.actionProgress < 0.72) ||
-      (state.action === 'spin_kick' && state.actionProgress > 0.12 && state.actionProgress < 0.80) ||
-      isAirBurst;
+    const poseBurstJet =
+      typeof meta.burstJet === 'boolean'
+        ? meta.burstJet
+        : state.actionProgress > meta.burstJet.minP && state.actionProgress < meta.burstJet.maxP;
+    const isBurstJet = state.isDashing || poseBurstJet || isAirBurst;
 
     const targetThrust = state.isKo ? 0.0 : isBurstJet ? Math.min(1.38, 1.08 + state.boostIntensity * 0.30) : 0.0;
     this.currentThrust = damp(this.currentThrust, targetThrust, isBurstJet ? 28 : 22, dt);
@@ -4161,18 +5243,16 @@ class MechaRig implements IMechaRig {
       this.thrusterFlames[i].visible = showFlame;
     }
 
-    // 4. 材质状态同步（五大实体材质恒定零自发光！仅 fistGlowMat 随 fistChargeGlow 点亮双拳与小臂导管）
+    // 4. 材质状态同步（五大实体材质恒定零自发光！仅 fistGlowMat 随 fistChargeGlow 点亮）
     this.localHitFlash = Math.max(state.hitFlash, this.localHitFlash - realDt * 12.0);
     const fistGlow =
       state.fistChargeGlow !== undefined
         ? state.fistChargeGlow
-        : state.action === 'charge_start' || state.action === 'ult_startup'
+        : meta.defaultFistGlow === 'charge'
           ? Math.max(0.35, state.chargeRatio)
-          : state.action === 'ult_active' ||
-              state.action === 'fist_clash' ||
-              state.action === 'aerial_slam'
-            ? 0.95
-            : 0.0;
+          : meta.defaultFistGlow === 'none'
+            ? 0.0
+            : meta.defaultFistGlow;
 
     this.materials.updateVisualState({
       hitFlash: this.localHitFlash,
@@ -4186,7 +5266,7 @@ class MechaRig implements IMechaRig {
       time: t,
     });
 
-    // 5. 彻底取消大泡泡护盾球！仅在受击格挡/弹反瞬间于交叉小臂前方 0.55m 闪出极小冲击偏转弧光
+    // 5. 彻底取消大泡泡护盾球！仅在受击格挡/弹反瞬间于交叉小臂前方闪出极小冲击偏转弧光（同步适配 bodyScale）
     this.localShieldHit = Math.max(state.shieldHitFlash, this.localShieldHit - dt * 6.5);
     this.localParryFlash = Math.max(state.parryFlash, this.localParryFlash - dt * 5.0);
 
@@ -4196,7 +5276,11 @@ class MechaRig implements IMechaRig {
 
     this.shieldMesh.visible = guardFlashOpacity > 0.04;
     if (this.shieldMesh.visible) {
-      this.shieldMesh.position.set(0, this.pose.pelvisY + 0.56, 0.34);
+      this.shieldMesh.position.set(
+        0,
+        this.pose.pelvisY + 0.56 * this.bodyScale.height,
+        0.34 * this.bodyScale.depth,
+      );
       const su = this.shieldMat.uniforms;
       su.uTime.value = t;
       su.uOpacity.value = guardFlashOpacity;
@@ -4253,10 +5337,12 @@ class MechaRig implements IMechaRig {
     this.overdriveOverride = false;
     this.currentThrust = 0.0;
     this.lastAction = 'idle';
+    this.lastPoseId = 'idle_stance';
     this.koPostImpactTime = 0;
     this.shieldMesh.visible = false;
 
     const base = createCombatStancePose();
+    base.pelvisY *= this.bodyScale.height;
     Object.assign(this.pose, base);
 
     const b = this.bones;
@@ -4307,8 +5393,11 @@ class MechaRig implements IMechaRig {
   }
 }
 
-export function createMechaRig(id: MechaId, textures: ProceduralTexturePack): IMechaRig {
-  return new MechaRig(id, textures);
+export function createMechaRig(
+  idOrDef: MechaId | MechaDef,
+  textures: ProceduralTexturePack,
+): IMechaRig {
+  return new MechaRig(idOrDef, textures);
 }
 
 /**

@@ -1,0 +1,283 @@
+{
+  "schemaVersion": "6.0.0",
+  "rules": {
+    "allMatchesFullStatsActive": true,
+    "allMatchesRanked": true,
+    "targetAudience": "shenzhen_grade_5"
+  },
+  "starterKit": {
+    "mechaId": "valkyrie",
+    "tickets": 3,
+    "credits": 1500,
+    "alloy": 60,
+    "crystals": 0
+  },
+  "leveling": {
+    "minLevel": 1,
+    "maxLevel": 30,
+    "hpPctPerLevel": 0.015,
+    "shieldPctPerLevel": 0.012,
+    "damagePctPerLevel": 0.012,
+    "moveSpeedPctPerLevel": 0.002,
+    "costs": [
+      { "toLevel": 2, "credits": 120, "alloy": 6 },
+      { "toLevel": 3, "credits": 150, "alloy": 8 },
+      { "toLevel": 4, "credits": 180, "alloy": 10 },
+      { "toLevel": 5, "credits": 220, "alloy": 12 },
+      { "toLevel": 6, "credits": 260, "alloy": 14 },
+      { "toLevel": 7, "credits": 310, "alloy": 16 },
+      { "toLevel": 8, "credits": 360, "alloy": 18 },
+      { "toLevel": 9, "credits": 420, "alloy": 20 },
+      { "toLevel": 10, "credits": 490, "alloy": 24 },
+      { "toLevel": 11, "credits": 560, "alloy": 28 },
+      { "toLevel": 12, "credits": 640, "alloy": 32 },
+      { "toLevel": 13, "credits": 720, "alloy": 36 },
+      { "toLevel": 14, "credits": 810, "alloy": 40 },
+      { "toLevel": 15, "credits": 900, "alloy": 45 },
+      { "toLevel": 16, "credits": 1000, "alloy": 50 },
+      { "toLevel": 17, "credits": 1120, "alloy": 55 },
+      { "toLevel": 18, "credits": 1240, "alloy": 60 },
+      { "toLevel": 19, "credits": 1360, "alloy": 66 },
+      { "toLevel": 20, "credits": 1500, "alloy": 72 },
+      { "toLevel": 21, "credits": 1650, "alloy": 78 },
+      { "toLevel": 22, "credits": 1800, "alloy": 85 },
+      { "toLevel": 23, "credits": 1960, "alloy": 92 },
+      { "toLevel": 24, "credits": 2120, "alloy": 100 },
+      { "toLevel": 25, "credits": 2300, "alloy": 108 },
+      { "toLevel": 26, "credits": 2500, "alloy": 116 },
+      { "toLevel": 27, "credits": 2700, "alloy": 125 },
+      { "toLevel": 28, "credits": 2920, "alloy": 135 },
+      { "toLevel": 29, "credits": 3150, "alloy": 145 },
+      { "toLevel": 30, "credits": 3400, "alloy": 160 }
+    ]
+  },
+  "starUp": {
+    "minStar": 0,
+    "maxStar": 5,
+    "tiers": [
+      {
+        "toStar": 1,
+        "shards": 20,
+        "credits": 400,
+        "hpPct": 0.05,
+        "shieldPct": 0.05,
+        "damagePct": 0.04,
+        "energyGainPct": 0.03
+      },
+      {
+        "toStar": 2,
+        "shards": 40,
+        "credits": 800,
+        "hpPct": 0.10,
+        "shieldPct": 0.10,
+        "damagePct": 0.09,
+        "energyGainPct": 0.06
+      },
+      {
+        "toStar": 3,
+        "shards": 70,
+        "credits": 1400,
+        "hpPct": 0.16,
+        "shieldPct": 0.16,
+        "damagePct": 0.14,
+        "energyGainPct": 0.10
+      },
+      {
+        "toStar": 4,
+        "shards": 110,
+        "credits": 2200,
+        "hpPct": 0.23,
+        "shieldPct": 0.23,
+        "damagePct": 0.20,
+        "energyGainPct": 0.14
+      },
+      {
+        "toStar": 5,
+        "shards": 160,
+        "credits": 3200,
+        "hpPct": 0.32,
+        "shieldPct": 0.32,
+        "damagePct": 0.28,
+        "energyGainPct": 0.20
+      }
+    ]
+  },
+  "chips": {
+    "maxSlotsPerMecha": 2,
+    "slotUnlockLevels": [1, 10],
+    "catalog": [
+      {
+        "id": "chip_r_titanium_plate",
+        "name": "R 钛钢装甲芯片",
+        "rarity": "R",
+        "hpPct": 0.04,
+        "shieldPct": 0.03,
+        "damagePct": 0,
+        "moveSpeedPct": 0,
+        "critChanceAdd": 0,
+        "energyGainPct": 0
+      },
+      {
+        "id": "chip_r_pulse_coil",
+        "name": "R 脉冲线圈芯片",
+        "rarity": "R",
+        "hpPct": 0,
+        "shieldPct": 0,
+        "damagePct": 0.04,
+        "moveSpeedPct": 0,
+        "critChanceAdd": 0,
+        "energyGainPct": 0.03
+      },
+      {
+        "id": "chip_r_micro_thruster",
+        "name": "R 微型推进芯片",
+        "rarity": "R",
+        "hpPct": 0,
+        "shieldPct": 0.02,
+        "damagePct": 0.02,
+        "moveSpeedPct": 0.03,
+        "critChanceAdd": 0,
+        "energyGainPct": 0
+      },
+      {
+        "id": "chip_sr_aegis_core",
+        "name": "SR 苍穹壁垒芯片",
+        "rarity": "SR",
+        "hpPct": 0.08,
+        "shieldPct": 0.09,
+        "damagePct": 0,
+        "moveSpeedPct": 0,
+        "critChanceAdd": 0,
+        "energyGainPct": 0.04
+      },
+      {
+        "id": "chip_sr_overclock_edge",
+        "name": "SR 极光过载芯片",
+        "rarity": "SR",
+        "hpPct": 0,
+        "shieldPct": 0,
+        "damagePct": 0.08,
+        "moveSpeedPct": 0.02,
+        "critChanceAdd": 0.04,
+        "energyGainPct": 0.05
+      },
+      {
+        "id": "chip_sr_kinetic_drive",
+        "name": "SR 涡轮动力芯片",
+        "rarity": "SR",
+        "hpPct": 0.04,
+        "shieldPct": 0.04,
+        "damagePct": 0.04,
+        "moveSpeedPct": 0.05,
+        "critChanceAdd": 0.02,
+        "energyGainPct": 0.04
+      },
+      {
+        "id": "chip_ssr_singularity_core",
+        "name": "SSR 奇点核心芯片",
+        "rarity": "SSR",
+        "hpPct": 0.12,
+        "shieldPct": 0.12,
+        "damagePct": 0.12,
+        "moveSpeedPct": 0.04,
+        "critChanceAdd": 0.06,
+        "energyGainPct": 0.10
+      }
+    ]
+  },
+  "season": {
+    "durationDays": 30,
+    "initialRating": 1000,
+    "minRating": 800,
+    "winDeltaBase": 28,
+    "lossDeltaBase": -16,
+    "matchCreditsWin": 180,
+    "matchCreditsLoss": 90,
+    "matchAlloyWin": 10,
+    "matchAlloyLoss": 5,
+    "tiers": [
+      { "id": "bronze", "name": "青铜新兵", "minRating": 0, "seasonRewardTickets": 1, "seasonRewardCrystals": 160 },
+      { "id": "silver", "name": "白银卫士", "minRating": 1150, "seasonRewardTickets": 2, "seasonRewardCrystals": 320 },
+      { "id": "gold", "name": "黄金骑士", "minRating": 1350, "seasonRewardTickets": 3, "seasonRewardCrystals": 480 },
+      { "id": "platinum", "name": "铂金统帅", "minRating": 1600, "seasonRewardTickets": 5, "seasonRewardCrystals": 640 },
+      { "id": "ace", "name": "王牌机师", "minRating": 1900, "seasonRewardTickets": 8, "seasonRewardCrystals": 960 }
+    ]
+  },
+  "quiz": {
+    "incentiveModel": "C_DUAL_TRACK",
+    "setSize": 5,
+    "dailyEyeCareCap": {
+      "fullRewardLimit": 30,
+      "fullRewardMultiplier": 1.0,
+      "halfRewardLimit": 45,
+      "halfRewardMultiplier": 0.5,
+      "overCapMultiplier": 0.2,
+      "reminderMessage": "今天已经认真练习满 30 题啦！记得远眺放松眼睛 20 秒，继续答题仍可获得 50% 补给奖励哦。"
+    },
+    "perCorrectRewards": {
+      "easy": { "credits": 60, "alloy": 4 },
+      "medium": { "credits": 90, "alloy": 6 },
+      "hard": { "credits": 130, "alloy": 9 }
+    },
+    "attemptMultipliers": {
+      "firstTry": 1.0,
+      "secondTry": 0.5,
+      "thirdOrMore": 0.0
+    },
+    "explanationReadLockSec": 4,
+    "chestsByFirstTryCorrect": {
+      "5": {
+        "tier": "gold",
+        "label": "黄金空投宝箱",
+        "tickets": 1,
+        "crystals": 80,
+        "credits": 300,
+        "alloy": 20,
+        "message": "太棒啦！5 题全部一次答对，黄金补给箱空降成功！"
+      },
+      "4": {
+        "tier": "silver",
+        "label": "白银空投宝箱",
+        "tickets": 0,
+        "crystals": 100,
+        "credits": 220,
+        "alloy": 14,
+        "message": "表现很优秀！答对 4 题，收获白银补给箱！"
+      },
+      "3": {
+        "tier": "bronze",
+        "label": "青铜空投宝箱",
+        "tickets": 0,
+        "crystals": 50,
+        "credits": 140,
+        "alloy": 10,
+        "message": "稳扎稳打！一次答对 3 题，获得青铜补给箱！"
+      },
+      "default": {
+        "tier": "consolation",
+        "label": "鼓励补给包",
+        "tickets": 0,
+        "crystals": 0,
+        "credits": 60,
+        "alloy": 8,
+        "message": "完成一组练习也很棒！看看错题解析，下一组一定更厉害！"
+      }
+    },
+    "antiGuess": {
+      "minThinkSec": {
+        "easy": 2.5,
+        "medium": 4.5,
+        "hard": 7.0
+      },
+      "wrongRequeueGapMin": 3,
+      "wrongRequeueGapMax": 5,
+      "consecutiveWrongTrigger": 3,
+      "consecutiveWrongCooldownSec": 10,
+      "downgradeOnCooldown": true,
+      "blindTapSameSlotStreak": 5,
+      "blindTapRecentWindow": 4,
+      "blindTapMaxAccuracy": 0.35,
+      "blindTapCooldownSec": 15
+    }
+  }
+}
