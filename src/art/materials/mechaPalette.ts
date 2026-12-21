@@ -184,13 +184,18 @@ export function createMechaMaterialSet(
   const finish = def.assembly.armorFinish;
   const c = toMechaPaletteColors(p);
 
-  // 1. 主装甲（恒定零自发光；所有质感参数均由 armorFinish / palette.primary 驱动）
+  // 1. 主装甲（恒定零自发光；深色装甲适度提升环境反射强度以便雨夜清晰读取板甲切面）
+  const pr = ((p.primary.hex >> 16) & 0xff) / 255;
+  const pg = ((p.primary.hex >> 8) & 0xff) / 255;
+  const pb = (p.primary.hex & 0xff) / 255;
+  const primaryLuma = 0.2126 * pr + 0.7152 * pg + 0.0722 * pb;
+  const primaryEnvMult = primaryLuma < 0.22 ? 1.42 : 1.0;
   const primary = buildSolidPhysicalArmor(p.primary, textures, {
     metalness: finish.metalness,
     roughness: finish.roughness,
     clearcoat: finish.clearcoat,
     clearcoatRoughness: finish.clearcoatRoughness,
-    envMapIntensity: finish.envMapIntensity,
+    envMapIntensity: finish.envMapIntensity * primaryEnvMult,
     bumpScale: finish.bumpScale,
     useDetailMap: finish.useDetailMap,
     useRoughnessMap: true,

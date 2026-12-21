@@ -36,10 +36,14 @@ type PoolView struct {
 }
 
 type WalletView struct {
-	Credits  int `json:"credits"`
-	Alloy    int `json:"alloy"`
-	Crystals int `json:"crystals"`
-	Tickets  int `json:"tickets"`
+	Credits            int `json:"credits"`
+	Alloy              int `json:"alloy"`
+	Crystals           int `json:"crystals"`
+	Tickets            int `json:"tickets"`
+	BattleFuel         int `json:"battleFuel"`
+	MaxBattleFuel      int `json:"maxBattleFuel"`
+	BattleFuelProgress int `json:"battleFuelProgress"`
+	QuestionsPerBattle int `json:"questionsPerBattle"`
 }
 
 type PullRequest struct {
@@ -145,10 +149,13 @@ func (s *Service) ListPools(ctx context.Context, user *auth.User) ([]PoolView, W
 
 	var w WalletView
 	if err := s.sqlDB.QueryRowContext(ctx, `
-		SELECT credits, alloy, crystals, tickets FROM wallets WHERE user_id = ?
-	`, user.ID).Scan(&w.Credits, &w.Alloy, &w.Crystals, &w.Tickets); err != nil {
+		SELECT credits, alloy, crystals, tickets, battle_fuel, battle_fuel_progress FROM wallets WHERE user_id = ?
+	`, user.ID).Scan(&w.Credits, &w.Alloy, &w.Crystals, &w.Tickets, &w.BattleFuel, &w.BattleFuelProgress); err != nil {
 		return nil, WalletView{}, err
 	}
+	fuelCfg := snap.Progression.Rules.NormalizedBattleFuel()
+	w.MaxBattleFuel = fuelCfg.MaxFuel
+	w.QuestionsPerBattle = fuelCfg.QuestionsPerBattle
 	return views, w, nil
 }
 
@@ -213,6 +220,9 @@ func (s *Service) Pull(ctx context.Context, user *auth.User, req PullRequest) (*
 			if err != nil {
 				return err
 			}
+			fuelCfg := snap.Progression.Rules.NormalizedBattleFuel()
+			wallet.MaxBattleFuel = fuelCfg.MaxFuel
+			wallet.QuestionsPerBattle = fuelCfg.QuestionsPerBattle
 			resp = &PullResponse{
 				PoolID:           poolID,
 				BatchID:          batchID,
@@ -231,6 +241,9 @@ func (s *Service) Pull(ctx context.Context, user *auth.User, req PullRequest) (*
 		if err != nil {
 			return err
 		}
+		fuelCfg := snap.Progression.Rules.NormalizedBattleFuel()
+		wallet.MaxBattleFuel = fuelCfg.MaxFuel
+		wallet.QuestionsPerBattle = fuelCfg.QuestionsPerBattle
 
 		var totalCost int
 		if costType == "tickets" {
@@ -588,10 +601,12 @@ func loadPity(ctx context.Context, conn *sql.Conn, userID int64, poolID string) 
 
 func loadWalletConn(ctx context.Context, conn *sql.Conn, userID int64) (WalletView, error) {
 	var w WalletView
-	err := conn.QueryRowContext(ctx, `
-		SELECT credits, alloy, crystals, tickets FROM wallets WHERE user_id = ?
-	`, userID).Scan(&w.Credits, &w.Alloy, &w.Crystals, &w.Tickets)
-	return w, err
+	if err := conn.QueryRowContext(ctx, `
+		SELECT credits, alloy, crystals, tickets, battle_fuel, battle_fuel_progress FROM wallets WHERE user_id = ?
+	`, userID).Scan(&w.Credits, &w.Alloy, &w.Crystals, &w.Tickets, &w.BattleFuel, &w.BattleFuelProgress); err != nil {
+		return WalletView{}, err
+	}
+	return w, nil
 }
 
 func insertLedger(ctx context.Context, conn *sql.Conn, userID int64, currency string, delta, after int, reason, refID string, nowMs int64) error {

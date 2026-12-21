@@ -25,11 +25,12 @@ var (
 	ErrMechaNotOwned        = errors.New("尚未拥有所选出战机甲")
 	ErrInvalidMecha         = errors.New("对手或出战机甲配置不存在")
 	ErrMatchNotFound        = errors.New("对局记录不存在")
-	ErrInvalidTicket        = errors.New("对局票据校验失败")
-	ErrMatchAlreadyFinished = errors.New("该对局已核销结算，禁止重复提交")
-	ErrTicketExpired        = errors.New("对局票据已过期")
-	ErrTooFastFinish        = errors.New("对局真实耗时不足 10 秒，疑似异常上报")
-	ErrStatsOutOfBounds     = errors.New("战报数值超出合理安全上界")
+	ErrInvalidTicket          = errors.New("对局票据校验失败")
+	ErrMatchAlreadyFinished   = errors.New("该对局已核销结算，禁止重复提交")
+	ErrTicketExpired          = errors.New("对局票据已过期")
+	ErrTooFastFinish          = errors.New("对局真实耗时不足 10 秒，疑似异常上报")
+	ErrStatsOutOfBounds       = errors.New("战报数值超出合理安全上界")
+	ErrInsufficientBattleFuel = errors.New("出击燃料不足，先去做题充能吧！")
 )
 
 const (
@@ -65,6 +66,10 @@ type StartResponse struct {
 	AllMatchesFullStatsActive bool                        `json:"allMatchesFullStatsActive"`
 	AllMatchesRanked          bool                        `json:"allMatchesRanked"`
 	ExpiresAtMs               int64                       `json:"expiresAtMs"`
+	BattleFuel                int                         `json:"battleFuel"`
+	MaxBattleFuel             int                         `json:"maxBattleFuel"`
+	BattleFuelProgress        int                         `json:"battleFuelProgress"`
+	QuestionsPerBattle        int                         `json:"questionsPerBattle"`
 }
 
 type FinishRequest struct {
@@ -213,10 +218,6 @@ func generateSeed() int64 {
 
 // Start 开启一场 100% 全属性生效且统一入榜的对局，签发一次性 32B 防重放 ticket（仅落盘 SHA-256）。
 func (s *Service) Start(ctx context.Context, userID int64, req StartRequest) (*StartResponse, error) {
-	if err := EnsureSchema(ctx, s.sqlDB); err != nil {
-		return nil, err
-	}
-
 	snap := s.catalog.Snapshot()
 	prog := snap.Progression
 
@@ -243,32 +244,6 @@ func (s *Service) Start(ctx context.Context, userID int64, req StartRequest) (*S
 		return nil, fmt.Errorf("%w: p2MechaId=%s", ErrInvalidMecha, p2ID)
 	}
 
-	var p1Level, p1Star int
-	var chip1, chip2 string
-	err := s.sqlDB.QueryRowContext(ctx, `
-		SELECT level, star, chip_slot_1, chip_slot_2
-		FROM user_mechas
-		WHERE user_id = ? AND mecha_id = ?
-	`, userID, p1ID).Scan(&p1Level, &p1Star, &chip1, &chip2)
-	if err == sql.ErrNoRows {
-		return nil, ErrMechaNotOwned
-	}
-	if err != nil {
-		return nil, fmt.Errorf("query owned p1 mecha: %w", err)
-	}
-
-	p1Mods := progression.ComputeCombatModifiers(prog, p1Level, p1Star, []string{chip1, chip2})
-
-	p2Lv := req.P2Level
-	if p2Lv <= 0 {
-		p2Lv = 1
-	}
-	p2St := req.P2Star
-	if p2St < 0 {
-		p2St = 0
-	}
-	p2Mods := progression.ComputeCombatModifiers(prog, p2Lv, p2St, nil)
-
 	now := s.Now()
 	nowMs := now.UnixMilli()
 	ttl := s.TicketTTL
@@ -287,11 +262,66 @@ func (s *Service) Start(ctx context.Context, userID int64, req StartRequest) (*S
 		return nil, err
 	}
 	seed := generateSeed()
+	fuelCfg := prog.Rules.NormalizedBattleFuel()
 
+	tx, err := s.sqlDB.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, fmt.Errorf("begin start match tx: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	// 在事务内读取出战机甲快照，确保并发升级时战斗倍率一致
+	var p1Level, p1Star int
+	var chip1, chip2 string
+	err = tx.QueryRowContext(ctx, `
+		SELECT level, star, chip_slot_1, chip_slot_2
+		FROM user_mechas
+		WHERE user_id = ? AND mecha_id = ?
+	`, userID, p1ID).Scan(&p1Level, &p1Star, &chip1, &chip2)
+	if err == sql.ErrNoRows {
+		return nil, ErrMechaNotOwned
+	}
+	if err != nil {
+		return nil, fmt.Errorf("query owned p1 mecha: %w", err)
+	}
+	p1Mods := progression.ComputeCombatModifiers(prog, p1Level, p1Star, []string{chip1, chip2})
+	p2Lv := req.P2Level
+	if p2Lv <= 0 {
+		p2Lv = 1
+	}
+	p2St := req.P2Star
+	if p2St < 0 {
+		p2St = 0
+	}
+	p2Mods := progression.ComputeCombatModifiers(prog, p2Lv, p2St, nil)
 	p1ModJSON, _ := json.Marshal(p1Mods)
 	p2ModJSON, _ := json.Marshal(p2Mods)
 
-	res, err := s.sqlDB.ExecContext(ctx, `
+	// 原子扣除 1 格出击燃料（严禁未答题无限免费开战）
+	deductRes, err := tx.ExecContext(ctx, `
+		UPDATE wallets
+		SET battle_fuel = battle_fuel - 1, updated_at = ?
+		WHERE user_id = ? AND battle_fuel >= 1
+	`, nowMs, userID)
+	if err != nil {
+		return nil, fmt.Errorf("deduct battle fuel: %w", err)
+	}
+	deducted, err := deductRes.RowsAffected()
+	if err != nil {
+		return nil, fmt.Errorf("fuel rows affected: %w", err)
+	}
+	if deducted != 1 {
+		return nil, fmt.Errorf("%w（每答对 %d 题补充 1 格）", ErrInsufficientBattleFuel, fuelCfg.QuestionsPerBattle)
+	}
+
+	var fuelAfter, fuelProgress int
+	if err := tx.QueryRowContext(ctx, `
+		SELECT battle_fuel, battle_fuel_progress FROM wallets WHERE user_id = ?
+	`, userID).Scan(&fuelAfter, &fuelProgress); err != nil {
+		return nil, fmt.Errorf("query fuel after deduct: %w", err)
+	}
+
+	res, err := tx.ExecContext(ctx, `
 		INSERT INTO matches (
 			season_id, user_id, p1_mecha_id, p2_mecha_id, p1_level, p1_star,
 			winner_slot, user_won, reason, duration_sec, seed,
@@ -309,6 +339,17 @@ func (s *Service) Start(ctx context.Context, userID int64, req StartRequest) (*S
 		return nil, fmt.Errorf("get match id: %w", err)
 	}
 
+	if _, err := tx.ExecContext(ctx, `
+		INSERT INTO currency_ledger (user_id, currency, delta, balance_after, reason, ref_id, created_at)
+		VALUES (?, 'battle_fuel', -1, ?, 'match_start', ?, ?)
+	`, userID, fuelAfter, fmt.Sprintf("match:%d", matchID), nowMs); err != nil {
+		return nil, fmt.Errorf("insert battle_fuel ledger: %w", err)
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, fmt.Errorf("commit start match tx: %w", err)
+	}
+
 	return &StartResponse{
 		MatchID:                   matchID,
 		MatchTicket:               rawTicket,
@@ -323,16 +364,16 @@ func (s *Service) Start(ctx context.Context, userID int64, req StartRequest) (*S
 		AllMatchesFullStatsActive: true,
 		AllMatchesRanked:          true,
 		ExpiresAtMs:               expiresAtMs,
+		BattleFuel:                fuelAfter,
+		MaxBattleFuel:             fuelCfg.MaxFuel,
+		BattleFuelProgress:        fuelProgress,
+		QuestionsPerBattle:        fuelCfg.QuestionsPerBattle,
 	}, nil
 }
 
 // Finish 一次性核销 matchTicket（RowsAffected==1 防重放）、校验真实耗时 >= 10s 与战报上界，
 // 原子发放温和对局奖励、无条件写入赛季榜统计与机甲生涯胜负，并记录不可变货币账本。
 func (s *Service) Finish(ctx context.Context, userID int64, req FinishRequest) (*FinishResponse, error) {
-	if err := EnsureSchema(ctx, s.sqlDB); err != nil {
-		return nil, err
-	}
-
 	if req.MatchID <= 0 || strings.TrimSpace(req.MatchTicket) == "" {
 		return nil, fmt.Errorf("%w: 缺少 matchId 或 matchTicket", ErrInvalidInput)
 	}
@@ -549,10 +590,13 @@ func (s *Service) Finish(ctx context.Context, userID int64, req FinishRequest) (
 	// 发放温和对局奖励并写不可变账本
 	var w progression.WalletSnapshot
 	if err := tx.QueryRowContext(ctx, `
-		SELECT credits, alloy, crystals, tickets FROM wallets WHERE user_id = ?
-	`, userID).Scan(&w.Credits, &w.Alloy, &w.Crystals, &w.Tickets); err != nil {
+		SELECT credits, alloy, crystals, tickets, battle_fuel, battle_fuel_progress FROM wallets WHERE user_id = ?
+	`, userID).Scan(&w.Credits, &w.Alloy, &w.Crystals, &w.Tickets, &w.BattleFuel, &w.BattleFuelProgress); err != nil {
 		return nil, fmt.Errorf("query wallet: %w", err)
 	}
+	fuelCfg := snap.Progression.Rules.NormalizedBattleFuel()
+	w.MaxBattleFuel = fuelCfg.MaxFuel
+	w.QuestionsPerBattle = fuelCfg.QuestionsPerBattle
 	w.Credits += creditsReward
 	w.Alloy += alloyReward
 	if _, err := tx.ExecContext(ctx, `

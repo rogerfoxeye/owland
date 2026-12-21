@@ -147,6 +147,17 @@ func TestMatchStartFinishAntiReplayAndStats(t *testing.T) {
 		t.Fatalf("expected ErrMatchAlreadyFinished on replay, got %v", err)
 	}
 
+	// Exhaust starter fuel (2 -> 0) and confirm a 3rd match without quiz charge is blocked
+	if _, err := sqlDB.ExecContext(ctx, `UPDATE wallets SET battle_fuel = 0 WHERE user_id = ?`, userID); err != nil {
+		t.Fatalf("drain fuel: %v", err)
+	}
+	if _, err := svc.Start(ctx, userID, StartRequest{P1MechaID: "valkyrie", P2MechaID: "titan"}); !errors.Is(err, ErrInsufficientBattleFuel) {
+		t.Fatalf("expected ErrInsufficientBattleFuel without quiz charge, got %v", err)
+	}
+	if _, err := sqlDB.ExecContext(ctx, `UPDATE wallets SET battle_fuel = 1 WHERE user_id = ?`, userID); err != nil {
+		t.Fatalf("recharge fuel: %v", err)
+	}
+
 	// Second match (Loss) verifies streak reset + total_losses increment
 	st2, err := svc.Start(ctx, userID, StartRequest{P1MechaID: "valkyrie", P2MechaID: "titan"})
 	if err != nil {

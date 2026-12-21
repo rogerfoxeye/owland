@@ -1,6 +1,6 @@
 {
   "schemaVersion": "6.0.0",
-  "catalogHash": "8767e263d6180fbc0e97c6fddca6ff4668c84e99e5376f84f751a6795bb109d0",
+  "catalogHash": "db8e704d534eb805c0051bb4690863c1a753e7329d5cb57e59551adb4191b4e4",
   "energyRules": {
     "readonlyMax": 100,
     "ultimateEnergyCost": 100,
@@ -60,7 +60,7 @@
       "craterRadius": 0,
       "allowCrit": false,
       "vfxPreset": "jab_sparks",
-      "sfxPreset": "melee_hit",
+      "sfxPreset": "plasma_whip",
       "aiWeight": 1,
       "comboSteps": [
         {
@@ -89,7 +89,7 @@
           "allowCrit": false,
           "chainProb": 0.8,
           "vfxPreset": "jab_sparks",
-          "sfxPreset": "melee_hit"
+          "sfxPreset": "plasma_whip"
         },
         {
           "stepIndex": 2,
@@ -118,7 +118,7 @@
           "chainProb": 0.74,
           "offenseSpinBranchProb": 0.28,
           "vfxPreset": "hook_sparks",
-          "sfxPreset": "melee_hit"
+          "sfxPreset": "plasma_whip"
         },
         {
           "stepIndex": 3,
@@ -146,7 +146,7 @@
           "allowCrit": false,
           "chainProb": 0,
           "vfxPreset": "uppercut_launch",
-          "sfxPreset": "melee_hit"
+          "sfxPreset": "plasma_whip"
         }
       ],
       "dashAttack": {
@@ -168,7 +168,7 @@
         "allowCrit": false,
         "chainsIntoStep2": true,
         "vfxPreset": "dash_fist",
-        "sfxPreset": "melee_hit"
+        "sfxPreset": "plasma_whip"
       }
     },
     "valk_defense": {
@@ -252,7 +252,7 @@
       "craterRadius": 0,
       "allowCrit": false,
       "vfxPreset": "spin_kick_ring",
-      "sfxPreset": "melee_swing",
+      "sfxPreset": "plasma_whip",
       "aiWeight": 0.36
     },
     "valk_offense_slam": {
@@ -340,9 +340,9 @@
     },
     "ronin_combo": {
       "id": "ronin_combo",
-      "name": "暗影武道三连",
+      "name": "暗影拔刀三连",
       "category": "BASIC_COMBO",
-      "poseId": "combo_jab",
+      "poseId": "iaido_hilt_check",
       "duration": 0.41,
       "windupSec": 0.13,
       "hitAtSec": 0.13,
@@ -368,14 +368,14 @@
       "airApex": 0,
       "craterRadius": 0,
       "allowCrit": false,
-      "vfxPreset": "jab_sparks",
-      "sfxPreset": "melee_hit",
+      "vfxPreset": "katana_glint_draw",
+      "sfxPreset": "blade_slash",
       "aiWeight": 1,
       "comboSteps": [
         {
           "stepIndex": 1,
-          "name": "暗影刺拳",
-          "poseId": "combo_jab",
+          "name": "居合柄击",
+          "poseId": "iaido_hilt_check",
           "damage": 11,
           "shieldMultiplier": 0.94,
           "shieldPierceRatio": 0,
@@ -397,13 +397,13 @@
           "energyGainOnHit": 3,
           "allowCrit": false,
           "chainProb": 0.8,
-          "vfxPreset": "jab_sparks",
-          "sfxPreset": "melee_hit"
+          "vfxPreset": "katana_glint_draw",
+          "sfxPreset": "blade_slash"
         },
         {
           "stepIndex": 2,
-          "name": "广弧反手勾",
-          "poseId": "combo_hook",
+          "name": "横一文字斩",
+          "poseId": "katana_slash_h",
           "damage": 15,
           "shieldMultiplier": 1,
           "shieldPierceRatio": 0,
@@ -426,13 +426,13 @@
           "allowCrit": false,
           "chainProb": 0.74,
           "offenseSpinBranchProb": 0.28,
-          "vfxPreset": "hook_sparks",
-          "sfxPreset": "melee_hit"
+          "vfxPreset": "katana_arc_h",
+          "sfxPreset": "blade_slash"
         },
         {
           "stepIndex": 3,
-          "name": "蓄劲裂空上勾",
-          "poseId": "combo_uppercut",
+          "name": "斜断袈裟斩",
+          "poseId": "katana_cleave_v",
           "damage": 32,
           "shieldMultiplier": 1.12,
           "shieldPierceRatio": 0,
@@ -454,12 +454,12 @@
           "energyGainOnHit": 6,
           "allowCrit": false,
           "chainProb": 0,
-          "vfxPreset": "uppercut_launch",
-          "sfxPreset": "melee_hit"
+          "vfxPreset": "katana_arc_diag",
+          "sfxPreset": "blade_slash"
         }
       ],
       "dashAttack": {
-        "name": "贴地贯拳突袭",
+        "name": "贴地突刺居合",
         "poseId": "low_lunge",
         "damage": 17,
         "shieldMultiplier": 0.98,
@@ -476,15 +476,15 @@
         "energyGainOnHit": 4,
         "allowCrit": false,
         "chainsIntoStep2": true,
-        "vfxPreset": "dash_fist",
-        "sfxPreset": "melee_hit"
+        "vfxPreset": "katana_thrust_line",
+        "sfxPreset": "blade_slash"
       }
     },
     "ronin_defense": {
       "id": "ronin_defense",
       "name": "暗影居合格挡",
       "category": "DEFENSE",
-      "poseId": "guard",
+      "poseId": "iaido_guard",
       "duration": 0.34,
       "windupSec": 0,
       "hitAtSec": 0.15,
@@ -510,8 +510,8 @@
       "airApex": 0,
       "craterRadius": 0,
       "allowCrit": false,
-      "vfxPreset": "guard_deflect",
-      "sfxPreset": "shield_block",
+      "vfxPreset": "blade_deflect_arc",
+      "sfxPreset": "blade_parry",
       "aiWeight": 1,
       "defenseSpec": {
         "guardDamageReduction": 0.65,
@@ -525,15 +525,15 @@
         "counterDamage": 30,
         "counterShieldMultiplier": 1.15,
         "counterRange": 5.4,
-        "counterPoseId": "parry_counter",
+        "counterPoseId": "iaido_counter",
         "counterAllowCrit": false
       }
     },
     "ronin_offense_spin": {
       "id": "ronin_offense_spin",
-      "name": "旋风裂地踢",
+      "name": "旋风回刀斩",
       "category": "OFFENSE",
-      "poseId": "spin_kick",
+      "poseId": "katana_whirl_slash",
       "duration": 0.68,
       "windupSec": 0.14,
       "hitAtSec": 0.25,
@@ -560,15 +560,15 @@
       "airApex": 1.85,
       "craterRadius": 0,
       "allowCrit": false,
-      "vfxPreset": "spin_kick_ring",
-      "sfxPreset": "melee_swing",
+      "vfxPreset": "katana_whirl_ring",
+      "sfxPreset": "blade_slash",
       "aiWeight": 0.36
     },
     "ronin_offense_slam": {
       "id": "ronin_offense_slam",
-      "name": "流星高跃重砸",
+      "name": "流星断岳斩",
       "category": "OFFENSE",
-      "poseId": "aerial_slam",
+      "poseId": "katana_meteor_cleave",
       "duration": 1.05,
       "windupSec": 0.28,
       "hitAtSec": 0.68,
@@ -595,15 +595,15 @@
       "airApex": 4.2,
       "craterRadius": 3.6,
       "allowCrit": false,
-      "vfxPreset": "aerial_slam_crater",
-      "sfxPreset": "wall_impact",
+      "vfxPreset": "katana_cleave_crater",
+      "sfxPreset": "blade_slash",
       "aiWeight": 0.17
     },
     "ronin_ult": {
       "id": "ronin_ult",
       "name": "煌金陨星",
       "category": "ULTIMATE",
-      "poseId": "ult_dash",
+      "poseId": "iaido_moon_ult",
       "duration": 1.45,
       "windupSec": 0.12,
       "hitAtSec": 0.34,
@@ -651,7 +651,7 @@
       "id": "titan_combo",
       "name": "重炮打桩三连",
       "category": "BASIC_COMBO",
-      "poseId": "combo_jab",
+      "poseId": "piston_hammer",
       "poseModifier": {
         "tempoScale": 0.88,
         "amplitude": 1.12,
@@ -683,17 +683,17 @@
       "airApex": 0,
       "craterRadius": 0,
       "allowCrit": false,
-      "vfxPreset": "jab_sparks",
-      "sfxPreset": "melee_hit",
+      "vfxPreset": "piston_cone_jab",
+      "sfxPreset": "piston_slam",
       "aiWeight": 1,
       "comboSteps": [
         {
           "stepIndex": 1,
-          "name": "左重摆拳",
-          "poseId": "combo_jab",
+          "name": "液压打桩直拳",
+          "poseId": "piston_hammer",
           "poseModifier": {
             "tempoScale": 0.88,
-            "amplitude": 1.08
+            "amplitude": 1.12
           },
           "damage": 15,
           "shieldMultiplier": 1.22,
@@ -717,16 +717,16 @@
           "energyGainOnHit": 3.5,
           "allowCrit": false,
           "chainProb": 0.77,
-          "vfxPreset": "jab_sparks",
-          "sfxPreset": "melee_hit"
+          "vfxPreset": "piston_cone_jab",
+          "sfxPreset": "piston_slam"
         },
         {
           "stepIndex": 2,
-          "name": "液压直冲拳",
-          "poseId": "combo_hook",
+          "name": "推土重盾横扫",
+          "poseId": "heavy_sweep",
           "poseModifier": {
             "tempoScale": 0.86,
-            "amplitude": 1.14
+            "amplitude": 1.16
           },
           "damage": 21,
           "shieldMultiplier": 1.28,
@@ -751,16 +751,16 @@
           "allowCrit": false,
           "chainProb": 0.71,
           "offenseSpinBranchProb": 0.2,
-          "vfxPreset": "hook_sparks",
-          "sfxPreset": "melee_hit"
+          "vfxPreset": "bunker_sweep_wall",
+          "sfxPreset": "piston_slam"
         },
         {
           "stepIndex": 3,
-          "name": "双缸打桩重轰",
-          "poseId": "combo_uppercut",
+          "name": "双臂跃砸碎地",
+          "poseId": "twin_smash",
           "poseModifier": {
             "tempoScale": 0.84,
-            "amplitude": 1.16
+            "amplitude": 1.18
           },
           "damage": 42,
           "shieldMultiplier": 1.44,
@@ -784,15 +784,15 @@
           "energyGainOnHit": 7,
           "allowCrit": false,
           "chainProb": 0,
-          "vfxPreset": "uppercut_launch",
-          "sfxPreset": "melee_hit"
+          "vfxPreset": "magma_spike_burst",
+          "sfxPreset": "magma_quake"
         }
       ],
       "dashAttack": {
         "name": "重肩蛮牛突进",
         "poseId": "shoulder_ram",
         "poseModifier": {
-          "amplitude": 1.12
+          "amplitude": 1.14
         },
         "damage": 22,
         "shieldMultiplier": 1.26,
@@ -811,17 +811,17 @@
         "allowCrit": false,
         "chainsIntoStep2": true,
         "vfxPreset": "shoulder_ram_burst",
-        "sfxPreset": "melee_hit"
+        "sfxPreset": "piston_slam"
       }
     },
     "titan_defense": {
       "id": "titan_defense",
       "name": "铁壁反震",
       "category": "DEFENSE",
-      "poseId": "guard",
+      "poseId": "fortress_brace",
       "poseModifier": {
-        "amplitude": 0.65,
-        "pelvisYOffset": -0.06
+        "amplitude": 0.85,
+        "pelvisYOffset": -0.08
       },
       "duration": 0.4,
       "windupSec": 0,
@@ -849,7 +849,7 @@
       "craterRadius": 0,
       "allowCrit": false,
       "vfxPreset": "parry_shockwave",
-      "sfxPreset": "shield_block",
+      "sfxPreset": "piston_slam",
       "aiWeight": 1,
       "defenseSpec": {
         "guardDamageReduction": 0.65,
@@ -863,7 +863,7 @@
         "counterDamage": 35,
         "counterShieldMultiplier": 1.34,
         "counterRange": 5.4,
-        "counterPoseId": "parry_counter",
+        "counterPoseId": "bunker_counter",
         "counterAllowCrit": false
       }
     },
@@ -905,14 +905,14 @@
       "allowCrit": false,
       "superArmor": true,
       "vfxPreset": "shoulder_ram_burst",
-      "sfxPreset": "wall_impact",
+      "sfxPreset": "piston_slam",
       "aiWeight": 0.36
     },
     "titan_offense_slam": {
       "id": "titan_offense_slam",
       "name": "震地崩砸",
       "category": "OFFENSE",
-      "poseId": "aerial_slam",
+      "poseId": "bunker_quake_slam",
       "poseModifier": {
         "tempoScale": 0.85,
         "amplitude": 1.16
@@ -944,15 +944,15 @@
       "airApex": 3.6,
       "craterRadius": 4.8,
       "allowCrit": false,
-      "vfxPreset": "aerial_slam_crater",
-      "sfxPreset": "wall_impact",
+      "vfxPreset": "quake_spire_crater",
+      "sfxPreset": "magma_quake",
       "aiWeight": 0.24
     },
     "titan_ult": {
       "id": "titan_ult",
       "name": "熔核崩山",
       "category": "ULTIMATE",
-      "poseId": "ult_dash",
+      "poseId": "pile_cataclysm_ult",
       "poseModifier": {
         "tempoScale": 0.88,
         "amplitude": 1.16
@@ -1005,12 +1005,12 @@
     },
     "phantom_combo": {
       "id": "phantom_combo",
-      "name": "疾风双刃连刺",
+      "name": "疾风双刃连斩",
       "category": "BASIC_COMBO",
-      "poseId": "combo_jab",
+      "poseId": "twin_cross_slash",
       "poseModifier": {
         "tempoScale": 1.18,
-        "amplitude": 0.96,
+        "amplitude": 1.04,
         "snapScale": 1.24
       },
       "duration": 0.36,
@@ -1047,14 +1047,14 @@
       "airApex": 0,
       "craterRadius": 0,
       "allowCrit": false,
-      "vfxPreset": "jab_sparks",
-      "sfxPreset": "melee_hit",
+      "vfxPreset": "twin_x_sparks",
+      "sfxPreset": "blink_zip",
       "aiWeight": 1,
       "comboSteps": [
         {
           "stepIndex": 1,
-          "name": "双刃快刺",
-          "poseId": "combo_jab",
+          "name": "交叉瞬斩",
+          "poseId": "twin_cross_slash",
           "poseModifier": {
             "tempoScale": 1.18
           },
@@ -1088,16 +1088,15 @@
           "energyGainOnHit": 2.5,
           "allowCrit": false,
           "chainProb": 0.84,
-          "vfxPreset": "jab_sparks",
-          "sfxPreset": "melee_hit"
+          "vfxPreset": "twin_x_sparks",
+          "sfxPreset": "blink_zip"
         },
         {
           "stepIndex": 2,
-          "name": "交叉影连切",
-          "poseId": "combo_hook",
+          "name": "回旋双刃舞",
+          "poseId": "spin_blade_flurry",
           "poseModifier": {
-            "tempoScale": 1.15,
-            "mirror": true
+            "tempoScale": 1.15
           },
           "damage": 14,
           "multiHitTimes": [
@@ -1130,8 +1129,8 @@
           "allowCrit": false,
           "chainProb": 0.78,
           "offenseSpinBranchProb": 0.32,
-          "vfxPreset": "hook_sparks",
-          "sfxPreset": "melee_hit"
+          "vfxPreset": "twin_helix_slash",
+          "sfxPreset": "blade_slash"
         },
         {
           "stepIndex": 3,
@@ -1163,7 +1162,7 @@
           "allowCrit": true,
           "chainProb": 0,
           "vfxPreset": "phase_strike_slash",
-          "sfxPreset": "melee_hit"
+          "sfxPreset": "blink_zip"
         }
       ],
       "dashAttack": {
@@ -1188,15 +1187,15 @@
         "energyGainOnHit": 3.5,
         "allowCrit": false,
         "chainsIntoStep2": true,
-        "vfxPreset": "phase_strike_slash",
-        "sfxPreset": "melee_hit"
+        "vfxPreset": "blink_cut_line",
+        "sfxPreset": "blink_zip"
       }
     },
     "phantom_defense": {
       "id": "phantom_defense",
       "name": "幻闪卸力",
       "category": "DEFENSE",
-      "poseId": "guard",
+      "poseId": "mist_evade_guard",
       "poseModifier": {
         "snapScale": 1.24,
         "pelvisYOffset": 0.04
@@ -1227,7 +1226,7 @@
       "craterRadius": 0,
       "allowCrit": false,
       "vfxPreset": "parry_blink",
-      "sfxPreset": "shield_block",
+      "sfxPreset": "blink_zip",
       "aiWeight": 1,
       "defenseSpec": {
         "guardDamageReduction": 0.65,
@@ -1241,15 +1240,15 @@
         "counterDamage": 28,
         "counterShieldMultiplier": 1.05,
         "counterRange": 5.4,
-        "counterPoseId": "parry_counter",
+        "counterPoseId": "mirage_counter",
         "counterAllowCrit": true
       }
     },
     "phantom_offense_spin": {
       "id": "phantom_offense_spin",
-      "name": "回旋双剪脚",
+      "name": "双旋幻刃剪",
       "category": "OFFENSE",
-      "poseId": "spin_kick",
+      "poseId": "twin_scissor_spin",
       "poseModifier": {
         "tempoScale": 1.18,
         "amplitude": 1.08
@@ -1289,15 +1288,15 @@
       "airApex": 1.9,
       "craterRadius": 0,
       "allowCrit": true,
-      "vfxPreset": "spin_kick_ring",
-      "sfxPreset": "melee_swing",
+      "vfxPreset": "mirage_scissor_rings",
+      "sfxPreset": "blink_zip",
       "aiWeight": 0.38
     },
     "phantom_offense_slam": {
       "id": "phantom_offense_slam",
       "name": "跃空旋刃坠",
       "category": "OFFENSE",
-      "poseId": "phase_strike",
+      "poseId": "phase_dive_xcut",
       "poseModifier": {
         "tempoScale": 1.15,
         "amplitude": 1.06
@@ -1329,15 +1328,15 @@
       "airApex": 4.4,
       "craterRadius": 2.8,
       "allowCrit": true,
-      "vfxPreset": "phase_strike_slash",
-      "sfxPreset": "wall_impact",
+      "vfxPreset": "phase_dive_xcrater",
+      "sfxPreset": "blade_slash",
       "aiWeight": 0.14
     },
     "phantom_ult": {
       "id": "phantom_ult",
       "name": "断界零闪",
       "category": "ULTIMATE",
-      "poseId": "phase_strike",
+      "poseId": "zero_blitz_ult",
       "poseModifier": {
         "tempoScale": 1.22,
         "amplitude": 1.08

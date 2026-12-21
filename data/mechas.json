@@ -1,6 +1,6 @@
 {
   "schemaVersion": "6.0.0",
-  "catalogHash": "9d414f5c7128aa0edfaebee7ae0ec0c1991cd0a2e4c0c2e63a01bb68c8939b33",
+  "catalogHash": "d771a67e7ec4cfda481763543bc57b7d71485f237e1baec4fcdebcff478ecd42",
   "defaultMatchup": {
     "p1": "valkyrie",
     "p2": "ronin"
@@ -85,20 +85,20 @@
           "jointRingSlot": "silver"
         },
         "armorFinish": {
-          "metalness": 0.4,
-          "roughness": 0.28,
-          "clearcoat": 0.26,
-          "clearcoatRoughness": 0.14,
-          "envMapIntensity": 1.15,
+          "metalness": 0.38,
+          "roughness": 0.4,
+          "clearcoat": 0.06,
+          "clearcoatRoughness": 0.34,
+          "envMapIntensity": 0.9,
           "bumpScale": 0.013,
           "useDetailMap": false,
           "frameMetalness": 0.58,
           "accentFinish": {
-            "metalness": 0.76,
-            "roughness": 0.25,
-            "clearcoat": 0.22,
-            "clearcoatRoughness": 0.16,
-            "envMapIntensity": 1.26
+            "metalness": 0.72,
+            "roughness": 0.38,
+            "clearcoat": 0.05,
+            "clearcoatRoughness": 0.34,
+            "envMapIntensity": 0.94
           },
           "fistRestHex": 2761016
         }
@@ -106,11 +106,11 @@
       "palette": {
         "primary": {
           "hex": 14541804,
-          "metalness": 0.4,
-          "roughness": 0.28,
-          "clearcoat": 0.26,
-          "clearcoatRoughness": 0.14,
-          "envMapIntensity": 1.15,
+          "metalness": 0.38,
+          "roughness": 0.4,
+          "clearcoat": 0.06,
+          "clearcoatRoughness": 0.34,
+          "envMapIntensity": 0.9,
           "bumpScale": 0.013,
           "useDetailMap": false
         },
@@ -123,18 +123,18 @@
         },
         "accent": {
           "hex": 11582153,
-          "metalness": 0.76,
-          "roughness": 0.25,
-          "clearcoat": 0.22,
-          "clearcoatRoughness": 0.16,
-          "envMapIntensity": 1.26,
+          "metalness": 0.72,
+          "roughness": 0.38,
+          "clearcoat": 0.05,
+          "clearcoatRoughness": 0.34,
+          "envMapIntensity": 0.94,
           "bumpScale": 0.01
         },
         "silver": {
           "hex": 13161184,
-          "metalness": 0.91,
-          "roughness": 0.21,
-          "envMapIntensity": 1.32
+          "metalness": 0.84,
+          "roughness": 0.38,
+          "envMapIntensity": 0.92
         },
         "visor": {
           "hex": 461071,
@@ -388,6 +388,21 @@
         "actionOverrides": {
           "dash_attack": {
             "poseId": "low_lunge"
+          },
+          "guard": {
+            "poseId": "iaido_guard"
+          },
+          "parry_counter": {
+            "poseId": "iaido_counter"
+          },
+          "spin_kick": {
+            "poseId": "katana_whirl_slash"
+          },
+          "aerial_slam": {
+            "poseId": "katana_meteor_cleave"
+          },
+          "ult_active": {
+            "poseId": "iaido_moon_ult"
           }
         }
       },
@@ -474,9 +489,9 @@
         "spineStyle": "dual_exhaust",
         "forearmStyle": "pile_bunker",
         "bodyScale": {
-          "width": 1.22,
-          "height": 1.04,
-          "depth": 1.24
+          "width": 1.42,
+          "height": 1.18,
+          "depth": 1.35
         },
         "trimRouting": {
           "pelvisSideSlot": "accent",
@@ -494,11 +509,11 @@
           "useDetailMap": true,
           "frameMetalness": 0.68,
           "accentFinish": {
-            "metalness": 0.86,
-            "roughness": 0.3,
-            "clearcoat": 0.12,
-            "clearcoatRoughness": 0.24,
-            "envMapIntensity": 1.25
+            "metalness": 0.78,
+            "roughness": 0.42,
+            "clearcoat": 0.04,
+            "clearcoatRoughness": 0.36,
+            "envMapIntensity": 1.05
           },
           "fistRestHex": 3676438
         }
@@ -523,18 +538,18 @@
         },
         "accent": {
           "hex": 3817804,
-          "metalness": 0.86,
-          "roughness": 0.3,
-          "clearcoat": 0.12,
-          "clearcoatRoughness": 0.24,
-          "envMapIntensity": 1.25,
+          "metalness": 0.78,
+          "roughness": 0.42,
+          "clearcoat": 0.04,
+          "clearcoatRoughness": 0.36,
+          "envMapIntensity": 1.05,
           "bumpScale": 0.016
         },
         "silver": {
           "hex": 8818846,
-          "metalness": 0.92,
-          "roughness": 0.24,
-          "envMapIntensity": 1.3
+          "metalness": 0.82,
+          "roughness": 0.4,
+          "envMapIntensity": 0.9
         },
         "visor": {
           "hex": 591883,
@@ -606,16 +621,28 @@
             }
           },
           "aerial_slam": {
-            "poseId": "aerial_slam",
+            "poseId": "bunker_quake_slam",
             "modifier": {
               "amplitude": 1.16
             }
           },
           "guard": {
-            "poseId": "guard",
+            "poseId": "fortress_brace",
             "modifier": {
-              "amplitude": 0.65,
-              "pelvisYOffset": -0.06
+              "amplitude": 0.85,
+              "pelvisYOffset": -0.08
+            }
+          },
+          "parry_counter": {
+            "poseId": "bunker_counter",
+            "modifier": {
+              "amplitude": 1.12
+            }
+          },
+          "ult_active": {
+            "poseId": "pile_cataclysm_ult",
+            "modifier": {
+              "amplitude": 1.16
             }
           }
         }
@@ -821,10 +848,15 @@
               "pelvisYOffset": -0.08
             }
           },
-          "melee2": {
-            "poseId": "combo_hook",
+          "melee1": {
+            "poseId": "twin_cross_slash",
             "modifier": {
-              "mirror": true,
+              "tempoScale": 1.18
+            }
+          },
+          "melee2": {
+            "poseId": "spin_blade_flurry",
+            "modifier": {
               "tempoScale": 1.15
             }
           },
@@ -840,15 +872,34 @@
               "tempoScale": 1.18
             }
           },
+          "guard": {
+            "poseId": "mist_evade_guard",
+            "modifier": {
+              "snapScale": 1.24
+            }
+          },
+          "parry_counter": {
+            "poseId": "mirage_counter",
+            "modifier": {
+              "tempoScale": 1.2
+            }
+          },
+          "spin_kick": {
+            "poseId": "twin_scissor_spin",
+            "modifier": {
+              "tempoScale": 1.18,
+              "amplitude": 1.08
+            }
+          },
           "aerial_slam": {
-            "poseId": "phase_strike",
+            "poseId": "phase_dive_xcut",
             "modifier": {
               "tempoScale": 1.15,
               "amplitude": 1.06
             }
           },
           "ult_active": {
-            "poseId": "phase_strike",
+            "poseId": "zero_blitz_ult",
             "modifier": {
               "tempoScale": 1.22,
               "amplitude": 1.08

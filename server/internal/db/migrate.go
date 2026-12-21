@@ -79,6 +79,82 @@ func Migrate(ctx context.Context, sqlDB *sql.DB) error {
 		}
 	}
 
+	if err := ensureWalletBattleFuelColumns(ctx, sqlDB); err != nil {
+		return err
+	}
+	if err := ensureQuizAttemptMetaColumn(ctx, sqlDB); err != nil {
+		return err
+	}
+
+	return nil
+}
+
+// ensureQuizAttemptMetaColumn 幂等为 quiz_attempts 补齐 meta_json 列（v7.0 多题型元数据，兼容存量老库）。
+func ensureQuizAttemptMetaColumn(ctx context.Context, sqlDB *sql.DB) error {
+	rows, err := sqlDB.QueryContext(ctx, `PRAGMA table_info(quiz_attempts)`)
+	if err != nil {
+		return fmt.Errorf("pragma table_info(quiz_attempts): %w", err)
+	}
+	existing := make(map[string]bool)
+	for rows.Next() {
+		var cid int
+		var name, colType string
+		var notNull, pk int
+		var dflt sql.NullString
+		if err := rows.Scan(&cid, &name, &colType, &notNull, &dflt, &pk); err != nil {
+			_ = rows.Close()
+			return err
+		}
+		existing[strings.ToLower(name)] = true
+	}
+	if err := rows.Close(); err != nil {
+		return err
+	}
+	if len(existing) == 0 {
+		return nil
+	}
+	if !existing["meta_json"] {
+		if _, err := sqlDB.ExecContext(ctx, `ALTER TABLE quiz_attempts ADD COLUMN meta_json TEXT NOT NULL DEFAULT '{}'`); err != nil {
+			return fmt.Errorf("add quiz_attempts.meta_json: %w", err)
+		}
+	}
+	return nil
+}
+
+// ensureWalletBattleFuelColumns 幂等为 wallets 补齐出击燃料字段（同时兼容新库与存量老库，含 CHECK >= 0 约束）。
+func ensureWalletBattleFuelColumns(ctx context.Context, sqlDB *sql.DB) error {
+	rows, err := sqlDB.QueryContext(ctx, `PRAGMA table_info(wallets)`)
+	if err != nil {
+		return fmt.Errorf("pragma table_info(wallets): %w", err)
+	}
+	existing := make(map[string]bool)
+	for rows.Next() {
+		var cid int
+		var name, colType string
+		var notNull, pk int
+		var dflt sql.NullString
+		if err := rows.Scan(&cid, &name, &colType, &notNull, &dflt, &pk); err != nil {
+			_ = rows.Close()
+			return err
+		}
+		existing[strings.ToLower(name)] = true
+	}
+	if err := rows.Close(); err != nil {
+		return err
+	}
+	if len(existing) == 0 {
+		return nil
+	}
+	if !existing["battle_fuel"] {
+		if _, err := sqlDB.ExecContext(ctx, `ALTER TABLE wallets ADD COLUMN battle_fuel INTEGER NOT NULL DEFAULT 2 CHECK (battle_fuel >= 0)`); err != nil {
+			return fmt.Errorf("add wallets.battle_fuel: %w", err)
+		}
+	}
+	if !existing["battle_fuel_progress"] {
+		if _, err := sqlDB.ExecContext(ctx, `ALTER TABLE wallets ADD COLUMN battle_fuel_progress INTEGER NOT NULL DEFAULT 0 CHECK (battle_fuel_progress >= 0)`); err != nil {
+			return fmt.Errorf("add wallets.battle_fuel_progress: %w", err)
+		}
+	}
 	return nil
 }
 

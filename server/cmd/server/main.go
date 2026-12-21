@@ -77,9 +77,15 @@ func main() {
 	progHandler := progression.NewHandler(progSvc)
 
 	rosterSvc := roster.NewService(sqlDB, catStore)
+	if err := roster.EnsureSchema(ctx, sqlDB); err != nil {
+		log.Fatalf("[boot] 校验 roster 数据库结构失败: %v", err)
+	}
 	rosterHandler := roster.NewHandler(rosterSvc)
 
 	matchSvc := match.NewService(sqlDB, catStore)
+	if err := match.EnsureSchema(ctx, sqlDB); err != nil {
+		log.Fatalf("[boot] 校验 match 数据库结构失败: %v", err)
+	}
 	matchHandler := match.NewHandler(matchSvc)
 
 	lbSvc := leaderboard.NewService(sqlDB, catStore)

@@ -69,10 +69,14 @@ type ComputedStats struct {
 
 // WalletSnapshot 返回操作后的玩家资产钱包余额。
 type WalletSnapshot struct {
-	Credits  int `json:"credits"`
-	Alloy    int `json:"alloy"`
-	Crystals int `json:"crystals"`
-	Tickets  int `json:"tickets"`
+	Credits            int `json:"credits"`
+	Alloy              int `json:"alloy"`
+	Crystals           int `json:"crystals"`
+	Tickets            int `json:"tickets"`
+	BattleFuel         int `json:"battleFuel"`
+	MaxBattleFuel      int `json:"maxBattleFuel"`
+	BattleFuelProgress int `json:"battleFuelProgress"`
+	QuestionsPerBattle int `json:"questionsPerBattle"`
 }
 
 // MechaStateSnapshot 返回操作后的单台机甲养成快照。
@@ -319,10 +323,13 @@ func (s *Service) Upgrade(ctx context.Context, userID int64, mechaID string, tar
 
 	var w WalletSnapshot
 	if err := tx.QueryRowContext(ctx, `
-		SELECT credits, alloy, crystals, tickets FROM wallets WHERE user_id = ?
-	`, userID).Scan(&w.Credits, &w.Alloy, &w.Crystals, &w.Tickets); err != nil {
+		SELECT credits, alloy, crystals, tickets, battle_fuel, battle_fuel_progress FROM wallets WHERE user_id = ?
+	`, userID).Scan(&w.Credits, &w.Alloy, &w.Crystals, &w.Tickets, &w.BattleFuel, &w.BattleFuelProgress); err != nil {
 		return nil, fmt.Errorf("query wallet: %w", err)
 	}
+	fuelCfg := prog.Rules.NormalizedBattleFuel()
+	w.MaxBattleFuel = fuelCfg.MaxFuel
+	w.QuestionsPerBattle = fuelCfg.QuestionsPerBattle
 	if w.Credits < totalCredits || w.Alloy < totalAlloy {
 		return nil, fmt.Errorf("%w: 需要 %d 信用点与 %d 强化合金", ErrInsufficientFunds, totalCredits, totalAlloy)
 	}
@@ -448,10 +455,13 @@ func (s *Service) StarUp(ctx context.Context, userID int64, mechaID string) (*St
 
 	var w WalletSnapshot
 	if err := tx.QueryRowContext(ctx, `
-		SELECT credits, alloy, crystals, tickets FROM wallets WHERE user_id = ?
-	`, userID).Scan(&w.Credits, &w.Alloy, &w.Crystals, &w.Tickets); err != nil {
+		SELECT credits, alloy, crystals, tickets, battle_fuel, battle_fuel_progress FROM wallets WHERE user_id = ?
+	`, userID).Scan(&w.Credits, &w.Alloy, &w.Crystals, &w.Tickets, &w.BattleFuel, &w.BattleFuelProgress); err != nil {
 		return nil, fmt.Errorf("query wallet: %w", err)
 	}
+	fuelCfg := prog.Rules.NormalizedBattleFuel()
+	w.MaxBattleFuel = fuelCfg.MaxFuel
+	w.QuestionsPerBattle = fuelCfg.QuestionsPerBattle
 	if w.Credits < tier.Credits {
 		return nil, fmt.Errorf("%w: 升星需要 %d 信用点", ErrInsufficientFunds, tier.Credits)
 	}

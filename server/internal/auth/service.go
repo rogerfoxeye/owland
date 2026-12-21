@@ -41,10 +41,14 @@ type User struct {
 }
 
 type Wallet struct {
-	Credits  int `json:"credits"`
-	Alloy    int `json:"alloy"`
-	Crystals int `json:"crystals"`
-	Tickets  int `json:"tickets"`
+	Credits            int `json:"credits"`
+	Alloy              int `json:"alloy"`
+	Crystals           int `json:"crystals"`
+	Tickets            int `json:"tickets"`
+	BattleFuel         int `json:"battleFuel"`
+	MaxBattleFuel      int `json:"maxBattleFuel"`
+	BattleFuelProgress int `json:"battleFuelProgress"`
+	QuestionsPerBattle int `json:"questionsPerBattle"`
 }
 
 type UserMecha struct {
@@ -232,10 +236,11 @@ func (s *Service) Register(ctx context.Context, req RegisterRequest, userAgent s
 		return nil, fmt.Errorf("get user id: %w", err)
 	}
 
+	fuelCfg := snap.Progression.Rules.NormalizedBattleFuel()
 	if _, err := tx.ExecContext(ctx, `
-		INSERT INTO wallets (user_id, credits, alloy, crystals, tickets, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?)
-	`, userID, starter.Credits, starter.Alloy, starter.Crystals, starter.Tickets, nowMs); err != nil {
+		INSERT INTO wallets (user_id, credits, alloy, crystals, tickets, battle_fuel, battle_fuel_progress, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, 0, ?)
+	`, userID, starter.Credits, starter.Alloy, starter.Crystals, starter.Tickets, fuelCfg.StarterFuel, nowMs); err != nil {
 		return nil, fmt.Errorf("insert starter wallet: %w", err)
 	}
 
@@ -253,6 +258,7 @@ func (s *Service) Register(ctx context.Context, req RegisterRequest, userAgent s
 		{"credits", starter.Credits},
 		{"alloy", starter.Alloy},
 		{"tickets", starter.Tickets},
+		{"battle_fuel", fuelCfg.StarterFuel},
 	}
 	if starter.Crystals > 0 {
 		ledgerRows = append(ledgerRows, struct {
@@ -317,10 +323,14 @@ func (s *Service) Register(ctx context.Context, req RegisterRequest, userAgent s
 		User:      user,
 		GradeInfo: gradeInfo,
 		Wallet: Wallet{
-			Credits:  starter.Credits,
-			Alloy:    starter.Alloy,
-			Crystals: starter.Crystals,
-			Tickets:  starter.Tickets,
+			Credits:            starter.Credits,
+			Alloy:              starter.Alloy,
+			Crystals:           starter.Crystals,
+			Tickets:            starter.Tickets,
+			BattleFuel:         fuelCfg.StarterFuel,
+			MaxBattleFuel:      fuelCfg.MaxFuel,
+			BattleFuelProgress: 0,
+			QuestionsPerBattle: fuelCfg.QuestionsPerBattle,
 		},
 		Mechas: []UserMecha{
 			{
@@ -551,10 +561,13 @@ func (s *Service) BuildMeResponse(ctx context.Context, u *User) (*MeResponse, er
 func (s *Service) loadWalletAndMechas(ctx context.Context, userID int64) (Wallet, []UserMecha, error) {
 	var w Wallet
 	if err := s.sqlDB.QueryRowContext(ctx, `
-		SELECT credits, alloy, crystals, tickets FROM wallets WHERE user_id = ?
-	`, userID).Scan(&w.Credits, &w.Alloy, &w.Crystals, &w.Tickets); err != nil {
+		SELECT credits, alloy, crystals, tickets, battle_fuel, battle_fuel_progress FROM wallets WHERE user_id = ?
+	`, userID).Scan(&w.Credits, &w.Alloy, &w.Crystals, &w.Tickets, &w.BattleFuel, &w.BattleFuelProgress); err != nil {
 		return Wallet{}, nil, fmt.Errorf("load wallet: %w", err)
 	}
+	fuelCfg := s.catalog.Snapshot().Progression.Rules.NormalizedBattleFuel()
+	w.MaxBattleFuel = fuelCfg.MaxFuel
+	w.QuestionsPerBattle = fuelCfg.QuestionsPerBattle
 
 	rows, err := s.sqlDB.QueryContext(ctx, `
 		SELECT mecha_id, level, star, shards, chip_slot_1, chip_slot_2, is_equipped

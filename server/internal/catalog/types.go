@@ -84,10 +84,41 @@ type ProgressionFile struct {
 	Quiz          QuizProgressionConfig `json:"quiz"`
 }
 
+type BattleFuelConfig struct {
+	StarterFuel        int `json:"starterFuel"`
+	QuestionsPerBattle int `json:"questionsPerBattle"`
+	MaxFuel            int `json:"maxFuel"`
+}
+
 type ProgressionRules struct {
-	AllMatchesFullStatsActive bool   `json:"allMatchesFullStatsActive"`
-	AllMatchesRanked          bool   `json:"allMatchesRanked"`
-	TargetAudience            string `json:"targetAudience"`
+	AllMatchesFullStatsActive bool              `json:"allMatchesFullStatsActive"`
+	AllMatchesRanked          bool              `json:"allMatchesRanked"`
+	TargetAudience            string            `json:"targetAudience"`
+	BattleFuel                *BattleFuelConfig `json:"battleFuel,omitempty"`
+}
+
+// NormalizedBattleFuel 返回规范化后的出击燃料配置（每答对 N 题补充 1 格，每次机甲对战消耗 1 格）。
+func (r ProgressionRules) NormalizedBattleFuel() BattleFuelConfig {
+	cfg := BattleFuelConfig{
+		StarterFuel:        1,
+		QuestionsPerBattle: 5,
+		MaxFuel:            6,
+	}
+	if r.BattleFuel != nil {
+		if r.BattleFuel.StarterFuel >= 0 {
+			cfg.StarterFuel = r.BattleFuel.StarterFuel
+		}
+		if r.BattleFuel.QuestionsPerBattle > 0 {
+			cfg.QuestionsPerBattle = r.BattleFuel.QuestionsPerBattle
+		}
+		if r.BattleFuel.MaxFuel > 0 {
+			cfg.MaxFuel = r.BattleFuel.MaxFuel
+		}
+	}
+	if cfg.StarterFuel > cfg.MaxFuel {
+		cfg.StarterFuel = cfg.MaxFuel
+	}
+	return cfg
 }
 
 type StarterKitConfig struct {
@@ -260,23 +291,96 @@ type SubjectDef struct {
 }
 
 type QuizQuestion struct {
-	ID          string        `json:"id"`
-	Region      string        `json:"region"`
-	Grade       string        `json:"grade"`
-	Subject     string        `json:"subject"`
-	Difficulty  string        `json:"difficulty"`
-	Type        string        `json:"type"`
-	MinThinkSec float64       `json:"minThinkSec"`
-	Prompt      string        `json:"prompt"`
-	Options     []string      `json:"options,omitempty"`
-	Answer      string        `json:"answer"`
-	Tolerance   float64       `json:"tolerance,omitempty"`
-	Unit        string        `json:"unit,omitempty"`
-	Hint        string        `json:"hint,omitempty"`
-	Explanation string        `json:"explanation"`
-	Tags        []string      `json:"tags,omitempty"`
-	Enabled     bool          `json:"enabled"`
-	Template    *QuizTemplate `json:"template,omitempty"`
+	ID                string         `json:"id"`
+	Region            string         `json:"region"`
+	Grade             string         `json:"grade"`
+	Subject           string         `json:"subject"`
+	Difficulty        string         `json:"difficulty"`
+	Type              string         `json:"type"`
+	MinThinkSec       float64        `json:"minThinkSec"`
+	Prompt            string         `json:"prompt"`
+	Options           []string       `json:"options,omitempty"`
+	Answer            string         `json:"answer,omitempty"`
+	Answers           []string       `json:"answers,omitempty"`
+	Accept            []string       `json:"accept,omitempty"`
+	CaseSensitive     *bool          `json:"caseSensitive,omitempty"`
+	IgnorePunctuation *bool          `json:"ignorePunctuation,omitempty"`
+	MustBeSimplified  *bool          `json:"mustBeSimplified,omitempty"`
+	InputMode         string         `json:"inputMode,omitempty"`
+	Blanks            []QuizBlankDef `json:"blanks,omitempty"`
+	Tokens            []string       `json:"tokens,omitempty"`
+	Distractors       []string       `json:"distractors,omitempty"`
+	OrderMode         string         `json:"orderMode,omitempty"`
+	AudioURL          string         `json:"audioUrl,omitempty"`
+	AudioText         string         `json:"audioText,omitempty"`
+	Transcript        string         `json:"transcript,omitempty"`
+	PassageID         string         `json:"passageId,omitempty"`
+	PassageTitle      string         `json:"passageTitle,omitempty"`
+	Passage           string         `json:"passage,omitempty"`
+	Figure            *QuizFigure    `json:"figure,omitempty"`
+	Grid              *GridSpec      `json:"grid,omitempty"`
+	Tolerance         float64        `json:"tolerance,omitempty"`
+	Unit              string         `json:"unit,omitempty"`
+	Hint              string         `json:"hint,omitempty"`
+	Explanation       string         `json:"explanation"`
+	Tags              []string       `json:"tags,omitempty"`
+	Enabled           bool           `json:"enabled"`
+	Template          *QuizTemplate  `json:"template,omitempty"`
+}
+
+// QuizBlankDef 描述 multi_blank 题型的单个填空项（仅服务端保留 answer/accept）。
+type QuizBlankDef struct {
+	Label         string   `json:"label"`
+	Kind          string   `json:"kind"` // "number" | "text"
+	Answer        string   `json:"answer"`
+	Accept        []string `json:"accept,omitempty"`
+	Tolerance     float64  `json:"tolerance,omitempty"`
+	Unit          string   `json:"unit,omitempty"`
+	Placeholder   string   `json:"placeholder,omitempty"`
+	CaseSensitive bool     `json:"caseSensitive,omitempty"`
+}
+
+// QuizFigure 描述结构化安全几何/分数图示参数（禁止原始 SVG 字符串）。
+type QuizFigure struct {
+	Kind            string   `json:"kind"` // rect|parallelogram|triangle|trapezoid|composite_L|shaded_rect_triangle|grid_shape|fraction_bar|fraction_circle
+	Width           float64  `json:"width,omitempty"`
+	Height          float64  `json:"height,omitempty"`
+	Base            float64  `json:"base,omitempty"`
+	Top             float64  `json:"top,omitempty"`
+	Bottom          float64  `json:"bottom,omitempty"`
+	Slant           float64  `json:"slant,omitempty"`
+	W1              float64  `json:"w1,omitempty"`
+	H1              float64  `json:"h1,omitempty"`
+	W2              float64  `json:"w2,omitempty"`
+	H2              float64  `json:"h2,omitempty"`
+	CutBase         float64  `json:"cutBase,omitempty"`
+	CutHeight       float64  `json:"cutHeight,omitempty"`
+	Variant         string   `json:"variant,omitempty"` // acute|right|obtuse
+	Unit            string   `json:"unit,omitempty"`
+	ShowAltitude    *bool    `json:"showAltitude,omitempty"`
+	Label           string   `json:"label,omitempty"`
+	Cols            int      `json:"cols,omitempty"`
+	Rows            int      `json:"rows,omitempty"`
+	Points          [][2]int `json:"points,omitempty"`
+	Shade           *bool    `json:"shade,omitempty"`
+	Num             int      `json:"num,omitempty"`
+	Den             int      `json:"den,omitempty"`
+	ShowFractionLbl *bool    `json:"showFractionLbl,omitempty"`
+}
+
+// GridSpec 描述 grid_plot 互动网格画图题的参数（仅服务端保留 expectedPoints）。
+type GridSpec struct {
+	Cols           int      `json:"cols"`
+	Rows           int      `json:"rows"`
+	Mode           string   `json:"mode"` // symmetry|translate|triangle_area|parallelogram_area|trapezoid_area|plot_points
+	AxisX          *int     `json:"axisX,omitempty"`
+	AxisY          *int     `json:"axisY,omitempty"`
+	GivenPoints    [][2]int `json:"givenPoints,omitempty"`
+	TargetArea     float64  `json:"targetArea,omitempty"`
+	TranslateDx    int      `json:"translateDx,omitempty"`
+	TranslateDy    int      `json:"translateDy,omitempty"`
+	ExpectedPoints [][2]int `json:"expectedPoints,omitempty"`
+	PromptLabel    string   `json:"promptLabel,omitempty"`
 }
 
 type QuizTemplate struct {

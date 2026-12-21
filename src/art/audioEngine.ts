@@ -11,10 +11,15 @@
  *   · 工业重击底鼓 + 战鼓 Taiko/War-Tom 齐奏 + 铁砧金属军鼓 + 紧绷低音贝斯脉冲
  *   · 128 BPM (normal) → 134 BPM (intense) → 142 BPM (overdrive，小节首拍无痕提速升调 +2 半音，60ms 平滑淡出旧长音)
  * - 工程护栏：iOS Safari 1-sample 静音缓冲解锁、isRunning()、visibilitychange 挂起与时钟重置、
- *   14 并发声部软限幅保护、同类防抖、严禁总 sfxGain 挂载 WaveShaper（仅单音色轻度过载）。
+ *   12 并发声部软限幅保护、masterGain 后终级软限幅器、同类防抖、严禁总 sfxGain 挂载 WaveShaper（仅单音色轻度过载）。
  */
 
 import type { BgmStage, IAudioEngine, MatchSlot, SfxType } from '../types/game';
+import {
+  BattleVoiceEngine,
+  type BattleVoiceEvent,
+  type BattleVoiceOptions,
+} from './battleVoice';
 
 interface SfxPolicy {
   readonly throttleMs: number;
@@ -39,9 +44,15 @@ const SFX_POLICIES: Record<SfxType, SfxPolicy> = {
   overdrive: { throttleMs: 60, highPriority: true },
   ko_explosion: { throttleMs: 60, highPriority: true },
   ui_click: { throttleMs: 40, highPriority: false },
+  plasma_whip: { throttleMs: 45, highPriority: false },
+  blade_slash: { throttleMs: 45, highPriority: false },
+  blade_parry: { throttleMs: 42, highPriority: true },
+  piston_slam: { throttleMs: 52, highPriority: true },
+  magma_quake: { throttleMs: 70, highPriority: true },
+  blink_zip: { throttleMs: 48, highPriority: false },
 };
 
-const MAX_CONCURRENT_VOICES = 14;
+const MAX_CONCURRENT_VOICES = 12;
 
 /** D Phrygian / Minor 紧绷工业低音贝斯脉冲频率表 (16 步 / 小节，0 表示休止符以留出重鼓呼吸空间) */
 const INDUSTRIAL_BASS_NOTES: readonly number[] = [
@@ -95,6 +106,7 @@ export class AudioEngine implements IAudioEngine {
   private softDriveCurve: Float32Array<ArrayBuffer> | null = null;
 
   private muted = false;
+  private readonly battleVoice = new BattleVoiceEngine(false);
   private activeVoices = 0;
   private readonly lastPlayedMs = new Map<SfxType, number>();
   private readonly telegraphHandles = new Map<string, ActiveTelegraphHandle>();
@@ -122,7 +134,7 @@ export class AudioEngine implements IAudioEngine {
           .resume()
           .then(() => {
             this.resetAudioVacuumImmediate();
-            if (this.bgmRunning && this.ctx && !document.hidden) {
+            if (this.bgmRunning && this.ctx && (typeof document === 'undefined' || !document.hidden)) {
               this.nextNoteTime = this.ctx.currentTime + 0.06;
               this.startSchedulerTimer();
             }
@@ -157,8 +169,18 @@ export class AudioEngine implements IAudioEngine {
 
     const masterGain = ctx.createGain();
     masterGain.gain.value = this.muted ? 0 : 0.84;
+
+    // 终级软限幅器（挂载于 masterGain 后，严格守住 -1.5dB 峰值上限，防移动端削波破音）
+    const masterLimiter = ctx.createDynamicsCompressor();
+    masterLimiter.threshold.value = -1.5;
+    masterLimiter.knee.value = 4;
+    masterLimiter.ratio.value = 12;
+    masterLimiter.attack.value = 0.003;
+    masterLimiter.release.value = 0.09;
+
     compressor.connect(masterGain);
-    masterGain.connect(ctx.destination);
+    masterGain.connect(masterLimiter);
+    masterLimiter.connect(ctx.destination);
     this.masterGain = masterGain;
 
     // SFX 干净总线（严禁挂载全局 WaveShaper，防止多音色互调炸麦）
@@ -277,9 +299,13 @@ export class AudioEngine implements IAudioEngine {
       }
     }
     this.activeVoices++;
-    window.setTimeout(() => {
+    if (typeof window !== 'undefined') {
+      window.setTimeout(() => {
+        this.activeVoices = Math.max(0, this.activeVoices - 1);
+      }, Math.ceil(durationSec * 1000) + 40);
+    } else {
       this.activeVoices = Math.max(0, this.activeVoices - 1);
-    }, Math.ceil(durationSec * 1000) + 40);
+    }
     return true;
   }
 
@@ -288,6 +314,7 @@ export class AudioEngine implements IAudioEngine {
   }
 
   public unlock(): void {
+    this.battleVoice.unlock();
     const ctx = this.ensureContext();
     if (!ctx) return;
 
@@ -308,7 +335,7 @@ export class AudioEngine implements IAudioEngine {
       void ctx
         .resume()
         .then(() => {
-          if (this.bgmRunning && this.ctx && !document.hidden) {
+          if (this.bgmRunning && this.ctx && (typeof document === 'undefined' || !document.hidden)) {
             this.nextNoteTime = this.ctx.currentTime + 0.05;
             this.startSchedulerTimer();
           }
@@ -316,7 +343,7 @@ export class AudioEngine implements IAudioEngine {
         .catch(() => {
           // 忽略非手势上下文 resume 拒绝
         });
-    } else if (state === 'running' && this.bgmRunning && !document.hidden) {
+    } else if (state === 'running' && this.bgmRunning && (typeof document === 'undefined' || !document.hidden)) {
       if (this.bgmTimerId === null) {
         this.nextNoteTime = ctx.currentTime + 0.05;
         this.startSchedulerTimer();
@@ -326,6 +353,7 @@ export class AudioEngine implements IAudioEngine {
 
   public setMuted(muted: boolean): void {
     this.muted = muted;
+    this.battleVoice.setMuted(muted);
     if (muted) {
       this.stopUltTelegraphCharge();
     }
@@ -354,7 +382,7 @@ export class AudioEngine implements IAudioEngine {
       void ctx
         .resume()
         .then(() => {
-          if (this.bgmRunning && this.ctx && !document.hidden) {
+          if (this.bgmRunning && this.ctx && (typeof document === 'undefined' || !document.hidden)) {
             this.nextNoteTime = this.ctx.currentTime + 0.05;
             this.startSchedulerTimer();
           }
@@ -377,6 +405,7 @@ export class AudioEngine implements IAudioEngine {
     this.bgmRunning = false;
     this.pauseSchedulerOnly();
     this.stopUltTelegraphCharge();
+    this.battleVoice.cancel();
     this.resetAudioVacuumImmediate();
     if (this.ctx) {
       this.fadeOutOldPads(this.ctx.currentTime, 0.08);
@@ -477,13 +506,15 @@ export class AudioEngine implements IAudioEngine {
   }
 
   private startSchedulerTimer(): void {
-    if (this.bgmTimerId !== null) return;
+    if (this.bgmTimerId !== null || typeof window === 'undefined') return;
     this.bgmTimerId = window.setInterval(() => this.scheduleBgmLookahead(), 25);
   }
 
   private pauseSchedulerOnly(): void {
     if (this.bgmTimerId !== null) {
-      window.clearInterval(this.bgmTimerId);
+      if (typeof window !== 'undefined') {
+        window.clearInterval(this.bgmTimerId);
+      }
       this.bgmTimerId = null;
     }
   }
@@ -778,7 +809,7 @@ export class AudioEngine implements IAudioEngine {
   }
 
   // --------------------------------------------------------------------------
-  // 17 种硬核拳脚打击 & 工业科幻程序化 SFX
+  // 23 种硬核拳脚打击 & 武器专属工业科幻程序化 SFX
   // --------------------------------------------------------------------------
 
   public playSfx(name: SfxType, intensity = 1.0): void {
@@ -786,7 +817,8 @@ export class AudioEngine implements IAudioEngine {
     if (!ctx || !this.sfxGain || this.muted || ctx.state !== 'running') return;
 
     const policy = SFX_POLICIES[name];
-    const nowMs = performance.now();
+    if (!policy) return;
+    const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
     const last = this.lastPlayedMs.get(name) ?? -9999;
     if (nowMs - last < policy.throttleMs) return;
     this.lastPlayedMs.set(name, nowMs);
@@ -1602,6 +1634,467 @@ export class AudioEngine implements IAudioEngine {
         osc.stop(t + 0.06);
         break;
       }
+
+      case 'plasma_whip': {
+        // valkyrie 专属：高压电弧鞭裂 + 离子脆响 (180ms, gain 0.42)
+        if (!this.reserveVoice(0.20, false)) return;
+
+        const bus = ctx.createGain();
+        bus.gain.setValueAtTime(0.42 * vol, t);
+
+        const highShelf = ctx.createBiquadFilter();
+        highShelf.type = 'highshelf';
+        highShelf.frequency.setValueAtTime(4000, t);
+        highShelf.gain.setValueAtTime(4, t);
+        bus.connect(highShelf);
+        highShelf.connect(out);
+
+        // 层 1：双失谐锯齿波 (+14¢) 经 BP 2.8kHz -> 650Hz (Q=3.2) 极速电鞭扫坠
+        const whipBp = ctx.createBiquadFilter();
+        whipBp.type = 'bandpass';
+        whipBp.frequency.setValueAtTime(2800, t);
+        whipBp.frequency.exponentialRampToValueAtTime(650, t + 0.165);
+        whipBp.Q.value = 3.2;
+
+        const sawGain = ctx.createGain();
+        sawGain.gain.setValueAtTime(0.0005, t);
+        sawGain.gain.linearRampToValueAtTime(0.46, t + 0.006);
+        sawGain.gain.exponentialRampToValueAtTime(0.0008, t + 0.168);
+
+        whipBp.connect(sawGain);
+        sawGain.connect(bus);
+
+        for (const detuneCents of [0, 14]) {
+          const saw = ctx.createOscillator();
+          saw.type = 'sawtooth';
+          saw.detune.value = detuneCents;
+          saw.frequency.setValueAtTime(1600, t);
+          saw.frequency.exponentialRampToValueAtTime(240, t + 0.095);
+          saw.connect(whipBp);
+          saw.start(t);
+          saw.stop(t + 0.18);
+        }
+
+        // 层 2：FM 正弦载波 (mod 3.1x) 高压电离瞬态脆响
+        const carrier = ctx.createOscillator();
+        const mod = ctx.createOscillator();
+        const modGain = ctx.createGain();
+        const fmGain = ctx.createGain();
+
+        carrier.type = 'sine';
+        carrier.frequency.setValueAtTime(1600, t);
+        carrier.frequency.exponentialRampToValueAtTime(240, t + 0.095);
+
+        mod.type = 'sine';
+        mod.frequency.setValueAtTime(1600 * 3.1, t);
+        mod.frequency.exponentialRampToValueAtTime(240 * 3.1, t + 0.095);
+
+        modGain.gain.setValueAtTime(2320, t);
+        modGain.gain.exponentialRampToValueAtTime(35, t + 0.095);
+
+        fmGain.gain.setValueAtTime(0.0005, t);
+        fmGain.gain.linearRampToValueAtTime(0.34, t + 0.004);
+        fmGain.gain.exponentialRampToValueAtTime(0.0008, t + 0.155);
+
+        mod.connect(modGain);
+        modGain.connect(carrier.frequency);
+        carrier.connect(fmGain);
+        fmGain.connect(bus);
+        if (rev) highShelf.connect(rev);
+        mod.start(t);
+        carrier.start(t);
+        mod.stop(t + 0.18);
+        carrier.stop(t + 0.18);
+
+        // 层 3：短促白噪声高压电弧裂帛
+        const crack = this.createNoiseSource(ctx, false);
+        const crackBp = ctx.createBiquadFilter();
+        crackBp.type = 'bandpass';
+        crackBp.frequency.setValueAtTime(3400, t);
+        crackBp.frequency.exponentialRampToValueAtTime(820, t + 0.072);
+        crackBp.Q.value = 1.8;
+
+        const crackGain = ctx.createGain();
+        crackGain.gain.setValueAtTime(0.46, t);
+        crackGain.gain.exponentialRampToValueAtTime(0.0008, t + 0.068);
+
+        crack.connect(crackBp);
+        crackBp.connect(crackGain);
+        crackGain.connect(bus);
+        crack.start(t, Math.random() * 1.4, 0.078);
+        break;
+      }
+
+      case 'blade_slash': {
+        // ronin/phantom 专属：利刃破空斩切 + 高频钢吟 (210ms, gain 0.38)
+        if (!this.reserveVoice(0.23, false)) return;
+
+        const bus = ctx.createGain();
+        bus.gain.setValueAtTime(0.38 * vol, t);
+        bus.connect(out);
+        if (rev) bus.connect(rev);
+
+        // 层 1：粉红/白噪声混合刀风扫频 (BP 5.8kHz -> 1.9kHz, Q=4.8)
+        const sliceBp = ctx.createBiquadFilter();
+        sliceBp.type = 'bandpass';
+        sliceBp.frequency.setValueAtTime(5800, t);
+        sliceBp.frequency.exponentialRampToValueAtTime(1900, t + 0.16);
+        sliceBp.Q.value = 4.8;
+
+        const sliceEnv = ctx.createGain();
+        sliceEnv.gain.setValueAtTime(0.0005, t);
+        sliceEnv.gain.linearRampToValueAtTime(0.62, t + 0.012);
+        sliceEnv.gain.exponentialRampToValueAtTime(0.0008, t + 0.175);
+
+        sliceBp.connect(sliceEnv);
+        sliceEnv.connect(bus);
+
+        const pinkSlice = this.createNoiseSource(ctx, true);
+        const pinkMix = ctx.createGain();
+        pinkMix.gain.setValueAtTime(0.42, t);
+        pinkSlice.connect(pinkMix);
+        pinkMix.connect(sliceBp);
+        pinkSlice.start(t, Math.random() * 1.2, 0.185);
+
+        const whiteSlice = this.createNoiseSource(ctx, false);
+        const whiteMix = ctx.createGain();
+        whiteMix.gain.setValueAtTime(0.58, t);
+        whiteSlice.connect(whiteMix);
+        whiteMix.connect(sliceBp);
+        whiteSlice.start(t, Math.random() * 1.2, 0.185);
+
+        // 层 2：高频金属 FM 对 (非谐波比 2.76) + 钢吟 3.4kHz/5.1kHz，统一经 HP 1.2kHz
+        const chimeHp = ctx.createBiquadFilter();
+        chimeHp.type = 'highpass';
+        chimeHp.frequency.setValueAtTime(1200, t);
+        chimeHp.Q.value = 0.707;
+        chimeHp.connect(bus);
+
+        const car = ctx.createOscillator();
+        const mod = ctx.createOscillator();
+        const modG = ctx.createGain();
+        const fmEnv = ctx.createGain();
+
+        car.type = 'sine';
+        car.frequency.setValueAtTime(2150, t);
+        car.frequency.exponentialRampToValueAtTime(1820, t + 0.18);
+
+        mod.type = 'sine';
+        mod.frequency.setValueAtTime(2150 * 2.76, t);
+        mod.frequency.exponentialRampToValueAtTime(1820 * 2.76, t + 0.18);
+
+        modG.gain.setValueAtTime(1650, t);
+        modG.gain.exponentialRampToValueAtTime(40, t + 0.12);
+
+        fmEnv.gain.setValueAtTime(0.0005, t);
+        fmEnv.gain.linearRampToValueAtTime(0.26, t + 0.004);
+        fmEnv.gain.exponentialRampToValueAtTime(0.0008, t + 0.205);
+
+        mod.connect(modG);
+        modG.connect(car.frequency);
+        car.connect(fmEnv);
+        fmEnv.connect(chimeHp);
+        mod.start(t);
+        car.start(t);
+        mod.stop(t + 0.21);
+        car.stop(t + 0.21);
+
+        // 层 3：清冽刀锋余振钢吟 (3.4kHz + 5.1kHz)
+        for (const [freq, amp, tail] of [
+          [3400, 0.18, 0.208],
+          [5100, 0.12, 0.19],
+        ] as const) {
+          const ring = ctx.createOscillator();
+          const rg = ctx.createGain();
+          ring.type = 'sine';
+          ring.frequency.setValueAtTime(freq, t);
+          rg.gain.setValueAtTime(0.0005, t);
+          rg.gain.linearRampToValueAtTime(amp, t + 0.004);
+          rg.gain.exponentialRampToValueAtTime(0.0008, t + tail);
+          ring.connect(rg);
+          rg.connect(chimeHp);
+          ring.start(t);
+          ring.stop(t + 0.21);
+        }
+        break;
+      }
+
+      case 'blade_parry': {
+        // ronin 防守/反击专属：百炼钢长刀鸣响格挡 (420ms, gain 0.46)
+        if (!this.reserveVoice(0.45, true)) return;
+
+        const bus = ctx.createGain();
+        bus.gain.setValueAtTime(0.46 * vol, t);
+
+        const hp = ctx.createBiquadFilter();
+        hp.type = 'highpass';
+        hp.frequency.setValueAtTime(900, t);
+        hp.Q.value = 0.707;
+
+        const peak = ctx.createBiquadFilter();
+        peak.type = 'peaking';
+        peak.frequency.setValueAtTime(2900, t);
+        peak.Q.value = 7;
+        peak.gain.setValueAtTime(5.5, t);
+
+        bus.connect(hp);
+        hp.connect(peak);
+        peak.connect(out);
+        if (rev) peak.connect(rev);
+
+        // 层 1：3 个非谐波泛音分音 (1.0 / 2.41 / 3.89 × 1.18kHz)
+        const baseFreq = 1180;
+        for (const [ratio, type, amp, tail] of [
+          [1.0, 'triangle', 0.44, 0.418],
+          [2.41, 'sine', 0.16, 0.36],
+          [3.89, 'triangle', 0.22, 0.27],
+        ] as const) {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(baseFreq * ratio, t);
+          g.gain.setValueAtTime(0.0005, t);
+          g.gain.linearRampToValueAtTime(amp, t + 0.002);
+          g.gain.exponentialRampToValueAtTime(0.0008, t + tail);
+          osc.connect(g);
+          g.connect(bus);
+          osc.start(t);
+          osc.stop(t + 0.422);
+        }
+
+        // 层 2：12ms 极短白噪声金铁脆碰瞬态 Click
+        const click = this.createNoiseSource(ctx, false);
+        const cg = ctx.createGain();
+        cg.gain.setValueAtTime(0.55, t);
+        cg.gain.exponentialRampToValueAtTime(0.0008, t + 0.012);
+        click.connect(cg);
+        cg.connect(bus);
+        click.start(t, Math.random() * 1.4, 0.015);
+        break;
+      }
+
+      case 'piston_slam': {
+        // titan 专属：高压液压泄气嘶鸣 + 重型打桩机铁砧轰击 (340ms, gain 0.58)
+        if (!this.reserveVoice(0.36, true)) return;
+
+        const bus = ctx.createGain();
+        bus.gain.setValueAtTime(0.58 * vol, t);
+        bus.connect(out);
+        if (rev) bus.connect(rev);
+
+        // 预击 55ms 高压液压泄气嘶鸣 (BP 4.2kHz)
+        const hitT = t + 0.055;
+        const hiss = this.createNoiseSource(ctx, false);
+        const hissBp = ctx.createBiquadFilter();
+        hissBp.type = 'bandpass';
+        hissBp.frequency.setValueAtTime(4200, t);
+        hissBp.Q.value = 2.6;
+        const hissGain = ctx.createGain();
+        hissGain.gain.setValueAtTime(0.0005, t);
+        hissGain.gain.linearRampToValueAtTime(0.34, t + 0.012);
+        hissGain.gain.exponentialRampToValueAtTime(0.0008, hitT);
+        hiss.connect(hissBp);
+        hissBp.connect(hissGain);
+        hissGain.connect(bus);
+        hiss.start(t, Math.random() * 1.4, 0.06);
+
+        // 低通扫频总线 (1.1kHz -> 160Hz) 承载沉重打桩冲击
+        const boomLp = ctx.createBiquadFilter();
+        boomLp.type = 'lowpass';
+        boomLp.frequency.setValueAtTime(1100, hitT);
+        boomLp.frequency.exponentialRampToValueAtTime(160, t + 0.335);
+        boomLp.Q.value = 1.4;
+        boomLp.connect(bus);
+
+        // 层 1：Sub 正弦重锤急坠 (195Hz -> 36Hz / 220ms)
+        const sub = ctx.createOscillator();
+        const sg = ctx.createGain();
+        sub.type = 'sine';
+        sub.frequency.setValueAtTime(195, hitT);
+        sub.frequency.exponentialRampToValueAtTime(36, hitT + 0.22);
+        sg.gain.setValueAtTime(0.0005, hitT);
+        sg.gain.linearRampToValueAtTime(0.52, hitT + 0.006);
+        sg.gain.exponentialRampToValueAtTime(0.0008, t + 0.335);
+        sub.connect(sg);
+        sg.connect(boomLp);
+        sub.start(hitT);
+        sub.stop(t + 0.342);
+
+        // 层 2：轻度软过载方波拳劲 (复用 softDriveCurve)
+        const shaper = this.createSingleVoiceShaper(ctx);
+        const punch = ctx.createOscillator();
+        const pg = ctx.createGain();
+        punch.type = 'square';
+        punch.frequency.setValueAtTime(170, hitT);
+        punch.frequency.exponentialRampToValueAtTime(58, hitT + 0.12);
+        pg.gain.setValueAtTime(0.0005, hitT);
+        pg.gain.linearRampToValueAtTime(0.28, hitT + 0.004);
+        pg.gain.exponentialRampToValueAtTime(0.0008, hitT + 0.14);
+        punch.connect(pg);
+        pg.connect(shaper);
+        shaper.connect(boomLp);
+        punch.start(hitT);
+        punch.stop(hitT + 0.15);
+
+        // 层 3：铁砧金属余响 (820Hz / 1490Hz)
+        for (const [freq, amp, tail] of [
+          [820, 0.16, 0.28],
+          [1490, 0.12, 0.24],
+        ] as const) {
+          const anvil = ctx.createOscillator();
+          const ag = ctx.createGain();
+          anvil.type = 'triangle';
+          anvil.frequency.setValueAtTime(freq, hitT);
+          ag.gain.setValueAtTime(0.0005, hitT);
+          ag.gain.linearRampToValueAtTime(amp, hitT + 0.003);
+          ag.gain.exponentialRampToValueAtTime(0.0008, hitT + tail);
+          anvil.connect(ag);
+          ag.connect(bus);
+          anvil.start(hitT);
+          anvil.stop(t + 0.342);
+        }
+        break;
+      }
+
+      case 'magma_quake': {
+        // titan 震击/大招专属：熔岩板块地壳轰鸣 + 玄武岩碎裂爆响 (560ms / intensity>=0.9 时 920ms, gain 0.62)
+        const totalDur = intensity >= 0.9 ? 0.92 : 0.56;
+        if (!this.reserveVoice(totalDur + 0.05, true)) return;
+
+        const bus = ctx.createGain();
+        bus.gain.setValueAtTime(0.62 * vol, t);
+        bus.connect(out);
+        if (rev) bus.connect(rev);
+
+        // 层 1：低频震动总线 LP 220Hz (Q=1.6)
+        const rumbleLp = ctx.createBiquadFilter();
+        rumbleLp.type = 'lowpass';
+        rumbleLp.frequency.setValueAtTime(220, t);
+        rumbleLp.Q.value = 1.6;
+        rumbleLp.connect(bus);
+
+        // 双层板块 Sub 正弦低频滚雷 (72Hz -> 28Hz)
+        const sub1 = ctx.createOscillator();
+        const s1g = ctx.createGain();
+        sub1.type = 'sine';
+        sub1.frequency.setValueAtTime(72, t);
+        sub1.frequency.exponentialRampToValueAtTime(28, t + totalDur * 0.92);
+        s1g.gain.setValueAtTime(0.0005, t);
+        s1g.gain.linearRampToValueAtTime(0.52, t + 0.035);
+        s1g.gain.exponentialRampToValueAtTime(0.0008, t + totalDur - 0.01);
+        sub1.connect(s1g);
+        s1g.connect(rumbleLp);
+        sub1.start(t);
+        sub1.stop(t + totalDur);
+
+        const sub2 = ctx.createOscillator();
+        const s2g = ctx.createGain();
+        sub2.type = 'sine';
+        sub2.frequency.setValueAtTime(54, t + 0.04);
+        sub2.frequency.exponentialRampToValueAtTime(24, t + totalDur * 0.95);
+        s2g.gain.setValueAtTime(0.0005, t);
+        s2g.gain.linearRampToValueAtTime(0.28, t + 0.11);
+        s2g.gain.exponentialRampToValueAtTime(0.0008, t + totalDur - 0.01);
+        sub2.connect(s2g);
+        s2g.connect(rumbleLp);
+        sub2.start(t + 0.04);
+        sub2.stop(t + totalDur);
+
+        // 低通粉红/褐噪声熔岩暗涌（复用 pinkNoiseBuffer）
+        const rumbleNoise = this.createNoiseSource(ctx, true);
+        const rng = ctx.createGain();
+        rng.gain.setValueAtTime(0.0005, t);
+        rng.gain.linearRampToValueAtTime(0.42, t + 0.03);
+        rng.gain.exponentialRampToValueAtTime(0.0008, t + totalDur - 0.01);
+        rumbleNoise.connect(rng);
+        rng.connect(rumbleLp);
+        rumbleNoise.start(t, Math.random() * 0.8, totalDur);
+
+        // 层 2：8–12 颗错峰玄武岩碎裂微脉冲颗粒 (BP 1.4kHz)
+        const crackleBp = ctx.createBiquadFilter();
+        crackleBp.type = 'bandpass';
+        crackleBp.frequency.setValueAtTime(1400, t);
+        crackleBp.Q.value = 2.4;
+        crackleBp.connect(bus);
+
+        const popCount = intensity >= 0.9 ? 12 : 9;
+        for (let i = 0; i < popCount; i++) {
+          const offset = Math.min(
+            totalDur - 0.04,
+            (i / popCount) * (totalDur * 0.8) + Math.random() * 0.032,
+          );
+          const popStart = t + offset;
+          const popDur = 0.016 + Math.random() * 0.018;
+          const popAmp = (0.28 + Math.random() * 0.24) * (1 - (offset / totalDur) * 0.45);
+
+          const pop = this.createNoiseSource(ctx, false);
+          const pg = ctx.createGain();
+          pg.gain.setValueAtTime(popAmp, popStart);
+          pg.gain.exponentialRampToValueAtTime(0.0008, popStart + popDur);
+          pop.connect(pg);
+          pg.connect(crackleBp);
+          pop.start(popStart, Math.random() * 1.4, popDur + 0.004);
+        }
+        break;
+      }
+
+      case 'blink_zip': {
+        // phantom 专属：超音速相位瞬移 Zip + 干脆数字切声 (95ms 疾掠 + 50ms 尾音, gain 0.40)
+        if (!this.reserveVoice(0.165, false)) return;
+
+        const bus = ctx.createGain();
+        bus.gain.setValueAtTime(0.40 * vol, t);
+        bus.connect(out);
+
+        // 陡峭带通扫频 380Hz -> 6.2kHz -> 1.1kHz (Q=5.0)
+        const zipBp = ctx.createBiquadFilter();
+        zipBp.type = 'bandpass';
+        zipBp.Q.value = 5.0;
+        zipBp.frequency.setValueAtTime(380, t);
+        zipBp.frequency.exponentialRampToValueAtTime(6200, t + 0.095);
+        zipBp.frequency.exponentialRampToValueAtTime(1100, t + 0.145);
+        zipBp.connect(bus);
+
+        // 层 1：高速扫频正弦/三角波相位啁啾
+        const chirpEnv = ctx.createGain();
+        chirpEnv.gain.setValueAtTime(0.0008, t);
+        chirpEnv.gain.linearRampToValueAtTime(0.56, t + 0.015);
+        chirpEnv.gain.linearRampToValueAtTime(0.62, t + 0.09);
+        chirpEnv.gain.exponentialRampToValueAtTime(0.0008, t + 0.145);
+        chirpEnv.connect(zipBp);
+
+        const chirpSin = ctx.createOscillator();
+        chirpSin.type = 'sine';
+        chirpSin.frequency.setValueAtTime(320, t);
+        chirpSin.frequency.exponentialRampToValueAtTime(5400, t + 0.095);
+        chirpSin.frequency.exponentialRampToValueAtTime(920, t + 0.145);
+        chirpSin.connect(chirpEnv);
+        chirpSin.start(t);
+        chirpSin.stop(t + 0.148);
+
+        const chirpTri = ctx.createOscillator();
+        const triScale = ctx.createGain();
+        triScale.gain.setValueAtTime(0.4, t);
+        chirpTri.type = 'triangle';
+        chirpTri.frequency.setValueAtTime(640, t);
+        chirpTri.frequency.exponentialRampToValueAtTime(3100, t + 0.095);
+        chirpTri.frequency.exponentialRampToValueAtTime(1450, t + 0.145);
+        chirpTri.connect(triScale);
+        triScale.connect(chirpEnv);
+        chirpTri.start(t);
+        chirpTri.stop(t + 0.148);
+
+        // 层 2：短促干脆白噪声切裂脉冲
+        const burst = this.createNoiseSource(ctx, false);
+        const bg = ctx.createGain();
+        bg.gain.setValueAtTime(0.0008, t);
+        bg.gain.linearRampToValueAtTime(0.55, t + 0.008);
+        bg.gain.exponentialRampToValueAtTime(0.0008, t + 0.138);
+        burst.connect(bg);
+        bg.connect(zipBp);
+        burst.start(t, Math.random() * 1.4, 0.145);
+        break;
+      }
     }
   }
 
@@ -1683,9 +2176,12 @@ export class AudioEngine implements IAudioEngine {
     oscLow.stop(t + dur + 0.05);
     oscMid.stop(t + dur + 0.05);
 
-    const cleanupTimer = window.setTimeout(() => {
-      this.telegraphHandles.delete(key);
-    }, Math.ceil((dur + 0.06) * 1000));
+    const cleanupTimer =
+      typeof window !== 'undefined'
+        ? window.setTimeout(() => {
+            this.telegraphHandles.delete(key);
+          }, Math.ceil((dur + 0.06) * 1000))
+        : 0;
 
     this.telegraphHandles.set(key, {
       gain: masterEnv,
@@ -1706,7 +2202,9 @@ export class AudioEngine implements IAudioEngine {
       const handle = this.telegraphHandles.get(id);
       if (!handle) continue;
       this.telegraphHandles.delete(id);
-      window.clearTimeout(handle.cleanupTimer);
+      if (typeof window !== 'undefined' && handle.cleanupTimer) {
+        window.clearTimeout(handle.cleanupTimer);
+      }
       try {
         handle.gain.gain.cancelScheduledValues(now);
         handle.gain.gain.setValueAtTime(Math.max(0.0005, handle.gain.gain.value), now);
@@ -1724,10 +2222,16 @@ export class AudioEngine implements IAudioEngine {
     }
   }
 
+  public speakBattleEvent(event: BattleVoiceEvent, options?: BattleVoiceOptions): void {
+    if (this.muted) return;
+    this.battleVoice.speak(event, options);
+  }
+
   public dispose(): void {
     this.stopUltTelegraphCharge();
     this.resetAudioVacuumImmediate();
     this.stopBgm();
+    this.battleVoice.dispose();
     if (typeof document !== 'undefined') {
       document.removeEventListener('visibilitychange', this.onVisibilityChange);
     }

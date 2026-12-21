@@ -59,7 +59,7 @@ import type {
   ReadonlyVec3,
   SpectatorControls,
 } from '../types/game';
-import type { HitstopKey } from '../types/registry';
+import type { HitstopKey, VfxPresetId } from '../types/registry';
 import {
   createMulberry32,
   dist2D,
@@ -159,6 +159,7 @@ interface KungFuExt {
   // 终极蓄力爆拳状态
   ultHitLanded: boolean;
   ultSonicCount: number;
+  ultBlitzFlashes: number;
   ultChargeSparkTimer: number;
   // 残影间距防糊脸追踪
   lastAfterimageX: number;
@@ -511,6 +512,7 @@ export class BattleEngine implements SpectatorControls {
       ultReadySoundPlayed: false,
       ultHitLanded: false,
       ultSonicCount: 0,
+      ultBlitzFlashes: 0,
       ultChargeSparkTimer: 0,
       lastAfterimageX: 9999,
       lastAfterimageZ: 9999,
@@ -540,6 +542,40 @@ export class BattleEngine implements SpectatorControls {
   /** 兼容 Phase 1 Track C 接入前后的 VFX / Audio 通道键（Track C 落地后自动切换为 'p1'|'p2'） */
   private getSlotChannel(slot: MatchSlot): MatchSlot | string {
     return this.art.rigs.p1 ? slot : slot === 'p1' ? 'valkyrie' : 'ronin';
+  }
+
+  private getAccentHex(m: MechaRuntime): number {
+    return m.def.palette.fistGlow.activeHex;
+  }
+
+  private emitSkillStrikeVfx(
+    preset: VfxPresetId,
+    attacker: MechaRuntime,
+    target: MechaRuntime,
+    originY: number,
+    scale = 1.0,
+    offsetForward = 1.1,
+    verticalTilt = 0.08,
+  ): void {
+    if (!this.art.vfx.spawnSkillVfx) return;
+    const targetKf = this.kungFu[target.slot];
+    const dir = normalize2D(target.x - attacker.x, target.z - attacker.z);
+    this.tmpPosA.set(
+      attacker.x + attacker.facingX * offsetForward,
+      originY,
+      attacker.z + attacker.facingZ * offsetForward,
+    );
+    this.tmpDir.set(dir.x, verticalTilt, dir.z).normalize();
+    this.tmpTargetPos.set(target.x, originY + targetKf.airHeight * 0.5, target.z);
+    this.art.vfx.spawnSkillVfx(
+      preset,
+      this.tmpPosA,
+      this.tmpDir,
+      this.tmpTargetPos,
+      this.getAccentHex(attacker),
+      scale,
+      attacker.id,
+    );
   }
 
   private snapshotRenderPrevPose(m: MechaRuntime): void {
@@ -1166,6 +1202,9 @@ export class BattleEngine implements SpectatorControls {
     if (this.introElapsed >= MATCH_CONFIG.dropInDuration) {
       this.phase = 'fighting';
       this.snapshotBothRenderPrevPoses();
+      this.art.audio.speakBattleEvent?.('match_start', {
+        speakerMechaId: this.p2.id,
+      });
     }
   }
 
@@ -1282,6 +1321,7 @@ export class BattleEngine implements SpectatorControls {
           kf.fistChargeGlow = 1.0;
           kf.ultHitLanded = false;
           kf.ultSonicCount = 0;
+          kf.ultBlitzFlashes = 0;
           this.art.audio.playSfx('dash_boost', 1.0);
         }
       }
@@ -2091,6 +2131,13 @@ export class BattleEngine implements SpectatorControls {
       this.art.vfx.spawnShockwave(this.tmpPosB, AIR_SHOCK_WHITE, 8.5, 0.48);
       this.art.arena.triggerFloorImpact(target.x, target.z, shieldColor, 1.15);
       this.art.audio.playSfx('guard_break', 1.0);
+      if (target.hp > 0) {
+        this.art.audio.speakBattleEvent?.('guard_crush', {
+          actor: attacker ? attacker.slot : target.slot === 'p1' ? 'p2' : 'p1',
+          mechaId: attacker?.id,
+          speakerMechaId: this.p2.id,
+        });
+      }
       this.tmpShakeDir.set(hitNormal.x, 0.15, hitNormal.z).normalize();
       // P0 防吞演出：大招触发破盾时，必须按大招规格执行硬顿帧 + 微慢放！
       const breakFeel = isUltimate
@@ -2178,10 +2225,37 @@ export class BattleEngine implements SpectatorControls {
       const isHeavy = isHeavyKnockdown || triggerSkid || isUltimate;
       const targetRig = this.getRig(target.slot);
       if (isGuardingFront && !isUltimate) {
-        target.shieldHitFlash = 0.9;
+        const defSkill = target.skills.defense;
+        target.shieldHitFlash = isHeavy ? 0.42 : 0.30;
         targetRig.triggerShieldHit(this.tmpDir, false);
-        this.art.vfx.spawnHitSparks(this.tmpPosA, this.tmpDir, SPARK_HOT_GOLD, 18, 0.9);
+        this.tmpPosB.set(
+          this.tmpPosA.x,
+          Math.min(this.tmpPosA.y, 1.55 + targetKf.airHeight * 0.5),
+          this.tmpPosA.z,
+        );
+        if (this.art.vfx.spawnSkillVfx) {
+          this.art.vfx.spawnHitSparks(this.tmpPosB, this.tmpDir, SPARK_HOT_GOLD, 6, 0.48);
+          this.tmpTargetPos.set(
+            attacker ? attacker.x : target.x - hitNormal.x * 2.2,
+            this.tmpPosB.y,
+            attacker ? attacker.z : target.z - hitNormal.z * 2.2,
+          );
+          this.art.vfx.spawnSkillVfx(
+            defSkill.vfxPreset,
+            this.tmpPosB,
+            this.tmpDir,
+            this.tmpTargetPos,
+            this.getAccentHex(target),
+            0.86,
+            target.id,
+          );
+        } else {
+          this.art.vfx.spawnHitSparks(this.tmpPosA, this.tmpDir, SPARK_HOT_GOLD, 18, 0.9);
+        }
         this.art.audio.playSfx('shield_block', isHeavy ? 1.0 : 0.78);
+        if (defSkill.sfxPreset !== 'shield_block') {
+          this.art.audio.playSfx(defSkill.sfxPreset, isHeavy ? 0.92 : 0.72);
+        }
         this.hitstopTimer = Math.max(
           this.hitstopTimer,
           isHeavy ? 0.050 : COMBAT_FEEL_CONFIG.lightHit.hitstopSec,
@@ -2229,6 +2303,17 @@ export class BattleEngine implements SpectatorControls {
           this.art.vfx.spawnShockwave(this.tmpPosA, AIR_SHOCK_WHITE, 5.8, 0.36);
           this.art.arena.triggerFloorImpact(target.x, target.z, SPARK_ORANGE_GOLD, 0.95);
           this.art.audio.playSfx('melee_hit', 1.0);
+          if (attacker && target.hp > 0) {
+            const nextCombo = attacker.comboCount + 1;
+            const willFireCombo = nextCombo >= 4 && (nextCombo === 4 || nextCombo % 3 === 0);
+            if (!willFireCombo) {
+              this.art.audio.speakBattleEvent?.('big_hit', {
+                actor: attacker.slot,
+                mechaId: attacker.id,
+                speakerMechaId: this.p2.id,
+              });
+            }
+          }
           this.tmpShakeDir.set(hitNormal.x, 0.1, hitNormal.z).normalize();
           this.applyHitFeedback(resolvedFeel, this.tmpShakeDir, suppressShake || target.hp <= 0);
         } else {
@@ -2296,6 +2381,18 @@ export class BattleEngine implements SpectatorControls {
         attacker.comboResetTimer = 2.1;
         if (attacker.comboCount > attacker.stats.maxCombo) {
           attacker.stats.maxCombo = attacker.comboCount;
+        }
+        if (
+          target.hp > 0 &&
+          attacker.comboCount >= 4 &&
+          (attacker.comboCount === 4 || attacker.comboCount % 3 === 0)
+        ) {
+          this.art.audio.speakBattleEvent?.('combo', {
+            actor: attacker.slot,
+            mechaId: attacker.id,
+            speakerMechaId: this.p2.id,
+            comboCount: attacker.comboCount,
+          });
         }
       }
     } else if (isWallOrBurn) {
@@ -2373,6 +2470,15 @@ export class BattleEngine implements SpectatorControls {
     this.getRig(defender.slot).triggerShieldHit(this.tmpDir, true);
     this.art.pipeline.triggerChromaticPulse(0.40);
     this.art.audio.playSfx('perfect_parry', 1.0);
+    const defSkill = defender.skills.defense;
+    if (defSkill.sfxPreset !== 'perfect_parry') {
+      this.art.audio.playSfx(defSkill.sfxPreset, 0.95);
+    }
+    this.art.audio.speakBattleEvent?.('parry', {
+      actor: defender.slot,
+      mechaId: defender.id,
+      speakerMechaId: this.p2.id,
+    });
 
     // 锁死反击主角特写慢放 (0.120s 硬顿帧 + 0.25x / 0.35s 慢放 + 0.12/0.11 单向顿震)
     const parryDir = normalize2D(attacker.x - defender.x, attacker.z - defender.z);
@@ -2493,6 +2599,17 @@ export class BattleEngine implements SpectatorControls {
     this.tmpDir.set(attacker.x - defender.x, 0, attacker.z - defender.z).normalize();
     this.art.vfx.spawnParryBurst(contact, SPARK_HOT_GOLD);
     this.art.vfx.spawnShockwave(contact, AIR_SHOCK_WHITE, 0.62, 0.09, this.tmpDir);
+    const defSkill = defender.skills.defense;
+    this.tmpTargetPos.set(attacker.x, contact.y, attacker.z);
+    this.art.vfx.spawnSkillVfx?.(
+      defSkill.vfxPreset,
+      contact,
+      this.tmpDir,
+      this.tmpTargetPos,
+      this.getAccentHex(defender),
+      1.2,
+      defender.id,
+    );
     this.art.arena.triggerFloorImpact(contact.x, contact.z, SPARK_HOT_GOLD, 0.20);
   }
 
@@ -2736,11 +2853,26 @@ export class BattleEngine implements SpectatorControls {
     // 初始撞拳音效与侧面双人镜头
     this.tmpPosA.set(midX, 2.25, midZ);
     this.tmpDir.set(0, 1, 0);
+    this.tmpTargetPos.set(b.x, 2.25, b.z);
     this.art.vfx.spawnHitSparks(this.tmpPosA, this.tmpDir, SPARK_ORANGE_GOLD, 10, 0.7);
     this.art.vfx.spawnShockwave(this.tmpPosA, AIR_SHOCK_WHITE, 2.1, 0.42);
+    this.art.vfx.spawnSkillVfx?.(
+      'fist_clash_burst',
+      this.tmpPosA,
+      this.tmpDir,
+      this.tmpTargetPos,
+      SPARK_ORANGE_GOLD,
+      1.0,
+      a.id,
+    );
     this.art.arena.triggerFloorImpact(midX, midZ, SPARK_ORANGE_GOLD, 1.2);
     this.art.audio.playSfx('perfect_parry', 0.95);
     this.art.audio.playSfx('melee_hit', 1.0);
+    this.art.audio.speakBattleEvent?.('fist_clash', {
+      actor: a.slot,
+      mechaId: a.id,
+      speakerMechaId: this.p2.id,
+    });
     this.snapshotBothRenderPrevPoses();
     this.tmpShakeDir.set(axis.x, 0.1, axis.z).normalize();
     this.triggerCameraShake(0.10, 0.10, this.tmpShakeDir);
@@ -2880,6 +3012,7 @@ export class BattleEngine implements SpectatorControls {
     kf.fistChargeGlow = 0.35;
     kf.ultHitLanded = false;
     kf.ultSonicCount = 0;
+    kf.ultBlitzFlashes = 0;
     kf.ultChargeSparkTimer = 0;
     kf.lastAfterimageX = m.x;
     kf.lastAfterimageZ = m.z;
@@ -2923,7 +3056,15 @@ export class BattleEngine implements SpectatorControls {
     this.art.vfx.spawnUltBurst(this.getSlotChannel(m.slot), this.tmpPosA, fistColorHex);
     this.art.vfx.spawnMuzzleShockRing?.(this.tmpPosA, this.tmpDir, fistColorHex, 1.85);
     this.art.arena.triggerFloorImpact(m.x, m.z, fistColorHex, 1.25);
-    this.art.audio.playSfx('ult_startup', 1.0);
+    this.art.audio.playSfx(ultSkill.sfxPreset, 1.0);
+    if (ultSkill.sfxPreset !== 'ult_startup') {
+      this.art.audio.playSfx('ult_startup', 0.92);
+    }
+    this.art.audio.speakBattleEvent?.('ult', {
+      actor: m.slot,
+      mechaId: m.id,
+      speakerMechaId: m.id,
+    });
     this.tmpShakeDir.set(dir.x, 0.15, dir.z).normalize();
     this.triggerCameraShake(0.06, 0.08, this.tmpShakeDir);
     this.directorCam.triggerEvent({
@@ -3170,6 +3311,21 @@ export class BattleEngine implements SpectatorControls {
               this.art.vfx.spawnShockwave(this.tmpPosA, AIR_SHOCK_WHITE, 5.2, 0.34);
             }
           }
+          this.emitSkillStrikeVfx(
+            skill.vfxPreset,
+            m,
+            opp,
+            1.9 + kf.airHeight * 0.5,
+            isLastHit ? 1.15 : 0.92,
+            1.1,
+            0.08,
+          );
+          if (hitIdx > 0) {
+            this.art.audio.playSfx(
+              skill.sfxPreset === 'wall_impact' ? 'dash_boost' : skill.sfxPreset,
+              0.85,
+            );
+          }
           const dist = dist2D(m.x, m.z, opp.x, opp.z);
           if (dist <= skill.rangeMax + COMBAT_RULES_CONFIG.mechaBodyCollisionRadius) {
             this.applyDamage(m, opp, {
@@ -3202,10 +3358,15 @@ export class BattleEngine implements SpectatorControls {
         this.tmpDir.set(m.facingX, 0.08, m.facingZ).normalize();
         this.art.vfx.spawnMuzzleShockRing?.(this.tmpPosA, this.tmpDir, AIR_SHOCK_WHITE, 1.85);
         this.art.vfx.spawnShockwave(this.tmpPosA, AIR_SHOCK_WHITE, 5.2, 0.34);
-        if (skill.vfxPreset === 'shoulder_ram_burst') {
-          this.art.vfx.spawnMuzzleShockRing?.(this.tmpPosA, this.tmpDir, fistColorHex, 1.65);
-          this.art.vfx.spawnSmokeBurst?.(this.tmpPosA, 6, 1.0);
-        }
+        this.emitSkillStrikeVfx(
+          skill.vfxPreset,
+          m,
+          opp,
+          1.9 + kf.airHeight * 0.5,
+          1.12,
+          1.1,
+          0.08,
+        );
 
         const dist = dist2D(m.x, m.z, opp.x, opp.z);
         if (dist <= skill.rangeMax + COMBAT_RULES_CONFIG.mechaBodyCollisionRadius) {
@@ -3281,6 +3442,17 @@ export class BattleEngine implements SpectatorControls {
           craterRadius,
           m.yaw,
         );
+        this.tmpShakeDir.set(m.facingX, 0, m.facingZ).normalize();
+        this.tmpTargetPos.set(opp.x, 0.25, opp.z);
+        this.art.vfx.spawnSkillVfx?.(
+          skill.vfxPreset,
+          this.tmpPosA,
+          this.tmpShakeDir,
+          this.tmpTargetPos,
+          fistColorHex,
+          craterRadius / 3.6,
+          m.id,
+        );
         this.art.arena.triggerFloorImpact(
           this.tmpPosA.x,
           this.tmpPosA.z,
@@ -3288,6 +3460,9 @@ export class BattleEngine implements SpectatorControls {
           1.35,
         );
         this.art.audio.playSfx('wall_impact', 1.0);
+        if (skill.sfxPreset !== 'wall_impact') {
+          this.art.audio.playSfx(skill.sfxPreset, 0.96);
+        }
 
         const slamHitRadius = Math.max(5.4, craterRadius + 1.2);
         const dist = dist2D(m.x, m.z, opp.x, opp.z);
@@ -3365,8 +3540,18 @@ export class BattleEngine implements SpectatorControls {
         // 震开瞬间巨型白色圆形气浪 + 橘金火花大爆发
         this.tmpPosA.set(midX, 1.6, midZ);
         this.tmpDir.set(0, 1, 0);
+        this.tmpTargetPos.set(opp.x, 1.6, opp.z);
         this.art.vfx.spawnShockwave(this.tmpPosA, AIR_SHOCK_WHITE, 12.2, 0.52);
         this.art.vfx.spawnHitSparks(this.tmpPosA, this.tmpDir, SPARK_ORANGE_GOLD, 48, 1.45);
+        this.art.vfx.spawnSkillVfx?.(
+          'fist_clash_burst',
+          this.tmpPosA,
+          this.tmpDir,
+          this.tmpTargetPos,
+          SPARK_ORANGE_GOLD,
+          1.35,
+          m.id,
+        );
         this.tmpPosB.set(midX, 0.2, midZ);
         this.art.vfx.spawnSmokeBurst?.(this.tmpPosB, 9, 1.35);
         this.art.arena.triggerFloorImpact(midX, midZ, SPARK_ORANGE_GOLD, 1.35);
@@ -3476,6 +3661,7 @@ export class BattleEngine implements SpectatorControls {
         kf.fistChargeGlow = 1.0;
         kf.ultHitLanded = false;
         kf.ultSonicCount = 0;
+        kf.ultBlitzFlashes = 0;
       }
       return;
     }
@@ -3575,6 +3761,19 @@ export class BattleEngine implements SpectatorControls {
           const isLastHit = hitIdx === step.multiHitTimes.length - 1;
           const hitDmg =
             step.multiHitDamages?.[hitIdx] ?? step.damage / step.multiHitTimes.length;
+          this.emitSkillStrikeVfx(
+            step.vfxPreset,
+            m,
+            opp,
+            step.stepIndex === 3 ? 2.15 : 2.0,
+            isLastHit ? 1.08 : 0.88,
+            1.1,
+            step.stepIndex === 3 ? 0.25 : 0.06,
+          );
+          this.art.audio.playSfx(
+            step.sfxPreset,
+            isLastHit ? (step.isHeavyHit ? 1.0 : 0.88) : 0.72,
+          );
           const dist = dist2D(m.x, m.z, opp.x, opp.z);
           if (dist <= step.range + COMBAT_RULES_CONFIG.mechaBodyCollisionRadius) {
             meta.hitResolved = true;
@@ -3615,6 +3814,16 @@ export class BattleEngine implements SpectatorControls {
         }
       } else if (!meta.hitResolved && meta.elapsed >= step.startup) {
         meta.hitResolved = true;
+        this.emitSkillStrikeVfx(
+          step.vfxPreset,
+          m,
+          opp,
+          step.stepIndex === 3 ? 2.15 : 2.0,
+          step.isHeavyHit ? 1.15 : 0.98,
+          1.1,
+          step.stepIndex === 3 ? 0.28 : 0.06,
+        );
+        this.art.audio.playSfx(step.sfxPreset, step.isHeavyHit ? 1.0 : 0.84);
         const dist = dist2D(m.x, m.z, opp.x, opp.z);
         if (dist <= step.range + COMBAT_RULES_CONFIG.mechaBodyCollisionRadius) {
           const res = this.applyDamage(m, opp, {
@@ -3693,6 +3902,8 @@ export class BattleEngine implements SpectatorControls {
 
       if (!meta.hitResolved && meta.elapsed >= da.startup) {
         meta.hitResolved = true;
+        this.emitSkillStrikeVfx(da.vfxPreset, m, opp, 1.92, 1.06, 0.95, 0.06);
+        this.art.audio.playSfx(da.sfxPreset, 0.92);
         const dist = dist2D(m.x, m.z, opp.x, opp.z);
         if (dist <= da.range + COMBAT_RULES_CONFIG.mechaBodyCollisionRadius) {
           const res = this.applyDamage(m, opp, {
@@ -3738,6 +3949,7 @@ export class BattleEngine implements SpectatorControls {
       const hitAt = ultSkill.hitAtSec;
       meta.activeElapsed += simDt;
 
+      const isZeroBlitz = ultSkill.vfxPreset === 'ult_zero_blitz';
       if (!kf.ultHitLanded) {
         kf.fistChargeGlow = 1.0;
         const dist = dist2D(m.x, m.z, opp.x, opp.z);
@@ -3750,11 +3962,13 @@ export class BattleEngine implements SpectatorControls {
           m.x += dir.x * rushSpeed * simDt;
           m.z += dir.z * rushSpeed * simDt;
 
-          // 高速贯穿空气音爆环 + 克制残影（间距 >= 1.45m 防糊脸）
-          meta.afterimageTimer -= simDt;
-          if (meta.afterimageTimer <= 0 && dist > 2.4) {
-            if (this.trySpawnAfterimage(m, fistColorHex)) {
-              meta.afterimageTimer = 0.06;
+          // 高速贯穿空气音爆环 + 克制残影（间距 >= 1.45m 防糊脸；断界零闪改走 5 段环绕闪袭残影）
+          if (!isZeroBlitz) {
+            meta.afterimageTimer -= simDt;
+            if (meta.afterimageTimer <= 0 && dist > 2.4) {
+              if (this.trySpawnAfterimage(m, fistColorHex)) {
+                meta.afterimageTimer = 0.06;
+              }
             }
           }
           if (kf.ultSonicCount < 3 && meta.activeElapsed >= kf.ultSonicCount * 0.085) {
@@ -3766,8 +3980,59 @@ export class BattleEngine implements SpectatorControls {
           }
         }
 
+        // 断界零闪 (zero_blitz_ult) 专属：[0.04, 0.24s] 环绕目标 5 次高速瞬闪残影与切线，不拆伤害不破守恒
+        if (isZeroBlitz) {
+          const maxOrbR = Math.max(
+            0.8,
+            this.currentArenaRadius - COMBAT_RULES_CONFIG.mechaBodyCollisionRadius,
+          );
+          const baseAngle = Math.atan2(meta.lockedDirX, meta.lockedDirZ);
+          while (
+            kf.ultBlitzFlashes < 5 &&
+            meta.activeElapsed >= 0.04 + kf.ultBlitzFlashes * 0.05
+          ) {
+            const flashIdx = kf.ultBlitzFlashes++;
+            const orbitAngle = baseAngle + flashIdx * ((Math.PI * 2) / 5);
+            let fx = opp.x + Math.sin(orbitAngle) * 2.55;
+            let fz = opp.z + Math.cos(orbitAngle) * 2.55;
+            const fr = Math.hypot(fx, fz);
+            if (fr > maxOrbR && fr > 1e-6) {
+              const s = maxOrbR / fr;
+              fx *= s;
+              fz *= s;
+            }
+            const fYaw = Math.atan2(opp.x - fx, opp.z - fz);
+            this.tmpPosA.set(fx, opp.y, fz);
+            this.art.vfx.spawnAfterimage(
+              this.getSlotChannel(m.slot),
+              this.tmpPosA,
+              fYaw,
+              fistColorHex,
+              true,
+            );
+            this.tmpPosB.set(fx, 1.95 + (flashIdx % 2 === 0 ? 0.28 : -0.18), fz);
+            this.tmpTargetPos.set(opp.x, 1.95, opp.z);
+            this.tmpDir
+              .set(opp.x - fx, flashIdx % 2 === 0 ? -0.15 : 0.15, opp.z - fz)
+              .normalize();
+            this.art.vfx.spawnSkillVfx?.(
+              'blink_cut_line',
+              this.tmpPosB,
+              this.tmpDir,
+              this.tmpTargetPos,
+              fistColorHex,
+              0.82,
+              m.id,
+            );
+            this.art.audio.playSfx('blink_zip', 0.72 + flashIdx * 0.05);
+          }
+        }
+
         // 抵达拳距或突进满时：终极爆裂直拳轰中！（Stage C 爆裂当帧立即切 isUltCinematicCharge = false！）
-        if (dist <= 3.35 || meta.activeElapsed >= hitAt) {
+        const ultImpactReady = isZeroBlitz
+          ? meta.activeElapsed >= hitAt
+          : dist <= 3.35 || meta.activeElapsed >= hitAt;
+        if (ultImpactReady) {
           kf.ultHitLanded = true;
           this.isUltCinematicCharge = false;
           // 在拳锋实际命中的精准当帧触发 68ms 通用主题色一文字裂屏冲击帧
@@ -3789,7 +4054,18 @@ export class BattleEngine implements SpectatorControls {
           this.art.vfx.spawnMuzzleShockRing?.(this.tmpPosA, this.tmpDir, fistColorHex, 1.55);
           this.art.vfx.spawnMuzzleShockRing?.(this.tmpPosA, this.tmpDir, AIR_SHOCK_WHITE, 0.95);
           this.tmpTargetPos.set(opp.x, 2.0, opp.z);
-          this.art.vfx.spawnUltSlashRift?.(hand, this.tmpTargetPos, fistColorHex, 1.35);
+          if (ultSkill.vfxPreset !== 'ult_molten_quake') {
+            this.art.vfx.spawnUltSlashRift?.(hand, this.tmpTargetPos, fistColorHex, 1.35);
+          }
+          this.art.vfx.spawnSkillVfx?.(
+            ultSkill.vfxPreset,
+            hand,
+            this.tmpDir,
+            this.tmpTargetPos,
+            fistColorHex,
+            1.35,
+            m.id,
+          );
           this.tmpPosB.set(opp.x, 0.12, opp.z);
           this.art.vfx.spawnFloorScorch?.(this.tmpPosB, 'crater', fistColorHex, craterRadius, m.yaw);
           this.art.vfx.spawnShockwave(this.tmpPosB, AIR_SHOCK_WHITE, 9.5, 0.48);
@@ -3801,6 +4077,13 @@ export class BattleEngine implements SpectatorControls {
           this.art.pipeline.triggerChromaticPulse(0.65);
           this.art.audio.playSfx('ko_explosion', 0.95);
           this.art.audio.playSfx('melee_hit', 1.0);
+          const ultSigSfx =
+            ultSkill.sfxPreset !== 'ult_startup'
+              ? ultSkill.sfxPreset
+              : m.skills.offense[1].sfxPreset !== 'wall_impact'
+              ? m.skills.offense[1].sfxPreset
+              : m.skills.basicCombo.sfxPreset;
+          this.art.audio.playSfx(ultSigSfx, 0.96);
 
           if (dist <= 5.4) {
             this.applyDamage(m, opp, {
@@ -4007,6 +4290,12 @@ export class BattleEngine implements SpectatorControls {
 
     this.art.audio.setBgmStage('ko');
     this.currentBgmStage = 'ko';
+    this.art.audio.speakBattleEvent?.('ko', {
+      actor: winnerSlot,
+      mechaId: winner.id,
+      speakerMechaId: this.p2.id,
+      p1Won: winnerSlot === 'p1',
+    });
     this.spawnKoImpactBurst(loser, true);
     this.tmpShakeDir.set(blastDir.x, 0.15, blastDir.z).normalize();
     this.applyHitFeedback(COMBAT_FEEL_CONFIG.knockout, this.tmpShakeDir);
@@ -4055,6 +4344,12 @@ export class BattleEngine implements SpectatorControls {
     this.cancelUltTelegraph(this.p2, 0);
     this.art.audio.setBgmStage('ko');
     this.currentBgmStage = 'ko';
+    this.art.audio.speakBattleEvent?.('ko', {
+      actor: winnerSlot,
+      mechaId: winner.id,
+      speakerMechaId: this.p2.id,
+      p1Won: winnerSlot === 'p1',
+    });
     this.pushBanner(
       'timeout',
       '时间到！',

@@ -23,6 +23,7 @@ import type {
   PoseModifier,
   PosePrimitiveId,
   SfxType,
+  VfxPresetId,
 } from './registry';
 
 export type {
@@ -37,6 +38,7 @@ export type {
   PoseModifier,
   PosePrimitiveId,
   SfxType,
+  VfxPresetId,
 };
 
 // ============================================================================
@@ -552,6 +554,16 @@ export interface IVfxManager {
     radius?: number,
     yaw?: number,
   ): void;
+  /** v5.5 根据技能 vfxPreset 结构化分派差异化 3D 几何特效（禁止仅改色复用） */
+  spawnSkillVfx?(
+    preset: VfxPresetId,
+    origin: ReadonlyVec3,
+    direction: ReadonlyVec3,
+    targetPos: ReadonlyVec3,
+    colorHex: number,
+    scale?: number,
+    casterId?: MechaId,
+  ): void;
 
   /** 使用逻辑缩放步长更新全部活跃 VFX（慢动作下火星与刀光同步凝滞） */
   update(scaledDt: number): void;
@@ -585,6 +597,25 @@ export interface IAudioEngine {
   startUltTelegraphCharge?(slot: MatchSlot | string, durationSec?: number): void;
   /** v5.0 停止指定席位（省略时停止全部）预兆蓄能音效 */
   stopUltTelegraphCharge?(slot?: MatchSlot | string): void;
+  /** 可选：触发中文球场宿敌/热血解说战斗语音（内置防吵冷却与优先级） */
+  speakBattleEvent?(
+    event:
+      | 'match_start'
+      | 'big_hit'
+      | 'combo'
+      | 'parry'
+      | 'guard_crush'
+      | 'fist_clash'
+      | 'ult'
+      | 'ko',
+    options?: {
+      readonly actor?: MatchSlot;
+      readonly mechaId?: MechaId;
+      readonly speakerMechaId?: MechaId;
+      readonly p1Won?: boolean;
+      readonly comboCount?: number;
+    },
+  ): void;
   dispose(): void;
 }
 

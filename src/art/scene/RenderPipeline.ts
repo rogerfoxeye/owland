@@ -328,14 +328,14 @@ export class RenderPipeline implements IRenderPipeline {
     this.composer.addPass(renderPass);
 
     // Pass 2: 极致克制电影级 UnrealBloomPass
-    // threshold: 1.55 / strength: 0.12 / radius: 0.10 —— 珍珠白与黑金金属边缘刀锋级锐利
-    const baseThreshold = this.supportsHdrHalfFloat ? 1.55 : 0.98;
+    // threshold: 2.85 / strength: 0.05 / radius: 0.06 —— 彻底杜绝实体亮银装甲镜面反光触发白光球过曝
+    const baseThreshold = this.supportsHdrHalfFloat ? 2.85 : 1.35;
     const baseStrength = this.supportsHdrHalfFloat
       ? initialQuality === 'high'
-        ? 0.12
-        : 0.10
-      : 0.10;
-    const baseRadius = 0.10;
+        ? 0.05
+        : 0.04
+      : 0.04;
+    const baseRadius = 0.06;
     this.bloomPass = new UnrealBloomPass(
       new THREE.Vector2(this.width, this.height),
       baseStrength,
@@ -395,7 +395,7 @@ export class RenderPipeline implements IRenderPipeline {
     this.composer.setSize(this.width, this.height);
     oldRT.dispose();
 
-    this.bloomPass.radius = 0.10;
+    this.bloomPass.radius = 0.06;
   }
 
   public getQuality(): QualityLevel {
@@ -513,20 +513,20 @@ export class RenderPipeline implements IRenderPipeline {
     this.impactCooldownRemaining = Math.max(0, this.impactCooldownRemaining - safeDt);
 
     if (this.supportsHdrHalfFloat) {
-      // 极致锐利电影 Bloom：threshold 1.55 (OD 1.48) / strength 0.12 (OD 0.16, 色散最多 +0.025) / radius 0.10 (OD 0.12)
-      this.bloomPass.threshold = THREE.MathUtils.lerp(1.55, 1.48, this.overdriveBlend);
-      const baseStrength = this.quality === 'high' ? 0.12 : 0.10;
-      const odStrength = this.quality === 'high' ? 0.16 : 0.14;
+      // 极致锐利电影 Bloom：threshold 2.85 (OD 2.65) / strength 0.05 (OD 0.07) / radius 0.06 —— 彻底消除实体装甲反光白雾球
+      this.bloomPass.threshold = THREE.MathUtils.lerp(2.85, 2.65, this.overdriveBlend);
+      const baseStrength = this.quality === 'high' ? 0.05 : 0.04;
+      const odStrength = this.quality === 'high' ? 0.07 : 0.06;
       this.bloomPass.strength =
         THREE.MathUtils.lerp(baseStrength, odStrength, this.overdriveBlend) +
-        Math.min(0.025, this.chromaticPulse * 0.025);
-      this.bloomPass.radius = THREE.MathUtils.lerp(0.10, 0.12, this.overdriveBlend);
+        Math.min(0.018, this.chromaticPulse * 0.018);
+      this.bloomPass.radius = THREE.MathUtils.lerp(0.06, 0.08, this.overdriveBlend);
     } else {
-      this.bloomPass.threshold = THREE.MathUtils.lerp(0.98, 0.92, this.overdriveBlend);
+      this.bloomPass.threshold = THREE.MathUtils.lerp(1.35, 1.25, this.overdriveBlend);
       this.bloomPass.strength =
-        THREE.MathUtils.lerp(0.10, 0.14, this.overdriveBlend) +
-        Math.min(0.02, this.chromaticPulse * 0.02);
-      this.bloomPass.radius = THREE.MathUtils.lerp(0.10, 0.12, this.overdriveBlend);
+        THREE.MathUtils.lerp(0.04, 0.06, this.overdriveBlend) +
+        Math.min(0.015, this.chromaticPulse * 0.015);
+      this.bloomPass.radius = THREE.MathUtils.lerp(0.06, 0.08, this.overdriveBlend);
     }
 
     this.renderer.toneMappingExposure = THREE.MathUtils.lerp(0.98, 0.96, this.overdriveBlend);

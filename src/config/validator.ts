@@ -98,6 +98,28 @@ const VALID_POSE_IDS = new Set<PosePrimitiveId>([
   'armor_break',
   'core_shatter',
   'ko_collapse',
+  'iaido_hilt_check',
+  'katana_slash_h',
+  'katana_cleave_v',
+  'iaido_guard',
+  'iaido_counter',
+  'katana_whirl_slash',
+  'katana_meteor_cleave',
+  'iaido_moon_ult',
+  'piston_hammer',
+  'heavy_sweep',
+  'twin_smash',
+  'fortress_brace',
+  'bunker_counter',
+  'bunker_quake_slam',
+  'pile_cataclysm_ult',
+  'twin_cross_slash',
+  'spin_blade_flurry',
+  'mist_evade_guard',
+  'mirage_counter',
+  'twin_scissor_spin',
+  'phase_dive_xcut',
+  'zero_blitz_ult',
 ]);
 
 const VALID_VFX_PRESETS = new Set<VfxPresetId>([
@@ -118,6 +140,22 @@ const VALID_VFX_PRESETS = new Set<VfxPresetId>([
   'ult_molten_quake',
   'ult_zero_blitz',
   'ult_generic_rift',
+  'katana_glint_draw',
+  'katana_arc_h',
+  'katana_arc_diag',
+  'katana_thrust_line',
+  'blade_deflect_arc',
+  'katana_whirl_ring',
+  'katana_cleave_crater',
+  'piston_cone_jab',
+  'bunker_sweep_wall',
+  'magma_spike_burst',
+  'quake_spire_crater',
+  'twin_x_sparks',
+  'twin_helix_slash',
+  'blink_cut_line',
+  'mirage_scissor_rings',
+  'phase_dive_xcrater',
 ]);
 
 const VALID_SFX_PRESETS = new Set<SfxType>([
@@ -138,6 +176,12 @@ const VALID_SFX_PRESETS = new Set<SfxType>([
   'overdrive',
   'ko_explosion',
   'ui_click',
+  'plasma_whip',
+  'blade_slash',
+  'blade_parry',
+  'piston_slam',
+  'magma_quake',
+  'blink_zip',
 ]);
 
 const VALID_HEAD_STYLES = new Set<HeadStyle>([
@@ -1119,13 +1163,13 @@ export function validateRegistries(
     check(VALID_SPINE_STYLES.has(asm.spineStyle), 'MECHA', key, 'assembly.spineStyle', `非法 spineStyle "${String(asm.spineStyle)}"`);
     check(VALID_FOREARM_STYLES.has(asm.forearmStyle), 'MECHA', key, 'assembly.forearmStyle', `非法 forearmStyle "${String(asm.forearmStyle)}"`);
     check(
-      isFiniteNum(asm.bodyScale.width) && asm.bodyScale.width >= 0.85 && asm.bodyScale.width <= 1.35 &&
-        isFiniteNum(asm.bodyScale.height) && asm.bodyScale.height >= 0.85 && asm.bodyScale.height <= 1.35 &&
-        isFiniteNum(asm.bodyScale.depth) && asm.bodyScale.depth >= 0.85 && asm.bodyScale.depth <= 1.35,
+      isFiniteNum(asm.bodyScale.width) && asm.bodyScale.width >= 0.80 && asm.bodyScale.width <= 1.50 &&
+        isFiniteNum(asm.bodyScale.height) && asm.bodyScale.height >= 0.80 && asm.bodyScale.height <= 1.50 &&
+        isFiniteNum(asm.bodyScale.depth) && asm.bodyScale.depth >= 0.80 && asm.bodyScale.depth <= 1.50,
       'MECHA',
       key,
       'assembly.bodyScale',
-      'bodyScale 三轴必须位于 [0.85, 1.35]',
+      'bodyScale 三轴必须位于 [0.80, 1.50]',
     );
     check(
       isValidHexInt(asm.armorFinish.fistRestHex),

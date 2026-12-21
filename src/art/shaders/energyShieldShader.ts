@@ -101,23 +101,23 @@ const fragmentShader = /* glsl */ `
     float baseField = fresnel * 0.48 + fineRim * 0.38 + hex * (0.032 + fresnel * 0.62) + scanBand * (0.04 + fresnel * 0.32);
     vec3 col = shieldColor * baseField * 0.72;
 
-    // 局部受击点炽金-冷白混合冲击波高光（与橘金撞击火星无缝衔接）
-    float localImpactHex = hitRipple * (0.50 + hex * 1.45) + hitSpot * (0.48 + hex * 0.58);
-    vec3 impactCol = mix(vec3(1.0, 0.68, 0.24), vec3(1.0, 0.97, 0.90), 0.42);
-    col += impactCol * localImpactHex * 0.95;
+    // 局部受击点炽金-冷白混合冲击波高光（克制防叠爆白，确保头雕与双拳清晰可读）
+    float localImpactHex = hitRipple * (0.36 + hex * 0.95) + hitSpot * (0.28 + hex * 0.42);
+    vec3 impactCol = mix(vec3(1.0, 0.68, 0.24), vec3(1.0, 0.94, 0.84), 0.28);
+    col += impactCol * localImpactHex * 0.42;
 
-    // 完美弹反炽白金硬朗轮廓闪光（线性上限 <= 1.52）
+    // 完美弹反炽白金硬朗轮廓闪光（线性上限 <= 1.05）
     if (uParryFlash > 0.005) {
-      vec3 parryGold = vec3(1.52, 1.16, 0.34);
-      float parryMask = 0.12 + fresnel * 0.85 + fineRim * 0.60 + hex * (0.26 + fresnel * 0.56);
+      vec3 parryGold = vec3(1.05, 0.84, 0.28);
+      float parryMask = 0.08 + fresnel * 0.72 + fineRim * 0.48 + hex * (0.22 + fresnel * 0.46);
       col = mix(col, parryGold * parryMask, uParryFlash);
     }
 
-    col = min(col, vec3(1.52));
+    col = min(col, vec3(1.05));
     float finalAlpha = clamp(
-      (fresnel * 0.32 + fineRim * 0.22 + hex * (0.055 + fresnel * 0.28) + localImpactHex * 0.50 + uParryFlash * (0.20 + fresnel * 0.42)) * uOpacity,
+      (fresnel * 0.24 + fineRim * 0.16 + hex * (0.04 + fresnel * 0.22) + localImpactHex * 0.30 + uParryFlash * (0.14 + fresnel * 0.28)) * uOpacity,
       0.0,
-      0.62
+      0.38
     );
     gl_FragColor = vec4(col * uOpacity, finalAlpha);
   }

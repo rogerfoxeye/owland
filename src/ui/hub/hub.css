@@ -329,6 +329,10 @@
   color: #38bdf8;
 }
 
+.hub-currency-pill.crystals .hub-icon {
+  color: #a78bfa;
+}
+
 .hub-currency-pill.alloy .hub-icon {
   color: #cbd5e1;
 }
@@ -828,9 +832,9 @@
   justify-content: center;
   padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right))
     max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
-  background: radial-gradient(circle at 50% 45%, rgba(6, 9, 15, 0.34), rgba(4, 6, 11, 0.78));
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  background: radial-gradient(circle at 50% 45%, rgba(8, 12, 22, 0.9), rgba(4, 6, 12, 0.96));
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   pointer-events: auto;
   transition: opacity 240ms cubic-bezier(0.22, 1, 0.36, 1), transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -862,6 +866,11 @@
   background:
     linear-gradient(160deg, rgba(var(--mecha-accent-rgb), 0.14), transparent 55%),
     rgba(6, 9, 14, 0.45);
+}
+
+/* 修正登录卡头部标题换行美观度 */
+.hub-auth-title {
+  white-space: pre-line;
 }
 
 .hub-auth-kicker {
@@ -903,13 +912,14 @@
   padding: 20px 22px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
 
 .hub-auth-tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 6px;
+  margin-bottom: 4px;
 }
 
 .hub-field {
@@ -1055,8 +1065,8 @@
 }
 
 .quiz-slot.wrong {
-  background: rgba(244, 63, 94, 0.65);
-  border-color: rgba(244, 63, 94, 0.85);
+  background: rgba(251, 146, 60, 0.28);
+  border-color: rgba(251, 191, 36, 0.62);
 }
 
 .quiz-slot.too_fast {
@@ -1191,9 +1201,10 @@
 }
 
 .quiz-option-btn.wrong {
-  border-color: var(--hub-text-danger);
-  background: rgba(62, 12, 24, 0.65);
-  color: #ffe4e6;
+  border-color: rgba(251, 146, 60, 0.68);
+  background: rgba(68, 38, 18, 0.48);
+  color: #fed7aa;
+  animation: quizWrongSoftNudge 220ms ease-out;
 }
 
 .quiz-opt-idx {
@@ -1267,7 +1278,8 @@
 }
 
 .quiz-feedback-card.wrong {
-  border-left: 3px solid var(--hub-text-danger);
+  border-left: 3px solid #fbbf24;
+  background: rgba(34, 24, 14, 0.9);
 }
 
 .quiz-feedback-card.too_fast {
@@ -1891,10 +1903,10 @@
   gap: 10px;
 }
 
-/* Toast 提示条 (z-index: 60) */
+/* Toast 提示条 (z-index: 60) — 置于顶栏下方，永不遮挡货币胶囊与抽屉标题 */
 .hub-toast-layer {
   position: fixed;
-  top: max(12px, env(safe-area-inset-top));
+  top: max(58px, calc(env(safe-area-inset-top) + 54px));
   left: 50%;
   transform: translateX(-50%);
   z-index: 60;
@@ -1903,6 +1915,13 @@
   align-items: center;
   gap: 6px;
   pointer-events: none;
+}
+
+@media (max-height: 500px) {
+  .hub-toast-layer {
+    top: auto;
+    bottom: max(10px, env(safe-area-inset-bottom));
+  }
 }
 
 .hub-toast {
@@ -1958,6 +1977,25 @@
 @media (max-width: 600px) and (orientation: portrait) {
   .hub-portrait-guard {
     display: flex;
+  }
+}
+
+/* 平板及以下顶栏紧凑防溢出 (<= 1160px)：隐藏货币文字标签与赛季全名，确保 10 字昵称下「退出登录」绝不越界 */
+@media (max-width: 1160px) {
+  .hub-currency-label,
+  .hub-season-pill {
+    display: none;
+  }
+
+  .hub-pilot-name {
+    max-width: 96px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .hub-currency-pill {
+    padding: 2px 7px;
   }
 }
 
@@ -2218,8 +2256,17 @@
   .quiz-chest-reveal,
   .gacha-slash-ring,
   .gacha-slash-line,
-  .lb-row.rank-pulse {
-    animation: none;
+  .lb-row.rank-pulse,
+  .chest-ceremony-chest-btn,
+  .chest-floor-ring,
+  .chest-spark-dot,
+  .chest-rays,
+  .chest-confetti-piece,
+  .chest-ceremony-reward-card,
+  .quiz-float-pop,
+  .quiz-poster-stamp,
+  .quiz-slot.match-point {
+    animation: none !important;
   }
 
   .hub-btn,
@@ -2230,7 +2277,1746 @@
   .quiz-think-ring .fg,
   .delta-cur,
   .delta-gain,
-  .hub-auth-overlay {
-    transition: none;
+  .hub-auth-overlay,
+  .chest-svg-lid,
+  .quiz-tilt-fill {
+    transition: none !important;
+  }
+}
+
+/* ==========================================================================
+   11. v6.1 安静备战大厅 + 宿敌 5 球单挑 + 天降宝箱三阶段仪式
+   ========================================================================== */
+
+/* 确保 HTML hidden 属性在 flex/grid 布局下绝对生效 */
+.hub-root [hidden],
+.hub-auth-overlay [hidden],
+.hub-panel-layer [hidden],
+.chest-ceremony-overlay [hidden] {
+  display: none !important;
+}
+
+/* 彻底零打斗干扰的静谧蓝图备战台背景（静止、无雨、无闪烁） */
+body.hub-focused-mode .hud-root,
+body.hub-focused-mode .title-overlay,
+body.hub-focused-mode .corner-dock,
+body.hub-focused-mode .result-panel,
+body.hub-focused-mode .cinema-letterbox {
+  display: none !important;
+}
+
+body.hub-focused-mode {
+  background:
+    radial-gradient(ellipse 72% 58% at 50% 24%, rgba(30, 58, 96, 0.34), rgba(10, 15, 26, 0) 68%),
+    radial-gradient(ellipse 56% 42% at 50% 96%, rgba(var(--hub-bg-accent-rgb, 56, 189, 248), 0.14), rgba(8, 12, 20, 0) 64%),
+    linear-gradient(180deg, #0b1120 0%, #090e19 52%, #070b13 100%) !important;
+}
+
+body.hub-focused-mode::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(148, 163, 184, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 163, 184, 0.045) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse 86% 78% at 50% 42%, #000 35%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 86% 78% at 50% 42%, #000 35%, transparent 100%);
+}
+
+/* 竖屏做题不阻挡 */
+body.hub-quiz-active .hub-portrait-guard {
+  display: none !important;
+}
+
+/* 货币数字弹跳 */
+.hub-currency-pill.is-bump {
+  animation: hubCurrencyBump 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes hubCurrencyBump {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.16); border-color: var(--hub-gold); }
+  100% { transform: scale(1); }
+}
+
+/* Calm Hub 三栏静谧指挥台：中央 C 位做题领宝箱主卡 */
+.hub-center-hero {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 14px;
+  min-width: 0;
+  pointer-events: none;
+}
+
+.hub-hero-card {
+  width: min(556px, 100%);
+  padding: 20px 24px;
+  border: 1px solid rgba(245, 195, 91, 0.42);
+  border-top: 3px solid var(--hub-gold);
+  background:
+    radial-gradient(circle at 86% 14%, rgba(245, 195, 91, 0.14), transparent 52%),
+    linear-gradient(160deg, rgba(14, 21, 36, 0.94), rgba(9, 13, 24, 0.96));
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.44);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  pointer-events: auto;
+}
+
+.hub-hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.hub-hero-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.hub-hero-kicker {
+  font-family: var(--hub-font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  color: var(--hub-gold);
+}
+
+.hub-hero-title {
+  font-size: clamp(18px, 1.9vw, 22px);
+  font-weight: 900;
+  letter-spacing: 0.03em;
+  color: #fff8e6;
+  white-space: nowrap;
+}
+
+.hub-hero-sub {
+  font-size: 12.5px;
+  color: var(--hub-text-secondary);
+  line-height: 1.45;
+}
+
+.hub-hero-emblem-card {
+  width: 66px;
+  height: 66px;
+  border: 1px solid var(--mecha-accent-border);
+  background: radial-gradient(circle at 50% 45%, rgba(var(--mecha-accent-rgb), 0.22), rgba(8, 12, 20, 0.9));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.hub-hero-emblem-card .hub-mecha-emblem {
+  width: 44px;
+  height: 44px;
+  color: var(--mecha-accent);
+}
+
+.hub-hero-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  background: rgba(6, 10, 18, 0.68);
+}
+
+.hub-hero-progress-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--hub-text-secondary);
+}
+
+.hub-hero-slots {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.hub-hero-slot {
+  height: 14px;
+  border: 1px dashed rgba(203, 213, 225, 0.28);
+  background: rgba(148, 163, 184, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-family: var(--hub-font-mono);
+  color: var(--hub-text-muted);
+}
+
+.hub-hero-slot.correct {
+  border-style: solid;
+  border-color: rgba(52, 211, 153, 0.85);
+  background: rgba(52, 211, 153, 0.82);
+  color: #052e1c;
+  font-weight: 900;
+}
+
+.hub-hero-slot.wrong,
+.hub-hero-slot.too_fast {
+  border-style: solid;
+  border-color: rgba(251, 191, 36, 0.65);
+  background: rgba(251, 146, 60, 0.3);
+  color: #fde68a;
+}
+
+.hub-hero-cta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 58px;
+  padding: 0 20px;
+  border: 1px solid rgba(253, 224, 71, 0.72);
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 55%, #b45309 100%);
+  color: #0f172a;
+  font-family: var(--hub-font-display);
+  font-size: 17px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  box-shadow: 0 6px 24px rgba(245, 158, 11, 0.34);
+  transition: transform 140ms ease, filter 160ms ease;
+}
+
+.hub-hero-cta:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+}
+
+.hub-hero-cta.has-chest {
+  animation: hubGoldCtaBreath 2.0s ease-in-out infinite;
+}
+
+.hub-hero-cta-sub {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 3px 8px;
+  background: rgba(15, 23, 42, 0.22);
+  border: 1px solid rgba(15, 23, 42, 0.28);
+  white-space: nowrap;
+}
+
+@keyframes hubGoldCtaBreath {
+  0%, 100% { box-shadow: 0 6px 20px rgba(245, 158, 11, 0.32); }
+  50% { box-shadow: 0 8px 32px rgba(251, 191, 36, 0.56); }
+}
+
+.hub-hero-quick-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 11.5px;
+  color: var(--hub-text-secondary);
+}
+
+/* 降权右侧出击按钮为沉稳次要样式，把视觉焦点让给做题领宝箱 */
+.hub-deploy-btn.is-calm {
+  min-height: 48px;
+  background: rgba(12, 18, 30, 0.88);
+  border-color: var(--hub-border-strong);
+  border-left: 3px solid var(--mecha-accent);
+  box-shadow: none;
+}
+
+.hub-deploy-btn.is-calm .hub-deploy-title {
+  font-size: 14.5px;
+  letter-spacing: 0.08em;
+}
+
+.hub-deploy-btn.is-fuel-empty {
+  border-left-color: #f59e0b;
+  background: rgba(34, 24, 10, 0.82);
+}
+
+.hub-deploy-btn.is-fuel-empty .hub-deploy-title {
+  color: #fde68a;
+}
+
+.hub-deploy-sub {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.hub-currency-pill.fuel {
+  color: #7dd3fc;
+}
+
+.hub-currency-pill.fuel.is-empty {
+  color: #fbbf24;
+  border-color: rgba(245, 158, 11, 0.48);
+  background: rgba(45, 28, 8, 0.55);
+}
+
+/* 做题页顶栏控制胶囊（宿敌/暖心切换 + 语音开关） */
+.quiz-header-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--hub-border-strong);
+  background: rgba(15, 23, 42, 0.82);
+  color: var(--hub-text-secondary);
+  font-family: var(--hub-font-display);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease;
+}
+
+.quiz-header-pill:hover {
+  border-color: var(--mecha-accent-border);
+  color: #fff;
+}
+
+.quiz-header-pill.is-rival {
+  border-color: rgba(251, 146, 60, 0.62);
+  background: rgba(124, 45, 18, 0.36);
+  color: #ffedd5;
+}
+
+.quiz-header-pill.is-warm {
+  border-color: rgba(52, 211, 153, 0.52);
+  background: rgba(6, 78, 59, 0.32);
+  color: #d1fae5;
+}
+
+.quiz-header-pill.is-on {
+  border-color: rgba(56, 189, 248, 0.58);
+  background: rgba(12, 74, 110, 0.36);
+  color: #e0f2fe;
+}
+
+.quiz-header-pill.is-off {
+  opacity: 0.68;
+}
+
+.quiz-header-pill .hub-icon {
+  width: 14px;
+  height: 14px;
+}
+
+/* 宿敌领航员对话条 + 破防值 */
+.quiz-coach-strip {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  background: linear-gradient(90deg, rgba(16, 24, 42, 0.92), rgba(10, 15, 26, 0.88));
+}
+
+.quiz-coach-strip.is-rival {
+  border-color: rgba(251, 146, 60, 0.38);
+  background: linear-gradient(90deg, rgba(46, 20, 14, 0.72), rgba(12, 16, 28, 0.9));
+}
+
+.quiz-coach-strip.is-ko {
+  border-color: rgba(245, 195, 91, 0.72);
+  background: linear-gradient(90deg, rgba(66, 40, 8, 0.78), rgba(18, 16, 28, 0.92));
+}
+
+.quiz-coach-avatar {
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(203, 213, 225, 0.22);
+  background: rgba(8, 12, 22, 0.75);
+}
+
+.quiz-coach-avatar svg {
+  width: 44px;
+  height: 44px;
+  display: block;
+}
+
+.quiz-coach-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.quiz-coach-bubble-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.quiz-coach-speaker {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--hub-gold);
+  white-space: nowrap;
+  letter-spacing: 0.04em;
+}
+
+.quiz-coach-bubble {
+  font-size: 13px;
+  font-weight: 700;
+  color: #f8fafc;
+  line-height: 1.35;
+}
+
+.quiz-tilt-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 10.5px;
+  color: var(--hub-text-secondary);
+}
+
+.quiz-tilt-track {
+  flex: 1;
+  height: 6px;
+  background: rgba(148, 163, 184, 0.16);
+  overflow: hidden;
+  border-radius: 999px;
+}
+
+.quiz-tilt-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #38bdf8, #fb923c 55%, #f59e0b);
+  transition: width 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.quiz-tilt-fill.is-high {
+  background: linear-gradient(90deg, #fb923c, #ef4444 60%, #fde047);
+}
+
+/* 6 节点每日远征航线 */
+.quiz-expedition-nodes {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 2px;
+}
+
+.quiz-exp-node {
+  font-family: var(--hub-font-mono);
+  font-size: 9.5px;
+  padding: 1px 5px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  color: var(--hub-text-muted);
+  background: rgba(8, 12, 20, 0.72);
+}
+
+.quiz-exp-node.reached {
+  border-color: rgba(52, 211, 153, 0.72);
+  color: #a7f3d0;
+  background: rgba(6, 78, 59, 0.45);
+}
+
+.quiz-exp-node.is-cap.reached {
+  border-color: rgba(245, 195, 91, 0.85);
+  color: #fef3c7;
+  background: rgba(120, 53, 15, 0.55);
+}
+
+/* 5 球单挑记分牌 & 升级版宝箱轨道 */
+.quiz-scoreboard {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 1px solid rgba(203, 213, 225, 0.22);
+  background: rgba(8, 13, 24, 0.82);
+}
+
+.quiz-scoreboard.is-match-point {
+  border-color: rgba(245, 195, 91, 0.72);
+  box-shadow: 0 0 18px rgba(245, 195, 91, 0.18);
+}
+
+.quiz-scoreboard-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.quiz-score-side {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.quiz-score-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border: 1px solid var(--hub-border-strong);
+  font-family: var(--hub-font-mono);
+  font-size: 13px;
+  font-weight: 900;
+  background: rgba(15, 23, 42, 0.9);
+}
+
+.quiz-score-side.you .quiz-score-num {
+  border-color: rgba(52, 211, 153, 0.72);
+  color: #6ee7b7;
+}
+
+.quiz-score-side.rival .quiz-score-num {
+  border-color: rgba(251, 146, 60, 0.65);
+  color: #fdba74;
+}
+
+.quiz-chest-slots.v61 {
+  gap: 5px;
+}
+
+.quiz-slot.v61 {
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--hub-font-mono);
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--hub-text-muted);
+  border-style: dashed;
+}
+
+.quiz-slot.v61.active {
+  border-style: solid;
+  border-color: var(--mecha-accent);
+  color: #fff;
+  background: rgba(var(--mecha-accent-rgb), 0.16);
+}
+
+.quiz-slot.v61.match-point {
+  border-style: solid;
+  border-color: var(--hub-gold);
+  color: #fef3c7;
+  background: rgba(245, 195, 91, 0.2);
+  animation: quizMatchPointPulse 1.4s ease-in-out infinite;
+}
+
+.quiz-slot.v61.correct {
+  border-style: solid;
+  color: #052e1c;
+  font-weight: 900;
+}
+
+.quiz-slot.v61.wrong,
+.quiz-slot.v61.too_fast {
+  border-style: solid;
+  color: #fde68a;
+}
+
+@keyframes quizMatchPointPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(245, 195, 91, 0.24); }
+  50% { box-shadow: 0 0 12px 2px rgba(245, 195, 91, 0.56); }
+}
+
+.quiz-mini-chest-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border: 1px solid rgba(203, 213, 225, 0.28);
+  background: rgba(15, 23, 42, 0.85);
+  font-size: 10.5px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.quiz-mini-chest-badge.gold {
+  border-color: rgba(245, 195, 91, 0.78);
+  color: #fde68a;
+  background: rgba(120, 53, 15, 0.42);
+}
+
+.quiz-mini-chest-badge.silver {
+  border-color: rgba(220, 228, 240, 0.65);
+  color: #e2e8f0;
+}
+
+.quiz-mini-chest-badge.bronze {
+  border-color: rgba(217, 138, 84, 0.65);
+  color: #fed7aa;
+}
+
+.quiz-scoreboard-tip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--hub-text-secondary);
+}
+
+.quiz-scoreboard-tip strong {
+  color: #fde68a;
+}
+
+/* 待开宝箱醒目横幅 */
+.quiz-pending-chest-btn {
+  border: 1px solid rgba(253, 224, 71, 0.8) !important;
+  background: linear-gradient(135deg, #f59e0b, #b45309) !important;
+  color: #0f172a !important;
+  font-weight: 900 !important;
+  animation: hubGoldCtaBreath 1.8s ease-in-out infinite;
+}
+
+/* 战术锦囊 & 题目卡片增强 */
+.quiz-question-card.is-retry-card {
+  border-color: rgba(56, 189, 248, 0.6);
+  background: linear-gradient(180deg, rgba(12, 34, 54, 0.76), rgba(7, 11, 18, 0.86));
+}
+
+.quiz-hint-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.quiz-hint-btn {
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px dashed rgba(245, 195, 91, 0.56);
+  background: rgba(45, 32, 10, 0.36);
+  color: #fde68a;
+  font-family: var(--hub-font-display);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.quiz-hint-btn:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.quiz-hint-box {
+  padding: 7px 10px;
+  border-left: 3px solid var(--hub-gold);
+  background: rgba(38, 28, 10, 0.52);
+  color: #fef3c7;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.quiz-opt-note {
+  margin-left: auto;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #fde68a;
+  padding: 1px 6px;
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  background: rgba(120, 53, 15, 0.38);
+}
+
+/* 浮动奖励/打铁飘字 & 打脸印章 */
+.quiz-float-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 85;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.quiz-float-pop {
+  position: fixed;
+  transform: translate(-50%, -50%);
+  font-family: var(--hub-font-display);
+  font-size: 18px;
+  font-weight: 900;
+  white-space: nowrap;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.72);
+  animation: quizFloatRise 1020ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.quiz-float-pop.gold { color: #fde047; }
+.quiz-float-pop.silver { color: #e2e8f0; font-size: 15px; }
+.quiz-float-pop.green { color: #6ee7b7; }
+.quiz-float-pop.amber { color: #fdba74; }
+.quiz-float-pop.cyan { color: #7dd3fc; }
+
+@keyframes quizFloatRise {
+  0% { opacity: 0; transform: translate(-50%, -10%) scale(0.72); }
+  16% { opacity: 1; transform: translate(-50%, -55%) scale(1.12); }
+  75% { opacity: 1; transform: translate(-50%, -125%) scale(1.0); }
+  100% { opacity: 0; transform: translate(-50%, -165%) scale(0.95); }
+}
+
+.quiz-poster-stamp {
+  position: fixed;
+  left: 50%;
+  top: 28%;
+  z-index: 86;
+  padding: 6px 18px;
+  border: 2px solid #fde047;
+  background: rgba(18, 22, 34, 0.92);
+  color: #fde047;
+  font-size: 20px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  pointer-events: none;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.56);
+  animation: quizPosterStampIn 900ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes quizPosterStampIn {
+  0% { opacity: 0; transform: translate(-50%, -50%) rotate(-12deg) scale(1.6); }
+  18% { opacity: 1; transform: translate(-50%, -50%) rotate(-6deg) scale(0.96); }
+  30% { opacity: 1; transform: translate(-50%, -50%) rotate(-6deg) scale(1.02); }
+  80% { opacity: 1; transform: translate(-50%, -50%) rotate(-6deg) scale(1.0); }
+  100% { opacity: 0; transform: translate(-50%, -70%) rotate(-6deg) scale(0.95); }
+}
+
+@keyframes quizWrongSoftNudge {
+  0% { transform: translateX(0); }
+  28% { transform: translateX(-4px); }
+  65% { transform: translateX(4px); }
+  100% { transform: translateX(0); }
+}
+
+/* 底部动态 CTA 状态 */
+.quiz-top-combo-row {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.quiz-subject-tabs {
+  flex-shrink: 0;
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+
+.quiz-top-combo-row .quiz-status-strip {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 10px;
+  flex-wrap: nowrap;
+}
+
+.quiz-option-btn {
+  min-height: 44px;
+  padding: 7px 11px;
+  font-size: 13.5px;
+}
+
+.quiz-feedback-card {
+  padding: 8px 12px;
+  gap: 4px;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.chest-ceremony-close-icon {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+
+.chest-ceremony-close-icon svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.hub-nowrap {
+  white-space: nowrap;
+}
+
+.hub-auth-starter-items {
+  display: inline-block;
+  line-height: 1.65;
+}
+
+/* 暗色极细滚动条，杜绝默认亮灰白条刺眼 */
+.hub-panel-body,
+.chest-ceremony-dialog,
+.hub-auth-card {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.34) rgba(8, 12, 22, 0.25);
+}
+
+.hub-panel-body::-webkit-scrollbar,
+.chest-ceremony-dialog::-webkit-scrollbar,
+.hub-auth-card::-webkit-scrollbar {
+  width: 6px;
+}
+
+.hub-panel-body::-webkit-scrollbar-track,
+.chest-ceremony-dialog::-webkit-scrollbar-track,
+.hub-auth-card::-webkit-scrollbar-track {
+  background: rgba(8, 12, 22, 0.25);
+}
+
+.hub-panel-body::-webkit-scrollbar-thumb,
+.chest-ceremony-dialog::-webkit-scrollbar-thumb,
+.hub-auth-card::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.34);
+  border-radius: 3px;
+}
+
+/* 做题抽屉紧凑零滚动优化：回收 ~70-100px 纵向空间，确保桌面/平板/横屏手机首屏展示完整 */
+.hub-panel-header {
+  padding: 6px 14px;
+}
+
+.hub-panel-body {
+  padding: 6px 12px;
+  gap: 4px;
+}
+
+.hub-panel-footer {
+  padding: 5px 14px 7px;
+}
+
+.hub-tab {
+  min-height: 29px;
+  padding: 0 11px;
+  font-size: 12px;
+}
+
+.quiz-status-strip {
+  padding: 3px 9px;
+}
+
+.quiz-coach-strip {
+  padding: 3px 9px;
+  gap: 8px;
+}
+
+.quiz-coach-avatar {
+  width: 38px;
+  height: 38px;
+}
+
+.quiz-coach-avatar svg {
+  width: 34px;
+  height: 34px;
+}
+
+.quiz-coach-bubble {
+  font-size: 12.5px;
+  line-height: 1.28;
+}
+
+.quiz-scoreboard {
+  padding: 3px 9px;
+  gap: 2px;
+}
+
+.quiz-burst-banner {
+  padding: 2px 10px;
+  font-size: 11.5px;
+}
+
+.quiz-question-card {
+  padding: 7px 11px;
+  gap: 5px;
+}
+
+.quiz-stem {
+  font-size: 15.5px;
+  line-height: 1.4;
+}
+
+.quiz-option-btn {
+  min-height: 38px;
+  padding: 4px 10px;
+  font-size: 13px;
+}
+
+.quiz-feedback-card {
+  padding: 6px 10px;
+  gap: 2px;
+  font-size: 12px;
+  line-height: 1.38;
+}
+
+.quiz-stem {
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+@media (min-width: 721px) and (min-height: 541px) {
+  .quiz-numpad {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .quiz-numpad-btn {
+    min-height: 36px;
+    font-size: 14px;
+  }
+}
+
+.quiz-cta-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+}
+
+.quiz-cta-sub {
+  font-size: 10.5px;
+  color: var(--hub-text-secondary);
+  white-space: nowrap;
+}
+
+.quiz-cta.is-thinking {
+  border-color: rgba(251, 191, 36, 0.56) !important;
+  background: rgba(66, 44, 12, 0.68) !important;
+  color: #fde68a !important;
+  opacity: 0.94 !important;
+  cursor: not-allowed !important;
+}
+
+.quiz-cta.is-ready-gold {
+  border-color: rgba(253, 224, 71, 0.9) !important;
+  background: linear-gradient(135deg, #f59e0b, #d97706) !important;
+  color: #0f172a !important;
+  font-weight: 900 !important;
+  box-shadow: 0 0 18px rgba(245, 158, 11, 0.42);
+}
+
+.quiz-cta.is-ready-green {
+  border-color: rgba(52, 211, 153, 0.85) !important;
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.92), rgba(5, 150, 105, 0.94)) !important;
+  color: #ffffff !important;
+  font-weight: 900 !important;
+}
+
+.quiz-cta.is-ready-teal {
+  border-color: rgba(56, 189, 248, 0.78) !important;
+  background: linear-gradient(135deg, rgba(14, 116, 144, 0.92), rgba(15, 23, 42, 0.95)) !important;
+  color: #e0f2fe !important;
+}
+
+/* 20 秒护眼远眺呼吸小组件 */
+.quiz-eyecare-rest-btn {
+  min-height: 30px;
+  padding: 0 10px;
+  border: 1px solid rgba(52, 211, 153, 0.56);
+  background: rgba(6, 78, 59, 0.42);
+  color: #a7f3d0;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  margin-left: 8px;
+}
+
+/* 连击档位徽章 */
+.quiz-tag.streak-hot {
+  border-color: rgba(56, 189, 248, 0.72);
+  color: #7dd3fc;
+  background: rgba(12, 74, 110, 0.55);
+  font-weight: 800;
+}
+
+.quiz-tag.streak-fire {
+  border-color: rgba(245, 195, 91, 0.82);
+  color: #fde68a;
+  background: rgba(120, 53, 15, 0.55);
+  font-weight: 900;
+}
+
+.quiz-tag.retry {
+  border-color: rgba(251, 146, 60, 0.72);
+  color: #ffedd5;
+  background: rgba(124, 45, 18, 0.58);
+  font-weight: 800;
+}
+
+/* ==========================================================================
+   12. 天降宝箱三阶段仪式 (.chest-ceremony-*) — 对应 ChestCeremony.ts
+   ========================================================================== */
+.chest-ceremony-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+    max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  --cc-accent: #f59e0b;
+  --cc-accent-rgb: 245, 158, 11;
+  --cc-hi: #fef08a;
+  --cc-lo: #92400e;
+  --cc-glow: rgba(245, 158, 11, 0.36);
+}
+
+.chest-ceremony-overlay.tier-silver {
+  --cc-accent: #38bdf8;
+  --cc-accent-rgb: 56, 189, 248;
+  --cc-hi: #e2e8f0;
+  --cc-lo: #1e3a5f;
+  --cc-glow: rgba(56, 189, 248, 0.32);
+}
+
+.chest-ceremony-overlay.tier-bronze {
+  --cc-accent: #d97706;
+  --cc-accent-rgb: 217, 119, 6;
+  --cc-hi: #fed7aa;
+  --cc-lo: #7c2d12;
+  --cc-glow: rgba(217, 119, 6, 0.32);
+}
+
+.chest-ceremony-overlay.tier-consolation {
+  --cc-accent: #34d399;
+  --cc-accent-rgb: 52, 211, 153;
+  --cc-hi: #a7f3d0;
+  --cc-lo: #065f46;
+  --cc-glow: rgba(52, 211, 153, 0.28);
+}
+
+/* SVG 渐变按档位染色 */
+.chest-ceremony-overlay.tier-silver .cc-stop-band-hi,
+.chest-ceremony-overlay.tier-silver .cc-stop-clasp-hi { stop-color: #f8fafc; }
+.chest-ceremony-overlay.tier-silver .cc-stop-band-mid,
+.chest-ceremony-overlay.tier-silver .cc-stop-clasp-mid { stop-color: #94a3b8; }
+.chest-ceremony-overlay.tier-silver .cc-stop-band-lo,
+.chest-ceremony-overlay.tier-silver .cc-stop-clasp-lo { stop-color: #334155; }
+.chest-ceremony-overlay.tier-silver .cc-stop-inner-mid { stop-color: #38bdf8; }
+.chest-ceremony-overlay.tier-silver .cc-stop-seam-mid,
+.chest-ceremony-overlay.tier-silver .cc-stop-seam-mid2 { stop-color: #bae6fd; }
+
+.chest-ceremony-overlay.tier-bronze .cc-stop-band-hi,
+.chest-ceremony-overlay.tier-bronze .cc-stop-clasp-hi { stop-color: #fed7aa; }
+.chest-ceremony-overlay.tier-bronze .cc-stop-band-mid,
+.chest-ceremony-overlay.tier-bronze .cc-stop-clasp-mid { stop-color: #c2410c; }
+.chest-ceremony-overlay.tier-bronze .cc-stop-band-lo,
+.chest-ceremony-overlay.tier-bronze .cc-stop-clasp-lo { stop-color: #431407; }
+.chest-ceremony-overlay.tier-bronze .cc-stop-inner-mid { stop-color: #fb923c; }
+.chest-ceremony-overlay.tier-bronze .cc-stop-seam-mid,
+.chest-ceremony-overlay.tier-bronze .cc-stop-seam-mid2 { stop-color: #fed7aa; }
+
+.chest-ceremony-overlay.tier-consolation .cc-stop-band-hi,
+.chest-ceremony-overlay.tier-consolation .cc-stop-clasp-hi { stop-color: #a7f3d0; }
+.chest-ceremony-overlay.tier-consolation .cc-stop-band-mid,
+.chest-ceremony-overlay.tier-consolation .cc-stop-clasp-mid { stop-color: #10b981; }
+.chest-ceremony-overlay.tier-consolation .cc-stop-band-lo,
+.chest-ceremony-overlay.tier-consolation .cc-stop-clasp-lo { stop-color: #064e3b; }
+.chest-ceremony-overlay.tier-consolation .cc-stop-inner-mid { stop-color: #38bdf8; }
+.chest-ceremony-overlay.tier-consolation .cc-stop-seam-mid,
+.chest-ceremony-overlay.tier-consolation .cc-stop-seam-mid2 { stop-color: #a7f3d0; }
+
+.hub-hero-emblem-card.is-chest {
+  border-color: rgba(245, 195, 91, 0.72);
+  background: radial-gradient(circle at 50% 45%, rgba(245, 195, 91, 0.28), rgba(20, 14, 8, 0.92));
+}
+
+.hub-hero-chest-icon {
+  width: 38px;
+  height: 38px;
+  color: #fde047;
+  display: block;
+}
+
+.hub-hero-chest-icon svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.hub-roster-short {
+  display: none;
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--hub-text-primary);
+  white-space: nowrap;
+}
+
+/* 4 态宿敌机甲几何头像 */
+.rival-portrait {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--rival-accent, #fb923c);
+}
+
+.rival-portrait-emblem {
+  width: 40px;
+  height: 40px;
+  display: block;
+  opacity: 0.72;
+}
+
+.rival-portrait-emblem svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.rival-expr-layer {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.rival-expr-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* 独立单行结果反馈胶囊（零撞车、零遮挡计分槽） */
+.quiz-burst-banner {
+  padding: 5px 12px;
+  font-size: 12.5px;
+  font-weight: 900;
+  text-align: center;
+  letter-spacing: 0.04em;
+  border: 1px solid rgba(52, 211, 153, 0.65);
+  background: rgba(6, 56, 40, 0.62);
+  color: #d1fae5;
+  animation: hubChestPop 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.quiz-burst-banner.tone-gold {
+  border-color: rgba(253, 224, 71, 0.85);
+  background: linear-gradient(90deg, rgba(120, 53, 15, 0.68), rgba(45, 32, 8, 0.78));
+  color: #fef08a;
+}
+
+.quiz-burst-banner.tone-amber {
+  border-color: rgba(251, 191, 36, 0.72);
+  background: rgba(68, 38, 18, 0.62);
+  color: #fed7aa;
+}
+
+.quiz-burst-banner.tone-cyan {
+  border-color: rgba(56, 189, 248, 0.78);
+  background: rgba(12, 74, 110, 0.62);
+  color: #e0f2fe;
+}
+
+/* 宝箱遮罩加深模糊（彻底屏蔽底层题干与文字干扰） */
+.chest-ceremony-backdrop {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 42%, rgba(var(--cc-accent-rgb), 0.14), rgba(3, 5, 11, 0.94) 60%);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.chest-ceremony-stage {
+  position: relative;
+  width: 100%;
+  height: 224px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.chest-ceremony-chest-btn {
+  position: relative;
+  z-index: 4;
+  width: 226px;
+  height: 188px;
+  border: none;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  transform-origin: 50% 88%;
+}
+
+/* 手机横屏 844×390 极限紧凑适配（隐藏外层大厅顶栏，稳稳一屏看全题目 + A/B/C/D 4 选项！） */
+@media (max-height: 500px) {
+  body.hub-quiz-active .hub-top-rail {
+    display: none !important;
+  }
+  body.hub-quiz-active .hub-panel-layer {
+    padding: 4px 8px !important;
+  }
+  .hub-roster-card {
+    flex-direction: column;
+    gap: 1px;
+    padding: 3px 2px;
+  }
+  .hub-roster-short {
+    display: block;
+  }
+  .hub-right-dock {
+    padding-bottom: 6px;
+  }
+  .hub-panel-header { padding: 3px 10px; min-height: 32px; }
+  .hub-panel-body { padding: 4px 10px; gap: 4px; overflow-y: auto; }
+  .hub-panel-footer { padding: 3px 10px 5px; min-height: 38px; }
+  .quiz-top-combo-row { gap: 4px; }
+  .quiz-top-combo-row .quiz-status-strip { padding: 2px 6px; }
+  .quiz-coach-strip { padding: 2px 8px; gap: 6px; }
+  .quiz-coach-avatar { width: 32px; height: 32px; }
+  .rival-portrait { width: 30px; height: 30px; }
+  .rival-portrait-emblem { width: 26px; height: 26px; }
+  .quiz-tilt-row { display: none; }
+  .quiz-scoreboard { padding: 2px 8px; gap: 1px; }
+  .quiz-scoreboard-tip { display: none; }
+  .quiz-burst-banner { padding: 2px 8px; font-size: 11px; }
+  .quiz-question-card { padding: 6px 10px; gap: 4px; }
+  .quiz-meta-row { gap: 4px; }
+  .quiz-tag { font-size: 9.5px; padding: 1px 5px; }
+  .quiz-think-ring { width: 20px; height: 20px; }
+  .quiz-stem { font-size: 13px; line-height: 1.28; }
+  .quiz-numpad-btn {
+    min-height: 34px;
+    font-size: 14px;
+  }
+  .quiz-hint-row { display: block; }
+  .quiz-hint-box { padding: 4px 8px; font-size: 11px; }
+  .quiz-options-grid { gap: 4px; }
+  .quiz-option-btn { min-height: 38px; padding: 3px 8px; font-size: 12px; gap: 6px; }
+  .quiz-opt-idx { width: 20px; height: 20px; font-size: 10px; }
+  .quiz-feedback-card { padding: 4px 8px; font-size: 11px; gap: 2px; }
+  .quiz-cta { min-height: 34px !important; font-size: 12px !important; padding: 0 12px !important; }
+  .hub-hero-card { padding: 10px 14px; gap: 6px; }
+  .hub-hero-sub { font-size: 11.5px; }
+}
+
+.chest-ceremony-dialog {
+  position: relative;
+  width: min(620px, 95vw);
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
+  padding: 18px 20px 20px;
+  border: 1px solid rgba(var(--cc-accent-rgb), 0.62);
+  border-top: 3px solid var(--cc-accent);
+  background: linear-gradient(180deg, rgba(16, 22, 38, 0.96), rgba(8, 12, 22, 0.98));
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.66), 0 0 36px var(--cc-glow);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  color: #f8fafc;
+}
+
+.chest-ceremony-close-x {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 38px;
+  height: 38px;
+  border: 1px solid rgba(203, 213, 225, 0.22);
+  background: rgba(15, 23, 42, 0.72);
+  color: #cbd5e1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.chest-ceremony-close-x:hover:not(:disabled) {
+  border-color: var(--cc-accent);
+  color: #fff;
+}
+
+.chest-ceremony-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+  padding: 0 32px;
+}
+
+.chest-ceremony-tier-pill {
+  padding: 4px 14px;
+  border: 1px solid rgba(var(--cc-accent-rgb), 0.72);
+  background: rgba(var(--cc-accent-rgb), 0.16);
+  color: var(--cc-hi);
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+}
+
+.chest-ceremony-voice-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: min(460px, 84vw);
+  padding: 6px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(8, 12, 22, 0.78);
+  color: #f8fafc;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.chest-ceremony-voice-icon {
+  width: 15px;
+  height: 15px;
+  color: var(--cc-accent);
+  flex-shrink: 0;
+}
+
+.chest-ceremony-stage {
+  position: relative;
+  width: 100%;
+  height: 196px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+/* 放射旋转光幕（仅 phase-revealed 显示） */
+.chest-rays {
+  position: absolute;
+  width: 340px;
+  height: 340px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgba(var(--cc-accent-rgb), 0.24) 0deg 14deg,
+    rgba(var(--cc-accent-rgb), 0) 14deg 30deg
+  );
+  mask-image: radial-gradient(circle, #000 18%, transparent 70%);
+  -webkit-mask-image: radial-gradient(circle, #000 18%, transparent 70%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.phase-revealed .chest-rays {
+  opacity: 1;
+  animation: chestRaysSpin 16s linear infinite;
+}
+
+@keyframes chestRaysSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.chest-ceremony-floor {
+  position: absolute;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 220px;
+  height: 44px;
+  pointer-events: none;
+}
+
+.chest-ceremony-shadow {
+  position: absolute;
+  inset: 10px 24px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(0, 0, 0, 0.72), transparent 72%);
+}
+
+.chest-floor-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid var(--cc-accent);
+  opacity: 0;
+}
+
+.phase-drop .chest-floor-ring-a {
+  animation: chestRingOut 900ms cubic-bezier(0.22, 1, 0.36, 1) 430ms both;
+}
+
+.phase-drop .chest-floor-ring-b {
+  animation: chestRingOut 1100ms cubic-bezier(0.22, 1, 0.36, 1) 560ms both;
+}
+
+@keyframes chestRingOut {
+  0% { opacity: 0.9; transform: scale(0.32); }
+  100% { opacity: 0; transform: scale(2.15); }
+}
+
+.chest-ceremony-chest-btn {
+  position: relative;
+  z-index: 4;
+  width: 188px;
+  height: 158px;
+  border: none;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  transform-origin: 50% 88%;
+}
+
+.chest-ceremony-chest-btn:disabled {
+  cursor: default;
+}
+
+.chest-ceremony-svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.56));
+}
+
+.chest-svg-interior,
+.chest-seam-glow {
+  opacity: 0;
+  transition: opacity 220ms ease;
+}
+
+.chest-svg-lid {
+  transform-box: fill-box;
+  transform-origin: 50% 96%;
+  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.phase-drop .chest-ceremony-chest-btn {
+  animation: chestSkyDrop 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes chestSkyDrop {
+  0% { transform: translateY(-280px) scale(0.84, 1.14); opacity: 0; }
+  48% { transform: translateY(0) scale(1.22, 0.72); opacity: 1; }
+  66% { transform: translateY(-30px) scale(0.94, 1.08); }
+  82% { transform: translateY(0) scale(1.06, 0.94); }
+  100% { transform: translateY(0) scale(1, 1); opacity: 1; }
+}
+
+.chest-rattling {
+  animation: chestRattleShake 520ms ease-in-out both !important;
+}
+
+.phase-opening .chest-seam-glow {
+  opacity: 1;
+}
+
+@keyframes chestRattleShake {
+  0% { transform: scale(1, 1) rotate(0deg); }
+  18% { transform: scale(1.08, 0.9) rotate(-5deg); }
+  36% { transform: scale(1.06, 0.92) rotate(6deg); }
+  54% { transform: scale(1.1, 0.88) rotate(-7deg); }
+  74% { transform: scale(1.08, 0.9) rotate(7deg); }
+  100% { transform: scale(1.12, 0.86) rotate(0deg); }
+}
+
+.chest-lid-open .chest-svg-lid,
+.chest-svg-lid.chest-lid-open {
+  transform: translateY(-18px) rotate(-18deg) scaleY(0.72);
+}
+
+.phase-revealed .chest-svg-interior {
+  opacity: 1;
+}
+
+.phase-revealed .chest-seam-glow {
+  opacity: 0.78;
+}
+
+/* 星光微尘与礼炮彩带 */
+.chest-ceremony-sparks,
+.chest-ceremony-confetti {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 6;
+}
+
+.chest-spark-dot {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  width: var(--size, 6px);
+  height: var(--size, 6px);
+  border-radius: 50%;
+  background: var(--cc-hi);
+  box-shadow: 0 0 8px var(--cc-accent);
+  transform: translate(var(--sx, 0px), var(--sy, 0px));
+  opacity: 0;
+  animation: chestSparkFloat var(--dur, 2s) ease-in-out var(--delay, 0s) infinite;
+}
+
+@keyframes chestSparkFloat {
+  0%, 100% { opacity: 0; transform: translate(var(--sx, 0px), var(--sy, 0px)) scale(0.5); }
+  50% { opacity: 0.85; transform: translate(var(--sx, 0px), calc(var(--sy, 0px) + var(--drift-y, -24px))) scale(1.1); }
+}
+
+.chest-confetti-piece {
+  position: absolute;
+  left: 50%;
+  top: 48%;
+  width: var(--w, 8px);
+  height: var(--h, 12px);
+  border-radius: 2px;
+  opacity: 0;
+  animation: chestConfettiBurst var(--dur, 1000ms) cubic-bezier(0.16, 0.84, 0.34, 1) var(--delay, 0ms) forwards;
+}
+
+@keyframes chestConfettiBurst {
+  0% { opacity: 1; transform: translate(-50%, -50%) rotate(0deg) scale(0.5); }
+  55% { opacity: 0.95; }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--cx, 0px)), calc(-50% + var(--cy, 0px) + 72px)) rotate(var(--rot, 360deg)) scale(1.05); }
+}
+
+/* 错峰翻牌奖励卡 */
+.chest-ceremony-rewards {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(108px, 1fr));
+  gap: 8px;
+}
+
+.chest-ceremony-rewards:empty {
+  display: none;
+}
+
+.chest-ceremony-reward-card {
+  padding: 10px 8px;
+  border: 1px solid rgba(203, 213, 225, 0.25);
+  background: rgba(15, 23, 42, 0.88);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+  animation: chestRewardFlip 460ms cubic-bezier(0.22, 1, 0.36, 1) var(--card-delay, 0ms) both;
+}
+
+.chest-ceremony-reward-card.is-highlight {
+  border-color: rgba(var(--cc-accent-rgb), 0.78);
+  background: linear-gradient(180deg, rgba(var(--cc-accent-rgb), 0.2), rgba(12, 18, 30, 0.94));
+}
+
+.chest-ceremony-reward-card.is-tickets {
+  border-color: rgba(253, 224, 71, 0.85);
+  background: linear-gradient(180deg, rgba(245, 158, 11, 0.28), rgba(20, 16, 10, 0.95));
+}
+
+.chest-ceremony-reward-card.is-chip {
+  border-color: rgba(180, 76, 255, 0.85);
+  background: linear-gradient(180deg, rgba(180, 76, 255, 0.24), rgba(18, 12, 28, 0.95));
+}
+
+@keyframes chestRewardFlip {
+  0% { opacity: 0; transform: translateY(18px) rotateY(88deg) scale(0.84); }
+  100% { opacity: 1; transform: translateY(0) rotateY(0deg) scale(1); }
+}
+
+.chest-ceremony-reward-icon-wrap {
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.chest-ceremony-reward-icon {
+  width: 24px;
+  height: 24px;
+  color: var(--cc-hi);
+}
+
+.is-credits .chest-ceremony-reward-icon { color: #f5c35b; }
+.is-alloy .chest-ceremony-reward-icon { color: #cbd5e1; }
+.is-tickets .chest-ceremony-reward-icon { color: #38bdf8; }
+.is-crystals .chest-ceremony-reward-icon { color: #a78bfa; }
+.is-chip .chest-ceremony-reward-icon { color: #e879f9; }
+
+.chest-ceremony-reward-label {
+  font-size: 11px;
+  color: var(--hub-text-secondary);
+}
+
+.chest-ceremony-reward-value {
+  font-family: var(--hub-font-mono);
+  font-size: 17px;
+  font-weight: 900;
+  color: #ffffff;
+}
+
+.chest-ceremony-reward-badge {
+  font-size: 10px;
+  padding: 1px 6px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #f8fafc;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chest-ceremony-hook {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid rgba(var(--cc-accent-rgb), 0.42);
+  background: rgba(var(--cc-accent-rgb), 0.12);
+  color: var(--cc-hi);
+  font-size: 12.5px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.chest-ceremony-status {
+  font-size: 12px;
+  color: var(--hub-text-secondary);
+}
+
+.chest-ceremony-status.is-error {
+  color: #fde68a;
+}
+
+.chest-ceremony-actions {
+  width: 100%;
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.chest-ceremony-btn-primary,
+.chest-ceremony-btn-secondary {
+  flex: 1;
+  min-width: 160px;
+  min-height: 48px;
+  padding: 0 16px;
+  font-family: var(--hub-font-display);
+  font-size: 14px;
+  font-weight: 900;
+  cursor: pointer;
+  transition: transform 140ms ease, filter 140ms ease;
+}
+
+.chest-ceremony-btn-primary {
+  border: 1px solid rgba(253, 224, 71, 0.85);
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: #0f172a;
+}
+
+.chest-ceremony-btn-primary.is-pulse {
+  animation: hubGoldCtaBreath 1.8s ease-in-out infinite;
+}
+
+.chest-ceremony-btn-secondary {
+  border: 1px solid rgba(203, 213, 225, 0.34);
+  background: rgba(15, 23, 42, 0.86);
+  color: #e2e8f0;
+}
+
+.chest-ceremony-btn-secondary.is-gacha {
+  border-color: rgba(56, 189, 248, 0.72);
+  color: #7dd3fc;
+}
+
+.chest-ceremony-btn-primary:disabled,
+.chest-ceremony-btn-secondary:disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
+}
+
+/* 手机横屏 844×390 一屏紧凑适配（确保题干 + 选项首屏完整可见！） */
+@media (max-height: 540px) {
+  .hub-hero-card {
+    padding: 10px 14px;
+    gap: 7px;
+  }
+  .hub-hero-title { font-size: 16px; white-space: nowrap; }
+  .hub-hero-emblem-card { width: 44px; height: 44px; }
+  .hub-hero-emblem-card .hub-mecha-emblem { width: 30px; height: 30px; }
+  .hub-hero-cta { min-height: 44px; font-size: 14px; }
+  .hub-roster-card { width: calc(50% - 2px); padding: 3px; justify-content: center; }
+  .hub-roster-card .hub-roster-meta,
+  .hub-roster-card > .hub-icon { display: none; }
+  .hub-roster-card .hub-mecha-emblem { width: 28px; height: 28px; }
+
+  .hub-panel-header { padding: 4px 10px; }
+  .hub-panel-header .hub-panel-subtitle { display: none; }
+  .hub-panel-title { font-size: 14px; }
+  .hub-panel-body { padding: 5px 10px; gap: 4px; }
+  .hub-panel-footer { padding: 4px 10px 6px; }
+  .hub-tab { min-height: 28px; padding: 0 8px; font-size: 11px; }
+
+  .quiz-top-combo-row { gap: 5px; }
+  .quiz-expedition-nodes { display: none; }
+  .quiz-eyecare-label { font-size: 10px; }
+  .quiz-eyecare-bar-wrap { min-width: 110px; gap: 2px; }
+  .quiz-top-combo-row .quiz-status-strip { padding: 3px 8px; }
+
+  .quiz-coach-strip { padding: 3px 8px; gap: 6px; }
+  .quiz-coach-avatar { width: 30px; height: 30px; }
+  .quiz-coach-avatar svg { width: 28px; height: 28px; }
+  .quiz-coach-bubble-row { flex-direction: row; align-items: center; gap: 6px; }
+  .quiz-coach-bubble { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .quiz-tilt-row { font-size: 9.5px; }
+
+  .quiz-scoreboard { padding: 4px 8px; gap: 2px; }
+  .quiz-slot.v61 { height: 16px; font-size: 9.5px; }
+  .quiz-score-num { min-width: 20px; height: 20px; font-size: 11.5px; }
+  .quiz-scoreboard-tip { font-size: 10px; }
+  .quiz-mini-chest-badge { display: none; }
+
+  .quiz-question-card { padding: 6px 10px; gap: 5px; }
+  .quiz-stem { font-size: 13.5px; line-height: 1.3; }
+  .quiz-options-grid { gap: 5px; }
+  .quiz-option-btn { min-height: 36px; padding: 4px 8px; font-size: 12px; }
+  .quiz-hint-btn { min-height: 28px; font-size: 10.5px; padding: 0 8px; }
+  .quiz-numpad { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 3px; }
+  .quiz-numpad-btn { min-height: 30px; font-size: 12px; }
+  .quiz-header-pill { min-height: 26px; padding: 0 7px; font-size: 10.5px; }
+  .quiz-cta { min-height: 36px !important; font-size: 12.5px !important; }
+  .quiz-cta-sub { display: none; }
+
+  .chest-ceremony-dialog { padding: 10px 14px 12px; gap: 6px; }
+  .chest-ceremony-stage { height: 122px; }
+  .chest-ceremony-chest-btn { width: 128px; height: 108px; }
+  .chest-ceremony-reward-card { padding: 6px; }
+  .chest-ceremony-reward-value { font-size: 14px; }
+  .chest-ceremony-btn-primary,
+  .chest-ceremony-btn-secondary { min-height: 42px; font-size: 13px; }
+}
+
+@media (max-width: 720px) {
+  .hub-lobby-grid {
+    flex-direction: column;
+    overflow-y: auto;
+  }
+  .hub-left-dock,
+  .hub-right-dock {
+    width: 100%;
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  .hub-nav-list,
+  .hub-roster-strip {
+    flex-direction: row;
+    flex-wrap: wrap;
+    width: 100%;
+  }
+  .hub-center-hero {
+    order: -1;
+    padding: 4px 0;
   }
 }

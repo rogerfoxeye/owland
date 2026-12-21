@@ -74,6 +74,8 @@ func writeServiceError(w http.ResponseWriter, err error) {
 		writeJSON(w, http.StatusNotFound, map[string]any{"error": "match_not_found", "message": err.Error()})
 	case errors.Is(err, ErrInvalidTicket):
 		writeJSON(w, http.StatusForbidden, map[string]any{"error": "invalid_ticket", "message": err.Error()})
+	case errors.Is(err, ErrInsufficientBattleFuel):
+		writeJSON(w, http.StatusConflict, map[string]any{"error": "insufficient_battle_fuel", "message": err.Error()})
 	case errors.Is(err, ErrMatchAlreadyFinished):
 		writeJSON(w, http.StatusConflict, map[string]any{"error": "match_already_finished", "message": err.Error()})
 	case errors.Is(err, ErrTicketExpired):

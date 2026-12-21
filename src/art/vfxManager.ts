@@ -11,7 +11,7 @@
  */
 
 import * as THREE from 'three';
-import type { IVfxManager, MatchSlot, MechaId, ReadonlyVec3 } from '../types/game';
+import type { IVfxManager, MatchSlot, MechaId, ReadonlyVec3, VfxPresetId } from '../types/game';
 import { createBeamMaterial, createChargeRingMaterial } from './shaders/beamShader';
 
 // ============================================================================
@@ -704,17 +704,8 @@ class VolumetricSmokePool {
   private readonly tmpEuler = new THREE.Euler();
 
   constructor(capacity: number, renderOrder: number) {
-    // 软边有机十二面体细分水汽/尘埃/浓烟团
-    const geo = new THREE.DodecahedronGeometry(0.56, 2);
-    const posAttr = geo.attributes.position as THREE.BufferAttribute;
-    for (let i = 0; i < posAttr.count; i++) {
-      const x = posAttr.getX(i);
-      const y = posAttr.getY(i);
-      const z = posAttr.getZ(i);
-      const bump = 1.0 + 0.13 * Math.sin(x * 7.2 + y * 5.0) * Math.cos(z * 6.5 - y * 4.3);
-      posAttr.setXYZ(i, x * bump, y * bump, z * bump);
-    }
-    geo.computeVertexNormals();
+    // 高细分平滑云团球体（彻底消除低模十二面体三角棱面，配合 3 层 fBM 软边缘消融）
+    const geo = new THREE.SphereGeometry(0.58, 24, 18);
 
     this.alphaArray = new Float32Array(capacity);
     this.colorArray = new Float32Array(capacity * 3);
@@ -817,18 +808,18 @@ class VolumetricSmokePool {
           vec3 Vv = length(vViewDir) > 1e-5 ? normalize(vViewDir) : vec3(0.0, 0.0, 1.0);
           float ndotv = clamp(dot(Nv, Vv), 0.0, 1.0);
 
-          // 软边缘 Fresnel 衰减 + 柔和翻滚云雾噪波
-          vec3 sampleP = vLocalPos * 3.1 + vec3(vSeed * 9.3, -vSeed * 5.7, vSeed * 4.1);
-          float n = noise3(sampleP) * 0.64 + noise3(sampleP * 2.15 + 3.7) * 0.36;
-          float softEdge = pow(max(ndotv, 0.0001), 1.85);
-          float billow = smoothstep(0.12, 0.88, softEdge * (0.66 + 0.60 * n));
+          // 软边缘高阶 Fresnel 羽化至 0 + 3 层 fBM 有机云雾撕裂（彻底零三角棱面与球边）
+          vec3 sampleP = vLocalPos * 2.8 + vec3(vSeed * 9.3, -vSeed * 5.7, vSeed * 4.1);
+          float n = noise3(sampleP) * 0.55 + noise3(sampleP * 2.15 + 3.7) * 0.30 + noise3(sampleP * 4.4 - 2.1) * 0.15;
+          float softEdge = pow(max(ndotv, 0.0001), 2.35);
+          float billow = smoothstep(0.08, 0.85, softEdge * (0.45 + 0.95 * n));
           if (billow <= 0.006) discard;
 
-          // 阴雨楼顶冷白顶光 + 城市漫反射冷青轮廓光
+          // 阴雨楼顶柔和顶光 + 城市漫反射微弱冷青轮廓
           vec3 Nw = length(vWorldNormal) > 1e-5 ? normalize(vWorldNormal) : vec3(0.0, 1.0, 0.0);
           float keyLit = clamp(dot(Nw, normalize(vec3(0.45, 0.84, 0.28))) * 0.5 + 0.5, 0.0, 1.0);
-          float rimLift = pow(max(1.0 - ndotv, 0.0001), 2.4) * 0.16;
-          vec3 smokeCol = vColor * (0.50 + 0.68 * keyLit) * (0.82 + 0.30 * n) + vec3(0.10, 0.14, 0.19) * rimLift;
+          float rimLift = pow(max(1.0 - ndotv, 0.0001), 2.8) * 0.10;
+          vec3 smokeCol = vColor * (0.42 + 0.56 * keyLit) * (0.76 + 0.32 * n) + vec3(0.06, 0.09, 0.13) * rimLift;
 
           // 仅重击爆炸暗烟在 0.14s 内核心透出炽橘余火，雨雾水汽尘埃 (vHeat = 0) 保持冷白湿气感
           vec3 col = smokeCol;
@@ -2583,6 +2574,2751 @@ interface ChargeVisual {
 }
 
 // ============================================================================
+// 9B. v5.5 结构化 3D 几何特效池 (H1-H8: 零改色复用, 严格防白屏过曝, 零 GC)
+// ============================================================================
+
+/** 轻量无依赖几何合并工具（合并非索引 position/normal，用于复合玄武岩刺、堡垒装甲板与星盘刻度） */
+function mergeSimpleGeometries(geos: THREE.BufferGeometry[]): THREE.BufferGeometry {
+  let totalVerts = 0;
+  const nonIndexed: THREE.BufferGeometry[] = geos.map((g) => {
+    const src = g.index ? g.toNonIndexed() : g;
+    if (!src.attributes.normal) src.computeVertexNormals();
+    totalVerts += src.attributes.position.count;
+    return src;
+  });
+
+  const positions = new Float32Array(totalVerts * 3);
+  const normals = new Float32Array(totalVerts * 3);
+  let offset = 0;
+  for (let i = 0; i < nonIndexed.length; i++) {
+    const src = nonIndexed[i];
+    const pos = src.attributes.position as THREE.BufferAttribute;
+    const norm = src.attributes.normal as THREE.BufferAttribute;
+    positions.set(pos.array as Float32Array, offset);
+    normals.set(norm.array as Float32Array, offset);
+    offset += pos.count * 3;
+    if (src !== geos[i]) src.dispose();
+    geos[i].dispose();
+  }
+
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  out.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+  return out;
+}
+
+// ----------------------------------------------------------------------------
+// H1. CrescentRibbonPool — 双层锐利新月刀光弧带池 (暗墨 NormalBlending 外缘 + 窄亮 Additive 核心)
+// ----------------------------------------------------------------------------
+
+interface CrescentRibbonSlot {
+  active: boolean;
+  delay: number;
+  age: number;
+  duration: number;
+  spinSpeed: number;
+  baseSpin: number;
+  group: THREE.Group;
+  inkMesh: THREE.Mesh;
+  coreMesh: THREE.Mesh;
+  inkMat: THREE.ShaderMaterial;
+  coreMat: THREE.ShaderMaterial;
+}
+
+class CrescentRibbonPool {
+  public readonly group = new THREE.Group();
+  private readonly geometry: THREE.BufferGeometry;
+  private readonly slots: CrescentRibbonSlot[] = [];
+  private cursor = 0;
+
+  constructor(capacity: number) {
+    this.group.name = 'CrescentRibbonPool';
+    this.geometry = this.createUnitArcGrid(40);
+
+    const vertexShader = /* glsl */ `
+      uniform float uArcSweep;
+      uniform float uArcOffset;
+      uniform float uSpinAngle;
+      uniform float uRadius;
+      uniform float uWidth;
+      uniform float uCamber;
+
+      varying vec2 vUv;
+      varying float vCamDist;
+
+      void main() {
+        vUv = uv;
+        float u = clamp(uv.x, 0.0, 1.0);
+        float v = clamp(uv.y, 0.0, 1.0);
+        float sinU = sin(u * 3.14159265);
+        float taper = pow(max(sinU, 0.0001), 0.62) * mix(0.62, 1.18, smoothstep(0.08, 0.88, u));
+        float ang = (u - 0.5) * uArcSweep + uArcOffset + uSpinAngle;
+        float rLocal = max(0.05, uRadius + (v - 0.36) * uWidth * taper);
+        float y = (v - 0.5) * uWidth * uCamber * sinU;
+        vec3 localPos = vec3(sin(ang) * rLocal, y, cos(ang) * rLocal);
+
+        vec4 mvPos = modelViewMatrix * vec4(localPos, 1.0);
+        vCamDist = length(mvPos.xyz);
+        gl_Position = projectionMatrix * mvPos;
+      }
+    `;
+
+    for (let i = 0; i < capacity; i++) {
+      const inkMat = new THREE.ShaderMaterial({
+        uniforms: {
+          uArcSweep: { value: Math.PI },
+          uArcOffset: { value: 0 },
+          uSpinAngle: { value: 0 },
+          uRadius: { value: 2.5 },
+          uWidth: { value: 0.6 },
+          uCamber: { value: 0.14 },
+          uProgress: { value: 0 },
+          uTime: { value: 0 },
+          uSeed: { value: i * 1.93 + 0.5 },
+          uColor: { value: new THREE.Color(0xc8a4ff) },
+        },
+        vertexShader,
+        fragmentShader: /* glsl */ `
+          precision highp float;
+          uniform float uProgress;
+          uniform float uTime;
+          uniform float uSeed;
+          uniform vec3 uColor;
+          varying vec2 vUv;
+          varying float vCamDist;
+
+          float hash21(vec2 p) {
+            p = fract(p * vec2(127.1, 311.7));
+            p += dot(p, p + 34.23);
+            return fract(p.x * p.y);
+          }
+
+          float vNoise(vec2 p) {
+            vec2 i = floor(p);
+            vec2 f = fract(p);
+            f = f * f * (3.0 - 2.0 * f);
+            float a = hash21(i);
+            float b = hash21(i + vec2(1.0, 0.0));
+            float c = hash21(i + vec2(0.0, 1.0));
+            float d = hash21(i + vec2(1.0, 1.0));
+            return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+          }
+
+          void main() {
+            float camFade = smoothstep(0.65, 1.85, vCamDist);
+            if (camFade <= 0.005) discard;
+
+            float u = vUv.x;
+            float v = vUv.y;
+
+            // 快速鞭抽展开 (首帧即具锐利刀锋，0..0.14 全弧成型)，后段锯齿追尾消散
+            float head = min(1.26, 0.28 + uProgress / 0.14);
+            float tail = smoothstep(0.28, 1.0, uProgress) * 1.15;
+            float sweep = smoothstep(tail - 0.18, tail + 0.05, u) * (1.0 - smoothstep(head - 0.08, head + 0.03, u));
+            if (sweep <= 0.005) discard;
+
+            float nStreak = vNoise(vec2(u * 20.0 - uTime * 9.0 + uSeed, v * 12.0));
+            float endTaper = smoothstep(0.0, 0.06, u) * smoothstep(1.0, 0.90, u);
+            float crossMask = smoothstep(0.08, 0.34, v) * smoothstep(1.0, 0.92, v);
+            float razorEdge = smoothstep(0.56, 0.88, v);
+            float windCut = 0.56 + 0.44 * sin(v * 34.0 + u * 9.0 + nStreak * 3.0);
+
+            float dissolveFade = pow(max(1.0 - smoothstep(0.45, 1.0, uProgress), 0.0001), 1.35);
+            float alpha = clamp(sweep * endTaper * crossMask * (0.48 + 0.52 * max(razorEdge, windCut * 0.7)) * dissolveFade * camFade * 0.84, 0.0, 0.84);
+            if (alpha <= 0.01) discard;
+
+            // 暗墨外缘 + 极淡主题色渗染，确保在珍珠白甲与亮天空前都有凌厉动漫刀锋剪影
+            vec3 darkInk = mix(vec3(0.014, 0.016, 0.026), uColor * 0.18, 0.30);
+            vec3 accentRim = uColor * 0.52;
+            vec3 col = mix(darkInk, accentRim, razorEdge * (1.0 - smoothstep(0.82, 0.98, v)) * 0.55);
+            gl_FragColor = vec4(col, alpha);
+          }
+        `,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.NormalBlending,
+        side: THREE.DoubleSide,
+      });
+
+      const coreMat = new THREE.ShaderMaterial({
+        uniforms: {
+          uArcSweep: { value: Math.PI },
+          uArcOffset: { value: 0 },
+          uSpinAngle: { value: 0 },
+          uRadius: { value: 2.5 },
+          uWidth: { value: 0.6 },
+          uCamber: { value: 0.14 },
+          uProgress: { value: 0 },
+          uTime: { value: 0 },
+          uSeed: { value: i * 1.93 + 0.5 },
+          uColor: { value: new THREE.Color(0xc8a4ff) },
+        },
+        vertexShader,
+        fragmentShader: /* glsl */ `
+          precision highp float;
+          uniform float uProgress;
+          uniform float uTime;
+          uniform float uSeed;
+          uniform vec3 uColor;
+          varying vec2 vUv;
+          varying float vCamDist;
+
+          void main() {
+            float camFade = smoothstep(0.65, 1.85, vCamDist);
+            if (camFade <= 0.005) discard;
+
+            float u = vUv.x;
+            float v = vUv.y;
+
+            float head = min(1.26, 0.28 + uProgress / 0.12);
+            float tail = smoothstep(0.24, 1.0, uProgress) * 1.18;
+            float sweep = smoothstep(tail - 0.14, tail + 0.04, u) * (1.0 - smoothstep(head - 0.06, head + 0.03, u));
+            if (sweep <= 0.005) discard;
+
+            // 极窄锋利刀刃亮芯 (绝非粗胖光肠!)
+            float dOuter = (v - 0.80) * 11.5;
+            float dRazor = (v - 0.84) * 28.0;
+            float dWake = (v - 0.44) * 8.0;
+            float coreBand = exp(-(dOuter * dOuter));
+            float whiteFil = exp(-(dRazor * dRazor));
+            float wakeHair = exp(-(dWake * dWake)) * 0.28 * (0.5 + 0.5 * sin(u * 28.0 - uTime * 22.0 + uSeed));
+
+            float endTaper = smoothstep(0.0, 0.05, u) * smoothstep(1.0, 0.90, u);
+            float fade = pow(max(1.0 - smoothstep(0.32, 1.0, uProgress), 0.0001), 1.45);
+            float mask = (coreBand * 0.88 + whiteFil * 0.95 + wakeHair) * sweep * endTaper * fade * camFade;
+            if (mask <= 0.008) discard;
+
+            vec3 col = uColor * (coreBand * 1.35 + wakeHair * 0.9) + mix(uColor, vec3(1.0, 0.98, 1.0), 0.72) * whiteFil * 1.55;
+            col = min(col, vec3(1.65));
+            float alpha = clamp(mask * 0.68, 0.0, 0.68);
+            gl_FragColor = vec4(col * alpha, alpha);
+          }
+        `,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+      });
+
+      const grp = new THREE.Group();
+      grp.visible = false;
+      const inkMesh = new THREE.Mesh(this.geometry, inkMat);
+      inkMesh.frustumCulled = false;
+      inkMesh.renderOrder = 15;
+      const coreMesh = new THREE.Mesh(this.geometry, coreMat);
+      coreMesh.frustumCulled = false;
+      coreMesh.renderOrder = 16;
+      grp.add(inkMesh, coreMesh);
+      this.group.add(grp);
+
+      this.slots.push({
+        active: false,
+        delay: 0,
+        age: 0,
+        duration: 0.30,
+        spinSpeed: 0,
+        baseSpin: 0,
+        group: grp,
+        inkMesh,
+        coreMesh,
+        inkMat,
+        coreMat,
+      });
+    }
+  }
+
+  private createUnitArcGrid(segs: number): THREE.BufferGeometry {
+    const vertCount = (segs + 1) * 2;
+    const positions = new Float32Array(vertCount * 3);
+    const uvs = new Float32Array(vertCount * 2);
+    const indices: number[] = [];
+    for (let i = 0; i <= segs; i++) {
+      const u = i / segs;
+      const vi = i * 2;
+      positions[vi * 3] = u;
+      positions[vi * 3 + 1] = 0;
+      positions[vi * 3 + 2] = 0;
+      uvs[vi * 2] = u;
+      uvs[vi * 2 + 1] = 0;
+      positions[(vi + 1) * 3] = u;
+      positions[(vi + 1) * 3 + 1] = 1;
+      positions[(vi + 1) * 3 + 2] = 0;
+      uvs[(vi + 1) * 2] = u;
+      uvs[(vi + 1) * 2 + 1] = 1;
+      if (i < segs) {
+        const a = vi;
+        indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+    geo.setIndex(indices);
+    return geo;
+  }
+
+  public spawn(params: {
+    px: number;
+    py: number;
+    pz: number;
+    quat: THREE.Quaternion;
+    radius: number;
+    width: number;
+    arcSweepRad: number;
+    colorHex: number;
+    duration?: number;
+    spinSpeed?: number;
+    baseSpin?: number;
+    arcOffset?: number;
+    camber?: number;
+    delay?: number;
+  }): void {
+    const s = this.slots[this.cursor];
+    this.cursor = (this.cursor + 1) % this.slots.length;
+
+    s.active = true;
+    s.delay = params.delay ?? 0;
+    s.age = 0;
+    s.duration = Math.max(0.10, params.duration ?? 0.30);
+    s.spinSpeed = params.spinSpeed ?? 0;
+    s.baseSpin = params.baseSpin ?? 0;
+
+    s.group.position.set(params.px, params.py, params.pz);
+    s.group.quaternion.copy(params.quat);
+    s.group.visible = s.delay <= 0;
+
+    const arc = Math.min(Math.PI * 1.98, Math.max(0.7, params.arcSweepRad));
+    const offset = params.arcOffset ?? 0;
+    const camber = params.camber ?? 0.14;
+    const seed = Math.random() * 20.0;
+
+    s.inkMat.uniforms.uArcSweep.value = arc;
+    s.inkMat.uniforms.uArcOffset.value = offset;
+    s.inkMat.uniforms.uSpinAngle.value = s.baseSpin;
+    s.inkMat.uniforms.uRadius.value = params.radius;
+    s.inkMat.uniforms.uWidth.value = params.width;
+    s.inkMat.uniforms.uCamber.value = camber;
+    s.inkMat.uniforms.uProgress.value = 0;
+    s.inkMat.uniforms.uSeed.value = seed;
+    (s.inkMat.uniforms.uColor.value as THREE.Color).setHex(params.colorHex);
+
+    s.coreMat.uniforms.uArcSweep.value = arc;
+    s.coreMat.uniforms.uArcOffset.value = offset;
+    s.coreMat.uniforms.uSpinAngle.value = s.baseSpin;
+    s.coreMat.uniforms.uRadius.value = params.radius;
+    s.coreMat.uniforms.uWidth.value = params.width;
+    s.coreMat.uniforms.uCamber.value = camber;
+    s.coreMat.uniforms.uProgress.value = 0;
+    s.coreMat.uniforms.uSeed.value = seed;
+    (s.coreMat.uniforms.uColor.value as THREE.Color).setHex(params.colorHex);
+  }
+
+  public update(dt: number, elapsedTime: number): void {
+    for (let i = 0; i < this.slots.length; i++) {
+      const s = this.slots[i];
+      if (!s.active) continue;
+      if (s.delay > 0) {
+        s.delay -= dt;
+        if (s.delay <= 0) {
+          s.delay = 0;
+          s.group.visible = true;
+        } else {
+          continue;
+        }
+      }
+      s.age += dt;
+      if (s.age >= s.duration) {
+        s.active = false;
+        s.group.visible = false;
+        continue;
+      }
+      const t = s.age / s.duration;
+      const spin = s.baseSpin + s.spinSpeed * s.age;
+      s.inkMat.uniforms.uProgress.value = t;
+      s.inkMat.uniforms.uSpinAngle.value = spin;
+      s.inkMat.uniforms.uTime.value = elapsedTime;
+      s.coreMat.uniforms.uProgress.value = t;
+      s.coreMat.uniforms.uSpinAngle.value = spin;
+      s.coreMat.uniforms.uTime.value = elapsedTime;
+    }
+  }
+
+  public clear(): void {
+    for (let i = 0; i < this.slots.length; i++) {
+      this.slots[i].active = false;
+      this.slots[i].delay = 0;
+      this.slots[i].group.visible = false;
+    }
+  }
+
+  public dispose(): void {
+    this.geometry.dispose();
+    for (let i = 0; i < this.slots.length; i++) {
+      this.slots[i].inkMat.dispose();
+      this.slots[i].coreMat.dispose();
+    }
+  }
+}
+
+// ----------------------------------------------------------------------------
+// H2. ShockConePool — 槽纹音爆长矛锥 / 8棱活塞锥 / 推土V型楔 + 3道同心阶梯马赫环
+// ----------------------------------------------------------------------------
+
+type ShockConeMode = 'fluted' | 'piston' | 'wedge' | 'rings_only';
+
+interface ShockConeSlot {
+  active: boolean;
+  delay: number;
+  age: number;
+  duration: number;
+  mode: ShockConeMode;
+  length: number;
+  radius: number;
+  expandRate: number;
+  group: THREE.Group;
+  flutedMesh: THREE.Mesh;
+  pistonMesh: THREE.Mesh;
+  wedgeMesh: THREE.Mesh;
+  rings: THREE.Mesh[];
+  coneMat: THREE.ShaderMaterial;
+  ringMat: THREE.ShaderMaterial;
+}
+
+class ShockConePool {
+  public readonly group = new THREE.Group();
+  private readonly flutedGeo: THREE.BufferGeometry;
+  private readonly pistonGeo: THREE.BufferGeometry;
+  private readonly wedgeGeo: THREE.BufferGeometry;
+  private readonly ringGeo: THREE.BufferGeometry;
+  private readonly slots: ShockConeSlot[] = [];
+  private cursor = 0;
+
+  constructor(capacity: number) {
+    this.group.name = 'ShockConePool';
+    this.flutedGeo = this.createFlutedTunnelGeo();
+    this.pistonGeo = this.createPistonConeGeo();
+    this.wedgeGeo = this.createBulldozerWedgeGeo();
+    this.ringGeo = new THREE.TorusGeometry(1.0, 0.019, 8, 40);
+
+    for (let i = 0; i < capacity; i++) {
+      const coneMat = new THREE.ShaderMaterial({
+        uniforms: {
+          uProgress: { value: 0 },
+          uTime: { value: 0 },
+          uColor: { value: new THREE.Color(0x00f0ff) },
+          uFluted: { value: 1.0 },
+        },
+        vertexShader: /* glsl */ `
+          varying vec2 vUv;
+          varying vec3 vViewNormal;
+          varying vec3 vViewDir;
+          varying float vCamDist;
+          void main() {
+            vUv = uv;
+            vec3 vn = normalMatrix * normal;
+            vViewNormal = length(vn) > 1e-5 ? normalize(vn) : vec3(0.0, 0.0, 1.0);
+            vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+            vCamDist = length(mvPos.xyz);
+            vec3 vd = -mvPos.xyz;
+            vViewDir = length(vd) > 1e-5 ? normalize(vd) : vec3(0.0, 0.0, 1.0);
+            gl_Position = projectionMatrix * mvPos;
+          }
+        `,
+        fragmentShader: /* glsl */ `
+          precision highp float;
+          uniform float uProgress;
+          uniform float uTime;
+          uniform vec3 uColor;
+          uniform float uFluted;
+          varying vec2 vUv;
+          varying vec3 vViewNormal;
+          varying vec3 vViewDir;
+          varying float vCamDist;
+
+          void main() {
+            float camFade = smoothstep(0.65, 1.8, vCamDist);
+            if (camFade <= 0.005) discard;
+
+            vec3 vn = length(vViewNormal) > 1e-5 ? normalize(vViewNormal) : vec3(0.0, 0.0, 1.0);
+            vec3 vd = length(vViewDir) > 1e-5 ? normalize(vViewDir) : vec3(0.0, 0.0, 1.0);
+            float rim = pow(max(1.0 - abs(dot(vn, vd)), 0.0001), 1.65);
+
+            float flow = 0.5 + 0.5 * sin(vUv.y * 22.0 + uTime * 28.0);
+            float ribs = mix(0.65, 0.45 + 0.55 * pow(max(0.5 + 0.5 * cos(vUv.x * 50.265), 0.0001), 2.5), uFluted);
+            float lenFade = smoothstep(0.0, 0.14, vUv.y) * smoothstep(1.0, 0.80, vUv.y);
+            float env = pow(max(1.0 - uProgress, 0.0001), 1.35);
+
+            vec3 darkRim = mix(vec3(0.032, 0.028, 0.036), uColor * 0.28, 0.32);
+            vec3 brightRidge = min(mix(uColor, vec3(0.95, 0.72, 0.42), 0.12) * (1.02 + flow * 0.32), vec3(1.48));
+            vec3 col = mix(darkRim, brightRidge, clamp(rim * 0.82 + flow * 0.22, 0.0, 1.0));
+
+            float alpha = clamp((0.20 + rim * 0.54) * ribs * lenFade * env * camFade * 0.68, 0.0, 0.62);
+            if (alpha <= 0.008) discard;
+            gl_FragColor = vec4(col, alpha);
+          }
+        `,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.NormalBlending,
+        side: THREE.DoubleSide,
+      });
+
+      const ringMat = new THREE.ShaderMaterial({
+        uniforms: {
+          uProgress: { value: 0 },
+          uColor: { value: new THREE.Color(0xe8f6ff) },
+        },
+        vertexShader: /* glsl */ `
+          varying vec2 vUv;
+          void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: /* glsl */ `
+          precision highp float;
+          uniform float uProgress;
+          uniform vec3 uColor;
+          varying vec2 vUv;
+          void main() {
+            float env = pow(max(1.0 - uProgress, 0.0001), 1.45);
+            float band = 0.68 + 0.32 * sin(vUv.x * 37.699);
+            vec3 col = min(mix(uColor, vec3(1.0, 0.76, 0.48), 0.14) * 1.24, vec3(1.46));
+            float alpha = clamp(env * band * 0.56, 0.0, 0.56);
+            if (alpha <= 0.008) discard;
+            gl_FragColor = vec4(col * alpha, alpha);
+          }
+        `,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+      });
+
+      const grp = new THREE.Group();
+      grp.visible = false;
+
+      const flutedMesh = new THREE.Mesh(this.flutedGeo, coneMat);
+      flutedMesh.renderOrder = 14;
+      flutedMesh.frustumCulled = false;
+
+      const pistonMesh = new THREE.Mesh(this.pistonGeo, coneMat);
+      pistonMesh.renderOrder = 14;
+      pistonMesh.frustumCulled = false;
+
+      const wedgeMesh = new THREE.Mesh(this.wedgeGeo, coneMat);
+      wedgeMesh.renderOrder = 14;
+      wedgeMesh.frustumCulled = false;
+
+      const rings: THREE.Mesh[] = [];
+      for (let r = 0; r < 3; r++) {
+        const rm = new THREE.Mesh(this.ringGeo, ringMat);
+        rm.renderOrder = 15;
+        rm.frustumCulled = false;
+        rings.push(rm);
+        grp.add(rm);
+      }
+
+      grp.add(flutedMesh, pistonMesh, wedgeMesh);
+      this.group.add(grp);
+
+      this.slots.push({
+        active: false,
+        delay: 0,
+        age: 0,
+        duration: 0.28,
+        mode: 'fluted',
+        length: 3.0,
+        radius: 1.0,
+        expandRate: 0.35,
+        group: grp,
+        flutedMesh,
+        pistonMesh,
+        wedgeMesh,
+        rings,
+        coneMat,
+        ringMat,
+      });
+    }
+  }
+
+  private createFlutedTunnelGeo(): THREE.BufferGeometry {
+    // 敞口槽纹长矛锥：底部在 z=0，尖端朝 +Z (z=1.0)
+    const geo = new THREE.CylinderGeometry(0.14, 1.0, 1.0, 24, 1, true);
+    geo.rotateX(Math.PI * 0.5);
+    geo.translate(0, 0, 0.5);
+    const pos = geo.attributes.position as THREE.BufferAttribute;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i);
+      const y = pos.getY(i);
+      const z = pos.getZ(i);
+      const ang = Math.atan2(y, x);
+      const flute = 1.0 + 0.16 * Math.cos(ang * 8.0);
+      pos.setXYZ(i, x * flute, y * flute, z);
+    }
+    geo.computeVertexNormals();
+    return geo;
+  }
+
+  private createPistonConeGeo(): THREE.BufferGeometry {
+    // 工业厚重 8 棱平直着色活塞音爆锥：尖端朝 +Z
+    const raw = new THREE.ConeGeometry(1.0, 1.0, 8, 1, true);
+    raw.rotateX(Math.PI * 0.5);
+    raw.translate(0, 0, 0.5);
+    const geo = raw.toNonIndexed();
+    raw.dispose();
+    geo.computeVertexNormals();
+    return geo;
+  }
+
+  private createBulldozerWedgeGeo(): THREE.BufferGeometry {
+    // 雕塑化三肋斜切 V 型超音速破风气浪锋面（收窄后翼，拒绝平直大粉片穿胸）
+    const verts: number[] = [];
+    const uvs: number[] = [];
+    const pushQuad = (
+      ax: number, ay: number, az: number, au: number, av: number,
+      bx: number, by: number, bz: number, bu: number, bv: number,
+      cx: number, cy: number, cz: number, cu: number, cv: number,
+      dx: number, dy: number, dz: number, du: number, dv: number,
+    ): void => {
+      verts.push(ax, ay, az, bx, by, bz, cx, cy, cz, ax, ay, az, cx, cy, cz, dx, dy, dz);
+      uvs.push(au, av, bu, bv, cu, cv, au, av, cu, cv, du, dv);
+    };
+
+    const addChevronRib = (zLead: number, zTrail: number, halfW: number, halfH: number, thickZ: number): void => {
+      const midW = halfW * 0.48;
+      const midZ = THREE.MathUtils.lerp(zLead, zTrail, 0.42);
+      // 右翼上下破风斜面 (两段弧折形成立体弓形锋脊)
+      pushQuad(0, 0, zLead, 0.5, 1.0, midW, halfH * 0.58, midZ, 0.78, 0.52, midW, 0.04, midZ - thickZ * 0.9, 0.78, 0.14, 0, 0, zLead - thickZ, 0.5, 0.25);
+      pushQuad(midW, halfH * 0.58, midZ, 0.78, 0.52, halfW, halfH * 0.22, zTrail, 1.0, 0.10, halfW, -halfH * 0.08, zTrail - thickZ * 0.5, 1.0, 0.0, midW, 0.04, midZ - thickZ * 0.9, 0.78, 0.14);
+      pushQuad(0, 0, zLead, 0.5, 1.0, 0, 0, zLead - thickZ, 0.5, 0.25, midW, -halfH * 0.52, midZ - thickZ * 0.9, 0.78, 0.14, midW, -halfH * 0.42, midZ, 0.78, 0.52);
+      pushQuad(midW, -halfH * 0.42, midZ, 0.78, 0.52, midW, -halfH * 0.52, midZ - thickZ * 0.9, 0.78, 0.14, halfW, -halfH * 0.18, zTrail - thickZ * 0.5, 1.0, 0.0, halfW, -halfH * 0.12, zTrail, 1.0, 0.10);
+      // 左翼镜像上下破风斜面
+      pushQuad(0, 0, zLead, 0.5, 1.0, 0, 0, zLead - thickZ, 0.5, 0.25, -midW, 0.04, midZ - thickZ * 0.9, 0.22, 0.14, -midW, halfH * 0.58, midZ, 0.22, 0.52);
+      pushQuad(-midW, halfH * 0.58, midZ, 0.22, 0.52, -midW, 0.04, midZ - thickZ * 0.9, 0.22, 0.14, -halfW, -halfH * 0.08, zTrail - thickZ * 0.5, 0.0, 0.0, -halfW, halfH * 0.22, zTrail, 0.0, 0.10);
+      pushQuad(0, 0, zLead, 0.5, 1.0, -midW, -halfH * 0.42, midZ, 0.22, 0.52, -midW, -halfH * 0.52, midZ - thickZ * 0.9, 0.22, 0.14, 0, 0, zLead - thickZ, 0.5, 0.25);
+      pushQuad(-midW, -halfH * 0.42, midZ, 0.22, 0.52, -halfW, -halfH * 0.12, zTrail, 0.0, 0.10, -halfW, -halfH * 0.18, zTrail - thickZ * 0.5, 0.0, 0.0, -midW, -halfH * 0.52, midZ - thickZ * 0.9, 0.22, 0.14);
+    };
+
+    addChevronRib(1.00, 0.46, 0.68, 0.48, 0.16);
+    addChevronRib(0.76, 0.28, 0.80, 0.38, 0.14);
+    addChevronRib(0.52, 0.14, 0.60, 0.26, 0.12);
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    geo.computeVertexNormals();
+    return geo;
+  }
+
+  public spawn(params: {
+    px: number;
+    py: number;
+    pz: number;
+    quat: THREE.Quaternion;
+    mode: ShockConeMode;
+    length: number;
+    radius: number;
+    colorHex: number;
+    duration?: number;
+    expandRate?: number;
+    showRings?: boolean;
+    delay?: number;
+  }): void {
+    const s = this.slots[this.cursor];
+    this.cursor = (this.cursor + 1) % this.slots.length;
+
+    s.active = true;
+    s.delay = params.delay ?? 0;
+    s.age = 0;
+    s.duration = Math.max(0.10, params.duration ?? 0.28);
+    s.mode = params.mode;
+    s.length = params.length;
+    s.radius = params.radius;
+    s.expandRate = params.expandRate ?? 0.36;
+
+    s.group.position.set(params.px, params.py, params.pz);
+    s.group.quaternion.copy(params.quat);
+    s.group.visible = s.delay <= 0;
+
+    s.flutedMesh.visible = params.mode === 'fluted';
+    s.pistonMesh.visible = params.mode === 'piston';
+    s.wedgeMesh.visible = params.mode === 'wedge';
+    const ringsVisible = params.showRings !== false;
+    for (let r = 0; r < 3; r++) {
+      s.rings[r].visible = ringsVisible && (params.mode !== 'rings_only' || r < 2);
+    }
+
+    s.flutedMesh.scale.set(params.radius, params.radius, params.length);
+    s.pistonMesh.scale.set(params.radius, params.radius, params.length);
+    s.wedgeMesh.scale.set(params.radius, Math.max(0.45, params.radius * 0.62), params.length);
+
+    s.coneMat.uniforms.uFluted.value = params.mode === 'fluted' ? 1.0 : 0.0;
+    s.coneMat.uniforms.uProgress.value = 0;
+    (s.coneMat.uniforms.uColor.value as THREE.Color).setHex(params.colorHex);
+    s.ringMat.uniforms.uProgress.value = 0;
+    (s.ringMat.uniforms.uColor.value as THREE.Color).setHex(params.colorHex);
+  }
+
+  public update(dt: number, elapsedTime: number): void {
+    for (let i = 0; i < this.slots.length; i++) {
+      const s = this.slots[i];
+      if (!s.active) continue;
+      if (s.delay > 0) {
+        s.delay -= dt;
+        if (s.delay <= 0) {
+          s.delay = 0;
+          s.group.visible = true;
+        } else {
+          continue;
+        }
+      }
+      s.age += dt;
+      if (s.age >= s.duration) {
+        s.active = false;
+        s.group.visible = false;
+        continue;
+      }
+      const t = s.age / s.duration;
+      const eased = 1 - Math.pow(Math.max(0, 1 - t), 2.5);
+      const radMult = 1.0 + eased * s.expandRate;
+      const lenMult = 0.85 + Math.min(1.0, t / 0.14) * 0.25 + t * 0.12;
+
+      s.flutedMesh.scale.set(s.radius * radMult, s.radius * radMult, s.length * lenMult);
+      s.pistonMesh.scale.set(s.radius * radMult, s.radius * radMult, s.length * lenMult);
+      s.wedgeMesh.scale.set(s.radius * radMult, Math.max(0.42, s.radius * 0.58), s.length * lenMult);
+
+      for (let r = 0; r < 3; r++) {
+        const ring = s.rings[r];
+        if (!ring.visible) continue;
+        const frac = s.mode === 'rings_only' ? (r === 0 ? 0.25 : 0.72) : s.mode === 'wedge' ? 0.36 + r * 0.28 : 0.18 + r * 0.31;
+        ring.position.z = s.length * (frac + eased * 0.18);
+        const rr = s.radius * (s.mode === 'rings_only' ? 0.86 + r * 0.28 : s.mode === 'wedge' ? 0.78 - r * 0.18 : 1.04 - r * 0.26) * (0.76 + eased * 0.48);
+        ring.scale.set(rr, rr, 1.0);
+      }
+
+      s.coneMat.uniforms.uProgress.value = t;
+      s.coneMat.uniforms.uTime.value = elapsedTime;
+      s.ringMat.uniforms.uProgress.value = t;
+    }
+  }
+
+  public clear(): void {
+    for (let i = 0; i < this.slots.length; i++) {
+      this.slots[i].active = false;
+      this.slots[i].delay = 0;
+      this.slots[i].group.visible = false;
+    }
+  }
+
+  public dispose(): void {
+    this.flutedGeo.dispose();
+    this.pistonGeo.dispose();
+    this.wedgeGeo.dispose();
+    this.ringGeo.dispose();
+    for (let i = 0; i < this.slots.length; i++) {
+      this.slots[i].coneMat.dispose();
+      this.slots[i].ringMat.dispose();
+    }
+  }
+}
+
+// ----------------------------------------------------------------------------
+// H3. BarrierGeoPool — 三态异构防御屏障池 (Hex穹顶扇区 / 堡垒防爆墙板 / 相位扫描幕)
+// ----------------------------------------------------------------------------
+
+type BarrierMode = 'hex_dome' | 'fortress_slab' | 'phase_veil';
+
+interface BarrierSlot {
+  active: boolean;
+  age: number;
+  duration: number;
+  mode: BarrierMode;
+  baseScale: number;
+  group: THREE.Group;
+  domeGroup: THREE.Group;
+  slabGroup: THREE.Group;
+  veilMesh: THREE.Mesh;
+  domeMat: THREE.ShaderMaterial;
+  domeWireMat: THREE.LineBasicMaterial;
+  slabMat: THREE.ShaderMaterial;
+  slabFrameMat: THREE.LineBasicMaterial;
+  veilMat: THREE.ShaderMaterial;
+}
+
+class BarrierGeoPool {
+  public readonly group = new THREE.Group();
+  private readonly domeGeo: THREE.BufferGeometry;
+  private readonly domeEdgesGeo: THREE.EdgesGeometry;
+  private readonly slabGeo: THREE.BufferGeometry;
+  private readonly slabEdgesGeo: THREE.EdgesGeometry;
+  private readonly veilGeo: THREE.BufferGeometry;
+  private readonly slots: BarrierSlot[] = [];
+  private readonly whiteColor = new THREE.Color(0xffffff);
+  private cursor = 0;
+
+  constructor(capacity: number) {
+    this.group.name = 'BarrierGeoPool';
+    this.domeGeo = this.createFrontDomeSectorGeo();
+    this.domeEdgesGeo = new THREE.EdgesGeometry(this.domeGeo, 1);
+    this.slabGeo = this.createFortressSlabGeo();
+    this.slabEdgesGeo = new THREE.EdgesGeometry(this.slabGeo, 18);
+    this.veilGeo = this.createPhaseVeilGeo();
+
+    for (let i = 0; i < capacity; i++) {
+      const grp = new THREE.Group();
+      grp.visible = false;
+
+      // Mode 1: Valkyrie Hex Aegis Dome Sector
+      const domeGroup = new THREE.Group();
+      const domeMat = new THREE.ShaderMaterial({
+        uniforms: {
+          uProgress: { value: 0 },
+          uColor: { value: new THREE.Color(0xb44cff) },
+        },
+        vertexShader: /* glsl */ `
+          varying vec3 vLocalPos;
+          varying vec3 vViewNormal;
+          varying vec3 vViewDir;
+          void main() {
+            vLocalPos = position;
+            vec3 vn = normalMatrix * normal;
+            vViewNormal = length(vn) > 1e-5 ? normalize(vn) : vec3(0.0, 0.0, 1.0);
+            vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+            vec3 vd = -mvPos.xyz;
+            vViewDir = length(vd) > 1e-5 ? normalize(vd) : vec3(0.0, 0.0, 1.0);
+            gl_Position = projectionMatrix * mvPos;
+          }
+        `,
+        fragmentShader: /* glsl */ `
+          precision highp float;
+          uniform float uProgress;
+          uniform vec3 uColor;
+          varying vec3 vLocalPos;
+          varying vec3 vViewNormal;
+          varying vec3 vViewDir;
+
+          float hexDist(vec2 p) {
+            p = abs(p);
+            float c = dot(p, normalize(vec2(1.0, 1.73205)));
+            return max(c, p.x);
+          }
+
+          void main() {
+            vec2 hp = vLocalPos.xy * 4.2;
+            vec2 r = vec2(1.0, 1.73205);
+            vec2 h = r * 0.5;
+            vec2 a = mod(hp, r) - h;
+            vec2 b = mod(hp - h, r) - h;
+            vec2 gv = length(a) < length(b) ? a : b;
+            float edge = smoothstep(0.36, 0.49, hexDist(gv));
+
+            vec3 vn = length(vViewNormal) > 1e-5 ? normalize(vViewNormal) : vec3(0.0, 0.0, 1.0);
+            vec3 vd = length(vViewDir) > 1e-5 ? normalize(vViewDir) : vec3(0.0, 0.0, 1.0);
+            float fresnel = pow(max(1.0 - abs(dot(vn, vd)), 0.0001), 2.1);
+            float rimCut = smoothstep(-0.08, 0.25, vLocalPos.z);
+            float fade = pow(max(1.0 - uProgress, 0.0001), 1.35);
+
+            float mask = (0.14 + edge * 0.72 + fresnel * 0.55) * rimCut * fade;
+            if (mask <= 0.01) discard;
+            vec3 col = min(mix(uColor, vec3(0.92, 0.96, 1.0), edge * 0.35 + fresnel * 0.25) * 1.04, vec3(1.08));
+            float alpha = clamp(mask * 0.46, 0.0, 0.46);
+            gl_FragColor = vec4(col * alpha, alpha);
+          }
+        `,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+      });
+      const domeMesh = new THREE.Mesh(this.domeGeo, domeMat);
+      domeMesh.renderOrder = 15;
+      const domeWireMat = new THREE.LineBasicMaterial({
+        color: 0xffffff,
+        transparent: true,
+        opacity: 0.50,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      });
+      const domeWire = new THREE.LineSegments(this.domeEdgesGeo, domeWireMat);
+      domeWire.renderOrder = 16;
+      domeGroup.add(domeMesh, domeWire);
+
+      // Mode 2: Titan Riveted Fortress Blast-Wall Slab (NO dome!)
+      const slabGroup = new THREE.Group();
+      const slabMat = new THREE.ShaderMaterial({
+        uniforms: {
+          uProgress: { value: 0 },
+          uColor: { value: new THREE.Color(0xff3b30) },
+        },
+        vertexShader: /* glsl */ `
+          varying vec3 vLocalPos;
+          varying vec3 vViewNormal;
+          varying vec3 vViewDir;
+          void main() {
+            vLocalPos = position;
+            vec3 vn = normalMatrix * normal;
+            vViewNormal = length(vn) > 1e-5 ? normalize(vn) : vec3(0.0, 0.0, 1.0);
+            vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+            vec3 vd = -mvPos.xyz;
+            vViewDir = length(vd) > 1e-5 ? normalize(vd) : vec3(0.0, 0.0, 1.0);
+            gl_Position = projectionMatrix * mvPos;
+          }
+        `,
+        fragmentShader: /* glsl */ `
+          precision highp float;
+          uniform float uProgress;
+          uniform vec3 uColor;
+          varying vec3 vLocalPos;
+          varying vec3 vViewNormal;
+          varying vec3 vViewDir;
+
+          void main() {
+            vec3 vn = length(vViewNormal) > 1e-5 ? normalize(vViewNormal) : vec3(0.0, 0.0, 1.0);
+            float lit = clamp(dot(vn, normalize(vec3(0.42, 0.78, 0.55))) * 0.5 + 0.5, 0.0, 1.0);
+
+            // 工业斜纹警示条 + 装甲撞击辐射裂纹
+            float hazardBand = step(0.86, abs(vLocalPos.y) / 1.32) * step(0.0, sin((vLocalPos.x + vLocalPos.y) * 14.0));
+            float r = length(vLocalPos.xy);
+            float dp = (r - mix(0.2, 1.85, uProgress)) * 7.5;
+            float pulse = exp(-(dp * dp));
+            float edgeGlow = smoothstep(1.18, 1.48, max(abs(vLocalPos.x) * 0.96, abs(vLocalPos.y) * 1.12));
+
+            vec3 steel = vec3(0.11, 0.12, 0.15) * (0.65 + 0.85 * lit);
+            vec3 hazardCol = mix(steel, uColor * 0.95, hazardBand * 0.72);
+            vec3 col = hazardCol + uColor * (pulse * 0.95 + edgeGlow * 0.75);
+            col = min(col, vec3(1.62));
+
+            float alpha = clamp(pow(max(1.0 - smoothstep(0.45, 1.0, uProgress), 0.0001), 1.35) * 0.88, 0.0, 0.88);
+            if (alpha <= 0.01) discard;
+            gl_FragColor = vec4(col, alpha);
+          }
+        `,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.NormalBlending,
+        side: THREE.DoubleSide,
+      });
+      const slabMesh = new THREE.Mesh(this.slabGeo, slabMat);
+      slabMesh.renderOrder = 14;
+      const slabFrameMat = new THREE.LineBasicMaterial({
+        color: 0xff5a36,
+        transparent: true,
+        opacity: 0.72,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      });
+      const slabWire = new THREE.LineSegments(this.slabEdgesGeo, slabFrameMat);
+      slabWire.renderOrder = 15;
+      slabGroup.add(slabMesh, slabWire);
+
+      // Mode 3: Phantom Translucent Scanline Phase Veil (NO dome!)
+      const veilMat = new THREE.ShaderMaterial({
+        uniforms: {
+          uProgress: { value: 0 },
+          uTime: { value: 0 },
+          uColor: { value: new THREE.Color(0x00e5ff) },
+        },
+        vertexShader: /* glsl */ `
+          varying vec2 vUv;
+          void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: /* glsl */ `
+          precision highp float;
+          uniform float uProgress;
+          uniform float uTime;
+          uniform vec3 uColor;
+          varying vec2 vUv;
+          void main() {
+            float scan = 0.45 + 0.55 * step(0.55, fract(vUv.y * 28.0 - uTime * 16.0));
+            float cols = smoothstep(0.90, 0.99, abs(sin(vUv.x * 25.1327)));
+            float edge = smoothstep(0.0, 0.14, vUv.x) * smoothstep(1.0, 0.86, vUv.x) *
+                         smoothstep(0.0, 0.12, vUv.y) * smoothstep(1.0, 0.88, vUv.y);
+            float border = smoothstep(0.42, 0.49, abs(vUv.x - 0.5)) + smoothstep(0.44, 0.49, abs(vUv.y - 0.5));
+            float fade = pow(max(1.0 - uProgress, 0.0001), 1.4);
+            float mask = clamp((0.20 * scan + cols * 0.55 + border * 0.85) * edge * fade, 0.0, 1.0);
+            if (mask <= 0.01) discard;
+            vec3 col = min(mix(uColor, vec3(0.88, 0.98, 1.0), cols * 0.4 + border * 0.35) * 1.42, vec3(1.58));
+            float alpha = clamp(mask * 0.62, 0.0, 0.62);
+            gl_FragColor = vec4(col * alpha, alpha);
+          }
+        `,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+      });
+      const veilMesh = new THREE.Mesh(this.veilGeo, veilMat);
+      veilMesh.renderOrder = 15;
+
+      grp.add(domeGroup, slabGroup, veilMesh);
+      this.group.add(grp);
+
+      this.slots.push({
+        active: false,
+        age: 0,
+        duration: 0.36,
+        mode: 'hex_dome',
+        baseScale: 1.0,
+        group: grp,
+        domeGroup,
+        slabGroup,
+        veilMesh,
+        domeMat,
+        domeWireMat,
+        slabMat,
+        slabFrameMat,
+        veilMat,
+      });
+    }
+  }
+
+  private createFrontDomeSectorGeo(): THREE.BufferGeometry {
+    const raw = new THREE.IcosahedronGeometry(1.0, 1);
+    const non = raw.toNonIndexed();
+    raw.dispose();
+    const pos = non.attributes.position as THREE.BufferAttribute;
+    const kept: number[] = [];
+    for (let i = 0; i < pos.count; i += 3) {
+      const cz = (pos.getZ(i) + pos.getZ(i + 1) + pos.getZ(i + 2)) / 3;
+      if (cz >= -0.05) {
+        for (let k = 0; k < 3; k++) {
+          kept.push(pos.getX(i + k), pos.getY(i + k), pos.getZ(i + k));
+        }
+      }
+    }
+    non.dispose();
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(kept, 3));
+    geo.computeVertexNormals();
+    return geo;
+  }
+
+  private createFortressSlabGeo(): THREE.BufferGeometry {
+    const shape = new THREE.Shape();
+    shape.moveTo(-1.12, -1.28);
+    shape.lineTo(1.12, -1.28);
+    shape.lineTo(1.52, -0.82);
+    shape.lineTo(1.52, 0.82);
+    shape.lineTo(1.12, 1.28);
+    shape.lineTo(-1.12, 1.28);
+    shape.lineTo(-1.52, 0.82);
+    shape.lineTo(-1.52, -0.82);
+    shape.closePath();
+
+    const slab = new THREE.ExtrudeGeometry(shape, {
+      depth: 0.20,
+      bevelEnabled: true,
+      bevelThickness: 0.05,
+      bevelSize: 0.05,
+      bevelSegments: 1,
+    });
+    slab.center();
+
+    const parts: THREE.BufferGeometry[] = [slab];
+    // 2 条纵置加劲肋 + 6 颗外露六角铆钉凸座
+    for (const rx of [-0.72, 0.72]) {
+      const rib = new THREE.BoxGeometry(0.18, 2.24, 0.34);
+      rib.translate(rx, 0, 0.04);
+      parts.push(rib);
+    }
+    const rivetCoords: Array<[number, number]> = [
+      [-1.08, 0.78], [1.08, 0.78],
+      [-1.22, 0.0], [1.22, 0.0],
+      [-1.08, -0.78], [1.08, -0.78],
+    ];
+    for (let i = 0; i < rivetCoords.length; i++) {
+      const nut = new THREE.CylinderGeometry(0.10, 0.11, 0.14, 6);
+      nut.rotateX(Math.PI * 0.5);
+      nut.translate(rivetCoords[i][0], rivetCoords[i][1], 0.18);
+      parts.push(nut);
+    }
+    return mergeSimpleGeometries(parts);
+  }
+
+  private createPhaseVeilGeo(): THREE.BufferGeometry {
+    const geo = new THREE.PlaneGeometry(2.6, 3.6, 16, 1);
+    const pos = geo.attributes.position as THREE.BufferAttribute;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i);
+      pos.setZ(i, -0.22 * (x * x));
+    }
+    geo.computeVertexNormals();
+    return geo;
+  }
+
+  public spawn(params: {
+    px: number;
+    py: number;
+    pz: number;
+    quat: THREE.Quaternion;
+    mode: BarrierMode;
+    scale: number;
+    colorHex: number;
+    duration?: number;
+  }): void {
+    const s = this.slots[this.cursor];
+    this.cursor = (this.cursor + 1) % this.slots.length;
+
+    s.active = true;
+    s.age = 0;
+    s.duration = Math.max(0.12, params.duration ?? 0.36);
+    s.mode = params.mode;
+    s.baseScale = params.scale;
+
+    s.group.visible = true;
+    s.group.position.set(params.px, params.py, params.pz);
+    s.group.quaternion.copy(params.quat);
+    s.group.scale.setScalar(params.scale);
+
+    s.domeGroup.visible = params.mode === 'hex_dome';
+    s.slabGroup.visible = params.mode === 'fortress_slab';
+    s.veilMesh.visible = params.mode === 'phase_veil';
+
+    (s.domeMat.uniforms.uColor.value as THREE.Color).setHex(params.colorHex);
+    s.domeMat.uniforms.uProgress.value = 0;
+    s.domeWireMat.color.setHex(params.colorHex).lerp(this.whiteColor, 0.38);
+    s.domeWireMat.opacity = 0.50;
+
+    (s.slabMat.uniforms.uColor.value as THREE.Color).setHex(params.colorHex);
+    s.slabMat.uniforms.uProgress.value = 0;
+    s.slabFrameMat.color.setHex(params.colorHex);
+    s.slabFrameMat.opacity = 0.72;
+
+    (s.veilMat.uniforms.uColor.value as THREE.Color).setHex(params.colorHex);
+    s.veilMat.uniforms.uProgress.value = 0;
+  }
+
+  public update(dt: number, elapsedTime: number): void {
+    for (let i = 0; i < this.slots.length; i++) {
+      const s = this.slots[i];
+      if (!s.active) continue;
+      s.age += dt;
+      if (s.age >= s.duration) {
+        s.active = false;
+        s.group.visible = false;
+        continue;
+      }
+      const t = s.age / s.duration;
+      const pop = t < 0.14 ? 0.68 + (t / 0.14) * 0.36 : 1.04 + (t - 0.14) * 0.08;
+      s.group.scale.setScalar(s.baseScale * pop);
+
+      if (s.mode === 'hex_dome') {
+        s.domeMat.uniforms.uProgress.value = t;
+        s.domeWireMat.opacity = Math.pow(Math.max(0, 1 - t), 1.35) * 0.50;
+      } else if (s.mode === 'fortress_slab') {
+        s.slabMat.uniforms.uProgress.value = t;
+        s.slabFrameMat.opacity = Math.pow(Math.max(0, 1 - t), 1.4) * 0.72;
+      } else {
+        s.veilMat.uniforms.uProgress.value = t;
+        s.veilMat.uniforms.uTime.value = elapsedTime;
+      }
+    }
+  }
+
+  public clear(): void {
+    for (let i = 0; i < this.slots.length; i++) {
+      this.slots[i].active = false;
+      this.slots[i].group.visible = false;
+    }
+  }
+
+  public dispose(): void {
+    this.domeGeo.dispose();
+    this.domeEdgesGeo.dispose();
+    this.slabGeo.dispose();
+    this.slabEdgesGeo.dispose();
+    this.veilGeo.dispose();
+    for (let i = 0; i < this.slots.length; i++) {
+      this.slots[i].domeMat.dispose();
+      this.slots[i].domeWireMat.dispose();
+      this.slots[i].slabMat.dispose();
+      this.slots[i].slabFrameMat.dispose();
+      this.slots[i].veilMat.dispose();
+    }
+  }
+}
+
+// ----------------------------------------------------------------------------
+// H4. CraterSpikePool — 玄武岩/熔岩锯齿尖刺簇池 (64 实例, 实心暗岩+细红熔脉, 绝非白球)
+// ----------------------------------------------------------------------------
+
+interface CraterSpikeSlot {
+  active: boolean;
+  delay: number;
+  age: number;
+  duration: number;
+  px: number;
+  pz: number;
+  radiusXZ: number;
+  height: number;
+  tiltAngle: number;
+  yaw: number;
+  r: number;
+  g: number;
+  b: number;
+  seed: number;
+}
+
+class CraterSpikePool {
+  public readonly mesh: THREE.InstancedMesh;
+  private readonly slots: CraterSpikeSlot[] = [];
+  private readonly magmaColorArray: Float32Array;
+  private readonly heatArray: Float32Array;
+  private readonly seedArray: Float32Array;
+  private readonly magmaColorAttr: THREE.InstancedBufferAttribute;
+  private readonly heatAttr: THREE.InstancedBufferAttribute;
+  private readonly seedAttr: THREE.InstancedBufferAttribute;
+  private cursor = 0;
+
+  private readonly tmpPos = new THREE.Vector3();
+  private readonly tmpQuat = new THREE.Quaternion();
+  private readonly tmpTiltQuat = new THREE.Quaternion();
+  private readonly tmpScale = new THREE.Vector3();
+  private readonly tmpMat = new THREE.Matrix4();
+  private readonly upAxis = new THREE.Vector3(0, 1, 0);
+  private readonly xAxis = new THREE.Vector3(1, 0, 0);
+
+  constructor(capacity: number, renderOrder: number) {
+    const geo = this.createBasaltSpireGeo();
+
+    this.magmaColorArray = new Float32Array(capacity * 3);
+    this.heatArray = new Float32Array(capacity);
+    this.seedArray = new Float32Array(capacity);
+    this.magmaColorAttr = new THREE.InstancedBufferAttribute(this.magmaColorArray, 3);
+    this.heatAttr = new THREE.InstancedBufferAttribute(this.heatArray, 1);
+    this.seedAttr = new THREE.InstancedBufferAttribute(this.seedArray, 1);
+
+    geo.setAttribute('aMagmaColor', this.magmaColorAttr);
+    geo.setAttribute('aHeat', this.heatAttr);
+    geo.setAttribute('aSeed', this.seedAttr);
+
+    const mat = new THREE.ShaderMaterial({
+      vertexShader: /* glsl */ `
+        attribute vec3 aMagmaColor;
+        attribute float aHeat;
+        attribute float aSeed;
+        varying vec3 vLocalPos;
+        varying vec3 vWorldNormal;
+        varying vec3 vViewDir;
+        varying vec3 vMagmaColor;
+        varying float vHeat;
+        varying float vSeed;
+
+        void main() {
+          vLocalPos = position;
+          vMagmaColor = aMagmaColor;
+          vHeat = aHeat;
+          vSeed = aSeed;
+
+          vec4 worldPos = instanceMatrix * vec4(position, 1.0);
+          vec3 wn = mat3(instanceMatrix) * normal;
+          vWorldNormal = length(wn) > 1e-5 ? normalize(wn) : vec3(0.0, 1.0, 0.0);
+          vec4 mvPos = modelViewMatrix * worldPos;
+          vec3 vd = -mvPos.xyz;
+          vViewDir = length(vd) > 1e-5 ? normalize(vd) : vec3(0.0, 0.0, 1.0);
+          gl_Position = projectionMatrix * mvPos;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        precision highp float;
+        varying vec3 vLocalPos;
+        varying vec3 vWorldNormal;
+        varying vec3 vViewDir;
+        varying vec3 vMagmaColor;
+        varying float vHeat;
+        varying float vSeed;
+
+        float hash31(vec3 p) {
+          p = fract(p * 0.3183099 + 0.1);
+          p *= 17.0;
+          return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+        }
+
+        float noise3(vec3 x) {
+          vec3 i = floor(x);
+          vec3 f = fract(x);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(
+            mix(
+              mix(hash31(i + vec3(0.0, 0.0, 0.0)), hash31(i + vec3(1.0, 0.0, 0.0)), f.x),
+              mix(hash31(i + vec3(0.0, 1.0, 0.0)), hash31(i + vec3(1.0, 1.0, 0.0)), f.x),
+              f.y
+            ),
+            mix(
+              mix(hash31(i + vec3(0.0, 0.0, 1.0)), hash31(i + vec3(1.0, 0.0, 1.0)), f.x),
+              mix(hash31(i + vec3(0.0, 1.0, 1.0)), hash31(i + vec3(1.0, 1.0, 1.0)), f.x),
+              f.y
+            ),
+            f.z
+          );
+        }
+
+        float fbm3(vec3 p) {
+          return noise3(p) * 0.62 + noise3(p * 2.13 + 3.7) * 0.28 + noise3(p * 4.37 - 1.9) * 0.10;
+        }
+
+        void main() {
+          vec3 N = length(vWorldNormal) > 1e-5 ? normalize(vWorldNormal) : vec3(0.0, 1.0, 0.0);
+          // 80%+ 深哑光焦黑玄武岩 (#141218 ~ #241d22)，强棱面明暗 + 极克制冷钢背光
+          float keyLit = clamp(dot(N, normalize(vec3(0.46, 0.80, 0.36))) * 0.5 + 0.5, 0.0, 1.0);
+          float rimLit = pow(max(1.0 - clamp(N.y, 0.0, 1.0), 0.0001), 2.6) * 0.055;
+          vec3 obsidian = mix(vec3(0.009, 0.007, 0.013), vec3(0.026, 0.019, 0.024), keyLit) + vec3(0.04, 0.055, 0.08) * rimLit;
+
+          // 域扭曲 3D fBM 脊线发丝熔岩裂缝（零圆点波纹，仅 razor-thin 裂缝透出深猩红→炽琥珀）
+          vec3 np = vLocalPos * vec3(4.2, 5.8, 4.2) + vec3(vSeed * 3.1, -vSeed * 1.7, vSeed * 2.3);
+          vec3 warp = vec3(fbm3(np), fbm3(np + 5.2), fbm3(np + 11.4)) - 0.5;
+          float fn = fbm3(np * 1.45 + warp * 1.65);
+          float ridge = 1.0 - abs(fn * 2.0 - 1.0);
+          float thinVein = smoothstep(0.90, 0.985, ridge);
+          float veinCore = smoothstep(0.952, 0.995, ridge);
+          float rootFissure = exp(-((vLocalPos.y * 10.5) * (vLocalPos.y * 10.5))) * smoothstep(0.54, 0.86, ridge) * 0.65;
+
+          vec3 deepCrimson = mix(vec3(0.74, 0.032, 0.008), vMagmaColor * 0.72, 0.28);
+          vec3 fieryAmber = vec3(1.42, 0.34, 0.016);
+          vec3 magmaCol = mix(deepCrimson, fieryAmber, veinCore);
+
+          vec3 col = obsidian + magmaCol * (thinVein * 1.05 + rootFissure) * vHeat;
+          col = min(col, vec3(1.52));
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `,
+      transparent: false,
+      depthWrite: true,
+    });
+
+    this.mesh = new THREE.InstancedMesh(geo, mat, capacity);
+    this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.mesh.frustumCulled = false;
+    this.mesh.renderOrder = renderOrder;
+
+    this.tmpMat.makeScale(0, 0, 0);
+    for (let i = 0; i < capacity; i++) {
+      this.mesh.setMatrixAt(i, this.tmpMat);
+      this.slots.push({
+        active: false,
+        delay: 0,
+        age: 0,
+        duration: 0.95,
+        px: 0,
+        pz: 0,
+        radiusXZ: 0.6,
+        height: 2.5,
+        tiltAngle: 0.5,
+        yaw: 0,
+        r: 1.0,
+        g: 0.23,
+        b: 0.18,
+        seed: i * 1.37,
+      });
+    }
+    this.mesh.instanceMatrix.needsUpdate = true;
+  }
+
+  private createBasaltSpireGeo(): THREE.BufferGeometry {
+    // 粗犷锯齿断折玄武岩岩柱簇 (底面贴 y=0，断折碎顶 y=1.0) + 2 根高低错落侧岩齿
+    const main = new THREE.ConeGeometry(0.54, 1.0, 6, 5, false);
+    main.translate(0, 0.5, 0);
+    const mp = main.attributes.position as THREE.BufferAttribute;
+    for (let i = 0; i < mp.count; i++) {
+      const x = mp.getX(i);
+      const y = mp.getY(i);
+      const z = mp.getZ(i);
+      const ang = Math.atan2(z, x);
+      const stepTier = Math.floor(y * 5.0);
+      const crag = 0.76 + 0.36 * Math.abs(Math.sin(ang * 3.0 + stepTier * 1.35)) + (stepTier % 2 === 0 ? 0.08 : -0.06);
+      const skewX = y * 0.14 + Math.sin(y * 7.5 + ang) * 0.05;
+      const skewZ = -y * 0.08 + Math.cos(y * 6.2 - ang) * 0.04;
+      mp.setXYZ(i, x * crag + skewX, y > 0.94 ? y - 0.04 * Math.abs(Math.sin(ang * 2.0)) : y, z * crag + skewZ);
+    }
+
+    const toothA = new THREE.ConeGeometry(0.28, 0.58, 5, 2, false);
+    toothA.translate(0, 0.29, 0);
+    toothA.rotateZ(-0.36);
+    toothA.rotateY(0.55);
+    toothA.translate(0.28, 0, 0.14);
+
+    const toothB = new THREE.ConeGeometry(0.22, 0.42, 5, 1, false);
+    toothB.translate(0, 0.21, 0);
+    toothB.rotateZ(0.42);
+    toothB.rotateY(-1.2);
+    toothB.translate(-0.24, 0, -0.16);
+
+    return mergeSimpleGeometries([main, toothA, toothB]);
+  }
+
+  public spawn(params: {
+    px: number;
+    pz: number;
+    radiusXZ: number;
+    height: number;
+    tiltAngle: number;
+    yaw: number;
+    colorHex: number;
+    duration?: number;
+    delay?: number;
+  }): void {
+    const s = this.slots[this.cursor];
+    this.cursor = (this.cursor + 1) % this.slots.length;
+
+    const c = Math.max(0, Math.min(0xffffff, params.colorHex));
+    s.active = true;
+    s.delay = params.delay ?? 0;
+    s.age = 0;
+    s.duration = Math.max(0.35, params.duration ?? 1.0);
+    s.px = params.px;
+    s.pz = params.pz;
+    s.radiusXZ = params.radiusXZ;
+    s.height = params.height;
+    s.tiltAngle = params.tiltAngle;
+    s.yaw = params.yaw;
+    s.r = ((c >> 16) & 255) / 255;
+    s.g = ((c >> 8) & 255) / 255;
+    s.b = (c & 255) / 255;
+    s.seed = Math.random() * 15.0;
+  }
+
+  public update(dt: number): void {
+    let anyDirty = false;
+    for (let i = 0; i < this.slots.length; i++) {
+      const s = this.slots[i];
+      if (!s.active) continue;
+      anyDirty = true;
+
+      if (s.delay > 0) {
+        s.delay -= dt;
+        this.tmpMat.makeScale(0, 0, 0);
+        this.mesh.setMatrixAt(i, this.tmpMat);
+        continue;
+      }
+
+      s.age += dt;
+      if (s.age >= s.duration) {
+        s.active = false;
+        this.heatArray[i] = 0;
+        this.tmpMat.makeScale(0, 0, 0);
+        this.mesh.setMatrixAt(i, this.tmpMat);
+        continue;
+      }
+
+      const t = s.age / s.duration;
+      let yOffset: number;
+      let scaleY: number;
+      let heat: number;
+
+      if (t < 0.14) {
+        const k = t / 0.14;
+        const erupt = 1.0 - Math.pow(Math.max(0, 1.0 - k), 3.0);
+        yOffset = THREE.MathUtils.lerp(-s.height * 0.85, -0.06, erupt);
+        scaleY = s.height * (0.92 + Math.sin(k * Math.PI) * 0.14);
+        heat = 1.0;
+      } else if (t < 0.62) {
+        const k = (t - 0.14) / 0.48;
+        yOffset = -0.06;
+        scaleY = s.height * (1.0 - k * 0.04);
+        heat = THREE.MathUtils.lerp(1.0, 0.56, k);
+      } else {
+        const k = (t - 0.62) / 0.38;
+        yOffset = -0.06 - k * k * s.height * 1.18;
+        scaleY = s.height * (0.96 - k * 0.18);
+        heat = THREE.MathUtils.lerp(0.56, 0.06, k);
+      }
+
+      this.tmpPos.set(s.px, yOffset, s.pz);
+      this.tmpQuat.setFromAxisAngle(this.upAxis, s.yaw);
+      this.tmpTiltQuat.setFromAxisAngle(this.xAxis, s.tiltAngle);
+      this.tmpQuat.multiply(this.tmpTiltQuat);
+      this.tmpScale.set(s.radiusXZ, scaleY, s.radiusXZ);
+      this.tmpMat.compose(this.tmpPos, this.tmpQuat, this.tmpScale);
+      this.mesh.setMatrixAt(i, this.tmpMat);
+
+      const ci = i * 3;
+      this.magmaColorArray[ci] = s.r;
+      this.magmaColorArray[ci + 1] = s.g;
+      this.magmaColorArray[ci + 2] = s.b;
+      this.heatArray[i] = heat;
+      this.seedArray[i] = s.seed;
+    }
+
+    if (anyDirty) {
+      this.mesh.instanceMatrix.needsUpdate = true;
+      this.magmaColorAttr.needsUpdate = true;
+      this.heatAttr.needsUpdate = true;
+      this.seedAttr.needsUpdate = true;
+    }
+  }
+
+  public clear(): void {
+    this.tmpMat.makeScale(0, 0, 0);
+    for (let i = 0; i < this.slots.length; i++) {
+      this.slots[i].active = false;
+      this.slots[i].delay = 0;
+      this.heatArray[i] = 0;
+      this.mesh.setMatrixAt(i, this.tmpMat);
+    }
+    this.mesh.instanceMatrix.needsUpdate = true;
+    this.heatAttr.needsUpdate = true;
+  }
+
+  public dispose(): void {
+    this.mesh.geometry.dispose();
+    (this.mesh.material as THREE.Material).dispose();
+  }
+}
+
+// ----------------------------------------------------------------------------
+// H5. DiamondAfterimagePool — 棱晶线框全息残影 + 交叉 X 刃架 (支持幻影五点绕行斩笼)
+// ----------------------------------------------------------------------------
+
+interface DiamondEchoSlot {
+  active: boolean;
+  delay: number;
+  age: number;
+  duration: number;
+  orbiting: boolean;
+  orbitCenterX: number;
+  orbitCenterZ: number;
+  orbitY: number;
+  orbitRadius: number;
+  orbitAngle: number;
+  orbitSpeed: number;
+  baseScale: number;
+  group: THREE.Group;
+  shellMat: THREE.ShaderMaterial;
+  wireMat: THREE.LineBasicMaterial;
+  crossMat: THREE.ShaderMaterial;
+}
+
+class DiamondAfterimagePool {
+  public readonly group = new THREE.Group();
+  private readonly prismGeo: THREE.BufferGeometry;
+  private readonly prismEdgesGeo: THREE.EdgesGeometry;
+  private readonly crossGeo: THREE.BufferGeometry;
+  private readonly slots: DiamondEchoSlot[] = [];
+  private cursor = 0;
+
+  constructor(capacity: number) {
+    this.group.name = 'DiamondAfterimagePool';
+    // 流线型全息翼刃暗影剪影（窄身飞镖躯干 + 双掠翼尾刃，彻底告别八面体占位块与宽青胶带！）
+    this.prismGeo = this.createWingedDaggerBodyGeo();
+    this.prismEdgesGeo = new THREE.EdgesGeometry(this.prismGeo, 22);
+    this.crossGeo = this.createThinBladeArcsGeo();
+
+    for (let i = 0; i < capacity; i++) {
+      const grp = new THREE.Group();
+      grp.visible = false;
+
+      const shellMat = new THREE.ShaderMaterial({
+        uniforms: {
+          uProgress: { value: 0 },
+          uTime: { value: 0 },
+          uColor: { value: new THREE.Color(0x00e5ff) },
+        },
+        vertexShader: /* glsl */ `
+          varying vec3 vLocalPos;
+          varying vec3 vViewNormal;
+          varying vec3 vViewDir;
+          void main() {
+            vLocalPos = position;
+            vec3 vn = normalMatrix * normal;
+            vViewNormal = length(vn) > 1e-5 ? normalize(vn) : vec3(0.0, 0.0, 1.0);
+            vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+            vec3 vd = -mvPos.xyz;
+            vViewDir = length(vd) > 1e-5 ? normalize(vd) : vec3(0.0, 0.0, 1.0);
+            gl_Position = projectionMatrix * mvPos;
+          }
+        `,
+        fragmentShader: /* glsl */ `
+          precision highp float;
+          uniform float uProgress;
+          uniform float uTime;
+          uniform vec3 uColor;
+          varying vec3 vLocalPos;
+          varying vec3 vViewNormal;
+          varying vec3 vViewDir;
+          void main() {
+            vec3 vn = length(vViewNormal) > 1e-5 ? normalize(vViewNormal) : vec3(0.0, 0.0, 1.0);
+            vec3 vd = length(vViewDir) > 1e-5 ? normalize(vViewDir) : vec3(0.0, 0.0, 1.0);
+            float fresnel = pow(max(1.0 - abs(dot(vn, vd)), 0.0001), 2.1);
+            float scan = 0.25 + 0.75 * step(0.42, fract(vLocalPos.y * 13.0 - uTime * 14.0));
+            float dissolve = smoothstep(uProgress * 1.18 - 0.14, uProgress * 1.18 + 0.16, clamp(vLocalPos.y / 3.25, 0.0, 1.0));
+            float env = pow(max(1.0 - uProgress, 0.0001), 1.32);
+            vec3 col = min(mix(uColor * 0.95, vec3(0.82, 0.97, 1.0), fresnel * 0.35) * 1.25, vec3(1.42));
+            float alpha = clamp((0.12 + fresnel * 0.64) * scan * (0.28 + 0.72 * dissolve) * env * 0.40, 0.0, 0.40);
+            if (alpha <= 0.008) discard;
+            gl_FragColor = vec4(col * alpha, alpha);
+          }
+        `,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+      });
+      const shell = new THREE.Mesh(this.prismGeo, shellMat);
+      shell.renderOrder = 12;
+
+      const wireMat = new THREE.LineBasicMaterial({
+        color: 0x00e5ff,
+        transparent: true,
+        opacity: 0.62,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      });
+      const wire = new THREE.LineSegments(this.prismEdgesGeo, wireMat);
+      wire.renderOrder = 13;
+
+      const crossMat = new THREE.ShaderMaterial({
+        uniforms: {
+          uProgress: { value: 0 },
+          uColor: { value: new THREE.Color(0x00e5ff) },
+        },
+        vertexShader: /* glsl */ `
+          varying vec3 vLocalPos;
+          void main() {
+            vLocalPos = position;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: /* glsl */ `
+          precision highp float;
+          uniform float uProgress;
+          uniform vec3 uColor;
+          varying vec3 vLocalPos;
+          void main() {
+            float fade = pow(max(1.0 - uProgress, 0.0001), 1.38);
+            float coreDark = 1.0 - smoothstep(0.18, 0.62, abs(vLocalPos.x) * 0.48);
+            vec3 col = mix(uColor * 1.18, vec3(0.014, 0.024, 0.036), coreDark * 0.68);
+            float alpha = clamp(fade * 0.58, 0.0, 0.58);
+            if (alpha <= 0.01) discard;
+            gl_FragColor = vec4(col, alpha);
+          }
+        `,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.NormalBlending,
+        side: THREE.DoubleSide,
+      });
+      const cross = new THREE.Mesh(this.crossGeo, crossMat);
+      cross.renderOrder = 14;
+
+      grp.add(shell, wire, cross);
+      this.group.add(grp);
+
+      this.slots.push({
+        active: false,
+        delay: 0,
+        age: 0,
+        duration: 0.34,
+        orbiting: false,
+        orbitCenterX: 0,
+        orbitCenterZ: 0,
+        orbitY: 0,
+        orbitRadius: 3.5,
+        orbitAngle: 0,
+        orbitSpeed: 0,
+        baseScale: 1.0,
+        group: grp,
+        shellMat,
+        wireMat,
+        crossMat,
+      });
+    }
+  }
+
+  private createWingedDaggerBodyGeo(): THREE.BufferGeometry {
+    // 1. 窄身隐刃人形飞镖轮廓（尖锐护额顶峰 -> 窄胸肩甲 -> 疾风锥形收尾）
+    const torsoShape = new THREE.Shape();
+    torsoShape.moveTo(0, 0.24);
+    torsoShape.lineTo(0.14, 0.88);
+    torsoShape.lineTo(0.22, 1.56);
+    torsoShape.lineTo(0.46, 2.24);
+    torsoShape.lineTo(0.24, 2.52);
+    torsoShape.lineTo(0.15, 2.74);
+    torsoShape.lineTo(0.0, 3.08);
+    torsoShape.lineTo(-0.15, 2.74);
+    torsoShape.lineTo(-0.24, 2.52);
+    torsoShape.lineTo(-0.46, 2.24);
+    torsoShape.lineTo(-0.22, 1.56);
+    torsoShape.lineTo(-0.14, 0.88);
+    torsoShape.closePath();
+    const torso = new THREE.ExtrudeGeometry(torsoShape, { depth: 0.14, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.03, bevelSegments: 1 });
+    torso.translate(0, 0, -0.07);
+
+    // 2. 双对掠背飞翼刃（上主翼 + 下副翼）
+    const makeWing = (side: 1 | -1, upper: boolean): THREE.BufferGeometry => {
+      const s = new THREE.Shape();
+      if (upper) {
+        s.moveTo(side * 0.22, 2.02);
+        s.lineTo(side * 1.18, 2.94);
+        s.lineTo(side * 1.06, 2.60);
+        s.lineTo(side * 0.44, 1.72);
+      } else {
+        s.moveTo(side * 0.20, 1.66);
+        s.lineTo(side * 0.96, 2.18);
+        s.lineTo(side * 0.82, 1.90);
+        s.lineTo(side * 0.30, 1.38);
+      }
+      s.closePath();
+      const g = new THREE.ExtrudeGeometry(s, { depth: 0.035, bevelEnabled: false });
+      g.translate(0, 0, upper ? -0.14 : -0.19);
+      g.rotateY(side * 0.28);
+      return g;
+    };
+
+    return mergeSimpleGeometries([
+      torso,
+      makeWing(1, true),
+      makeWing(-1, true),
+      makeWing(1, false),
+      makeWing(-1, false),
+    ]);
+  }
+
+  private createThinBladeArcsGeo(): THREE.BufferGeometry {
+    // 两条极细弯弧双刃轮廓 (最宽处仅 0.034m，彻底告别宽青胶带)
+    const makeArcBlade = (side: 1 | -1): THREE.BufferGeometry => {
+      const s = new THREE.Shape();
+      s.moveTo(side * 0.16, 0.72);
+      s.quadraticCurveTo(side * 0.82, 1.72, side * 0.52, 2.76);
+      s.quadraticCurveTo(side * 0.74, 1.72, side * 0.19, 0.74);
+      s.closePath();
+      const g = new THREE.ExtrudeGeometry(s, { depth: 0.016, bevelEnabled: false, curveSegments: 10 });
+      g.translate(0, 0, 0.08);
+      g.rotateY(side * 0.18);
+      return g;
+    };
+    return mergeSimpleGeometries([makeArcBlade(1), makeArcBlade(-1)]);
+  }
+
+  public spawn(params: {
+    px: number;
+    py: number;
+    pz: number;
+    yaw: number;
+    colorHex: number;
+    scale?: number;
+    duration?: number;
+    delay?: number;
+    orbitCenterX?: number;
+    orbitCenterZ?: number;
+    orbitRadius?: number;
+    orbitAngle?: number;
+    orbitSpeed?: number;
+  }): void {
+    const s = this.slots[this.cursor];
+    this.cursor = (this.cursor + 1) % this.slots.length;
+
+    s.active = true;
+    s.delay = params.delay ?? 0;
+    s.age = 0;
+    s.duration = Math.max(0.12, params.duration ?? 0.36);
+    s.baseScale = params.scale ?? 1.0;
+
+    if (params.orbitRadius !== undefined && params.orbitCenterX !== undefined && params.orbitCenterZ !== undefined) {
+      s.orbiting = true;
+      s.orbitCenterX = params.orbitCenterX;
+      s.orbitCenterZ = params.orbitCenterZ;
+      s.orbitY = params.py;
+      s.orbitRadius = params.orbitRadius;
+      s.orbitAngle = params.orbitAngle ?? 0;
+      s.orbitSpeed = params.orbitSpeed ?? 0;
+      s.group.position.set(
+        s.orbitCenterX + Math.sin(s.orbitAngle) * s.orbitRadius,
+        s.orbitY,
+        s.orbitCenterZ + Math.cos(s.orbitAngle) * s.orbitRadius,
+      );
+      s.group.rotation.set(0, s.orbitAngle + Math.PI, 0);
+    } else {
+      s.orbiting = false;
+      s.group.position.set(params.px, params.py, params.pz);
+      s.group.rotation.set(0, params.yaw, 0);
+    }
+
+    s.group.scale.setScalar(s.baseScale);
+    s.group.visible = s.delay <= 0;
+    (s.shellMat.uniforms.uColor.value as THREE.Color).setHex(params.colorHex);
+    s.shellMat.uniforms.uProgress.value = 0;
+    s.wireMat.color.setHex(params.colorHex);
+    s.wireMat.opacity = 0.62;
+    (s.crossMat.uniforms.uColor.value as THREE.Color).setHex(params.colorHex);
+    s.crossMat.uniforms.uProgress.value = 0;
+  }
+
+  public update(dt: number, elapsedTime: number): void {
+    for (let i = 0; i < this.slots.length; i++) {
+      const s = this.slots[i];
+      if (!s.active) continue;
+      if (s.delay > 0) {
+        s.delay -= dt;
+        if (s.delay <= 0) {
+          s.delay = 0;
+          s.group.visible = true;
+        } else {
+          continue;
+        }
+      }
+      s.age += dt;
+      if (s.age >= s.duration) {
+        s.active = false;
+        s.group.visible = false;
+        continue;
+      }
+      const t = s.age / s.duration;
+      if (s.orbiting) {
+        s.orbitAngle += s.orbitSpeed * dt;
+        s.group.position.set(
+          s.orbitCenterX + Math.sin(s.orbitAngle) * s.orbitRadius,
+          s.orbitY,
+          s.orbitCenterZ + Math.cos(s.orbitAngle) * s.orbitRadius,
+        );
+        s.group.rotation.set(0, s.orbitAngle + Math.PI, 0);
+      }
+      s.group.scale.set(
+        s.baseScale * (1.0 - t * 0.14),
+        s.baseScale * (1.0 + t * 0.08),
+        s.baseScale * (1.0 - t * 0.14),
+      );
+      s.shellMat.uniforms.uProgress.value = t;
+      s.shellMat.uniforms.uTime.value = elapsedTime;
+      s.wireMat.opacity = Math.pow(Math.max(0, 1 - t), 1.35) * 0.62;
+      s.crossMat.uniforms.uProgress.value = t;
+    }
+  }
+
+  public clear(): void {
+    for (let i = 0; i < this.slots.length; i++) {
+      this.slots[i].active = false;
+      this.slots[i].delay = 0;
+      this.slots[i].group.visible = false;
+    }
+  }
+
+  public dispose(): void {
+    this.prismGeo.dispose();
+    this.prismEdgesGeo.dispose();
+    this.crossGeo.dispose();
+    for (let i = 0; i < this.slots.length; i++) {
+      this.slots[i].shellMat.dispose();
+      this.slots[i].wireMat.dispose();
+      this.slots[i].crossMat.dispose();
+    }
+  }
+}
+
+// ----------------------------------------------------------------------------
+// H6. RiftLinePool — 极细剃刀菱针断界裂线池 (纵横长宽比 28:1..48:1, 漆黑核+锐亮缝)
+// ----------------------------------------------------------------------------
+
+interface RiftLineSlot {
+  active: boolean;
+  delay: number;
+  age: number;
+  duration: number;
+  length: number;
+  aspect: number;
+  glintSize: number;
+  mesh: THREE.Mesh;
+  mat: THREE.ShaderMaterial;
+  glintMesh: THREE.Mesh;
+  glintMat: THREE.ShaderMaterial;
+}
+
+class RiftLinePool {
+  public readonly group = new THREE.Group();
+  private readonly geometry: THREE.BufferGeometry;
+  private readonly glintGeo: THREE.BufferGeometry;
+  private readonly slots: RiftLineSlot[] = [];
+  private cursor = 0;
+
+  constructor(capacity: number) {
+    this.group.name = 'RiftLinePool';
+    this.geometry = this.createCrossedNeedleGeo();
+    this.glintGeo = this.createCrossedGlintGeo();
+
+    for (let i = 0; i < capacity; i++) {
+      const mat = new THREE.ShaderMaterial({
+        uniforms: {
+          uProgress: { value: 0 },
+          uSeed: { value: i * 2.31 + 0.4 },
+          uColor: { value: new THREE.Color(0x00e5ff) },
+        },
+        vertexShader: /* glsl */ `
+          varying vec2 vUv;
+          varying float vCamDist;
+          void main() {
+            vUv = uv;
+            vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+            vCamDist = length(mvPos.xyz);
+            gl_Position = projectionMatrix * mvPos;
+          }
+        `,
+        fragmentShader: /* glsl */ `
+          precision highp float;
+          uniform float uProgress;
+          uniform float uSeed;
+          uniform vec3 uColor;
+          varying vec2 vUv;
+          varying float vCamDist;
+
+          float hash21(vec2 p) {
+            p = fract(p * vec2(127.1, 311.7));
+            p += dot(p, p + 34.23);
+            return fract(p.x * p.y);
+          }
+
+          void main() {
+            float camFade = smoothstep(0.55, 1.5, vCamDist);
+            if (camFade <= 0.005) discard;
+
+            float along = sin(clamp(vUv.x, 0.0, 1.0) * 3.14159265);
+            float centerDist = abs(vUv.y - 0.5) * 2.0;
+
+            float openEnv = smoothstep(0.0, 0.07, uProgress);
+            float fadeEnv = pow(max(1.0 - smoothstep(0.46, 1.0, uProgress), 0.0001), 1.45);
+            float dissolveT = smoothstep(0.32, 1.0, uProgress);
+
+            float grain = hash21(vec2(vUv.x * 38.0 + uSeed, vUv.y * 8.0));
+            float tipFade = smoothstep(0.0, 0.16, vUv.x) * smoothstep(1.0, 0.84, vUv.x);
+            float dissolveMask = smoothstep(
+              dissolveT * 1.15 - 0.25,
+              dissolveT * 1.15 + 0.12,
+              grain * 0.65 + (1.0 - centerDist) * 0.35 + along * 0.35
+            );
+            if (dissolveMask * tipFade <= 0.008) discard;
+
+            // 漆黑虚空裂芯 + 双侧超窄高对比能量锋缝（两端严格收尖至 0，零平头双轨截断）
+            float halfCore = 0.34 * pow(max(along, 0.0001), 0.95);
+            float voidCore = (1.0 - smoothstep(halfCore * 0.78, halfCore * 1.08, centerDist)) * tipFade;
+            float dRim = (centerDist - halfCore) * 9.0;
+            float seam = exp(-(dRim * dRim)) * along * tipFade;
+            float whiteTip = exp(-((centerDist - halfCore) * 20.0) * ((centerDist - halfCore) * 20.0)) * along * tipFade;
+
+            vec3 voidBlack = vec3(0.008, 0.008, 0.015);
+            vec3 brightSeam = uColor * seam * 1.55 + mix(uColor, vec3(1.0), 0.72) * whiteTip * 1.25;
+            vec3 col = min(mix(brightSeam, voidBlack + whiteTip * 0.18, voidCore * 0.94), vec3(1.85));
+
+            float alpha = clamp(max(voidCore * 0.94, seam * 0.92 + whiteTip * 0.8) * dissolveMask * openEnv * fadeEnv * camFade, 0.0, 0.94);
+            if (alpha <= 0.008) discard;
+            gl_FragColor = vec4(col, alpha);
+          }
+        `,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.NormalBlending,
+        side: THREE.DoubleSide,
+      });
+
+      const glintMat = new THREE.ShaderMaterial({
+        uniforms: {
+          uProgress: { value: 0 },
+          uColor: { value: new THREE.Color(0xffe0a8) },
+        },
+        vertexShader: /* glsl */ `
+          varying vec2 vUv;
+          void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: /* glsl */ `
+          precision highp float;
+          uniform float uProgress;
+          uniform vec3 uColor;
+          varying vec2 vUv;
+          void main() {
+            vec2 p = vUv * 2.0 - 1.0;
+            float r = length(p);
+            if (r > 1.0) discard;
+            float rayH = exp(-abs(p.y) * 16.0 - abs(p.x) * 2.3);
+            float rayV = exp(-abs(p.x) * 16.0 - abs(p.y) * 2.3);
+            float core = exp(-(r * r) * 24.0);
+            float pulse = (uProgress < 0.22 ? (uProgress / 0.22) : pow(max(1.0 - (uProgress - 0.22) / 0.78, 0.0001), 1.8));
+            float mask = clamp((rayH * 0.95 + rayV * 0.85 + core * 1.15) * smoothstep(1.0, 0.65, r), 0.0, 1.0);
+            if (mask <= 0.01) discard;
+            vec3 steelWhite = vec3(1.0, 0.97, 0.90);
+            vec3 col = min(mix(uColor, steelWhite, clamp(core * 0.88 + 0.32, 0.0, 1.0)) * 1.62, vec3(1.65));
+            float alpha = clamp(mask * pulse * 0.70, 0.0, 0.70);
+            gl_FragColor = vec4(col * alpha, alpha);
+          }
+        `,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+      });
+
+      const mesh = new THREE.Mesh(this.geometry, mat);
+      mesh.visible = false;
+      mesh.frustumCulled = false;
+      mesh.renderOrder = 17;
+
+      const glintMesh = new THREE.Mesh(this.glintGeo, glintMat);
+      glintMesh.visible = false;
+      glintMesh.frustumCulled = false;
+      glintMesh.renderOrder = 18;
+
+      this.group.add(mesh, glintMesh);
+
+      this.slots.push({
+        active: false,
+        delay: 0,
+        age: 0,
+        duration: 0.38,
+        length: 4.0,
+        aspect: 34,
+        glintSize: 0,
+        mesh,
+        mat,
+        glintMesh,
+        glintMat,
+      });
+    }
+  }
+
+  private createCrossedGlintGeo(): THREE.BufferGeometry {
+    // 双正交紧致四角钢锋闪星面片（任意视角可读）
+    const p1 = new THREE.PlaneGeometry(1.0, 1.0);
+    const p2 = new THREE.PlaneGeometry(1.0, 1.0);
+    p2.rotateY(Math.PI * 0.5);
+    const non1 = p1.toNonIndexed();
+    const non2 = p2.toNonIndexed();
+    p1.dispose();
+    p2.dispose();
+    const pos1 = non1.attributes.position as THREE.BufferAttribute;
+    const pos2 = non2.attributes.position as THREE.BufferAttribute;
+    const uv1 = non1.attributes.uv as THREE.BufferAttribute;
+    const uv2 = non2.attributes.uv as THREE.BufferAttribute;
+    const positions = new Float32Array((pos1.count + pos2.count) * 3);
+    const uvs = new Float32Array((uv1.count + uv2.count) * 2);
+    positions.set(pos1.array as Float32Array, 0);
+    positions.set(pos2.array as Float32Array, pos1.count * 3);
+    uvs.set(uv1.array as Float32Array, 0);
+    uvs.set(uv2.array as Float32Array, uv1.count * 2);
+    non1.dispose();
+    non2.dispose();
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+    return geo;
+  }
+
+  private createCrossedNeedleGeo(): THREE.BufferGeometry {
+    // 双正交十字交叉菱针面片，保证 360° 环绕镜任意视角都不消失成一条零像素线
+    const verts: number[] = [];
+    const uvs: number[] = [];
+    const addDiamond = (isXZ: boolean): void => {
+      const p0 = isXZ ? [-0.5, 0, 0] : [-0.5, 0, 0];
+      const p1 = isXZ ? [0, 0, 0.5] : [0, 0.5, 0];
+      const p2 = isXZ ? [0.5, 0, 0] : [0.5, 0, 0];
+      const p3 = isXZ ? [0, 0, -0.5] : [0, -0.5, 0];
+      verts.push(...p0, ...p1, ...p2, ...p0, ...p2, ...p3);
+      uvs.push(0, 0.5, 0.5, 1, 1, 0.5, 0, 0.5, 1, 0.5, 0.5, 0);
+    };
+    addDiamond(false);
+    addDiamond(true);
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    return geo;
+  }
+
+  public spawn(params: {
+    px: number;
+    py: number;
+    pz: number;
+    quat: THREE.Quaternion;
+    length: number;
+    aspect?: number;
+    colorHex: number;
+    duration?: number;
+    delay?: number;
+    glintSize?: number;
+  }): void {
+    const s = this.slots[this.cursor];
+    this.cursor = (this.cursor + 1) % this.slots.length;
+
+    s.active = true;
+    s.delay = params.delay ?? 0;
+    s.age = 0;
+    s.duration = Math.max(0.10, params.duration ?? 0.36);
+    s.length = params.length;
+    s.aspect = Math.max(24, Math.min(52, params.aspect ?? 36));
+    s.glintSize = Math.min(0.75, params.glintSize ?? 0);
+
+    s.mesh.position.set(params.px, params.py, params.pz);
+    s.mesh.quaternion.copy(params.quat);
+    const w = s.length / s.aspect;
+    s.mesh.scale.set(s.length * 0.25, w, w);
+    s.mesh.visible = s.delay <= 0;
+
+    (s.mat.uniforms.uColor.value as THREE.Color).setHex(params.colorHex);
+    s.mat.uniforms.uProgress.value = 0;
+    s.mat.uniforms.uSeed.value = Math.random() * 20.0;
+
+    if (s.glintSize > 0.01) {
+      s.glintMesh.position.set(params.px, params.py, params.pz);
+      s.glintMesh.quaternion.copy(params.quat);
+      s.glintMesh.scale.setScalar(s.glintSize);
+      s.glintMesh.visible = s.delay <= 0;
+      (s.glintMat.uniforms.uColor.value as THREE.Color).setHex(params.colorHex);
+      s.glintMat.uniforms.uProgress.value = 0;
+    } else {
+      s.glintMesh.visible = false;
+    }
+  }
+
+  public update(dt: number): void {
+    for (let i = 0; i < this.slots.length; i++) {
+      const s = this.slots[i];
+      if (!s.active) continue;
+      if (s.delay > 0) {
+        s.delay -= dt;
+        if (s.delay <= 0) {
+          s.delay = 0;
+          s.mesh.visible = true;
+          if (s.glintSize > 0.01) s.glintMesh.visible = true;
+        } else {
+          continue;
+        }
+      }
+      s.age += dt;
+      if (s.age >= s.duration) {
+        s.active = false;
+        s.mesh.visible = false;
+        s.glintMesh.visible = false;
+        continue;
+      }
+      const t = s.age / s.duration;
+      const snap = Math.min(1.0, t / 0.08);
+      const lenScale = s.length * (0.28 + 0.72 * snap + t * 0.08);
+      const baseW = (s.length / s.aspect) * (1.28 - t * 0.62);
+      s.mesh.scale.set(lenScale, Math.max(0.03, baseW), Math.max(0.03, baseW));
+      s.mat.uniforms.uProgress.value = t;
+      if (s.glintSize > 0.01) {
+        const gs = s.glintSize * (0.65 + 0.55 * Math.sin(Math.min(1.0, t * 2.5) * Math.PI * 0.5));
+        s.glintMesh.scale.setScalar(gs);
+        s.glintMat.uniforms.uProgress.value = t;
+      }
+    }
+  }
+
+  public clear(): void {
+    for (let i = 0; i < this.slots.length; i++) {
+      this.slots[i].active = false;
+      this.slots[i].delay = 0;
+      this.slots[i].mesh.visible = false;
+      this.slots[i].glintMesh.visible = false;
+    }
+  }
+
+  public dispose(): void {
+    this.geometry.dispose();
+    this.glintGeo.dispose();
+    for (let i = 0; i < this.slots.length; i++) {
+      this.slots[i].mat.dispose();
+      this.slots[i].glintMat.dispose();
+    }
+  }
+}
+
+// ----------------------------------------------------------------------------
+// H7. LightningBoltPool — 折线中点偏移电弧闪电池 (6-10段, <=2分叉, 45-90ms频闪, 零GC)
+// ----------------------------------------------------------------------------
+
+const BOLT_TRUNK_SEGS = 10;
+const BOLT_FORK_SEGS = 4;
+const BOLT_MAX_FORKS = 2;
+
+interface LightningBoltSlot {
+  active: boolean;
+  delay: number;
+  age: number;
+  duration: number;
+  strobeTimer: number;
+  strobePeriod: number;
+  strobeLevel: number;
+  segments: number;
+  forkCount: number;
+  baseWidth: number;
+  jitterAmp: number;
+  sx: number;
+  sy: number;
+  sz: number;
+  ex: number;
+  ey: number;
+  ez: number;
+  mesh: THREE.Mesh;
+  geo: THREE.BufferGeometry;
+  posAttr: THREE.BufferAttribute;
+  positions: Float32Array;
+  mat: THREE.ShaderMaterial;
+  trunkX: Float32Array;
+  trunkY: Float32Array;
+  trunkZ: Float32Array;
+  forkX: Float32Array;
+  forkY: Float32Array;
+  forkZ: Float32Array;
+}
+
+class LightningBoltPool {
+  public readonly group = new THREE.Group();
+  private readonly slots: LightningBoltSlot[] = [];
+  private cursor = 0;
+
+  private readonly tmpDir = new THREE.Vector3();
+  private readonly tmpRight = new THREE.Vector3();
+  private readonly tmpUp = new THREE.Vector3();
+  private readonly worldUp = new THREE.Vector3(0, 1, 0);
+  private readonly worldX = new THREE.Vector3(1, 0, 0);
+
+  constructor(capacity: number) {
+    this.group.name = 'LightningBoltPool';
+    const totalStrips = (BOLT_TRUNK_SEGS + BOLT_MAX_FORKS * BOLT_FORK_SEGS) * 2;
+    const totalVerts = totalStrips * 4;
+    const totalIndices = totalStrips * 6;
+
+    for (let i = 0; i < capacity; i++) {
+      const positions = new Float32Array(totalVerts * 3);
+      const uvs = new Float32Array(totalVerts * 2);
+      const indices = new Uint16Array(totalIndices);
+
+      for (let s = 0; s < totalStrips; s++) {
+        const vb = s * 4;
+        uvs[vb * 2] = 0;
+        uvs[vb * 2 + 1] = 0;
+        uvs[(vb + 1) * 2] = 0;
+        uvs[(vb + 1) * 2 + 1] = 1;
+        uvs[(vb + 2) * 2] = 1;
+        uvs[(vb + 2) * 2 + 1] = 0;
+        uvs[(vb + 3) * 2] = 1;
+        uvs[(vb + 3) * 2 + 1] = 1;
+        const ib = s * 6;
+        indices[ib] = vb;
+        indices[ib + 1] = vb + 1;
+        indices[ib + 2] = vb + 2;
+        indices[ib + 3] = vb + 1;
+        indices[ib + 4] = vb + 3;
+        indices[ib + 5] = vb + 2;
+      }
+
+      const geo = new THREE.BufferGeometry();
+      const posAttr = new THREE.BufferAttribute(positions, 3);
+      posAttr.setUsage(THREE.DynamicDrawUsage);
+      geo.setAttribute('position', posAttr);
+      geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+      geo.setIndex(new THREE.BufferAttribute(indices, 1));
+
+      const mat = new THREE.ShaderMaterial({
+        uniforms: {
+          uAlpha: { value: 1.0 },
+          uColor: { value: new THREE.Color(0xc864ff) },
+        },
+        vertexShader: /* glsl */ `
+          varying vec2 vUv;
+          void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: /* glsl */ `
+          precision highp float;
+          uniform float uAlpha;
+          uniform vec3 uColor;
+          varying vec2 vUv;
+          void main() {
+            float d = abs(vUv.y - 0.5) * 2.0;
+            float core = exp(-((d * 3.8) * (d * 3.8)));
+            float halo = exp(-((d * 1.9) * (d * 1.9))) * 0.65;
+            vec3 col = uColor * halo * 1.45 + mix(uColor, vec3(1.0, 0.98, 1.0), 0.78) * core * 1.65;
+            col = min(col, vec3(1.72));
+            float alpha = clamp((core + halo * 0.55) * uAlpha * 0.68, 0.0, 0.68);
+            if (alpha <= 0.01) discard;
+            gl_FragColor = vec4(col * alpha, alpha);
+          }
+        `,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+      });
+
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.visible = false;
+      mesh.frustumCulled = false;
+      mesh.renderOrder = 17;
+      this.group.add(mesh);
+
+      this.slots.push({
+        active: false,
+        delay: 0,
+        age: 0,
+        duration: 0.24,
+        strobeTimer: 0,
+        strobePeriod: 0.06,
+        strobeLevel: 1.0,
+        segments: 8,
+        forkCount: 1,
+        baseWidth: 0.14,
+        jitterAmp: 0.35,
+        sx: 0, sy: 0, sz: 0,
+        ex: 0, ey: 1, ez: 0,
+        mesh,
+        geo,
+        posAttr,
+        positions,
+        mat,
+        trunkX: new Float32Array(BOLT_TRUNK_SEGS + 1),
+        trunkY: new Float32Array(BOLT_TRUNK_SEGS + 1),
+        trunkZ: new Float32Array(BOLT_TRUNK_SEGS + 1),
+        forkX: new Float32Array(BOLT_FORK_SEGS + 1),
+        forkY: new Float32Array(BOLT_FORK_SEGS + 1),
+        forkZ: new Float32Array(BOLT_FORK_SEGS + 1),
+      });
+    }
+  }
+
+  private writeSegmentCross(
+    positions: Float32Array,
+    stripIdx: number,
+    ax: number, ay: number, az: number,
+    bx: number, by: number, bz: number,
+    rx: number, ry: number, rz: number,
+    ux: number, uy: number, uz: number,
+    hw: number,
+  ): void {
+    // Strip A (offset along Right)
+    let vb = stripIdx * 12;
+    positions[vb] = ax - rx * hw; positions[vb + 1] = ay - ry * hw; positions[vb + 2] = az - rz * hw;
+    positions[vb + 3] = ax + rx * hw; positions[vb + 4] = ay + ry * hw; positions[vb + 5] = az + rz * hw;
+    positions[vb + 6] = bx - rx * hw; positions[vb + 7] = by - ry * hw; positions[vb + 8] = bz - rz * hw;
+    positions[vb + 9] = bx + rx * hw; positions[vb + 10] = by + ry * hw; positions[vb + 11] = bz + rz * hw;
+    // Strip B (offset along Up)
+    vb += 12;
+    positions[vb] = ax - ux * hw; positions[vb + 1] = ay - uy * hw; positions[vb + 2] = az - uz * hw;
+    positions[vb + 3] = ax + ux * hw; positions[vb + 4] = ay + uy * hw; positions[vb + 5] = az + uz * hw;
+    positions[vb + 6] = bx - ux * hw; positions[vb + 7] = by - uy * hw; positions[vb + 8] = bz - uz * hw;
+    positions[vb + 9] = bx + ux * hw; positions[vb + 10] = by + uy * hw; positions[vb + 11] = bz + uz * hw;
+  }
+
+  private regenerateGeometry(s: LightningBoltSlot): void {
+    this.tmpDir.set(s.ex - s.sx, s.ey - s.sy, s.ez - s.sz);
+    const len = this.tmpDir.length();
+    if (len < 1e-4) {
+      this.tmpDir.set(0, 1, 0);
+    } else {
+      this.tmpDir.multiplyScalar(1 / len);
+    }
+    this.tmpRight.crossVectors(this.tmpDir, this.worldUp);
+    if (this.tmpRight.lengthSq() < 1e-4) {
+      this.tmpRight.crossVectors(this.tmpDir, this.worldX);
+    }
+    this.tmpRight.normalize();
+    this.tmpUp.crossVectors(this.tmpRight, this.tmpDir).normalize();
+
+    const rx = this.tmpRight.x;
+    const ry = this.tmpRight.y;
+    const rz = this.tmpRight.z;
+    const ux = this.tmpUp.x;
+    const uy = this.tmpUp.y;
+    const uz = this.tmpUp.z;
+
+    const segs = s.segments;
+    for (let i = 0; i <= segs; i++) {
+      const f = i / segs;
+      const env = Math.sin(f * Math.PI);
+      const jR = i === 0 || i === segs ? 0 : (Math.random() - 0.5) * 2.0 * s.jitterAmp * env;
+      const jU = i === 0 || i === segs ? 0 : (Math.random() - 0.5) * 2.0 * s.jitterAmp * env;
+      s.trunkX[i] = s.sx + (s.ex - s.sx) * f + rx * jR + ux * jU;
+      s.trunkY[i] = s.sy + (s.ey - s.sy) * f + ry * jR + uy * jU;
+      s.trunkZ[i] = s.sz + (s.ez - s.sz) * f + rz * jR + uz * jU;
+    }
+
+    s.positions.fill(0);
+    let stripIdx = 0;
+    for (let i = 0; i < segs; i++) {
+      const hw = s.baseWidth * (1.0 - (i / segs) * 0.42);
+      this.writeSegmentCross(
+        s.positions, stripIdx,
+        s.trunkX[i], s.trunkY[i], s.trunkZ[i],
+        s.trunkX[i + 1], s.trunkY[i + 1], s.trunkZ[i + 1],
+        rx, ry, rz, ux, uy, uz, hw,
+      );
+      stripIdx += 2;
+    }
+
+    // 跳过未用主干槽位以保持索引一致
+    stripIdx = BOLT_TRUNK_SEGS * 2;
+    for (let fk = 0; fk < s.forkCount; fk++) {
+      const branchIdx = Math.min(segs - 2, Math.max(1, Math.floor(segs * (fk === 0 ? 0.36 : 0.64))));
+      const bx0 = s.trunkX[branchIdx];
+      const by0 = s.trunkY[branchIdx];
+      const bz0 = s.trunkZ[branchIdx];
+      const sideSign = fk % 2 === 0 ? 1 : -1;
+      const forkLen = Math.max(0.45, len * (0.28 + Math.random() * 0.16));
+      const fdx = this.tmpDir.x * 0.68 + (rx * sideSign + ux * (Math.random() - 0.5)) * 0.72;
+      const fdy = this.tmpDir.y * 0.68 + (ry * sideSign + uy * (Math.random() - 0.5)) * 0.72;
+      const fdz = this.tmpDir.z * 0.68 + (rz * sideSign + uz * (Math.random() - 0.5)) * 0.72;
+
+      for (let j = 0; j <= BOLT_FORK_SEGS; j++) {
+        const ff = j / BOLT_FORK_SEGS;
+        const jr = j === 0 ? 0 : (Math.random() - 0.5) * s.jitterAmp * 0.9;
+        const ju = j === 0 ? 0 : (Math.random() - 0.5) * s.jitterAmp * 0.9;
+        s.forkX[j] = bx0 + fdx * forkLen * ff + rx * jr + ux * ju;
+        s.forkY[j] = by0 + fdy * forkLen * ff + ry * jr + uy * ju;
+        s.forkZ[j] = bz0 + fdz * forkLen * ff + rz * jr + uz * ju;
+      }
+      for (let j = 0; j < BOLT_FORK_SEGS; j++) {
+        const fhw = s.baseWidth * 0.52 * (1.0 - j / (BOLT_FORK_SEGS + 1));
+        this.writeSegmentCross(
+          s.positions, stripIdx,
+          s.forkX[j], s.forkY[j], s.forkZ[j],
+          s.forkX[j + 1], s.forkY[j + 1], s.forkZ[j + 1],
+          rx, ry, rz, ux, uy, uz, fhw,
+        );
+        stripIdx += 2;
+      }
+    }
+
+    s.posAttr.needsUpdate = true;
+  }
+
+  public spawn(params: {
+    sx: number;
+    sy: number;
+    sz: number;
+    ex: number;
+    ey: number;
+    ez: number;
+    colorHex: number;
+    segments?: number;
+    forkCount?: number;
+    width?: number;
+    jitter?: number;
+    duration?: number;
+    delay?: number;
+  }): void {
+    const s = this.slots[this.cursor];
+    this.cursor = (this.cursor + 1) % this.slots.length;
+
+    s.active = true;
+    s.delay = params.delay ?? 0;
+    s.age = 0;
+    s.duration = Math.max(0.10, params.duration ?? 0.24);
+    s.strobePeriod = 0.045 + Math.random() * 0.045;
+    s.strobeTimer = 0;
+    s.strobeLevel = 1.0;
+    s.segments = Math.max(6, Math.min(BOLT_TRUNK_SEGS, params.segments ?? 8));
+    s.forkCount = Math.max(0, Math.min(BOLT_MAX_FORKS, params.forkCount ?? 1));
+    s.baseWidth = params.width ?? 0.14;
+    s.jitterAmp = params.jitter ?? 0.42;
+    s.sx = params.sx; s.sy = params.sy; s.sz = params.sz;
+    s.ex = params.ex; s.ey = params.ey; s.ez = params.ez;
+
+    this.regenerateGeometry(s);
+    (s.mat.uniforms.uColor.value as THREE.Color).setHex(params.colorHex);
+    s.mat.uniforms.uAlpha.value = 1.0;
+    s.mesh.visible = s.delay <= 0;
+  }
+
+  public update(dt: number): void {
+    for (let i = 0; i < this.slots.length; i++) {
+      const s = this.slots[i];
+      if (!s.active) continue;
+      if (s.delay > 0) {
+        s.delay -= dt;
+        if (s.delay <= 0) {
+          s.delay = 0;
+          s.mesh.visible = true;
+        } else {
+          continue;
+        }
+      }
+      s.age += dt;
+      if (s.age >= s.duration) {
+        s.active = false;
+        s.mesh.visible = false;
+        continue;
+      }
+      s.strobeTimer += dt;
+      if (s.strobeTimer >= s.strobePeriod) {
+        s.strobeTimer -= s.strobePeriod;
+        s.strobeLevel = 0.42 + Math.random() * 0.58;
+        this.regenerateGeometry(s);
+      }
+      const t = s.age / s.duration;
+      s.mat.uniforms.uAlpha.value = Math.pow(Math.max(0, 1 - t), 1.15) * s.strobeLevel;
+    }
+  }
+
+  public clear(): void {
+    for (let i = 0; i < this.slots.length; i++) {
+      this.slots[i].active = false;
+      this.slots[i].delay = 0;
+      this.slots[i].mesh.visible = false;
+    }
+  }
+
+  public dispose(): void {
+    for (let i = 0; i < this.slots.length; i++) {
+      this.slots[i].geo.dispose();
+      this.slots[i].mat.dispose();
+    }
+  }
+}
+
+// ----------------------------------------------------------------------------
+// H8. SolarHaloPool — 精密星盘环 + 16 径向刻度齿 + 漆黑日蚀核盘
+// ----------------------------------------------------------------------------
+
+interface SolarHaloSlot {
+  active: boolean;
+  delay: number;
+  age: number;
+  duration: number;
+  baseScale: number;
+  group: THREE.Group;
+  outerRing: THREE.Mesh;
+  innerRing: THREE.Mesh;
+  ticksMesh: THREE.Mesh;
+  eclipseDisc: THREE.Mesh;
+  ringMat: THREE.ShaderMaterial;
+  discMat: THREE.ShaderMaterial;
+}
+
+class SolarHaloPool {
+  public readonly group = new THREE.Group();
+  private readonly outerRingGeo: THREE.BufferGeometry;
+  private readonly innerRingGeo: THREE.BufferGeometry;
+  private readonly ticksGeo: THREE.BufferGeometry;
+  private readonly discGeo: THREE.BufferGeometry;
+  private readonly slots: SolarHaloSlot[] = [];
+  private cursor = 0;
+
+  constructor(capacity: number) {
+    this.group.name = 'SolarHaloPool';
+    this.outerRingGeo = new THREE.TorusGeometry(1.0, 0.0165, 8, 72);
+    this.innerRingGeo = new THREE.TorusGeometry(0.80, 0.0085, 8, 64);
+    this.ticksGeo = this.createRadialTicksGeo(16);
+    this.discGeo = new THREE.CircleGeometry(0.74, 48);
+
+    for (let i = 0; i < capacity; i++) {
+      const grp = new THREE.Group();
+      grp.visible = false;
+
+      const ringMat = new THREE.ShaderMaterial({
+        uniforms: {
+          uProgress: { value: 0 },
+          uColor: { value: new THREE.Color(0xff981a) },
+        },
+        vertexShader: /* glsl */ `
+          varying vec3 vLocalPos;
+          void main() {
+            vLocalPos = position;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: /* glsl */ `
+          precision highp float;
+          uniform float uProgress;
+          uniform vec3 uColor;
+          varying vec3 vLocalPos;
+          void main() {
+            float ang = atan(vLocalPos.y, vLocalPos.x);
+            float notch = 0.72 + 0.28 * sin(ang * 16.0);
+            float fade = pow(max(1.0 - smoothstep(0.55, 1.0, uProgress), 0.0001), 1.35);
+            vec3 col = min(mix(uColor, vec3(1.0, 0.84, 0.44), 0.18) * 1.28, vec3(1.48));
+            float alpha = clamp(notch * fade * 0.64, 0.0, 0.64);
+            if (alpha <= 0.01) discard;
+            gl_FragColor = vec4(col * alpha, alpha);
+          }
+        `,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+      });
+
+      const discMat = new THREE.ShaderMaterial({
+        uniforms: {
+          uProgress: { value: 0 },
+          uColor: { value: new THREE.Color(0xff981a) },
+        },
+        vertexShader: /* glsl */ `
+          varying vec2 vUv;
+          void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: /* glsl */ `
+          precision highp float;
+          uniform float uProgress;
+          uniform vec3 uColor;
+          varying vec2 vUv;
+          void main() {
+            vec2 p = vUv * 2.0 - 1.0;
+            float r = length(p);
+            if (r > 1.0) discard;
+            float fade = pow(max(1.0 - smoothstep(0.58, 1.0, uProgress), 0.0001), 1.4);
+            float corona = smoothstep(0.90, 0.99, r);
+            vec3 voidBlack = vec3(0.006, 0.005, 0.009);
+            vec3 rimCol = min(mix(uColor, vec3(1.0, 0.84, 0.44), 0.20) * 1.42, vec3(1.52));
+            vec3 col = mix(voidBlack, rimCol, corona);
+            float alpha = clamp((0.92 - r * 0.06) * fade, 0.0, 0.92);
+            gl_FragColor = vec4(col, alpha);
+          }
+        `,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.NormalBlending,
+        side: THREE.DoubleSide,
+      });
+
+      const outerRing = new THREE.Mesh(this.outerRingGeo, ringMat);
+      outerRing.renderOrder = 14;
+      const innerRing = new THREE.Mesh(this.innerRingGeo, ringMat);
+      innerRing.renderOrder = 14;
+      const ticksMesh = new THREE.Mesh(this.ticksGeo, ringMat);
+      ticksMesh.renderOrder = 14;
+      const eclipseDisc = new THREE.Mesh(this.discGeo, discMat);
+      eclipseDisc.renderOrder = 13;
+
+      grp.add(eclipseDisc, outerRing, innerRing, ticksMesh);
+      this.group.add(grp);
+
+      this.slots.push({
+        active: false,
+        delay: 0,
+        age: 0,
+        duration: 0.95,
+        baseScale: 3.4,
+        group: grp,
+        outerRing,
+        innerRing,
+        ticksMesh,
+        eclipseDisc,
+        ringMat,
+        discMat,
+      });
+    }
+  }
+
+  private createRadialTicksGeo(count: number): THREE.BufferGeometry {
+    // 锐利锥削星盘菱针刻度（彻底替代粗笨 BoxGeometry 方块）
+    const parts: THREE.BufferGeometry[] = [];
+    for (let i = 0; i < count; i++) {
+      const ang = (i / count) * Math.PI * 2;
+      const isMajor = i % 4 === 0;
+      const isMid = i % 2 === 0;
+      const lenOut = isMajor ? 0.42 : isMid ? 0.25 : 0.14;
+      const lenIn = isMajor ? 0.12 : isMid ? 0.07 : 0.04;
+      const halfW = isMajor ? 0.036 : isMid ? 0.025 : 0.016;
+      const halfZ = isMajor ? 0.012 : 0.009;
+
+      const s = new THREE.Shape();
+      s.moveTo(0, 1.0 + lenOut);
+      s.lineTo(halfW, 1.0);
+      s.lineTo(0, 1.0 - lenIn);
+      s.lineTo(-halfW, 1.0);
+      s.closePath();
+      const needle = new THREE.ExtrudeGeometry(s, { depth: halfZ * 2, bevelEnabled: false });
+      needle.translate(0, 0, -halfZ);
+      needle.rotateZ(ang);
+      parts.push(needle);
+    }
+    // 极细中层罗盘虚线参考环
+    parts.push(new THREE.TorusGeometry(0.90, 0.0055, 6, 64));
+    return mergeSimpleGeometries(parts);
+  }
+
+  public spawn(params: {
+    px: number;
+    py: number;
+    pz: number;
+    quat: THREE.Quaternion;
+    radius: number;
+    colorHex: number;
+    showEclipseDisc: boolean;
+    duration?: number;
+    delay?: number;
+  }): void {
+    const s = this.slots[this.cursor];
+    this.cursor = (this.cursor + 1) % this.slots.length;
+
+    s.active = true;
+    s.delay = params.delay ?? 0;
+    s.age = 0;
+    s.duration = Math.max(0.24, params.duration ?? 0.95);
+    s.baseScale = params.radius;
+
+    s.group.position.set(params.px, params.py, params.pz);
+    s.group.quaternion.copy(params.quat);
+    s.group.scale.setScalar(s.baseScale * 0.2);
+    s.group.visible = s.delay <= 0;
+    s.eclipseDisc.visible = params.showEclipseDisc;
+
+    (s.ringMat.uniforms.uColor.value as THREE.Color).setHex(params.colorHex);
+    s.ringMat.uniforms.uProgress.value = 0;
+    (s.discMat.uniforms.uColor.value as THREE.Color).setHex(params.colorHex);
+    s.discMat.uniforms.uProgress.value = 0;
+  }
+
+  public update(dt: number): void {
+    for (let i = 0; i < this.slots.length; i++) {
+      const s = this.slots[i];
+      if (!s.active) continue;
+      if (s.delay > 0) {
+        s.delay -= dt;
+        if (s.delay <= 0) {
+          s.delay = 0;
+          s.group.visible = true;
+        } else {
+          continue;
+        }
+      }
+      s.age += dt;
+      if (s.age >= s.duration) {
+        s.active = false;
+        s.group.visible = false;
+        continue;
+      }
+      const t = s.age / s.duration;
+      const open = Math.min(1.0, t / 0.14);
+      const easeOpen = 1.0 - Math.pow(Math.max(0, 1.0 - open), 3.0);
+      s.group.scale.setScalar(s.baseScale * (0.28 + easeOpen * 0.72 + t * 0.08));
+      s.outerRing.rotation.z += dt * 0.92;
+      s.ticksMesh.rotation.z += dt * 0.92;
+      s.innerRing.rotation.z -= dt * 1.48;
+      s.ringMat.uniforms.uProgress.value = t;
+      s.discMat.uniforms.uProgress.value = t;
+    }
+  }
+
+  public clear(): void {
+    for (let i = 0; i < this.slots.length; i++) {
+      this.slots[i].active = false;
+      this.slots[i].delay = 0;
+      this.slots[i].group.visible = false;
+    }
+  }
+
+  public dispose(): void {
+    this.outerRingGeo.dispose();
+    this.innerRingGeo.dispose();
+    this.ticksGeo.dispose();
+    this.discGeo.dispose();
+    for (let i = 0; i < this.slots.length; i++) {
+      this.slots[i].ringMat.dispose();
+      this.slots[i].discMat.dispose();
+    }
+  }
+}
+
+// ============================================================================
 // 10. VfxManager 主类 (IVfxManager)
 // ============================================================================
 
@@ -2607,6 +5343,14 @@ export class VfxManager implements IVfxManager {
   private readonly muzzleRingPool: MuzzleShockRingPool;
   private readonly riftSlashPool: SpatialRiftSlashPool;
   private readonly floorScorchPool: FloorScorchDecalPool;
+  private readonly crescentPool: CrescentRibbonPool;
+  private readonly shockConePool: ShockConePool;
+  private readonly barrierPool: BarrierGeoPool;
+  private readonly craterSpikePool: CraterSpikePool;
+  private readonly diamondEchoPool: DiamondAfterimagePool;
+  private readonly riftLinePool: RiftLinePool;
+  private readonly lightningPool: LightningBoltPool;
+  private readonly solarHaloPool: SolarHaloPool;
   private readonly sparkPool: MoltenSparkPool;
   private readonly shardPool: InstancedParticlePool;
   private readonly blastPool: InstancedParticlePool;
@@ -2684,7 +5428,15 @@ export class VfxManager implements IVfxManager {
   private readonly concreteGrayColor = new THREE.Color(0x4b5360);
   private readonly concreteDarkColor = new THREE.Color(0x2a303b);
   private readonly upAxis = new THREE.Vector3(0, 1, 0);
+  private readonly xAxis = new THREE.Vector3(1, 0, 0);
   private readonly zAxis = new THREE.Vector3(0, 0, 1);
+  private readonly tmpVfxDir = new THREE.Vector3();
+  private readonly tmpVfxRight = new THREE.Vector3();
+  private readonly tmpVfxOrthoUp = new THREE.Vector3();
+  private readonly tmpVfxRotMat = new THREE.Matrix4();
+  private readonly tmpVfxQuat = new THREE.Quaternion();
+  private readonly tmpVfxRoll = new THREE.Quaternion();
+  private readonly tmpVfxPitch = new THREE.Quaternion();
 
   constructor(scene: THREE.Scene) {
     this.root.name = 'CyberVfxRoot';
@@ -2713,6 +5465,26 @@ export class VfxManager implements IVfxManager {
     // 4C. 停机坪整局留存焦坑裂纹/犁地拖痕贴花池 (24 实例, y = 0.022, renderOrder = 2)
     this.floorScorchPool = new FloorScorchDecalPool(FLOOR_SCORCH_CAPACITY, 2);
     this.root.add(this.floorScorchPool.mesh);
+
+    // 4D. v5.5 八大结构化 3D 几何特效池 (H1-H8: 覆盖全部 33 种 VfxPresetId)
+    this.crescentPool = new CrescentRibbonPool(20);
+    this.shockConePool = new ShockConePool(12);
+    this.barrierPool = new BarrierGeoPool(8);
+    this.craterSpikePool = new CraterSpikePool(64, 10);
+    this.diamondEchoPool = new DiamondAfterimagePool(24);
+    this.riftLinePool = new RiftLinePool(36);
+    this.lightningPool = new LightningBoltPool(24);
+    this.solarHaloPool = new SolarHaloPool(4);
+    this.root.add(
+      this.crescentPool.group,
+      this.shockConePool.group,
+      this.barrierPool.group,
+      this.craterSpikePool.mesh,
+      this.diamondEchoPool.group,
+      this.riftLinePool.group,
+      this.lightningPool.group,
+      this.solarHaloPool.group,
+    );
 
     // 5. 橘金热熔金属火星雨专精池 (640 实例, 亮金白芯 + 炽橘红尾 + 弹跳微光, renderOrder = 18)
     this.sparkPool = new MoltenSparkPool(SPARK_CAPACITY, 18);
@@ -3976,6 +6748,883 @@ export class VfxManager implements IVfxManager {
     this.floorScorchPool.spawn(pos, kind, this.tmpColor, radius, yaw);
   }
 
+  /** 构造局部 +Z 对齐 direction 的正交基四元数（零 GC，可选叠加 pitch/roll） */
+  private computeForwardQuat(
+    dir: THREE.Vector3,
+    rollRad = 0,
+    pitchRad = 0,
+  ): THREE.Quaternion {
+    this.tmpVfxRight.crossVectors(this.upAxis, dir);
+    if (this.tmpVfxRight.lengthSq() < 1e-5) {
+      this.tmpVfxRight.set(1, 0, 0);
+    } else {
+      this.tmpVfxRight.normalize();
+    }
+    this.tmpVfxOrthoUp.crossVectors(dir, this.tmpVfxRight).normalize();
+    this.tmpVfxRotMat.makeBasis(this.tmpVfxRight, this.tmpVfxOrthoUp, dir);
+    this.tmpVfxQuat.setFromRotationMatrix(this.tmpVfxRotMat);
+    if (pitchRad !== 0) {
+      this.tmpVfxPitch.setFromAxisAngle(this.xAxis, pitchRad);
+      this.tmpVfxQuat.multiply(this.tmpVfxPitch);
+    }
+    if (rollRad !== 0) {
+      this.tmpVfxRoll.setFromAxisAngle(this.zAxis, rollRad);
+      this.tmpVfxQuat.multiply(this.tmpVfxRoll);
+    }
+    return this.tmpVfxQuat;
+  }
+
+  /** 构造局部 +X 沿 needleDir 延伸的裂线四元数（零 GC，可选绕局部 +X 轴自旋以保持竖直方向不偏） */
+  private computeNeedleQuat(
+    dir: THREE.Vector3,
+    rollAngle = 0,
+    spinAroundAxis = false,
+  ): THREE.Quaternion {
+    this.tmpVfxQuat.setFromUnitVectors(this.xAxis, dir);
+    if (rollAngle !== 0) {
+      this.tmpVfxRoll.setFromAxisAngle(spinAroundAxis ? this.xAxis : this.zAxis, rollAngle);
+      this.tmpVfxQuat.multiply(this.tmpVfxRoll);
+    }
+    return this.tmpVfxQuat;
+  }
+
+  /**
+   * v5.5 结构化 3D 几何特效总调度（覆盖全部 33 种 VfxPresetId，零改色克隆、零巨型泛白球、零 GC）
+   */
+  public spawnSkillVfx(
+    preset: VfxPresetId,
+    origin: ReadonlyVec3,
+    direction: ReadonlyVec3,
+    targetPos: ReadonlyVec3,
+    colorHex: number,
+    scale = 1.0,
+    _casterId?: MechaId,
+  ): void {
+    const s = Math.max(0.45, Math.min(1.65, scale));
+
+    // 归一化前向向量（退化时用 targetPos - origin，再退化回 +Z）
+    this.tmpVfxDir.set(direction.x, direction.y, direction.z);
+    if (this.tmpVfxDir.lengthSq() < 1e-5) {
+      this.tmpVfxDir.set(targetPos.x - origin.x, targetPos.y - origin.y, targetPos.z - origin.z);
+    }
+    if (this.tmpVfxDir.lengthSq() < 1e-5) {
+      this.tmpVfxDir.set(0, 0, 1);
+    } else {
+      this.tmpVfxDir.normalize();
+    }
+
+    const yaw = Math.atan2(this.tmpVfxDir.x, this.tmpVfxDir.z);
+    const fx = this.tmpVfxDir.x;
+    const fy = this.tmpVfxDir.y;
+    const fz = this.tmpVfxDir.z;
+    const rx = Math.cos(yaw);
+    const rz = -Math.sin(yaw);
+    const atkY = Math.max(0.95, targetPos.y > 0.2 ? targetPos.y : origin.y);
+    const midX = THREE.MathUtils.lerp(origin.x, targetPos.x, 0.52);
+    const midZ = THREE.MathUtils.lerp(origin.z, targetPos.z, 0.52);
+    const tx = targetPos.x;
+    const tz = targetPos.z;
+
+    switch (preset) {
+      // ======================================================================
+      // VALKYRIE (8 presets: 槽纹音爆锥 + 锯齿闪电 + 六边蜂巢Aegis穹顶)
+      // ======================================================================
+      case 'jab_sparks': {
+        this.shockConePool.spawn({
+          px: origin.x + fx * 0.25, py: origin.y, pz: origin.z + fz * 0.25,
+          quat: this.computeForwardQuat(this.tmpVfxDir),
+          mode: 'fluted', length: 1.85 * s, radius: 0.42 * s,
+          colorHex, duration: 0.17, showRings: false,
+        });
+        for (let i = 0; i < 2; i++) {
+          const side = i === 0 ? 0.28 : -0.28;
+          this.lightningPool.spawn({
+            sx: origin.x, sy: origin.y + side * 0.4, sz: origin.z,
+            ex: tx + rx * side * s, ey: atkY + (i === 0 ? 0.35 : -0.28) * s, ez: tz + rz * side * s,
+            colorHex, segments: 6, forkCount: 1, width: 0.08 * s, jitter: 0.24 * s, duration: 0.18,
+          });
+        }
+        this.spawnMuzzleShockRing(origin, this.tmpVfxDir, colorHex, 0.55 * s);
+        this.spawnHitSparks(targetPos, { x: -fx, y: 0.35, z: -fz }, colorHex, 10, 0.78 * s);
+        break;
+      }
+
+      case 'hook_sparks': {
+        this.crescentPool.spawn({
+          px: midX, py: atkY, pz: midZ,
+          quat: this.computeForwardQuat(this.tmpVfxDir, 0.28),
+          radius: 1.95 * s, width: 0.56 * s,
+          arcSweepRad: THREE.MathUtils.degToRad(115),
+          colorHex, duration: 0.24, spinSpeed: 1.6,
+        });
+        for (let i = 0; i < 2; i++) {
+          const ang = -0.75 + i * 1.5;
+          this.lightningPool.spawn({
+            sx: midX + Math.sin(yaw + ang * 0.7) * 1.5 * s,
+            sy: atkY + (i === 0 ? 0.32 : -0.28) * s,
+            sz: midZ + Math.cos(yaw + ang * 0.7) * 1.5 * s,
+            ex: midX + Math.sin(yaw - ang * 0.6) * 1.85 * s,
+            ey: atkY + (i === 0 ? -0.2 : 0.38) * s,
+            ez: midZ + Math.cos(yaw - ang * 0.6) * 1.85 * s,
+            colorHex, segments: 7, forkCount: 1, width: 0.095 * s, jitter: 0.32 * s, duration: 0.22,
+          });
+        }
+        this.spawnHitSparks(targetPos, { x: rx, y: 0.3, z: rz }, colorHex, 14, 0.92 * s);
+        break;
+      }
+
+      case 'uppercut_launch': {
+        this.tmpVfxDir.set(0, 1, 0);
+        this.shockConePool.spawn({
+          px: tx, py: 0.55, pz: tz,
+          quat: this.computeForwardQuat(this.tmpVfxDir),
+          mode: 'rings_only', length: 4.4 * s, radius: 1.65 * s,
+          colorHex, duration: 0.34, showRings: true,
+        });
+        this.tmpVfxDir.set(Math.sin(yaw), 0.15, Math.cos(yaw)).normalize();
+        this.crescentPool.spawn({
+          px: tx, py: 1.85, pz: tz,
+          quat: this.computeForwardQuat(this.tmpVfxDir, Math.PI * 0.5),
+          radius: 2.35 * s, width: 0.62 * s,
+          arcSweepRad: THREE.MathUtils.degToRad(105),
+          colorHex, duration: 0.28, spinSpeed: 2.2,
+        });
+        for (let i = 0; i < 3; i++) {
+          const a = yaw + (i - 1) * 1.95;
+          const off = 0.72 * s;
+          this.lightningPool.spawn({
+            sx: tx + Math.sin(a) * off, sy: 0.05, sz: tz + Math.cos(a) * off,
+            ex: tx + Math.sin(a + 0.4) * (off * 1.35), ey: (5.2 + i * 0.45) * s, ez: tz + Math.cos(a + 0.4) * (off * 1.35),
+            colorHex, segments: 8, forkCount: 2, width: 0.11 * s, jitter: 0.40 * s, duration: 0.28, delay: i * 0.025,
+          });
+        }
+        this.spawnSmokeBurst({ x: tx, y: 0.22, z: tz }, 4, 0.72 * s);
+        this.spawnHitSparks(targetPos, { x: 0, y: 1, z: 0 }, colorHex, 16, 1.05 * s);
+        break;
+      }
+
+      case 'dash_fist': {
+        this.shockConePool.spawn({
+          px: origin.x - fx * 0.35, py: origin.y, pz: origin.z - fz * 0.35,
+          quat: this.computeForwardQuat(this.tmpVfxDir),
+          mode: 'fluted', length: 3.6 * s, radius: 0.78 * s,
+          colorHex, duration: 0.24, showRings: true,
+        });
+        this.riftLinePool.spawn({
+          px: midX + fx * 0.5, py: atkY, pz: midZ + fz * 0.5,
+          quat: this.computeNeedleQuat(this.tmpVfxDir, 0),
+          length: 3.2 * s, aspect: 32, colorHex, duration: 0.22,
+        });
+        this.spawnMuzzleShockRing(origin, this.tmpVfxDir, colorHex, 1.05 * s);
+        break;
+      }
+
+      case 'guard_deflect': {
+        this.barrierPool.spawn({
+          px: origin.x + fx * 0.92, py: Math.max(1.25, origin.y), pz: origin.z + fz * 0.92,
+          quat: this.computeForwardQuat(this.tmpVfxDir),
+          mode: 'hex_dome', scale: 2.15 * s, colorHex, duration: 0.38,
+        });
+        this.spawnHitSparks(
+          { x: origin.x + fx * 1.4, y: Math.max(1.4, origin.y), z: origin.z + fz * 1.4 },
+          { x: fx, y: 0.25, z: fz }, colorHex, 8, 0.58 * s,
+        );
+        break;
+      }
+
+      case 'spin_kick_ring': {
+        this.crescentPool.spawn({
+          px: origin.x, py: Math.max(1.25, origin.y), pz: origin.z,
+          quat: this.computeForwardQuat(this.tmpVfxDir, 0.21, 0.08),
+          radius: 2.85 * s, width: 0.62 * s,
+          arcSweepRad: THREE.MathUtils.degToRad(340),
+          colorHex, duration: 0.34, spinSpeed: 6.5,
+        });
+        this.tmpVfxDir.set(0, 1, 0);
+        this.shockConePool.spawn({
+          px: origin.x, py: Math.max(0.85, origin.y - 0.35), pz: origin.z,
+          quat: this.computeForwardQuat(this.tmpVfxDir),
+          mode: 'rings_only', length: 1.5 * s, radius: 2.35 * s,
+          colorHex, duration: 0.28, showRings: true,
+        });
+        this.lightningPool.spawn({
+          sx: origin.x + rx * 2.4 * s, sy: Math.max(1.0, origin.y), sz: origin.z + rz * 2.4 * s,
+          ex: origin.x - rx * 2.4 * s, ey: Math.max(1.5, origin.y + 0.6), ez: origin.z - rz * 2.4 * s,
+          colorHex, segments: 7, forkCount: 1, width: 0.10 * s, jitter: 0.48 * s, duration: 0.24,
+        });
+        this.spawnHitSparks(targetPos, { x: rx, y: 0.2, z: rz }, colorHex, 12, 0.90 * s);
+        break;
+      }
+
+      case 'aerial_slam_crater': {
+        for (let i = 0; i < 5; i++) {
+          const ang = (i / 5) * Math.PI * 2 + yaw;
+          const r = (1.1 + (i % 2) * 0.65) * s;
+          this.lightningPool.spawn({
+            sx: tx + Math.sin(ang) * r * 1.35, sy: 9.2 * s, sz: tz + Math.cos(ang) * r * 1.35,
+            ex: tx + Math.sin(ang) * r * 0.55, ey: 0.04, ez: tz + Math.cos(ang) * r * 0.55,
+            colorHex, segments: 9, forkCount: 2, width: 0.15 * s, jitter: 0.62 * s, duration: 0.32, delay: i * 0.025,
+          });
+        }
+        this.spawnShockwave({ x: tx, y: 0.12, z: tz }, colorHex, 5.2 * s, 0.38);
+        this.spawnFloorScorch({ x: tx, y: 0, z: tz }, 'crater', colorHex, Math.min(3.5, 2.9 * s), yaw);
+        this.spawnMetalDebris({ x: tx, y: 0.25, z: tz }, { x: 0, y: 1, z: 0 }, 9, colorHex);
+        this.spawnSmokeBurst({ x: tx, y: 0.22, z: tz }, 7, 0.95 * s);
+        this.triggerDynamicLight(tx, 1.2, tz, colorHex, 8.0, 0.24);
+        break;
+      }
+
+      case 'ult_plasma_rift': {
+        // 8.5m 槽纹电浆长矛隧道 + 双重 X 裂线 + 6 道天降闪电
+        this.shockConePool.spawn({
+          px: origin.x - fx * 0.8, py: Math.max(1.5, origin.y), pz: origin.z - fz * 0.8,
+          quat: this.computeForwardQuat(this.tmpVfxDir),
+          mode: 'fluted', length: 8.5 * s, radius: 1.55 * s,
+          colorHex, duration: 0.48, expandRate: 0.45, showRings: true,
+        });
+        this.riftLinePool.spawn({
+          px: midX + fx * 0.6, py: Math.max(1.75, atkY), pz: midZ + fz * 0.6,
+          quat: this.computeForwardQuat(this.tmpVfxDir, 0.56),
+          length: 7.6 * s, aspect: 34, colorHex, duration: 0.52,
+        });
+        this.riftLinePool.spawn({
+          px: midX + fx * 0.6, py: Math.max(1.75, atkY), pz: midZ + fz * 0.6,
+          quat: this.computeForwardQuat(this.tmpVfxDir, -0.56),
+          length: 7.6 * s, aspect: 34, colorHex, duration: 0.52, delay: 0.03,
+        });
+        for (let i = 0; i < 6; i++) {
+          const ang = (i / 6) * Math.PI * 2 + yaw * 0.5;
+          const r = 1.65 * s;
+          this.lightningPool.spawn({
+            sx: tx + Math.sin(ang) * r * 1.6, sy: 10.2 * s, sz: tz + Math.cos(ang) * r * 1.6,
+            ex: tx + Math.sin(ang) * r * 0.6, ey: 0.04, ez: tz + Math.cos(ang) * r * 0.6,
+            colorHex, segments: 10, forkCount: 2, width: 0.16 * s, jitter: 0.72 * s, duration: 0.36, delay: i * 0.03,
+          });
+        }
+        this.spawnShockwave({ x: tx, y: 0.14, z: tz }, colorHex, 7.2 * s, 0.44);
+        this.spawnFloorScorch({ x: tx, y: 0, z: tz }, 'crater', colorHex, Math.min(3.8, 3.3 * s), yaw);
+        this.spawnMetalDebris({ x: tx, y: 0.35, z: tz }, { x: 0, y: 1, z: 0 }, 12, colorHex);
+        this.spawnHitSparks(targetPos, { x: -fx, y: 0.4, z: -fz }, colorHex, 20, 1.2 * s);
+        this.triggerDynamicLight(tx, 1.8, tz, colorHex, 10.0, 0.30);
+        break;
+      }
+
+      // ======================================================================
+      // RONIN (8 presets: 四角拔刀寒星 + 极薄月牙刀弧 + 漆黑断界日蚀)
+      // ======================================================================
+      case 'katana_glint_draw': {
+        this.riftLinePool.spawn({
+          px: origin.x + fx * 0.52, py: atkY, pz: origin.z + fz * 0.52,
+          quat: this.computeForwardQuat(this.tmpVfxDir, 0),
+          length: 2.35 * s, aspect: 34, colorHex, duration: 0.22,
+          glintSize: Math.min(0.74, 0.72 * s),
+        });
+        this.riftLinePool.spawn({
+          px: origin.x + fx * 0.52, py: atkY, pz: origin.z + fz * 0.52,
+          quat: this.computeForwardQuat(this.tmpVfxDir, Math.PI * 0.5),
+          length: 1.95 * s, aspect: 34, colorHex, duration: 0.22,
+        });
+        this.crescentPool.spawn({
+          px: midX, py: atkY, pz: midZ,
+          quat: this.computeForwardQuat(this.tmpVfxDir, -0.35),
+          radius: 1.75 * s, width: 0.40 * s,
+          arcSweepRad: THREE.MathUtils.degToRad(70),
+          colorHex, duration: 0.20, spinSpeed: -2.4,
+        });
+        this.spawnHitSparks(targetPos, { x: rx, y: 0.25, z: rz }, colorHex, 10, 0.72 * s);
+        break;
+      }
+
+      case 'katana_arc_h': {
+        this.crescentPool.spawn({
+          px: origin.x, py: atkY, pz: origin.z,
+          quat: this.computeForwardQuat(this.tmpVfxDir, 0.10),
+          radius: 2.95 * s, width: 0.66 * s,
+          arcSweepRad: THREE.MathUtils.degToRad(185),
+          colorHex, duration: 0.26, spinSpeed: 3.4,
+        });
+        this.spawnHitSparks(targetPos, { x: rx, y: 0.2, z: rz }, colorHex, 12, 0.85 * s);
+        break;
+      }
+
+      case 'katana_arc_diag': {
+        // 62° 巨型斜断袈裟刀弧 + 对齐斜裂痕
+        const diagRoll = THREE.MathUtils.degToRad(62);
+        this.crescentPool.spawn({
+          px: origin.x, py: atkY, pz: origin.z,
+          quat: this.computeForwardQuat(this.tmpVfxDir, diagRoll),
+          radius: 3.45 * s, width: 0.84 * s,
+          arcSweepRad: THREE.MathUtils.degToRad(165),
+          colorHex, duration: 0.30, spinSpeed: 2.8,
+        });
+        this.riftLinePool.spawn({
+          px: midX + fx * 0.4, py: atkY + 0.15, pz: midZ + fz * 0.4,
+          quat: this.computeForwardQuat(this.tmpVfxDir, diagRoll),
+          length: 5.4 * s, aspect: 36, colorHex, duration: 0.34,
+        });
+        this.spawnHitSparks(targetPos, { x: -fx, y: 0.5, z: -fz }, colorHex, 14, 1.0 * s);
+        break;
+      }
+
+      case 'katana_thrust_line': {
+        this.riftLinePool.spawn({
+          px: origin.x + fx * 2.0 * s, py: atkY, pz: origin.z + fz * 2.0 * s,
+          quat: this.computeNeedleQuat(this.tmpVfxDir, 0),
+          length: 4.4 * s, aspect: 46, colorHex, duration: 0.26,
+        });
+        this.spawnMuzzleShockRing(origin, this.tmpVfxDir, colorHex, 0.78 * s);
+        this.spawnHitSparks(targetPos, { x: -fx, y: 0.2, z: -fz }, colorHex, 10, 0.82 * s);
+        break;
+      }
+
+      case 'blade_deflect_arc': {
+        // 紧致交叉闪光 + 偏转小刀弧（严禁出现穹顶！）
+        this.riftLinePool.spawn({
+          px: origin.x + fx * 0.95, py: Math.max(1.3, origin.y), pz: origin.z + fz * 0.95,
+          quat: this.computeForwardQuat(this.tmpVfxDir, 0.78),
+          length: 1.85 * s, aspect: 32, colorHex, duration: 0.22,
+          glintSize: Math.min(0.56, 0.52 * s),
+        });
+        this.riftLinePool.spawn({
+          px: origin.x + fx * 0.95, py: Math.max(1.3, origin.y), pz: origin.z + fz * 0.95,
+          quat: this.computeForwardQuat(this.tmpVfxDir, -0.78),
+          length: 1.85 * s, aspect: 30, colorHex, duration: 0.22,
+        });
+        this.crescentPool.spawn({
+          px: origin.x + fx * 0.35, py: Math.max(1.25, origin.y), pz: origin.z + fz * 0.35,
+          quat: this.computeForwardQuat(this.tmpVfxDir, -0.62),
+          radius: 1.65 * s, width: 0.36 * s,
+          arcSweepRad: THREE.MathUtils.degToRad(85),
+          colorHex, duration: 0.22, spinSpeed: -3.0,
+        });
+        this.spawnHitSparks(
+          { x: origin.x + fx * 1.15, y: Math.max(1.35, origin.y), z: origin.z + fz * 1.15 },
+          { x: fx, y: 0.35, z: fz }, colorHex, 10, 0.65 * s,
+        );
+        break;
+      }
+
+      case 'katana_whirl_ring': {
+        // 双层错角 360° 剃刀旋风双环
+        this.crescentPool.spawn({
+          px: origin.x, py: Math.max(1.35, origin.y), pz: origin.z,
+          quat: this.computeForwardQuat(this.tmpVfxDir, 0.28, 0.14),
+          radius: 2.7 * s, width: 0.56 * s,
+          arcSweepRad: THREE.MathUtils.degToRad(355),
+          colorHex, duration: 0.36, spinSpeed: 7.4,
+        });
+        this.crescentPool.spawn({
+          px: origin.x, py: Math.max(1.55, origin.y + 0.2), pz: origin.z,
+          quat: this.computeForwardQuat(this.tmpVfxDir, -0.28, -0.14),
+          radius: 3.35 * s, width: 0.50 * s,
+          arcSweepRad: THREE.MathUtils.degToRad(355),
+          colorHex, duration: 0.38, spinSpeed: -6.8, baseSpin: 1.4, delay: 0.03,
+        });
+        this.spawnHitSparks(targetPos, { x: rx, y: 0.25, z: rz }, colorHex, 14, 0.95 * s);
+        break;
+      }
+
+      case 'katana_cleave_crater': {
+        // 垂直 140° 下劈断岳扇 + 笔直地裂刀沟
+        this.crescentPool.spawn({
+          px: midX, py: 2.1, pz: midZ,
+          quat: this.computeForwardQuat(this.tmpVfxDir, Math.PI * 0.5),
+          radius: 3.55 * s, width: 0.80 * s,
+          arcSweepRad: THREE.MathUtils.degToRad(140),
+          colorHex, duration: 0.32, spinSpeed: -3.2,
+        });
+        this.tmpVfxDir.set(Math.sin(yaw), 0, Math.cos(yaw));
+        this.riftLinePool.spawn({
+          px: tx, py: 0.10, pz: tz,
+          quat: this.computeNeedleQuat(this.tmpVfxDir, 0),
+          length: 5.8 * s, aspect: 32, colorHex, duration: 0.48,
+        });
+        this.spawnFloorScorch({ x: tx, y: 0, z: tz }, 'skid', colorHex, Math.min(3.5, 2.7 * s), yaw);
+        this.spawnMetalDebris({ x: tx, y: 0.25, z: tz }, { x: 0, y: 1, z: 0 }, 9, colorHex);
+        this.spawnSmokeBurst({ x: tx, y: 0.2, z: tz }, 5, 0.82 * s);
+        break;
+      }
+
+      case 'ult_solar_meteor': {
+        // 漆黑日蚀核 + 精密金星盘环（后偏并侧转 ~42° 托衬轮廓，绝不竖切面门） + 240° 巨型月牙 + 延迟一闪断界线
+        const haloYaw = yaw + 0.74;
+        this.tmpVfxDir.set(Math.sin(haloYaw), 0, Math.cos(haloYaw));
+        this.solarHaloPool.spawn({
+          px: origin.x - fx * 1.05 + rx * 0.45, py: 3.20 * s, pz: origin.z - fz * 1.05 + rz * 0.45,
+          quat: this.computeForwardQuat(this.tmpVfxDir, 0, -0.16),
+          radius: 2.68 * s, colorHex, showEclipseDisc: true, duration: 0.96,
+        });
+        this.tmpVfxDir.set(Math.sin(yaw), 0, Math.cos(yaw));
+        this.crescentPool.spawn({
+          px: midX, py: 2.35, pz: midZ,
+          quat: this.computeForwardQuat(this.tmpVfxDir, 0.59),
+          radius: 4.55 * s, width: 1.12 * s,
+          arcSweepRad: THREE.MathUtils.degToRad(240),
+          colorHex, duration: 0.44, spinSpeed: 3.8,
+        });
+        this.riftLinePool.spawn({
+          px: tx, py: 2.1, pz: tz,
+          quat: this.computeForwardQuat(this.tmpVfxDir, 0.34),
+          length: 11.4 * s, aspect: 42, colorHex, duration: 0.52, delay: 0.14,
+        });
+        this.riftLinePool.spawn({
+          px: tx, py: 0.10, pz: tz,
+          quat: this.computeNeedleQuat(this.tmpVfxDir, 0),
+          length: 8.6 * s, aspect: 36, colorHex, duration: 0.56, delay: 0.08,
+        });
+        this.spawnFloorScorch({ x: tx, y: 0, z: tz }, 'crater', colorHex, Math.min(3.9, 3.4 * s), yaw);
+        this.spawnMetalDebris({ x: tx, y: 0.3, z: tz }, { x: 0, y: 1, z: 0 }, 12, colorHex);
+        this.spawnHitSparks(targetPos, { x: -fx, y: 0.45, z: -fz }, colorHex, 20, 1.2 * s);
+        this.triggerDynamicLight(tx, 2.2, tz, colorHex, 10.0, 0.32);
+        break;
+      }
+
+      // ======================================================================
+      // TITAN (7 presets: 8棱工业活塞锥 + 推土V楔 + 玄武岩熔刺 + 铆钉防爆墙板)
+      // ======================================================================
+      case 'piston_cone_jab': {
+        this.shockConePool.spawn({
+          px: origin.x + fx * 0.15, py: origin.y, pz: origin.z + fz * 0.15,
+          quat: this.computeForwardQuat(this.tmpVfxDir),
+          mode: 'piston', length: 2.25 * s, radius: 0.78 * s,
+          colorHex, duration: 0.22, showRings: true,
+        });
+        this.spawnSmokeBurst({ x: targetPos.x, y: Math.max(0.5, atkY - 0.3), z: targetPos.z }, 5, 0.72 * s);
+        this.spawnHitSparks(targetPos, { x: -fx, y: 0.35, z: -fz }, 0xff9224, 10, 0.88 * s);
+        break;
+      }
+
+      case 'bunker_sweep_wall': {
+        this.shockConePool.spawn({
+          px: origin.x + fx * 2.10, py: Math.max(1.05, origin.y - 0.15), pz: origin.z + fz * 2.10,
+          quat: this.computeForwardQuat(this.tmpVfxDir),
+          mode: 'wedge', length: 1.65 * s, radius: 1.48 * s,
+          colorHex, duration: 0.28, showRings: false,
+        });
+        for (let i = 0; i < 2; i++) {
+          const side = i === 0 ? -1 : 1;
+          this.craterSpikePool.spawn({
+            px: tx + rx * side * 1.15 * s,
+            pz: tz + rz * side * 1.15 * s,
+            radiusXZ: 0.42 * s, height: 1.32 * s,
+            tiltAngle: 0.55, yaw: Math.atan2(rx * side, rz * side),
+            colorHex, duration: 0.62,
+          });
+        }
+        this.spawnSmokeBurst({ x: tx, y: 0.25, z: tz }, 7, 0.92 * s);
+        this.spawnMetalDebris({ x: tx, y: 0.2, z: tz }, { x: 0, y: 1, z: 0 }, 8, 0x3b3532);
+        break;
+      }
+
+      case 'magma_spike_burst': {
+        // 5 根玄武岩熔脉尖刺簇 + 低环 + 弹跳碎石
+        for (let i = 0; i < 5; i++) {
+          const ang = (i / 5) * Math.PI * 2 + yaw;
+          const dist = (0.75 + (i % 2) * 0.65) * s;
+          this.craterSpikePool.spawn({
+            px: tx + Math.sin(ang) * dist,
+            pz: tz + Math.cos(ang) * dist,
+            radiusXZ: (0.46 + (i % 2) * 0.14) * s,
+            height: (1.95 + (i % 3) * 0.48) * s,
+            tiltAngle: THREE.MathUtils.degToRad(24 + (i % 3) * 9),
+            yaw: ang, colorHex, duration: 0.92, delay: i * 0.02,
+          });
+        }
+        this.spawnShockwave({ x: tx, y: 0.12, z: tz }, colorHex, 3.8 * s, 0.34);
+        this.spawnFloorScorch({ x: tx, y: 0, z: tz }, 'crater', colorHex, Math.min(3.4, 2.5 * s), yaw);
+        this.spawnMetalDebris({ x: tx, y: 0.25, z: tz }, { x: 0, y: 1, z: 0 }, 12, 0x3b3532);
+        this.spawnSmokeBurst({ x: tx, y: 0.22, z: tz }, 6, 0.92 * s);
+        this.triggerDynamicLight(tx, 0.9, tz, colorHex, 7.5, 0.24);
+        break;
+      }
+
+      case 'shoulder_ram_burst': {
+        this.shockConePool.spawn({
+          px: origin.x + fx * 2.15, py: Math.max(1.18, origin.y - 0.05), pz: origin.z + fz * 2.15,
+          quat: this.computeForwardQuat(this.tmpVfxDir),
+          mode: 'wedge', length: 1.95 * s, radius: 1.38 * s,
+          colorHex, duration: 0.32, showRings: true,
+        });
+        for (let i = 0; i < 2; i++) {
+          const side = i === 0 ? -1 : 1;
+          this.craterSpikePool.spawn({
+            px: origin.x + fx * 0.95 + rx * side * 1.32 * s,
+            pz: origin.z + fz * 0.95 + rz * side * 1.32 * s,
+            radiusXZ: 0.40 * s, height: 1.18 * s,
+            tiltAngle: 0.62, yaw: Math.atan2(rx * side - fx * 0.4, rz * side - fz * 0.4),
+            colorHex, duration: 0.56,
+          });
+        }
+        this.spawnSmokeBurst({ x: midX, y: 0.24, z: midZ }, 8, 1.05 * s);
+        this.spawnHitSparks(targetPos, { x: -fx, y: 0.35, z: -fz }, 0xff9224, 12, 1.0 * s);
+        break;
+      }
+
+      case 'parry_shockwave': {
+        // 平直厚重防爆墙板（严禁出现穹顶！）
+        this.barrierPool.spawn({
+          px: origin.x + fx * 1.35, py: Math.max(1.38, origin.y), pz: origin.z + fz * 1.35,
+          quat: this.computeForwardQuat(this.tmpVfxDir),
+          mode: 'fortress_slab', scale: 1.08 * s, colorHex, duration: 0.42,
+        });
+        this.spawnShockwave(
+          { x: origin.x + fx * 1.75, y: Math.max(1.35, origin.y), z: origin.z + fz * 1.75 },
+          colorHex, 3.2 * s, 0.26, this.tmpVfxDir,
+        );
+        this.spawnHitSparks(
+          { x: origin.x + fx * 1.5, y: Math.max(1.35, origin.y), z: origin.z + fz * 1.5 },
+          { x: fx, y: 0.25, z: fz }, 0xff9224, 10, 0.72 * s,
+        );
+        break;
+      }
+
+      case 'quake_spire_crater': {
+        // 9 根玄武岩锯齿尖刺（内4外5错拍爆发）+ 双层地面冲击环
+        for (let i = 0; i < 4; i++) {
+          const ang = (i / 4) * Math.PI * 2 + yaw;
+          this.craterSpikePool.spawn({
+            px: tx + Math.sin(ang) * 1.15 * s,
+            pz: tz + Math.cos(ang) * 1.15 * s,
+            radiusXZ: 0.62 * s, height: (2.85 + (i % 2) * 0.90) * s,
+            tiltAngle: THREE.MathUtils.degToRad(22 + (i % 2) * 12),
+            yaw: ang, colorHex, duration: 1.08,
+          });
+        }
+        for (let i = 0; i < 5; i++) {
+          const ang = (i / 5) * Math.PI * 2 + yaw + 0.35;
+          this.craterSpikePool.spawn({
+            px: tx + Math.sin(ang) * 2.55 * s,
+            pz: tz + Math.cos(ang) * 2.55 * s,
+            radiusXZ: 0.50 * s, height: (1.85 + (i % 2) * 0.75) * s,
+            tiltAngle: THREE.MathUtils.degToRad(36 + (i % 3) * 8),
+            yaw: ang, colorHex, duration: 0.98, delay: 0.055,
+          });
+        }
+        this.spawnShockwave({ x: tx, y: 0.12, z: tz }, colorHex, 4.6 * s, 0.34);
+        this.spawnShockwave({ x: tx, y: 0.16, z: tz }, 0xff9224, 6.8 * s, 0.46);
+        this.spawnFloorScorch({ x: tx, y: 0, z: tz }, 'crater', colorHex, Math.min(4.0, 3.6 * s), yaw);
+        this.spawnMetalDebris({ x: tx, y: 0.30, z: tz }, { x: 0, y: 1, z: 0 }, 15, 0x3b3532);
+        this.spawnSmokeBurst({ x: tx, y: 0.25, z: tz }, 9, 1.12 * s);
+        this.triggerDynamicLight(tx, 1.1, tz, colorHex, 9.5, 0.30);
+        break;
+      }
+
+      case 'ult_molten_quake': {
+        // 14 根双环巍峨熔岩尖刺 + 中空垂直排气柱环 + 低空星盘热环（零过曝白球！）
+        for (let i = 0; i < 6; i++) {
+          const ang = (i / 6) * Math.PI * 2 + yaw;
+          this.craterSpikePool.spawn({
+            px: tx + Math.sin(ang) * 1.65 * s,
+            pz: tz + Math.cos(ang) * 1.65 * s,
+            radiusXZ: 0.74 * s, height: (3.85 + (i % 2) * 1.35) * s,
+            tiltAngle: THREE.MathUtils.degToRad(22 + (i % 2) * 11),
+            yaw: ang, colorHex, duration: 1.24,
+          });
+        }
+        for (let i = 0; i < 8; i++) {
+          const ang = (i / 8) * Math.PI * 2 + yaw + 0.25;
+          this.craterSpikePool.spawn({
+            px: tx + Math.sin(ang) * 3.45 * s,
+            pz: tz + Math.cos(ang) * 3.45 * s,
+            radiusXZ: 0.58 * s, height: (2.65 + (i % 3) * 0.65) * s,
+            tiltAngle: THREE.MathUtils.degToRad(40 + (i % 3) * 9),
+            yaw: ang, colorHex, duration: 1.12, delay: 0.075,
+          });
+        }
+        // 中空垂直喷流隧道环（绝非实心白球！）
+        this.tmpVfxDir.set(0, 1, 0);
+        this.shockConePool.spawn({
+          px: tx, py: 0.15, pz: tz,
+          quat: this.computeForwardQuat(this.tmpVfxDir),
+          mode: 'fluted', length: 5.8 * s, radius: 2.15 * s,
+          colorHex, duration: 0.58, expandRate: 0.34, showRings: true,
+        });
+        // 贴地精密熔热星盘环 (无黑日蚀盘)
+        this.solarHaloPool.spawn({
+          px: tx, py: 0.22, pz: tz,
+          quat: this.computeForwardQuat(this.tmpVfxDir),
+          radius: 4.35 * s, colorHex, showEclipseDisc: false, duration: 0.92,
+        });
+        this.spawnShockwave({ x: tx, y: 0.12, z: tz }, colorHex, 6.2 * s, 0.40);
+        this.spawnShockwave({ x: tx, y: 0.18, z: tz }, 0xff9224, 8.8 * s, 0.52);
+        this.spawnFloorScorch({ x: tx, y: 0, z: tz }, 'crater', colorHex, Math.min(4.2, 4.0 * s), yaw);
+        this.spawnMetalDebris({ x: tx, y: 0.35, z: tz }, { x: 0, y: 1, z: 0 }, 20, 0x3b3532);
+        this.spawnSmokeBurst({ x: tx, y: 0.30, z: tz }, 13, 1.25 * s);
+        this.triggerDynamicLight(tx, 1.4, tz, colorHex, 11.0, 0.36);
+        break;
+      }
+
+      // ======================================================================
+      // PHANTOM (8 presets: 棱晶线框残影 + 扫描相位幕 + 5点绕行3D斩笼)
+      // ======================================================================
+      case 'twin_x_sparks': {
+        this.riftLinePool.spawn({
+          px: tx, py: atkY, pz: tz,
+          quat: this.computeForwardQuat(this.tmpVfxDir, 0.70),
+          length: 1.9 * s, aspect: 30, colorHex, duration: 0.24,
+        });
+        this.riftLinePool.spawn({
+          px: tx, py: atkY, pz: tz,
+          quat: this.computeForwardQuat(this.tmpVfxDir, -0.70),
+          length: 1.9 * s, aspect: 30, colorHex, duration: 0.24, delay: 0.025,
+        });
+        this.diamondEchoPool.spawn({
+          px: origin.x - fx * 0.72 * s + rx * 1.25 * s, py: 0, pz: origin.z - fz * 0.72 * s + rz * 1.25 * s,
+          yaw, colorHex, scale: 0.78 * s, duration: 0.24,
+        });
+        this.spawnHitSparks(targetPos, { x: rx, y: 0.25, z: rz }, colorHex, 8, 0.72 * s);
+        break;
+      }
+
+      case 'twin_helix_slash': {
+        this.crescentPool.spawn({
+          px: origin.x, py: atkY - 0.1, pz: origin.z,
+          quat: this.computeForwardQuat(this.tmpVfxDir, THREE.MathUtils.degToRad(22)),
+          radius: 2.25 * s, width: 0.44 * s,
+          arcSweepRad: THREE.MathUtils.degToRad(150),
+          colorHex, duration: 0.26, spinSpeed: 5.2,
+        });
+        this.crescentPool.spawn({
+          px: origin.x, py: atkY + 0.18, pz: origin.z,
+          quat: this.computeForwardQuat(this.tmpVfxDir, THREE.MathUtils.degToRad(-22)),
+          radius: 2.55 * s, width: 0.42 * s,
+          arcSweepRad: THREE.MathUtils.degToRad(150),
+          colorHex, duration: 0.28, spinSpeed: -5.2, delay: 0.04,
+        });
+        this.diamondEchoPool.spawn({
+          px: origin.x - rx * 0.72 * s, py: 0, pz: origin.z - rz * 0.72 * s,
+          yaw, colorHex, scale: 0.88 * s, duration: 0.28,
+        });
+        this.spawnHitSparks(targetPos, { x: -fx, y: 0.3, z: -fz }, colorHex, 10, 0.80 * s);
+        break;
+      }
+
+      case 'phase_strike_slash': {
+        this.riftLinePool.spawn({
+          px: tx, py: atkY + 0.15, pz: tz,
+          quat: this.computeForwardQuat(this.tmpVfxDir, 0.66),
+          length: 3.9 * s, aspect: 38, colorHex, duration: 0.30,
+        });
+        this.riftLinePool.spawn({
+          px: tx, py: atkY + 0.15, pz: tz,
+          quat: this.computeForwardQuat(this.tmpVfxDir, -0.66),
+          length: 3.9 * s, aspect: 38, colorHex, duration: 0.30, delay: 0.02,
+        });
+        this.diamondEchoPool.spawn({
+          px: origin.x - fx * 1.15 * s - rx * 1.10 * s, py: 0, pz: origin.z - fz * 1.15 * s - rz * 1.10 * s,
+          yaw, colorHex, scale: 0.90 * s, duration: 0.34,
+        });
+        this.spawnHitSparks(targetPos, { x: -fx, y: 0.35, z: -fz }, colorHex, 12, 0.90 * s);
+        break;
+      }
+
+      case 'blink_cut_line': {
+        this.riftLinePool.spawn({
+          px: midX, py: atkY, pz: midZ,
+          quat: this.computeNeedleQuat(this.tmpVfxDir, 0),
+          length: 4.8 * s, aspect: 44, colorHex, duration: 0.32,
+        });
+        this.diamondEchoPool.spawn({
+          px: THREE.MathUtils.lerp(origin.x, tx, 0.26), py: 0,
+          pz: THREE.MathUtils.lerp(origin.z, tz, 0.26),
+          yaw, colorHex, scale: 0.92 * s, duration: 0.34,
+        });
+        this.diamondEchoPool.spawn({
+          px: THREE.MathUtils.lerp(origin.x, tx, 0.68), py: 0,
+          pz: THREE.MathUtils.lerp(origin.z, tz, 0.68),
+          yaw, colorHex, scale: 0.92 * s, duration: 0.36, delay: 0.035,
+        });
+        this.spawnHitSparks(targetPos, { x: -fx, y: 0.2, z: -fz }, colorHex, 10, 0.80 * s);
+        break;
+      }
+
+      case 'parry_blink': {
+        // 扫描相位幕 + 双侧偏位棱晶残影（严禁出现穹顶！）
+        this.barrierPool.spawn({
+          px: origin.x + fx * 1.15, py: Math.max(1.55, origin.y + 0.1), pz: origin.z + fz * 1.15,
+          quat: this.computeForwardQuat(this.tmpVfxDir),
+          mode: 'phase_veil', scale: 1.0 * s, colorHex, duration: 0.34,
+        });
+        this.diamondEchoPool.spawn({
+          px: origin.x + rx * 1.08 * s, py: 0, pz: origin.z + rz * 1.08 * s,
+          yaw: yaw - 0.18, colorHex, scale: 0.95 * s, duration: 0.38,
+        });
+        this.diamondEchoPool.spawn({
+          px: origin.x - rx * 1.08 * s, py: 0, pz: origin.z - rz * 1.08 * s,
+          yaw: yaw + 0.18, colorHex, scale: 0.95 * s, duration: 0.38, delay: 0.02,
+        });
+        break;
+      }
+
+      case 'mirage_scissor_rings': {
+        this.crescentPool.spawn({
+          px: origin.x, py: Math.max(1.4, origin.y), pz: origin.z,
+          quat: this.computeForwardQuat(this.tmpVfxDir, THREE.MathUtils.degToRad(28), 0.10),
+          radius: 2.7 * s, width: 0.48 * s,
+          arcSweepRad: THREE.MathUtils.degToRad(320),
+          colorHex, duration: 0.34, spinSpeed: 7.2,
+        });
+        this.crescentPool.spawn({
+          px: origin.x, py: Math.max(1.4, origin.y), pz: origin.z,
+          quat: this.computeForwardQuat(this.tmpVfxDir, THREE.MathUtils.degToRad(-28), -0.10),
+          radius: 2.7 * s, width: 0.48 * s,
+          arcSweepRad: THREE.MathUtils.degToRad(320),
+          colorHex, duration: 0.34, spinSpeed: -7.2, baseSpin: 1.8,
+        });
+        this.diamondEchoPool.spawn({
+          px: origin.x + rx * 1.55 * s, py: 0, pz: origin.z + rz * 1.55 * s,
+          yaw: yaw - 0.4, colorHex, scale: 0.88 * s, duration: 0.36,
+        });
+        this.diamondEchoPool.spawn({
+          px: origin.x - rx * 1.55 * s, py: 0, pz: origin.z - rz * 1.55 * s,
+          yaw: yaw + 0.4, colorHex, scale: 0.88 * s, duration: 0.36, delay: 0.03,
+        });
+        this.spawnHitSparks(targetPos, { x: rx, y: 0.3, z: rz }, colorHex, 12, 0.90 * s);
+        break;
+      }
+
+      case 'phase_dive_xcrater': {
+        // 4 根天坠竖直菱针 + 地面巨型 X 裂纹 + 双残影
+        this.tmpVfxDir.set(0, 1, 0);
+        for (let i = 0; i < 4; i++) {
+          const ang = (i / 4) * Math.PI * 2 + 0.78 + yaw;
+          const r = 1.25 * s;
+          this.riftLinePool.spawn({
+            px: tx + Math.sin(ang) * r, py: 3.1 * s, pz: tz + Math.cos(ang) * r,
+            quat: this.computeNeedleQuat(this.tmpVfxDir, ang, true),
+            length: 6.2 * s, aspect: 36, colorHex, duration: 0.36, delay: i * 0.025,
+          });
+        }
+        this.tmpVfxDir.set(Math.sin(yaw + 0.785), 0, Math.cos(yaw + 0.785));
+        this.riftLinePool.spawn({
+          px: tx, py: 0.10, pz: tz,
+          quat: this.computeNeedleQuat(this.tmpVfxDir, 0),
+          length: 5.5 * s, aspect: 34, colorHex, duration: 0.50,
+        });
+        this.tmpVfxDir.set(Math.sin(yaw - 0.785), 0, Math.cos(yaw - 0.785));
+        this.riftLinePool.spawn({
+          px: tx, py: 0.10, pz: tz,
+          quat: this.computeNeedleQuat(this.tmpVfxDir, 0),
+          length: 5.5 * s, aspect: 34, colorHex, duration: 0.50,
+        });
+        this.diamondEchoPool.spawn({
+          px: tx + rx * 1.9 * s, py: 0, pz: tz + rz * 1.9 * s,
+          yaw: yaw - 0.5, colorHex, scale: 0.90 * s, duration: 0.42,
+        });
+        this.diamondEchoPool.spawn({
+          px: tx - rx * 1.9 * s, py: 0, pz: tz - rz * 1.9 * s,
+          yaw: yaw + 0.5, colorHex, scale: 0.90 * s, duration: 0.42, delay: 0.03,
+        });
+        this.spawnShockwave({ x: tx, y: 0.12, z: tz }, colorHex, 4.6 * s, 0.34);
+        this.spawnFloorScorch({ x: tx, y: 0, z: tz }, 'crater', colorHex, Math.min(3.3, 2.6 * s), yaw);
+        this.spawnHitSparks(targetPos, { x: 0, y: 1, z: 0 }, colorHex, 12, 0.92 * s);
+        break;
+      }
+
+      case 'ult_zero_blitz': {
+        // 5 尊绕行流线翼刃全息残影 + 5 组 13m 交叉剃刀断界裂线组成 3D 斩击牢笼
+        for (let i = 0; i < 5; i++) {
+          const ang = (i / 5) * Math.PI * 2 + yaw + 0.32;
+          this.diamondEchoPool.spawn({
+            px: tx, py: 0, pz: tz, yaw: ang, colorHex,
+            scale: 0.82 * s, duration: 0.88, delay: i * 0.02,
+            orbitCenterX: tx, orbitCenterZ: tz,
+            orbitRadius: 3.55 * s, orbitAngle: ang, orbitSpeed: 0.85,
+          });
+          const pitch = (i - 2) * 0.34;
+          this.tmpVfxDir.set(Math.sin(ang) * Math.cos(pitch), Math.sin(pitch), Math.cos(ang) * Math.cos(pitch)).normalize();
+          this.riftLinePool.spawn({
+            px: tx, py: 2.15 + ((i % 3) - 1) * 0.48, pz: tz,
+            quat: this.computeNeedleQuat(this.tmpVfxDir, (i % 2 === 0 ? 1 : -1) * 0.48),
+            length: 13.0 * s, aspect: 44 + (i % 3) * 2,
+            colorHex, duration: 0.62, delay: i * 0.04,
+          });
+        }
+        this.tmpVfxDir.set(Math.sin(yaw + 0.785), 0, Math.cos(yaw + 0.785));
+        this.riftLinePool.spawn({
+          px: tx, py: 0.11, pz: tz,
+          quat: this.computeNeedleQuat(this.tmpVfxDir, 0),
+          length: 9.2 * s, aspect: 38, colorHex, duration: 0.68, delay: 0.08,
+        });
+        this.tmpVfxDir.set(Math.sin(yaw - 0.785), 0, Math.cos(yaw - 0.785));
+        this.riftLinePool.spawn({
+          px: tx, py: 0.11, pz: tz,
+          quat: this.computeNeedleQuat(this.tmpVfxDir, 0),
+          length: 9.2 * s, aspect: 38, colorHex, duration: 0.68, delay: 0.12,
+        });
+        this.spawnFloorScorch({ x: tx, y: 0, z: tz }, 'crater', colorHex, Math.min(3.8, 3.3 * s), yaw);
+        this.spawnHitSparks(targetPos, { x: -fx, y: 0.4, z: -fz }, colorHex, 20, 1.2 * s);
+        this.triggerDynamicLight(tx, 2.0, tz, colorHex, 9.8, 0.34);
+        break;
+      }
+
+      // ======================================================================
+      // SHARED / GENERIC (2 presets)
+      // ======================================================================
+      case 'fist_clash_burst': {
+        this.shockConePool.spawn({
+          px: midX, py: Math.max(1.4, atkY), pz: midZ,
+          quat: this.computeForwardQuat(this.tmpVfxDir),
+          mode: 'rings_only', length: 2.8 * s, radius: 1.9 * s,
+          colorHex, duration: 0.30, showRings: true,
+        });
+        this.riftLinePool.spawn({
+          px: midX, py: Math.max(1.4, atkY), pz: midZ,
+          quat: this.computeForwardQuat(this.tmpVfxDir, 0.78),
+          length: 3.1 * s, aspect: 28, colorHex, duration: 0.24,
+        });
+        this.riftLinePool.spawn({
+          px: midX, py: Math.max(1.4, atkY), pz: midZ,
+          quat: this.computeForwardQuat(this.tmpVfxDir, -0.78),
+          length: 3.1 * s, aspect: 28, colorHex, duration: 0.24,
+        });
+        for (let i = 0; i < 4; i++) {
+          const a = (i / 4) * Math.PI * 2 + 0.4;
+          this.lightningPool.spawn({
+            sx: midX, sy: Math.max(1.4, atkY), sz: midZ,
+            ex: midX + Math.sin(a) * 2.2 * s,
+            ey: Math.max(0.6, atkY + Math.cos(a * 1.5) * 1.2 * s),
+            ez: midZ + Math.cos(a) * 2.2 * s,
+            colorHex, segments: 6, forkCount: 1, width: 0.11 * s, jitter: 0.36 * s, duration: 0.22,
+          });
+        }
+        this.spawnShockwave({ x: midX, y: Math.max(1.4, atkY), z: midZ }, 0xe8f6ff, 4.6 * s, 0.30, this.tmpVfxDir);
+        this.spawnHitSparks({ x: midX, y: Math.max(1.4, atkY), z: midZ }, { x: 0, y: 1, z: 0 }, 0xff9224, 16, 1.05 * s);
+        break;
+      }
+
+      case 'ult_generic_rift': {
+        this.crescentPool.spawn({
+          px: midX, py: Math.max(1.9, atkY), pz: midZ,
+          quat: this.computeForwardQuat(this.tmpVfxDir, 0.42),
+          radius: 3.8 * s, width: 0.92 * s,
+          arcSweepRad: THREE.MathUtils.degToRad(210),
+          colorHex, duration: 0.42, spinSpeed: 3.4,
+        });
+        this.riftLinePool.spawn({
+          px: tx, py: Math.max(1.9, atkY), pz: tz,
+          quat: this.computeForwardQuat(this.tmpVfxDir, -0.45),
+          length: 8.5 * s, aspect: 38, colorHex, duration: 0.50,
+        });
+        this.solarHaloPool.spawn({
+          px: tx, py: Math.max(2.1, atkY + 0.3), pz: tz,
+          quat: this.computeForwardQuat(this.tmpVfxDir),
+          radius: 2.9 * s, colorHex, showEclipseDisc: false, duration: 0.72,
+        });
+        this.spawnShockwave({ x: tx, y: 0.14, z: tz }, colorHex, 6.2 * s, 0.40);
+        this.spawnFloorScorch({ x: tx, y: 0, z: tz }, 'crater', colorHex, Math.min(3.6, 3.0 * s), yaw);
+        this.spawnHitSparks(targetPos, { x: -fx, y: 0.4, z: -fz }, colorHex, 18, 1.15 * s);
+        break;
+      }
+
+      default: {
+        const _exhaustive: never = preset;
+        void _exhaustive;
+        break;
+      }
+    }
+  }
+
   public update(scaledDt: number): void {
     const dt = Math.min(Math.max(scaledDt, 0), 0.1);
     this.elapsedTime += dt;
@@ -3991,6 +7640,16 @@ export class VfxManager implements IVfxManager {
     this.muzzleRingPool.update(dt);
     this.riftSlashPool.update(dt, this.elapsedTime);
     this.floorScorchPool.update(dt);
+
+    // 2B. v5.5 八大结构化 3D 几何特效池 (H1-H8)
+    this.crescentPool.update(dt, this.elapsedTime);
+    this.shockConePool.update(dt, this.elapsedTime);
+    this.barrierPool.update(dt, this.elapsedTime);
+    this.craterSpikePool.update(dt);
+    this.diamondEchoPool.update(dt, this.elapsedTime);
+    this.riftLinePool.update(dt);
+    this.lightningPool.update(dt);
+    this.solarHaloPool.update(dt);
 
     // 3. 橘金热熔火星雨 + 晶体碎片 + 爆炸核
     this.sparkPool.update(dt);
@@ -4121,6 +7780,14 @@ export class VfxManager implements IVfxManager {
     this.muzzleRingPool.clear();
     this.riftSlashPool.clear();
     this.floorScorchPool.clear();
+    this.crescentPool.clear();
+    this.shockConePool.clear();
+    this.barrierPool.clear();
+    this.craterSpikePool.clear();
+    this.diamondEchoPool.clear();
+    this.riftLinePool.clear();
+    this.lightningPool.clear();
+    this.solarHaloPool.clear();
     this.sparkPool.clear();
     this.shardPool.clear();
     this.blastPool.clear();
@@ -4182,6 +7849,14 @@ export class VfxManager implements IVfxManager {
     this.muzzleRingPool.dispose();
     this.riftSlashPool.dispose();
     this.floorScorchPool.dispose();
+    this.crescentPool.dispose();
+    this.shockConePool.dispose();
+    this.barrierPool.dispose();
+    this.craterSpikePool.dispose();
+    this.diamondEchoPool.dispose();
+    this.riftLinePool.dispose();
+    this.lightningPool.dispose();
+    this.solarHaloPool.dispose();
     this.sparkPool.dispose();
     this.shardPool.dispose();
     this.blastPool.dispose();

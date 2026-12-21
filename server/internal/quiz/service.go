@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 	_ "time/tzdata"
+	"unicode/utf8"
 
 	"owland/server/internal/auth"
 	"owland/server/internal/catalog"
@@ -60,25 +61,58 @@ type SessionState struct {
 	UnopenedChests       int      `json:"unopened_chests"`
 }
 
+// PublicBlank 暴露给前端的多空题槽位元数据（严格剥离 answer/accept）。
+type PublicBlank struct {
+	Label       string `json:"label"`
+	Kind        string `json:"kind"` // "number" | "text"
+	Unit        string `json:"unit,omitempty"`
+	Placeholder string `json:"placeholder,omitempty"`
+}
+
+// PublicGrid 暴露给前端的网格参数（严格剥离 expectedPoints，仅告知所需点数）。
+type PublicGrid struct {
+	Cols               int      `json:"cols"`
+	Rows               int      `json:"rows"`
+	Mode               string   `json:"mode"`
+	AxisX              *int     `json:"axisX,omitempty"`
+	AxisY              *int     `json:"axisY,omitempty"`
+	GivenPoints        [][2]int `json:"givenPoints,omitempty"`
+	TargetArea         float64  `json:"targetArea,omitempty"`
+	TranslateDx        int      `json:"translateDx,omitempty"`
+	TranslateDy        int      `json:"translateDy,omitempty"`
+	PromptLabel        string   `json:"promptLabel,omitempty"`
+	RequiredPointCount int      `json:"required_point_count,omitempty"`
+}
+
 type QuestionPayload struct {
-	InstanceID    string       `json:"instance_id"`
-	QuestionKey   string       `json:"question_key"`
-	Grade         string       `json:"grade"`
-	Subject       string       `json:"subject"`
-	CurriculumTag string       `json:"curriculum_tag"`
-	KnowledgeTag  string       `json:"knowledge_tag"`
-	QuestionType  string       `json:"question_type"`
-	Difficulty    string       `json:"difficulty"`
-	Stem          string       `json:"stem"`
-	Options       []string     `json:"options"`
-	InputHint     *string      `json:"input_hint"`
-	UnitLabel     *string      `json:"unit_label"`
-	Hint          string       `json:"hint,omitempty"`
-	IssuedAtMs    int64        `json:"issued_at_ms"`
-	MinThinkMs    int64        `json:"min_think_ms"`
-	IsRetry       bool         `json:"is_retry"`
-	AttemptNo     int          `json:"attempt_no"`
-	Session       SessionState `json:"session"`
+	InstanceID    string              `json:"instance_id"`
+	QuestionKey   string              `json:"question_key"`
+	Grade         string              `json:"grade"`
+	Subject       string              `json:"subject"`
+	CurriculumTag string              `json:"curriculum_tag"`
+	KnowledgeTag  string              `json:"knowledge_tag"`
+	QuestionType  string              `json:"question_type"`
+	Difficulty    string              `json:"difficulty"`
+	Stem          string              `json:"stem"`
+	Options       []string            `json:"options"`
+	InputHint     *string             `json:"input_hint"`
+	UnitLabel     *string             `json:"unit_label"`
+	InputMode     string              `json:"input_mode,omitempty"`
+	Blanks        []PublicBlank       `json:"blanks,omitempty"`
+	Tokens        []string            `json:"tokens,omitempty"`
+	OrderMode     string              `json:"order_mode,omitempty"`
+	AudioURL      string              `json:"audio_url,omitempty"`
+	PassageID     string              `json:"passage_id,omitempty"`
+	PassageTitle  string              `json:"passage_title,omitempty"`
+	Passage       string              `json:"passage,omitempty"`
+	Figure        *catalog.QuizFigure `json:"figure,omitempty"`
+	Grid          *PublicGrid         `json:"grid,omitempty"`
+	Hint          string              `json:"hint,omitempty"`
+	IssuedAtMs    int64               `json:"issued_at_ms"`
+	MinThinkMs    int64               `json:"min_think_ms"`
+	IsRetry       bool                `json:"is_retry"`
+	AttemptNo     int                 `json:"attempt_no"`
+	Session       SessionState        `json:"session"`
 }
 
 type NextRequest struct {
@@ -86,15 +120,20 @@ type NextRequest struct {
 }
 
 type SubmitRequest struct {
-	InstanceID  string  `json:"instance_id"`
-	ChosenIndex *int    `json:"chosen_index,omitempty"`
-	AnswerText  *string `json:"answer_text,omitempty"`
+	InstanceID    string   `json:"instance_id"`
+	ChosenIndex   *int     `json:"chosen_index,omitempty"`
+	ChosenIndices []int    `json:"chosen_indices,omitempty"`
+	AnswerText    *string  `json:"answer_text,omitempty"`
+	AnswerTexts   []string `json:"answer_texts,omitempty"`
+	OrderedTokens []string `json:"ordered_tokens,omitempty"`
+	PlotPoints    [][2]int `json:"plot_points,omitempty"`
 }
 
 type RewardDelta struct {
-	Credits int `json:"credits"`
-	Alloys  int `json:"alloys"`
-	Tickets int `json:"tickets"`
+	Credits    int `json:"credits"`
+	Alloys     int `json:"alloys"`
+	Tickets    int `json:"tickets"`
+	BattleFuel int `json:"battleFuel"`
 }
 
 type ChestSummary struct {
@@ -128,10 +167,14 @@ type CooldownCard struct {
 }
 
 type WalletSummary struct {
-	Credits  int `json:"credits"`
-	Alloys   int `json:"alloys"`
-	Crystals int `json:"crystals"`
-	Tickets  int `json:"tickets"`
+	Credits            int `json:"credits"`
+	Alloys             int `json:"alloys"`
+	Crystals           int `json:"crystals"`
+	Tickets            int `json:"tickets"`
+	BattleFuel         int `json:"battleFuel"`
+	MaxBattleFuel      int `json:"maxBattleFuel"`
+	BattleFuelProgress int `json:"battleFuelProgress"`
+	QuestionsPerBattle int `json:"questionsPerBattle"`
 }
 
 type SubmitResponse struct {
@@ -139,6 +182,9 @@ type SubmitResponse struct {
 	Verdict              string        `json:"verdict"`
 	IsAnswerCorrect      bool          `json:"is_answer_correct"`
 	CorrectIndex         *int          `json:"correct_index"`
+	CorrectIndices       []int         `json:"correct_indices,omitempty"`
+	Transcript           string        `json:"transcript,omitempty"`
+	CorrectPoints        [][2]int      `json:"correct_points,omitempty"`
 	CorrectAnswerDisplay string        `json:"correct_answer_display"`
 	Explanation          string        `json:"explanation"`
 	ElapsedMs            int64         `json:"elapsed_ms"`
@@ -151,6 +197,25 @@ type SubmitResponse struct {
 	NoticeMessage        *string       `json:"notice_message"`
 	Session              SessionState  `json:"session"`
 	Wallet               WalletSummary `json:"wallet"`
+}
+
+// attemptMeta 持久化在 quiz_attempts.meta_json，支持 9 类题型判题与题库热重载免疫。
+type attemptMeta struct {
+	CorrectIndices    []int                  `json:"correctIndices,omitempty"`
+	Blanks            []catalog.QuizBlankDef `json:"blanks,omitempty"`
+	ExpectedTokens    []string               `json:"expectedTokens,omitempty"`
+	Tokens            []string               `json:"tokens,omitempty"`
+	OrderMode         string                 `json:"orderMode,omitempty"`
+	Accept            []string               `json:"accept,omitempty"`
+	CaseSensitive     bool                   `json:"caseSensitive,omitempty"`
+	IgnorePunctuation bool                   `json:"ignorePunctuation"`
+	Transcript        string                 `json:"transcript,omitempty"`
+	Grid              *catalog.GridSpec      `json:"grid,omitempty"`
+	Tolerance         float64                `json:"tolerance,omitempty"`
+	Unit              string                 `json:"unit,omitempty"`
+	InputMode         string                 `json:"inputMode,omitempty"`
+	MustBeSimplified  bool                   `json:"mustBeSimplified,omitempty"`
+	PassageID         string                 `json:"passageId,omitempty"`
 }
 
 // dailyMeta 持久化在 user_daily_quiz.recent_fast_json，免改表结构完整支撑 7 层防乱选状态机。
@@ -297,13 +362,19 @@ func (s *Service) NextQuestion(ctx context.Context, user *auth.User, subjectFilt
 		if err != nil {
 			return err
 		}
-
 		// L4: 冷静期拦截 -> 429
 		if dr.CooldownUntilMs > nowMs {
 			return &CooldownError{
 				RetryAfterMs:    dr.CooldownUntilMs - nowMs,
 				CooldownUntilMs: dr.CooldownUntilMs,
 			}
+		}
+
+		// 单用户同时仅保留 1 道活跃未作答题，防止并发预取囤题绕过逐题最小思考锁
+		if _, err := conn.ExecContext(ctx, `
+			UPDATE quiz_attempts SET status = 'abandoned' WHERE user_id = ? AND status = 'issued'
+		`, user.ID); err != nil {
+			return fmt.Errorf("abandon stale issued attempts: %w", err)
 		}
 
 		// L1: 优先检查错题回炉队列中已到期的题目（remaining_gap <= 0）
@@ -340,24 +411,34 @@ func (s *Service) NextQuestion(ctx context.Context, user *auth.User, subjectFilt
 		}
 		rows.Close()
 
-		if isRetry {
-			// 出队，避免连续重复发同一题；若再次答错会在 submit 时重新入队并递增 requeued_count
-			if _, err := conn.ExecContext(ctx, `
-				DELETE FROM quiz_wrong_queue WHERE user_id = ? AND question_id = ?
-			`, user.ID, retryQID); err != nil {
-				return fmt.Errorf("dequeue wrong question: %w", err)
+		if !isRetry {
+			// 优先续出同一轮内已开始作答的阅读篇章（passage_id）剩余未答题
+			setSize := snap.Progression.Quiz.SetSize
+			if setSize <= 0 {
+				setSize = 5
 			}
-		} else {
-			// 常规选新题：优先匹配 currentDifficulty（L4 降档引导），且尽量少重复最近刚见过的题
-			candidates := filterByDifficulty(eligible, dr.Meta.CurrentDifficulty)
-			if len(candidates) == 0 {
-				candidates = eligible
+			pickedPassage := false
+			if dr.CurrentSetProgress > 0 && dr.CurrentSetProgress < setSize {
+				var ok bool
+				picked, ok, err = pickNextPassageQuestion(ctx, conn, user.ID, dr.CurrentSetID, eligible, qByID)
+				if err != nil {
+					return err
+				}
+				pickedPassage = ok
 			}
-			picked, err = pickLeastRecentlySeen(ctx, conn, user.ID, candidates)
-			if err != nil {
-				return err
+			if !pickedPassage {
+				// 常规选新题：优先匹配 currentDifficulty（L4 降档引导），且尽量少重复最近刚见过的题
+				candidates := filterByDifficulty(eligible, dr.Meta.CurrentDifficulty)
+				if len(candidates) == 0 {
+					candidates = eligible
+				}
+				picked, err = pickLeastRecentlySeen(ctx, conn, user.ID, candidates)
+				if err != nil {
+					return err
+				}
 			}
 		}
+		_ = retryQID
 
 		rendered, err := RenderQuestion(picked)
 		if err != nil {
@@ -382,18 +463,48 @@ func (s *Service) NextQuestion(ctx context.Context, user *auth.User, subjectFilt
 		optBytes, _ := json.Marshal(rendered.Options)
 		orderBytes, _ := json.Marshal(rendered.ShuffledOrder)
 
+		ignorePunct := true
+		if picked.IgnorePunctuation != nil {
+			ignorePunct = *picked.IgnorePunctuation
+		}
+		caseSens := false
+		if picked.CaseSensitive != nil {
+			caseSens = *picked.CaseSensitive
+		}
+		meta := attemptMeta{
+			CorrectIndices:    rendered.CorrectIndices,
+			Blanks:            rendered.Blanks,
+			ExpectedTokens:    rendered.ExpectedTokens,
+			Tokens:            rendered.Tokens,
+			OrderMode:         picked.OrderMode,
+			Accept:            append([]string(nil), picked.Accept...),
+			CaseSensitive:     caseSens,
+			IgnorePunctuation: ignorePunct,
+			Transcript:        picked.Transcript,
+			Grid:              rendered.Grid,
+			Tolerance:         picked.Tolerance,
+			Unit:              picked.Unit,
+			InputMode:         picked.InputMode,
+			MustBeSimplified:  picked.MustBeSimplified != nil && *picked.MustBeSimplified,
+			PassageID:         picked.PassageID,
+		}
+		metaBytes, err := json.Marshal(meta)
+		if err != nil {
+			return fmt.Errorf("marshal quiz_attempt meta_json: %w", err)
+		}
+
 		if _, err := conn.ExecContext(ctx, `
 			INSERT INTO quiz_attempts (
 				id, user_id, question_id, grade, subject, difficulty, question_type,
 				prompt_rendered, options_json, shuffled_order_json, expected_answer, explanation_rendered,
-				min_think_ms, issued_at_ms, submitted_at_ms, attempt_count, status,
+				meta_json, min_think_ms, issued_at_ms, submitted_at_ms, attempt_count, status,
 				first_try_correct, set_id, set_index, last_slot_index,
 				credits_awarded, alloy_awarded, reward_multiplier, explanation_unlock_at_ms, created_at
-			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, 'issued', 0, ?, ?, -1, 0, 0, 1.0, 0, ?)
+			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, 'issued', 0, ?, ?, -1, 0, 0, 1.0, 0, ?)
 		`,
 			instanceID, user.ID, picked.ID, picked.Grade, picked.Subject, picked.Difficulty, picked.Type,
 			rendered.Prompt, string(optBytes), string(orderBytes), rendered.ExpectedAnswer, rendered.Explanation,
-			minThinkMs, nowMs, attemptNo, dr.CurrentSetID, dr.CurrentSetProgress, nowMs,
+			string(metaBytes), minThinkMs, nowMs, attemptNo, dr.CurrentSetID, dr.CurrentSetProgress, nowMs,
 		); err != nil {
 			return fmt.Errorf("insert quiz_attempt: %w", err)
 		}
@@ -420,14 +531,46 @@ func (s *Service) NextQuestion(ctx context.Context, user *auth.User, subjectFilt
 
 		var inputHint *string
 		var unitLabel *string
-		if picked.Type == "fill_number" {
-			h := "输入整数或小数，如 12.5"
+		inputMode := picked.InputMode
+		var publicBlanks []PublicBlank
+		switch picked.Type {
+		case "fill_number":
+			h := "输入整数、小数或分数，如 12.5 或 1 1/2"
+			if picked.MustBeSimplified != nil && *picked.MustBeSimplified {
+				h = "请填写最简分数或最简带分数，如 3/5 或 1 1/2"
+			}
 			inputHint = &h
+			if inputMode == "" {
+				inputMode = "number"
+			}
 			if strings.TrimSpace(picked.Unit) != "" {
 				u := picked.Unit
 				unitLabel = &u
 			}
+		case "fill_text":
+			h := "输入答案文字"
+			if inputMode == "en" {
+				h = "输入英文单词或短语"
+			} else if inputMode == "math" {
+				h = "输入数学表达式或符号（如 3/5、≤、cm²）"
+			} else if inputMode == "" {
+				inputMode = "text"
+			}
+			inputHint = &h
+		case "multi_blank":
+			h := "请依次填完所有空格"
+			inputHint = &h
+			publicBlanks = make([]PublicBlank, len(rendered.Blanks))
+			for i, b := range rendered.Blanks {
+				publicBlanks[i] = PublicBlank{
+					Label:       b.Label,
+					Kind:        b.Kind,
+					Unit:        b.Unit,
+					Placeholder: b.Placeholder,
+				}
+			}
 		}
+
 		knowledgeTag := picked.Subject
 		if len(picked.Tags) > 0 {
 			knowledgeTag = picked.Tags[0]
@@ -446,6 +589,16 @@ func (s *Service) NextQuestion(ctx context.Context, user *auth.User, subjectFilt
 			Options:       rendered.Options,
 			InputHint:     inputHint,
 			UnitLabel:     unitLabel,
+			InputMode:     inputMode,
+			Blanks:        publicBlanks,
+			Tokens:        rendered.Tokens,
+			OrderMode:     picked.OrderMode,
+			AudioURL:      picked.AudioURL,
+			PassageID:     picked.PassageID,
+			PassageTitle:  picked.PassageTitle,
+			Passage:       picked.Passage,
+			Figure:        rendered.Figure,
+			Grid:          sanitizeGridForClient(rendered.Grid),
 			Hint:          picked.Hint,
 			IssuedAtMs:    nowMs,
 			MinThinkMs:    minThinkMs,
@@ -488,6 +641,7 @@ func (s *Service) SubmitAnswer(ctx context.Context, user *auth.User, req SubmitR
 			optionsJSON    string
 			expectedAnswer string
 			explanation    string
+			metaJSON       string
 			minThinkMs     int64
 			issuedAtMs     int64
 			attemptNo      int
@@ -495,12 +649,12 @@ func (s *Service) SubmitAnswer(ctx context.Context, user *auth.User, req SubmitR
 		)
 		err := conn.QueryRowContext(ctx, `
 			SELECT user_id, question_id, grade, subject, difficulty, question_type,
-				options_json, expected_answer, explanation_rendered, min_think_ms, issued_at_ms, attempt_count, status
+				options_json, expected_answer, explanation_rendered, meta_json, min_think_ms, issued_at_ms, attempt_count, status
 			FROM quiz_attempts
 			WHERE id = ?
 		`, instanceID).Scan(
 			&attUserID, &questionID, &grade, &subject, &difficulty, &qType,
-			&optionsJSON, &expectedAnswer, &explanation, &minThinkMs, &issuedAtMs, &attemptNo, &status,
+			&optionsJSON, &expectedAnswer, &explanation, &metaJSON, &minThinkMs, &issuedAtMs, &attemptNo, &status,
 		)
 		if err == sql.ErrNoRows {
 			return ErrInstanceNotFound
@@ -518,11 +672,18 @@ func (s *Service) SubmitAnswer(ctx context.Context, user *auth.User, req SubmitR
 
 		var options []string
 		_ = json.Unmarshal([]byte(optionsJSON), &options)
+		meta := attemptMeta{IgnorePunctuation: true}
+		if strings.HasPrefix(strings.TrimSpace(metaJSON), "{") {
+			_ = json.Unmarshal([]byte(metaJSON), &meta)
+		}
 
 		// 校验提交载荷与客观正误
 		var isAnswerCorrect bool
 		chosenSlot := -1
 		var correctIndex *int
+		var correctIndices []int
+		var transcript string
+		var correctPoints [][2]int
 		correctDisplay := expectedAnswer
 		var qDef *catalog.QuizQuestion
 		for i := range snap.QuizBank.Questions {
@@ -533,9 +694,9 @@ func (s *Service) SubmitAnswer(ctx context.Context, user *auth.User, req SubmitR
 		}
 
 		switch qType {
-		case "choice":
+		case "choice", "true_false", "listen_choice":
 			if req.ChosenIndex == nil || *req.ChosenIndex < 0 || *req.ChosenIndex >= len(options) {
-				return fmt.Errorf("%w: 选择题 chosen_index 非法", ErrInvalidPayload)
+				return fmt.Errorf("%w: chosen_index 非法", ErrInvalidPayload)
 			}
 			chosenSlot = *req.ChosenIndex
 			for idx, opt := range options {
@@ -546,22 +707,154 @@ func (s *Service) SubmitAnswer(ctx context.Context, user *auth.User, req SubmitR
 				}
 			}
 			isAnswerCorrect = options[chosenSlot] == expectedAnswer
+			if qType == "listen_choice" {
+				transcript = meta.Transcript
+				if transcript == "" && qDef != nil {
+					transcript = qDef.Transcript
+				}
+			}
+
+		case "multi_choice":
+			if len(req.ChosenIndices) == 0 {
+				return fmt.Errorf("%w: 多选题请至少选择一个选项", ErrInvalidPayload)
+			}
+			seenIdx := make(map[int]bool, len(req.ChosenIndices))
+			for _, ci := range req.ChosenIndices {
+				if ci < 0 || ci >= len(options) {
+					return fmt.Errorf("%w: 多选题选项索引越界", ErrInvalidPayload)
+				}
+				if seenIdx[ci] {
+					return fmt.Errorf("%w: 多选题选项索引重复", ErrInvalidPayload)
+				}
+				seenIdx[ci] = true
+			}
+			correctIndices = append([]int(nil), meta.CorrectIndices...)
+			isAnswerCorrect = CheckMultiChoice(req.ChosenIndices, correctIndices)
+			parts := make([]string, 0, len(correctIndices))
+			for _, ci := range correctIndices {
+				if ci >= 0 && ci < len(options) {
+					parts = append(parts, options[ci])
+				}
+			}
+			if len(parts) > 0 {
+				correctDisplay = strings.Join(parts, "、")
+			}
+
 		case "fill_number":
 			if req.AnswerText == nil {
 				return fmt.Errorf("%w: 填空题 answer_text 不能为空", ErrInvalidPayload)
 			}
 			rawText := strings.TrimSpace(*req.AnswerText)
-			if rawText == "" || len(rawText) > 32 {
+			if rawText == "" || utf8.RuneCountInString(rawText) > 32 {
 				return fmt.Errorf("%w: 填空题答案长度不合法", ErrInvalidPayload)
 			}
 			tol := 0.001
-			if qDef != nil && qDef.Tolerance > 0 {
+			if meta.Tolerance > 0 {
+				tol = meta.Tolerance
+			} else if qDef != nil && qDef.Tolerance > 0 {
 				tol = qDef.Tolerance
 			}
-			isAnswerCorrect = CheckNumericMatch(rawText, expectedAnswer, tol)
-			if qDef != nil && strings.TrimSpace(qDef.Unit) != "" {
-				correctDisplay = expectedAnswer + " " + qDef.Unit
+			unit := meta.Unit
+			if unit == "" && qDef != nil {
+				unit = qDef.Unit
 			}
+			if meta.MustBeSimplified {
+				isAnswerCorrect = CheckSimplifiedFraction(rawText, expectedAnswer)
+			} else {
+				isAnswerCorrect = CheckNumericMatchWithUnit(rawText, expectedAnswer, unit, tol)
+			}
+			if strings.TrimSpace(unit) != "" {
+				correctDisplay = expectedAnswer + " " + unit
+			}
+
+		case "multi_blank":
+			blanks := meta.Blanks
+			if len(blanks) == 0 && qDef != nil {
+				blanks = qDef.Blanks
+			}
+			if len(req.AnswerTexts) != len(blanks) || len(blanks) == 0 {
+				return fmt.Errorf("%w: 多空题 answer_texts 数量须等于 %d", ErrInvalidPayload, len(blanks))
+			}
+			allMatch := true
+			for i, b := range blanks {
+				raw := strings.TrimSpace(req.AnswerTexts[i])
+				if raw == "" || utf8.RuneCountInString(raw) > 64 {
+					return fmt.Errorf("%w: 第 %d 空答案不能为空或过长", ErrInvalidPayload, i+1)
+				}
+				var matched bool
+				if b.Kind == "number" {
+					tol := b.Tolerance
+					if tol <= 0 {
+						tol = 0.001
+					}
+					matched = CheckNumericMatchWithUnit(raw, b.Answer, b.Unit, tol)
+					if !matched {
+						for _, acc := range b.Accept {
+							if CheckNumericMatchWithUnit(raw, acc, b.Unit, tol) {
+								matched = true
+								break
+							}
+						}
+					}
+				} else {
+					matched = CheckTextMatchWithMode(raw, b.Answer, b.Accept, b.CaseSensitive, meta.IgnorePunctuation, meta.InputMode)
+				}
+				if !matched {
+					allMatch = false
+				}
+			}
+			isAnswerCorrect = allMatch
+			correctDisplay = FormatMultiBlankDisplay(blanks)
+
+		case "fill_text":
+			if req.AnswerText == nil {
+				return fmt.Errorf("%w: 文本填空题 answer_text 不能为空", ErrInvalidPayload)
+			}
+			rawText := strings.TrimSpace(*req.AnswerText)
+			if rawText == "" || utf8.RuneCountInString(rawText) > 128 {
+				return fmt.Errorf("%w: 文本填空题答案长度不合法", ErrInvalidPayload)
+			}
+			isAnswerCorrect = CheckTextMatchWithMode(rawText, expectedAnswer, meta.Accept, meta.CaseSensitive, meta.IgnorePunctuation, meta.InputMode)
+
+		case "order_tokens":
+			if len(req.OrderedTokens) == 0 || len(req.OrderedTokens) > 64 {
+				return fmt.Errorf("%w: 排序题 ordered_tokens 数量不合法", ErrInvalidPayload)
+			}
+			for _, tok := range req.OrderedTokens {
+				if strings.TrimSpace(tok) == "" || utf8.RuneCountInString(tok) > 64 {
+					return fmt.Errorf("%w: 排序题片段不能为空或过长", ErrInvalidPayload)
+				}
+			}
+			isAnswerCorrect = CheckOrderTokens(req.OrderedTokens, meta.ExpectedTokens)
+			correctDisplay = FormatOrderTokensDisplay(meta.ExpectedTokens, meta.OrderMode)
+
+		case "grid_plot":
+			grid := meta.Grid
+			if grid == nil && qDef != nil {
+				grid = qDef.Grid
+			}
+			if grid == nil {
+				return fmt.Errorf("%w: 网格作图题缺少网格元数据", ErrInvalidPayload)
+			}
+			if len(req.PlotPoints) == 0 || len(req.PlotPoints) > 64 {
+				return fmt.Errorf("%w: 网格作图题 plot_points 数量不合法", ErrInvalidPayload)
+			}
+			seenPts := make(map[[2]int]bool, len(req.PlotPoints))
+			for _, pt := range req.PlotPoints {
+				if pt[0] < 0 || pt[0] > grid.Cols || pt[1] < 0 || pt[1] > grid.Rows {
+					return fmt.Errorf("%w: 格点 (%d,%d) 超出网格范围 [0..%d, 0..%d]", ErrInvalidPayload, pt[0], pt[1], grid.Cols, grid.Rows)
+				}
+				if seenPts[pt] {
+					return fmt.Errorf("%w: 格点 (%d,%d) 重复", ErrInvalidPayload, pt[0], pt[1])
+				}
+				seenPts[pt] = true
+			}
+			isAnswerCorrect = CheckGridPlot(req.PlotPoints, grid)
+			if len(grid.ExpectedPoints) > 0 {
+				correctPoints = append([][2]int(nil), grid.ExpectedPoints...)
+			}
+			correctDisplay = FormatGridPlotDisplay(grid)
+
 		default:
 			return fmt.Errorf("%w: 未知题型 %s", ErrInvalidPayload, qType)
 		}
@@ -569,6 +862,13 @@ func (s *Service) SubmitAnswer(ctx context.Context, user *auth.User, req SubmitR
 		dr, err := loadOrInitDailyRow(ctx, conn, user.ID, dayKey, nowMs, snap)
 		if err != nil {
 			return err
+		}
+		// 防止提前批量预取多题绕过连错冷静期
+		if dr.CooldownUntilMs > nowMs {
+			return &CooldownError{
+				RetryAfterMs:    dr.CooldownUntilMs - nowMs,
+				CooldownUntilMs: dr.CooldownUntilMs,
+			}
 		}
 
 		elapsedMs := nowMs - issuedAtMs
@@ -596,8 +896,8 @@ func (s *Service) SubmitAnswer(ctx context.Context, user *auth.User, req SubmitR
 			verdict = "correct"
 		}
 
-		// L5: 更新盲点行为窗口（同槽位连点 & 近 4 题贴边速点低准）
-		if qType == "choice" && chosenSlot >= 0 {
+		// L5: 更新盲点行为窗口（同槽位连点仅统计多选一的 choice / listen_choice，不误伤二选一 true_false）
+		if (qType == "choice" || qType == "listen_choice") && chosenSlot >= 0 {
 			if chosenSlot == dr.SameSlotLast {
 				dr.SameSlotStreak++
 			} else {
@@ -642,7 +942,7 @@ func (s *Service) SubmitAnswer(ctx context.Context, user *auth.User, req SubmitR
 			if sameSlotTrigger <= 0 {
 				sameSlotTrigger = 5
 			}
-			triggeredBySlot := qType == "choice" && dr.SameSlotStreak >= sameSlotTrigger
+			triggeredBySlot := (qType == "choice" || qType == "listen_choice") && dr.SameSlotStreak >= sameSlotTrigger
 			triggeredByFastLowAcc := false
 			if len(dr.Meta.RecentWindow) >= winSize {
 				allFast := true
@@ -689,6 +989,12 @@ func (s *Service) SubmitAnswer(ctx context.Context, user *auth.User, req SubmitR
 		var notice string
 
 		if verdict == "correct" {
+			// 答对后才将错题移出回炉队列（避免刷新/切科目丢失到期错题）
+			if _, err := conn.ExecContext(ctx, `
+				DELETE FROM quiz_wrong_queue WHERE user_id = ? AND question_id = ?
+			`, user.ID, questionID); err != nil {
+				return fmt.Errorf("clear wrong question on correct: %w", err)
+			}
 			dr.ConsecutiveWrong = 0
 			dr.CorrectCount++
 
@@ -843,6 +1149,27 @@ func (s *Service) SubmitAnswer(ctx context.Context, user *auth.User, req SubmitR
 			}
 		}
 
+		// 答对有效题目（首答或二答订正，非专注惩戒期，且在每日 30 题护眼全额额度内）补充出击燃料
+		fuelCfg := snap.Progression.Rules.NormalizedBattleFuel()
+		fuelAward := 0
+		if verdict == "correct" && !dr.Meta.FocusMode && attemptNo <= 2 {
+			if dr.AnsweredCount > quizCfg.DailyEyeCareCap.FullRewardLimit {
+				notice = appendNotice(notice, fmt.Sprintf("今日护眼燃料已达上限（%d题/%d格），继续答题可巩固知识！", quizCfg.DailyEyeCareCap.FullRewardLimit, fuelCfg.MaxFuel))
+			} else {
+				var fErr error
+				var fuelFull bool
+				fuelAward, fuelFull, fErr = chargeBattleFuel(ctx, conn, user.ID, fuelCfg, instanceID, nowMs)
+				if fErr != nil {
+					return fErr
+				}
+				if fuelAward > 0 {
+					notice = appendNotice(notice, fmt.Sprintf("出击燃料 +%d（每答对 %d 题充 1 格，可出击对战！）", fuelAward, fuelCfg.QuestionsPerBattle))
+				} else if fuelFull {
+					notice = appendNotice(notice, fmt.Sprintf("出击燃料已满（%d/%d），先打一场避免溢出！", fuelCfg.MaxFuel, fuelCfg.MaxFuel))
+				}
+			}
+		}
+
 		// L6: 仅首答新题 (attemptNo == 1) 且非专注模式推进 5 题轮次进度，满 5 题原子生成 supply_chests！
 		var chestReward *ChestSummary
 		setSize := quizCfg.SetSize
@@ -920,6 +1247,9 @@ func (s *Service) SubmitAnswer(ctx context.Context, user *auth.User, req SubmitR
 		if err != nil {
 			return err
 		}
+		openFuelCfg := snap.Progression.Rules.NormalizedBattleFuel()
+		wallet.MaxBattleFuel = openFuelCfg.MaxFuel
+		wallet.QuestionsPerBattle = openFuelCfg.QuestionsPerBattle
 		pendingRetry, err := countPendingRetries(ctx, conn, user.ID, effGrade, snap)
 		if err != nil {
 			return err
@@ -940,6 +1270,9 @@ func (s *Service) SubmitAnswer(ctx context.Context, user *auth.User, req SubmitR
 			Verdict:              verdict,
 			IsAnswerCorrect:      isAnswerCorrect,
 			CorrectIndex:         correctIndex,
+			CorrectIndices:       correctIndices,
+			Transcript:           transcript,
+			CorrectPoints:        correctPoints,
 			CorrectAnswerDisplay: correctDisplay,
 			Explanation:          explanation,
 			ElapsedMs:            elapsedMs,
@@ -947,9 +1280,10 @@ func (s *Service) SubmitAnswer(ctx context.Context, user *auth.User, req SubmitR
 			AttemptRewardRatio:   attemptRatio,
 			ExplanationLockMs:    explanationLockMs,
 			Reward: RewardDelta{
-				Credits: creditsAward,
-				Alloys:  alloyAward,
-				Tickets: 0,
+				Credits:    creditsAward,
+				Alloys:     alloyAward,
+				Tickets:    0,
+				BattleFuel: fuelAward,
 			},
 			ChestReward:   chestReward,
 			CooldownCard:  cooldownCard,
@@ -1081,6 +1415,9 @@ func (s *Service) OpenChest(ctx context.Context, user *auth.User, chestID int64)
 		if err != nil {
 			return err
 		}
+		openFuelCfg := snap.Progression.Rules.NormalizedBattleFuel()
+		wallet.MaxBattleFuel = openFuelCfg.MaxFuel
+		wallet.QuestionsPerBattle = openFuelCfg.QuestionsPerBattle
 		result = &OpenChestResult{
 			Chest:       c,
 			BonusChipID: bonusChipID,
@@ -1297,8 +1634,8 @@ func createSetSupplyChest(
 		}
 	} else if dailyAnswered > capCfg.FullRewardLimit {
 		if tickets > 0 {
-			// 31~45 题护眼期停产整券，温和折算为额外信用点
-			credits += tickets * 200
+			// 31~45 题护眼期停产整券，先折算为晶核再折半，保证 5/5 (90晶核) > 4/5 (75晶核) 不倒挂
+			crystals += tickets * 120
 			tickets = 0
 		}
 		crystals = int(math.Round(float64(crystals) * capCfg.HalfRewardMultiplier))
@@ -1424,11 +1761,70 @@ func grantWalletAndLedger(
 	return nil
 }
 
+func appendNotice(base, extra string) string {
+	if base == "" {
+		return extra
+	}
+	return base + " · " + extra
+}
+
+func chargeBattleFuel(
+	ctx context.Context,
+	conn *sql.Conn,
+	userID int64,
+	cfg catalog.BattleFuelConfig,
+	refID string,
+	nowMs int64,
+) (gained int, wasFull bool, err error) {
+	var curFuel, curProg int
+	if err = conn.QueryRowContext(ctx, `
+		SELECT battle_fuel, battle_fuel_progress FROM wallets WHERE user_id = ?
+	`, userID).Scan(&curFuel, &curProg); err != nil {
+		return 0, false, fmt.Errorf("load battle fuel: %w", err)
+	}
+	if curFuel >= cfg.MaxFuel {
+		if curProg != 0 {
+			if _, err = conn.ExecContext(ctx, `
+				UPDATE wallets SET battle_fuel_progress = 0, updated_at = ? WHERE user_id = ?
+			`, nowMs, userID); err != nil {
+				return 0, true, fmt.Errorf("clamp battle fuel progress: %w", err)
+			}
+		}
+		return 0, true, nil
+	}
+	nextProg := curProg + 1
+	nextFuel := curFuel
+	for nextProg >= cfg.QuestionsPerBattle && nextFuel < cfg.MaxFuel {
+		nextProg -= cfg.QuestionsPerBattle
+		nextFuel++
+		gained++
+	}
+	if nextFuel >= cfg.MaxFuel {
+		nextProg = 0
+	}
+	if _, err = conn.ExecContext(ctx, `
+		UPDATE wallets
+		SET battle_fuel = ?, battle_fuel_progress = ?, updated_at = ?
+		WHERE user_id = ?
+	`, nextFuel, nextProg, nowMs, userID); err != nil {
+		return 0, false, fmt.Errorf("update battle fuel: %w", err)
+	}
+	if gained > 0 {
+		if _, err = conn.ExecContext(ctx, `
+			INSERT INTO currency_ledger (user_id, currency, delta, balance_after, reason, ref_id, created_at)
+			VALUES (?, 'battle_fuel', ?, ?, 'quiz_charge', ?, ?)
+		`, userID, gained, nextFuel, refID, nowMs); err != nil {
+			return 0, false, fmt.Errorf("insert battle_fuel ledger: %w", err)
+		}
+	}
+	return gained, false, nil
+}
+
 func loadWallet(ctx context.Context, conn *sql.Conn, userID int64) (WalletSummary, error) {
 	var w WalletSummary
 	err := conn.QueryRowContext(ctx, `
-		SELECT credits, alloy, crystals, tickets FROM wallets WHERE user_id = ?
-	`, userID).Scan(&w.Credits, &w.Alloys, &w.Crystals, &w.Tickets)
+		SELECT credits, alloy, crystals, tickets, battle_fuel, battle_fuel_progress FROM wallets WHERE user_id = ?
+	`, userID).Scan(&w.Credits, &w.Alloys, &w.Crystals, &w.Tickets, &w.BattleFuel, &w.BattleFuelProgress)
 	return w, err
 }
 
@@ -1536,6 +1932,101 @@ func filterByDifficulty(all []catalog.QuizQuestion, diff string) []catalog.QuizQ
 		}
 	}
 	return out
+}
+
+func sanitizeGridForClient(g *catalog.GridSpec) *PublicGrid {
+	if g == nil {
+		return nil
+	}
+	reqPts := 0
+	switch g.Mode {
+	case "symmetry", "translate", "plot_points":
+		reqPts = len(g.ExpectedPoints)
+	case "triangle_area":
+		reqPts = 3
+	case "parallelogram_area", "trapezoid_area":
+		reqPts = 4
+	}
+	var axisX, axisY *int
+	if g.AxisX != nil {
+		v := *g.AxisX
+		axisX = &v
+	}
+	if g.AxisY != nil {
+		v := *g.AxisY
+		axisY = &v
+	}
+	var given [][2]int
+	if g.GivenPoints != nil {
+		given = append([][2]int(nil), g.GivenPoints...)
+	}
+	return &PublicGrid{
+		Cols:               g.Cols,
+		Rows:               g.Rows,
+		Mode:               g.Mode,
+		AxisX:              axisX,
+		AxisY:              axisY,
+		GivenPoints:        given,
+		TargetArea:         g.TargetArea,
+		TranslateDx:        g.TranslateDx,
+		TranslateDy:        g.TranslateDy,
+		PromptLabel:        g.PromptLabel,
+		RequiredPointCount: reqPts,
+	}
+}
+
+func pickNextPassageQuestion(
+	ctx context.Context,
+	conn *sql.Conn,
+	userID int64,
+	setID string,
+	eligible []catalog.QuizQuestion,
+	qByID map[string]catalog.QuizQuestion,
+) (catalog.QuizQuestion, bool, error) {
+	rows, err := conn.QueryContext(ctx, `
+		SELECT question_id, meta_json
+		FROM quiz_attempts
+		WHERE user_id = ? AND set_id = ? AND status IN ('correct', 'wrong', 'too_fast')
+		ORDER BY submitted_at_ms DESC, rowid DESC
+	`, userID, setID)
+	if err != nil {
+		return catalog.QuizQuestion{}, false, err
+	}
+	answered := make(map[string]bool)
+	activePassageID := ""
+	first := true
+	for rows.Next() {
+		var qid, metaJSON string
+		if err := rows.Scan(&qid, &metaJSON); err != nil {
+			rows.Close()
+			return catalog.QuizQuestion{}, false, err
+		}
+		answered[qid] = true
+		if first {
+			first = false
+			if strings.HasPrefix(strings.TrimSpace(metaJSON), "{") {
+				var m attemptMeta
+				if json.Unmarshal([]byte(metaJSON), &m) == nil && m.PassageID != "" {
+					activePassageID = m.PassageID
+				}
+			}
+			if activePassageID == "" {
+				if q, ok := qByID[qid]; ok && q.PassageID != "" {
+					activePassageID = q.PassageID
+				}
+			}
+		}
+	}
+	rows.Close()
+	if activePassageID == "" {
+		return catalog.QuizQuestion{}, false, nil
+	}
+	for _, q := range eligible {
+		if q.PassageID == activePassageID && !answered[q.ID] {
+			return q, true, nil
+		}
+	}
+	return catalog.QuizQuestion{}, false, nil
 }
 
 func pickLeastRecentlySeen(ctx context.Context, conn *sql.Conn, userID int64, candidates []catalog.QuizQuestion) (catalog.QuizQuestion, error) {

@@ -1,0 +1,1048 @@
+/* ==========================================================================
+   IRON CLASH // 铁拳对决 v7.0 — 多题型与交互几何 SVG 组件样式
+   - 深灰蓝战术蓝图配色（#0b1524 底板 + #38bdf8 青色线条 + #fbbf24 琥珀虚线）
+   - 适配 desktop 1280×720、tablet 1024×768、mobile landscape 844×390
+   - 零外链资源，零溢出，触控热区友好
+   ========================================================================== */
+
+/* ---- 题型彩色徽章 ---- */
+.qw-type-badge {
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  border-width: 1px;
+  border-style: solid;
+}
+
+.qw-type-badge.type-choice {
+  color: #bae6fd;
+  border-color: rgba(56, 189, 248, 0.45);
+  background: rgba(14, 116, 144, 0.25);
+}
+
+.qw-type-badge.type-tf {
+  color: #a7f3d0;
+  border-color: rgba(52, 211, 153, 0.45);
+  background: rgba(6, 78, 59, 0.35);
+}
+
+.qw-type-badge.type-multi {
+  color: #e9d5ff;
+  border-color: rgba(192, 132, 252, 0.5);
+  background: rgba(88, 28, 135, 0.34);
+}
+
+.qw-type-badge.type-fill,
+.qw-type-badge.type-multiblank {
+  color: #fde68a;
+  border-color: rgba(251, 191, 36, 0.5);
+  background: rgba(120, 53, 15, 0.34);
+}
+
+.qw-type-badge.type-text {
+  color: #fecdd3;
+  border-color: rgba(251, 113, 133, 0.48);
+  background: rgba(136, 19, 55, 0.3);
+}
+
+.qw-type-badge.type-order {
+  color: #99f6e4;
+  border-color: rgba(45, 212, 191, 0.48);
+  background: rgba(17, 94, 89, 0.34);
+}
+
+.qw-type-badge.type-listen {
+  color: #c7d2fe;
+  border-color: rgba(129, 140, 248, 0.52);
+  background: rgba(49, 46, 129, 0.36);
+}
+
+.qw-type-badge.type-grid {
+  color: #7dd3fc;
+  border-color: rgba(56, 189, 248, 0.62);
+  background: rgba(8, 47, 73, 0.52);
+}
+
+/* ---- 通用小提示 / 迷你按钮 ---- */
+.qw-widget-note {
+  font-size: 11.5px;
+  color: #93c5fd;
+  letter-spacing: 0.01em;
+}
+
+.qw-mini-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 28px;
+  padding: 2px 9px;
+  border: 1px solid rgba(148, 163, 184, 0.38);
+  background: rgba(15, 23, 42, 0.85);
+  color: #e2e8f0;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+  white-space: nowrap;
+}
+
+.qw-mini-btn:hover:not(:disabled) {
+  border-color: #38bdf8;
+  background: rgba(14, 116, 144, 0.28);
+  color: #f0f9ff;
+}
+
+.qw-mini-btn.is-active {
+  border-color: #fbbf24;
+  background: rgba(120, 53, 15, 0.45);
+  color: #fde68a;
+}
+
+.qw-mini-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+/* ---- 阅读短文卡片 ---- */
+.qw-passage-card {
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  border-left: 3px solid #38bdf8;
+  background: rgba(8, 19, 34, 0.88);
+  padding: 8px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.qw-passage-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.qw-passage-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: #bae6fd;
+}
+
+.qw-passage-body {
+  font-size: 13px;
+  line-height: 1.52;
+  color: #e2e8f0;
+  max-height: 92px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  padding-right: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(56, 189, 248, 0.45) rgba(15, 23, 42, 0.5);
+}
+
+.qw-passage-body::-webkit-scrollbar {
+  width: 5px;
+}
+
+.qw-passage-body::-webkit-scrollbar-thumb {
+  background: rgba(56, 189, 248, 0.45);
+  border-radius: 99px;
+}
+
+/* ---- 内联 SVG 几何图 ---- */
+.qw-figure-card {
+  border: 1px solid rgba(56, 189, 248, 0.38);
+  background: #0b1524;
+  padding: 4px 6px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+}
+
+.qw-figure-svg {
+  width: auto;
+  max-width: 100%;
+  max-height: 122px;
+  height: auto;
+  display: block;
+  margin: 0 auto;
+}
+
+/* ---- 交互几何坐标画图（grid_plot） ---- */
+.qw-grid-widget {
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  background: rgba(8, 17, 31, 0.94);
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.qw-grid-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.qw-grid-status-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.qw-grid-pill {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  background: rgba(15, 23, 42, 0.8);
+  color: #cbd5e1;
+}
+
+.qw-grid-pill.is-count {
+  border-color: rgba(56, 189, 248, 0.45);
+  color: #7dd3fc;
+}
+
+.qw-grid-pill.is-count.is-ready {
+  border-color: rgba(52, 211, 153, 0.65);
+  color: #6ee7b7;
+  background: rgba(6, 78, 59, 0.4);
+}
+
+.qw-grid-pill.is-target {
+  border-color: rgba(251, 191, 36, 0.55);
+  color: #fde68a;
+  background: rgba(120, 53, 15, 0.32);
+}
+
+.qw-grid-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.qw-grid-svg-host {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  overflow: hidden;
+}
+
+.qw-grid-svg {
+  width: auto;
+  max-width: 100%;
+  max-height: 230px;
+  height: auto;
+  display: block;
+  margin: 0 auto;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+.qw-grid-hit {
+  cursor: pointer;
+}
+
+.qw-grid-hit:hover {
+  fill: rgba(56, 189, 248, 0.2);
+}
+
+.qw-grid-coords {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  min-height: 20px;
+}
+
+.qw-grid-hint {
+  font-size: 11px;
+  color: var(--hub-text-muted);
+}
+
+.qw-coord-chip {
+  font-size: 11px;
+  padding: 1px 6px;
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  background: rgba(14, 116, 144, 0.22);
+  color: #bae6fd;
+}
+
+.qw-coord-chip.is-answer {
+  border-color: rgba(52, 211, 153, 0.55);
+  background: rgba(6, 78, 59, 0.38);
+  color: #a7f3d0;
+}
+
+/* ---- 判断题（true_false） ---- */
+.qw-tf-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.qw-tf-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 50px;
+  padding: 8px 14px;
+  border: 1px solid var(--hub-border-strong);
+  background: rgba(15, 21, 33, 0.88);
+  color: var(--hub-text-primary);
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease, transform 120ms ease;
+}
+
+.qw-tf-btn:hover:not(:disabled) {
+  border-color: #38bdf8;
+  background: rgba(14, 116, 144, 0.24);
+}
+
+.qw-tf-btn.is-true .qw-tf-icon {
+  color: #34d399;
+}
+
+.qw-tf-btn.is-false .qw-tf-icon {
+  color: #fb7185;
+}
+
+.qw-tf-icon {
+  font-size: 20px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.qw-tf-btn.selected {
+  border-color: var(--mecha-accent);
+  background: rgba(var(--mecha-accent-rgb), 0.24);
+}
+
+.qw-tf-btn.correct {
+  border-color: var(--hub-text-delta-up);
+  background: rgba(6, 56, 40, 0.72);
+  color: #d1fae5;
+}
+
+.qw-tf-btn.wrong {
+  border-color: rgba(251, 146, 60, 0.72);
+  background: rgba(68, 38, 18, 0.54);
+  color: #fed7aa;
+}
+
+/* ---- 多选题（multi_choice） ---- */
+.qw-multi-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.qw-checkbox {
+  font-size: 16px;
+  line-height: 1;
+  color: #94a3b8;
+  flex-shrink: 0;
+}
+
+.qw-checkbox.is-checked {
+  color: #38bdf8;
+}
+
+.qw-opt-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.quiz-option-btn.qw-missed {
+  border: 1.5px dashed #fbbf24;
+  background: rgba(69, 44, 14, 0.42);
+  color: #fde68a;
+}
+
+/* ---- 多空填空（multi_blank） ---- */
+.qw-blanks-area {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.qw-blanks-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 8px;
+}
+
+.qw-blank-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  background: rgba(11, 21, 36, 0.72);
+}
+
+.qw-blank-label {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #bae6fd;
+  white-space: nowrap;
+}
+
+.qw-blank-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+
+.qw-blank-input {
+  min-height: 36px;
+  padding: 4px 8px;
+  width: 100%;
+  min-width: 0;
+}
+
+.qw-blank-pad-row {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.qw-compact-numpad {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.qw-compact-numpad .quiz-numpad-btn {
+  min-height: 36px;
+  font-size: 14px;
+}
+
+/* ---- 文本 / 拼写 / 默写（fill_text） ---- */
+.qw-text-area {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.qw-text-input {
+  font-size: 16px;
+  min-height: 44px;
+  letter-spacing: 0.02em;
+}
+
+.qw-text-input.is-en {
+  font-family: var(--hub-font-mono);
+  letter-spacing: 0.04em;
+}
+
+/* ---- 连词 / 排序（order_tokens） ---- */
+.qw-order-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.qw-order-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.qw-order-zone {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 10px;
+}
+
+.qw-order-slot-zone {
+  min-height: 50px;
+  border: 1.5px dashed rgba(56, 189, 248, 0.52);
+  background: rgba(8, 22, 38, 0.85);
+}
+
+.qw-order-pool-zone {
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  background: rgba(11, 17, 29, 0.65);
+  min-height: 46px;
+}
+
+.qw-order-placeholder {
+  font-size: 12px;
+  color: var(--hub-text-muted);
+}
+
+.qw-token-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 5px 12px;
+  border: 1px solid rgba(56, 189, 248, 0.48);
+  border-radius: 6px;
+  background: rgba(15, 29, 48, 0.92);
+  color: #f0f9ff;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 110ms ease, background-color 130ms ease, border-color 130ms ease, opacity 130ms ease;
+}
+
+.qw-token-chip.is-char {
+  min-width: 38px;
+  min-height: 38px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 16px;
+}
+
+.qw-token-chip:hover:not(:disabled) {
+  border-color: #7dd3fc;
+  background: rgba(14, 116, 144, 0.42);
+  transform: translateY(-1px);
+}
+
+.qw-token-chip.is-selected {
+  border-color: #34d399;
+  background: rgba(6, 78, 59, 0.58);
+  color: #ecfdf5;
+}
+
+.qw-token-chip.is-used {
+  opacity: 0.28;
+  border-style: dashed;
+  cursor: not-allowed;
+}
+
+.qw-token-seq-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 17px;
+  height: 17px;
+  border-radius: 99px;
+  background: rgba(52, 211, 153, 0.25);
+  color: #6ee7b7;
+  font-size: 10.5px;
+}
+
+/* ---- 听力单选（listen_choice） ---- */
+.qw-listen-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.qw-audio-deck {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 1px solid rgba(129, 140, 248, 0.48);
+  background: linear-gradient(135deg, rgba(15, 23, 42, 0.94), rgba(30, 27, 75, 0.65));
+}
+
+.qw-audio-play-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 6px 16px;
+  border: 1px solid #818cf8;
+  background: rgba(79, 70, 229, 0.34);
+  color: #eef2ff;
+  font-size: 14.5px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.qw-audio-play-btn:hover {
+  background: rgba(99, 102, 241, 0.48);
+}
+
+.qw-audio-play-btn.is-playing {
+  border-color: #34d399;
+  background: rgba(6, 95, 70, 0.56);
+  color: #d1fae5;
+}
+
+.qw-audio-icon {
+  font-size: 14px;
+}
+
+.qw-wave {
+  display: inline-flex;
+  align-items: center;
+  gap: 2.5px;
+  height: 16px;
+}
+
+.qw-wave-bar {
+  display: inline-block;
+  width: 3px;
+  height: 5px;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: 0.6;
+}
+
+.qw-wave.is-playing .qw-wave-bar {
+  opacity: 1;
+  animation: qwWavePulse 720ms ease-in-out infinite;
+}
+
+.qw-wave.is-playing .qw-wave-bar:nth-child(2) {
+  animation-delay: 120ms;
+}
+
+.qw-wave.is-playing .qw-wave-bar:nth-child(3) {
+  animation-delay: 240ms;
+}
+
+.qw-wave.is-playing .qw-wave-bar:nth-child(4) {
+  animation-delay: 360ms;
+}
+
+.qw-wave.is-playing .qw-wave-bar:nth-child(5) {
+  animation-delay: 480ms;
+}
+
+@keyframes qwWavePulse {
+  0%, 100% {
+    height: 4px;
+  }
+  50% {
+    height: 16px;
+  }
+}
+
+.qw-audio-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.qw-audio-error {
+  width: 100%;
+  font-size: 11.5px;
+  color: #fda4af;
+}
+
+/* ---- 听力原文反馈块（仅交卷后显示） ---- */
+.qw-transcript-box {
+  margin-top: 4px;
+  padding: 6px 9px;
+  border: 1px solid rgba(129, 140, 248, 0.42);
+  background: rgba(30, 27, 75, 0.46);
+  color: #e0e7ff;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.qw-space-btn {
+  min-height: 38px;
+  padding: 0 9px;
+  white-space: nowrap;
+}
+
+.qw-frac-accent-btn {
+  border-color: rgba(56, 189, 248, 0.62);
+  background: rgba(14, 116, 144, 0.34);
+  color: #e0f2fe;
+  font-weight: 800;
+}
+
+.qw-frac-accent-btn:hover:not(:disabled) {
+  border-color: #7dd3fc;
+  background: rgba(14, 116, 144, 0.52);
+}
+
+.quiz-opt-note.is-correct {
+  color: #a7f3d0;
+  border-color: rgba(52, 211, 153, 0.55);
+  background: rgba(6, 78, 59, 0.5);
+}
+
+.quiz-meta-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.quiz-meta-hint-btn {
+  min-height: 24px !important;
+  padding: 0 8px !important;
+  font-size: 11px !important;
+  white-space: nowrap;
+}
+
+/* ---- 手机横屏紧凑适配（844×390 / max-height: 500px） ---- */
+@media (max-height: 500px) {
+  .qw-passage-body {
+    max-height: 68px;
+    font-size: 12px;
+    line-height: 1.44;
+  }
+
+  .qw-figure-svg {
+    max-height: 92px;
+  }
+
+  .qw-grid-svg {
+    max-height: 190px;
+  }
+
+  .qw-tf-btn {
+    min-height: 42px;
+    font-size: 13.5px;
+  }
+
+  .qw-order-slot-zone {
+    min-height: 42px;
+    padding: 6px 8px;
+  }
+
+  .qw-order-pool-zone {
+    min-height: 38px;
+    padding: 6px 8px;
+  }
+
+  .qw-token-chip {
+    min-height: 32px;
+    padding: 3px 9px;
+    font-size: 13px;
+  }
+
+  .qw-token-chip.is-char {
+    min-width: 34px;
+    min-height: 34px;
+  }
+
+  .qw-audio-play-btn {
+    min-height: 36px;
+    padding: 4px 12px;
+    font-size: 13px;
+  }
+}
+
+/* ---- 平板与中等屏微调（<= 1024px） ---- */
+@media (max-width: 1024px) {
+  .qw-blanks-grid {
+    grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qw-wave.is-playing .qw-wave-bar {
+    animation: none;
+    height: 11px;
+  }
+}
+
+/* ==========================================================================
+   教科书级数学排版（竖排分数 / 带分数 / 上标单位 / 斜体变量 / 实时分数预览）
+   纯本地 CSS 实现，零外链 CDN 字体
+   ========================================================================== */
+.math-mixed {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.14em;
+  vertical-align: middle;
+  margin: 0 0.08em;
+}
+
+.math-whole {
+  font-family: 'Cambria Math', 'STIX Two Math', 'Noto Serif Math', 'Times New Roman', serif;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.math-frac {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  margin: 0.06em 0.14em;
+  padding: 0 0.06em;
+  font-family: 'Cambria Math', 'STIX Two Math', 'Noto Serif Math', 'Times New Roman', serif;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.9em;
+  line-height: 1.08;
+}
+
+.math-num {
+  display: block;
+  width: 100%;
+  text-align: center;
+  padding: 0 0.2em 0.09em;
+  border-bottom: 1.5px solid currentColor;
+  font-weight: 700;
+}
+
+.math-den {
+  display: block;
+  width: 100%;
+  text-align: center;
+  padding: 0.09em 0.2em 0;
+  font-weight: 700;
+}
+
+.math-sup-wrap {
+  display: inline;
+  white-space: nowrap;
+}
+
+.math-sup {
+  font-size: 0.72em;
+  line-height: 0;
+  vertical-align: super;
+  margin-left: 0.04em;
+  font-family: 'Cambria Math', 'STIX Two Math', 'Times New Roman', serif;
+}
+
+.math-var {
+  font-family: 'Cambria Math', 'STIX Two Math', 'Times New Roman', Georgia, serif;
+  font-style: italic;
+  font-weight: 600;
+  padding: 0 0.04em;
+}
+
+.math-op {
+  font-family: 'Cambria Math', 'STIX Two Math', 'Times New Roman', serif;
+  padding: 0 0.08em;
+}
+
+.has-math-frac {
+  line-height: 2.15 !important;
+}
+
+.quiz-option-btn.has-math-frac {
+  padding-top: 10px;
+  padding-bottom: 10px;
+  min-height: 56px;
+}
+
+.qw-token-chip.has-math-frac {
+  min-height: 46px;
+  padding: 6px 12px;
+}
+
+.math-live-preview {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  padding: 4px 10px;
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  background: rgba(8, 30, 52, 0.85);
+  color: #bae6fd;
+  font-size: 13.5px;
+  min-height: 36px;
+}
+
+.math-live-preview[hidden] {
+  display: none;
+}
+
+.math-live-preview-label {
+  font-size: 11.5px;
+  color: #7dd3fc;
+}
+
+.math-live-preview .math-frac {
+  font-size: 0.96em;
+  color: #f0f9ff;
+}
+
+/* 循环小数首尾圆点（北师大版五上重点） */
+.math-repeat-group {
+  display: inline-flex;
+  align-items: baseline;
+  font-family: 'Cambria Math', 'STIX Two Math', 'Times New Roman', serif;
+}
+
+.math-repeat-dot {
+  position: relative;
+  display: inline-block;
+  font-variant-numeric: tabular-nums;
+}
+
+.math-repeat-dot::before {
+  content: '';
+  position: absolute;
+  top: -0.22em;
+  left: 50%;
+  width: 0.19em;
+  height: 0.19em;
+  border-radius: 50%;
+  background: currentColor;
+  transform: translateX(-50%);
+}
+
+/* 平方根符号 + 顶横线 */
+.math-sqrt {
+  display: inline-flex;
+  align-items: stretch;
+  vertical-align: middle;
+  margin: 0 0.08em;
+}
+
+.math-sqrt-sign {
+  font-family: 'Cambria Math', 'STIX Two Math', 'Times New Roman', serif;
+  font-size: 1.08em;
+  line-height: 1.05;
+  padding-right: 0.04em;
+  transform: translateY(-0.02em);
+}
+
+.math-sqrt-body {
+  border-top: 1.5px solid currentColor;
+  padding: 0.06em 0.18em 0 0.1em;
+  line-height: 1.15;
+}
+
+/* 几何 / 推理 / 括号 / 省略号符号 */
+.math-geom-sym,
+.math-pi {
+  font-family: 'Cambria Math', 'STIX Two Math', 'Times New Roman', serif;
+  padding: 0 0.06em;
+}
+
+.math-pi {
+  font-style: italic;
+}
+
+.math-deg {
+  font-family: 'Cambria Math', 'STIX Two Math', 'Times New Roman', serif;
+  margin-left: 0.02em;
+}
+
+.math-ellipsis {
+  font-family: 'Cambria Math', 'Times New Roman', serif;
+  letter-spacing: 0.04em;
+  padding: 0 0.08em;
+}
+
+.math-paren {
+  font-family: 'Cambria Math', 'STIX Two Math', 'Times New Roman', serif;
+  font-weight: 500;
+  padding: 0 0.04em;
+}
+
+/* 可展开教科书数学符号抽屉（∑ 符号） */
+.math-sym-toggle-btn {
+  border-color: rgba(56, 189, 248, 0.5);
+  color: #7dd3fc;
+  background: rgba(14, 116, 144, 0.22);
+}
+
+.math-sym-toggle-btn.is-active {
+  border-color: #fbbf24;
+  color: #fde68a;
+  background: rgba(120, 53, 15, 0.44);
+}
+
+.math-sym-drawer {
+  border: 1px solid rgba(56, 189, 248, 0.36);
+  background: rgba(8, 17, 31, 0.94);
+  padding: 5px 7px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.math-sym-drawer[hidden] {
+  display: none;
+}
+
+.math-sym-group {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.math-sym-group-label {
+  font-size: 10px;
+  font-weight: 700;
+  color: #93c5fd;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  padding-top: 5px;
+  min-width: 54px;
+}
+
+.math-sym-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  flex: 1;
+}
+
+.math-sym-key {
+  min-width: 28px;
+  min-height: 26px;
+  padding: 2px 6px;
+  border: 1px solid rgba(148, 163, 184, 0.32);
+  background: rgba(15, 29, 48, 0.88);
+  color: #f0f9ff;
+  font-family: 'Cambria Math', 'STIX Two Math', 'Times New Roman', serif;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+.math-sym-key:hover {
+  border-color: #38bdf8;
+  background: rgba(14, 116, 144, 0.4);
+}
+
+@media (max-height: 500px) {
+  .has-math-frac {
+    line-height: 1.92 !important;
+  }
+
+  .math-frac {
+    font-size: 0.86em;
+  }
+
+  .qw-token-chip.has-math-frac {
+    min-height: 38px;
+  }
+
+  .math-sym-drawer {
+    padding: 4px 6px;
+    gap: 3px;
+  }
+
+  .math-sym-group-label {
+    font-size: 9.5px;
+    min-width: 48px;
+    padding-top: 3px;
+  }
+
+  .math-sym-key {
+    min-width: 25px;
+    min-height: 23px;
+    font-size: 12px;
+    padding: 1px 4px;
+  }
+}

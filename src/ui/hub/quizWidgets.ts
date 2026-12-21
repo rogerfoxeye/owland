@@ -1,0 +1,2285 @@
+/**
+ * IRON CLASH // 铁拳对决 v7.0 — 多题型与交互几何 SVG 组件 (`src/ui/hub/quizWidgets.ts`)
+ *
+ * - 全部 DOM 与 SVG 均通过 `document.createElement` / `document.createElementNS` 构造（零 innerHTML / 零 XSS）
+ * - 零外链 CDN / 零外部图片 / 仅解析同源相对音频资源
+ * - 覆盖：
+ *   1. 题型徽章 `getQuestionTypeBadge`
+ *   2. 阅读短文卡片 `renderPassageCard`（支持折叠与紧凑横屏滚动）
+ *   3. 程序化内联 SVG 几何图 `renderQuizFigure`（9 种图型）
+ *   4. 交互几何坐标画图 `renderGridPlotWidget`（对称/平移/三角形/平行四边形/梯形/描点）
+ *   5. 判断题 `renderTrueFalseWidget`
+ *   6. 多选题 `renderMultiChoiceWidget`
+ *   7. 多空填空 `renderMultiBlankWidget`（含可选紧凑数字盘）
+ *   8. 默写/拼写文本填空 `renderFillTextWidget`
+ *   9. 连词/排序 `renderOrderTokensWidget`（按池索引跟踪，支持重复词块）
+ *   10. 听力单选 `QuizListenAudioController` + `renderListenChoiceWidget`（交卷前绝不展示原文）
+ */
+
+import type {
+  QuizBlankSpec,
+  QuizFigure,
+  QuizGridSpec,
+  QuizInputMode,
+  QuizOrderMode,
+  QuizQuestionType,
+} from '../../api/client';
+import {
+  appendMathText,
+  appendSvgMathText,
+  drawSvgMathLabelGroup,
+  hasPreviewableMathSyntax,
+  setMathText,
+} from './mathTypography';
+
+export interface MathSymbolDef {
+  readonly label: string;
+  readonly insert: string;
+  readonly title: string;
+  readonly cursorBack?: number;
+}
+
+export interface MathSymbolGroup {
+  readonly label: string;
+  readonly symbols: readonly MathSymbolDef[];
+}
+
+export const MATH_SYMBOL_GROUPS: readonly MathSymbolGroup[] = [
+  {
+    label: '关系与运算',
+    symbols: [
+      { label: '＋', insert: '＋', title: '加号' },
+      { label: '−', insert: '−', title: '减号' },
+      { label: '×', insert: '×', title: '乘号' },
+      { label: '÷', insert: '÷', title: '除号' },
+      { label: '＝', insert: '=', title: '等于' },
+      { label: '≠', insert: '≠', title: '不等于' },
+      { label: '≈', insert: '≈', title: '约等于' },
+      { label: '＜', insert: '<', title: '小于' },
+      { label: '＞', insert: '>', title: '大于' },
+      { label: '≤', insert: '≤', title: '小于等于' },
+      { label: '≥', insert: '≥', title: '大于等于' },
+      { label: '±', insert: '±', title: '正负' },
+      { label: '∶', insert: '∶', title: '比号' },
+      { label: '％', insert: '%', title: '百分号' },
+      { label: '‰', insert: '‰', title: '千分号' },
+      { label: '……', insert: '……', title: '余数省略号' },
+    ],
+  },
+  {
+    label: '分数与指数',
+    symbols: [
+      { label: 'a/b', insert: '/', title: '分数线（如 3/5）' },
+      { label: 'x²', insert: '²', title: '平方' },
+      { label: 'x³', insert: '³', title: '立方' },
+      { label: '√', insert: '√(', title: '平方根' },
+      { label: 'π', insert: 'π', title: '圆周率' },
+      { label: '·', insert: '·', title: '点乘' },
+      { label: '( )', insert: '()', title: '圆括号', cursorBack: 1 },
+      { label: '[ ]', insert: '[]', title: '方括号', cursorBack: 1 },
+      { label: '{ }', insert: '{}', title: '花括号', cursorBack: 1 },
+    ],
+  },
+  {
+    label: '几何与推理',
+    symbols: [
+      { label: '∠', insert: '∠', title: '角' },
+      { label: '°', insert: '°', title: '度' },
+      { label: '△', insert: '△', title: '三角形' },
+      { label: '▱', insert: '▱', title: '平行四边形' },
+      { label: '⊥', insert: '⊥', title: '垂直' },
+      { label: '∥', insert: '∥', title: '平行' },
+      { label: '≅', insert: '≅', title: '全等' },
+      { label: '∽', insert: '∽', title: '相似' },
+      { label: '⊙', insert: '⊙', title: '圆' },
+      { label: '⌒', insert: '⌒', title: '弧' },
+      { label: '∵', insert: '∵', title: '因为' },
+      { label: '∴', insert: '∴', title: '所以' },
+    ],
+  },
+];
+
+export function insertTextIntoInput(
+  input: HTMLInputElement,
+  insertText: string,
+  cursorBack = 0,
+): string {
+  const cur = input.value;
+  const start = input.selectionStart ?? cur.length;
+  const end = input.selectionEnd ?? cur.length;
+  const next = cur.slice(0, start) + insertText + cur.slice(end);
+  input.value = next;
+  const pos = Math.max(0, start + insertText.length - cursorBack);
+  try {
+    input.focus();
+    input.setSelectionRange(pos, pos);
+  } catch {
+    // ignore focus/selection errors on restricted inputs
+  }
+  return next;
+}
+
+export function renderMathSymbolDrawer(
+  onInsert: (text: string, cursorBack?: number) => void,
+): HTMLElement {
+  const drawer = dom('div', 'math-sym-drawer hub-chamfer-sm');
+  for (const grp of MATH_SYMBOL_GROUPS) {
+    const gEl = dom('div', 'math-sym-group');
+    gEl.appendChild(dom('div', 'math-sym-group-label', grp.label));
+    const grid = dom('div', 'math-sym-grid');
+    for (const sym of grp.symbols) {
+      const btn = dom('button', 'math-sym-key hub-chamfer-sm', sym.label) as HTMLButtonElement;
+      btn.type = 'button';
+      btn.title = sym.title;
+      btn.addEventListener('click', () => {
+        onInsert(sym.insert, sym.cursorBack ?? 0);
+      });
+      grid.appendChild(btn);
+    }
+    gEl.appendChild(grid);
+    drawer.appendChild(gEl);
+  }
+  return drawer;
+}
+
+export function createMathLivePreview(): { el: HTMLElement; update: (raw: string) => void } {
+  const wrap = dom('div', 'math-live-preview hub-chamfer-sm');
+  wrap.hidden = true;
+  const label = dom('span', 'math-live-preview-label', '显示为：');
+  const content = dom('span', 'math-live-preview-content');
+  wrap.append(label, content);
+  const update = (raw: string): void => {
+    if (!hasPreviewableMathSyntax(raw)) {
+      wrap.hidden = true;
+      content.textContent = '';
+      return;
+    }
+    wrap.hidden = false;
+    setMathText(content, raw, { isMathContext: true });
+  };
+  return { el: wrap, update };
+}
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+let svgUniqueSeq = 0;
+
+function nextSvgId(prefix: string): string {
+  svgUniqueSeq += 1;
+  return `qw-${prefix}-${svgUniqueSeq}`;
+}
+
+function dom<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  className?: string,
+  text?: string,
+): HTMLElementTagNameMap[K] {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function svgEl<K extends keyof SVGElementTagNameMap>(
+  tag: K,
+  attrs?: Readonly<Record<string, string | number>>,
+  text?: string,
+): SVGElementTagNameMap[K] {
+  const node = document.createElementNS(SVG_NS, tag);
+  if (attrs) {
+    for (const [k, v] of Object.entries(attrs)) {
+      node.setAttribute(k, String(v));
+    }
+  }
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+const FULLWIDTH_MATH_MAP: Readonly<Record<string, string>> = {
+  '０': '0', '１': '1', '２': '2', '３': '3', '４': '4',
+  '５': '5', '６': '6', '７': '7', '８': '8', '９': '9',
+  '．': '.', '。': '.', '／': '/', '－': '-', '−': '-', '＋': '+', '÷': '/', '\u3000': ' ',
+};
+
+function resolveShadeFill(shade: boolean | string | undefined, defaultFill: string): string {
+  if (typeof shade === 'string' && shade.trim()) return shade.trim();
+  if (shade === false) return 'none';
+  return defaultFill;
+}
+
+function sortPolygonPointsByCentroid(pts: readonly [number, number][]): [number, number][] {
+  if (pts.length <= 2) return pts.map(([x, y]) => [x, y]);
+  const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length;
+  const cy = pts.reduce((s, p) => s + p[1], 0) / pts.length;
+  return [...pts].sort((a, b) => Math.atan2(a[1] - cy, a[0] - cx) - Math.atan2(b[1] - cy, b[0] - cx));
+}
+
+export function normalizeMathInput(raw: string): string {
+  let out = '';
+  for (const ch of raw) {
+    out += FULLWIDTH_MATH_MAP[ch] ?? ch;
+  }
+  return out;
+}
+
+function fmtNum(v: number): string {
+  const rounded = Math.round(v * 100) / 100;
+  return Number.isInteger(rounded) ? String(rounded) : String(rounded);
+}
+
+function fmtDim(val: number | undefined, unit: string, missingLabel = '?'): string {
+  if (val === undefined || !Number.isFinite(val) || val <= 0) {
+    return missingLabel;
+  }
+  return unit ? `${fmtNum(val)} ${unit}` : fmtNum(val);
+}
+
+/** 仅允许同源相对 `./audio/...` 或 `/audio/...` 路径，杜绝外链 CDN、目录穿越与危险协议 */
+export function resolveQuizAssetUrl(rawUrl: string): string | null {
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return null;
+  if (/[\x00-\x1f\x7f\\]/.test(trimmed)) return null;
+  if (/%2e%2e|%5c/i.test(trimmed)) return null;
+  if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed) || trimmed.startsWith('//')) {
+    return null;
+  }
+  const base =
+    typeof import.meta !== 'undefined' && import.meta.env?.BASE_URL
+      ? import.meta.env.BASE_URL
+      : './';
+  const normBase = base.endsWith('/') ? base : `${base}/`;
+  const cleanRel = trimmed.replace(/^\.?\//, '');
+  if (!cleanRel || cleanRel.includes('..') || !cleanRel.startsWith('audio/')) return null;
+  return `${normBase}${cleanRel}`;
+}
+
+export function getQuestionTypeBadge(qType: QuizQuestionType): { label: string; cls: string } {
+  switch (qType) {
+    case 'true_false':
+      return { label: '判断', cls: 'type-tf' };
+    case 'multi_choice':
+      return { label: '多选', cls: 'type-multi' };
+    case 'fill_number':
+      return { label: '填空', cls: 'type-fill' };
+    case 'multi_blank':
+      return { label: '多空', cls: 'type-multiblank' };
+    case 'fill_text':
+      return { label: '默写·拼写', cls: 'type-text' };
+    case 'order_tokens':
+      return { label: '连词·排序', cls: 'type-order' };
+    case 'listen_choice':
+      return { label: '听力', cls: 'type-listen' };
+    case 'grid_plot':
+      return { label: '几何画图', cls: 'type-grid' };
+    case 'choice':
+    default:
+      return { label: '单选', cls: 'type-choice' };
+  }
+}
+
+export function getRequiredPlotPointCount(spec: QuizGridSpec | undefined): number | null {
+  if (!spec) return null;
+  if (
+    spec.requiredPointCount !== undefined &&
+    Number.isFinite(spec.requiredPointCount) &&
+    spec.requiredPointCount > 0
+  ) {
+    return Math.round(spec.requiredPointCount);
+  }
+  switch (spec.mode) {
+    case 'triangle_area':
+      return 3;
+    case 'parallelogram_area':
+    case 'trapezoid_area':
+      return 4;
+    case 'symmetry':
+    case 'translate':
+    case 'plot_points':
+      return spec.givenPoints && spec.givenPoints.length > 0 ? spec.givenPoints.length : null;
+    default:
+      return null;
+  }
+}
+
+// ============================================================================
+// 1. 阅读短文卡片
+// ============================================================================
+
+export function renderPassageCard(
+  title: string | undefined,
+  passage: string,
+  isMathContext = false,
+): HTMLElement {
+  const card = dom('div', 'qw-passage-card hub-chamfer-sm');
+  const header = dom('div', 'qw-passage-header');
+  const badge = dom('span', 'qw-passage-title', title ? `📖 ${title}` : '📖 阅读材料');
+  const toggleBtn = dom('button', 'qw-mini-btn', '收起') as HTMLButtonElement;
+  toggleBtn.type = 'button';
+
+  const body = dom('div', 'qw-passage-body');
+  appendMathText(body, passage, { isMathContext });
+  let expanded = true;
+  toggleBtn.addEventListener('click', () => {
+    expanded = !expanded;
+    body.hidden = !expanded;
+    card.classList.toggle('is-collapsed', !expanded);
+    toggleBtn.textContent = expanded ? '收起' : '展开';
+  });
+
+  header.append(badge, toggleBtn);
+  card.append(header, body);
+  return card;
+}
+
+// ============================================================================
+// 2. 程序化内联 SVG 几何图（9 种图型）
+// ============================================================================
+
+function addBlueprintBackdrop(svg: SVGSVGElement, w: number, h: number): void {
+  const defs = svgEl('defs');
+  const patId = nextSvgId('dotgrid');
+  const pat = svgEl('pattern', {
+    id: patId,
+    width: 18,
+    height: 18,
+    patternUnits: 'userSpaceOnUse',
+  });
+  pat.appendChild(svgEl('circle', { cx: 1.5, cy: 1.5, r: 0.85, fill: 'rgba(56,189,248,0.16)' }));
+  defs.appendChild(pat);
+  svg.appendChild(defs);
+  svg.appendChild(svgEl('rect', { x: 0, y: 0, width: w, height: h, fill: '#0b1524' }));
+  svg.appendChild(svgEl('rect', { x: 0, y: 0, width: w, height: h, fill: `url(#${patId})` }));
+}
+
+function drawRightAngleMark(
+  g: SVGGElement,
+  fx: number,
+  fy: number,
+  dirX: number,
+  dirY: number,
+  size = 8,
+): void {
+  const d = `M ${fx + dirX * size} ${fy} L ${fx + dirX * size} ${fy + dirY * size} L ${fx} ${fy + dirY * size}`;
+  g.appendChild(
+    svgEl('path', {
+      d,
+      fill: 'none',
+      stroke: '#fbbf24',
+      'stroke-width': 1.4,
+      'stroke-linejoin': 'miter',
+    }),
+  );
+}
+
+function drawDimLabel(
+  g: SVGGElement,
+  x: number,
+  y: number,
+  text: string,
+  color = '#e0f2fe',
+  anchor: 'start' | 'middle' | 'end' = 'middle',
+  size = 13,
+): void {
+  drawSvgMathLabelGroup(g, x, y, text, color, anchor, size);
+}
+
+function drawFigureCaption(svg: SVGSVGElement, w: number, label: string | undefined): void {
+  if (!label) return;
+  const g = svgEl('g');
+  const estW = Math.min(w - 20, Math.max(54, label.length * 10 + 18));
+  g.appendChild(
+    svgEl('rect', {
+      x: w - estW - 10,
+      y: 8,
+      width: estW,
+      height: 22,
+      rx: 4,
+      fill: 'rgba(15, 23, 42, 0.92)',
+      stroke: 'rgba(251, 191, 36, 0.55)',
+      'stroke-width': 1,
+    }),
+  );
+  const txtEl = svgEl('text', {
+    x: w - 10 - estW / 2,
+    y: 23,
+    fill: '#fde68a',
+    'font-size': 11.5,
+    'font-weight': 700,
+    'text-anchor': 'middle',
+  });
+  appendSvgMathText(txtEl, label);
+  g.appendChild(txtEl);
+  svg.appendChild(g);
+}
+
+function drawAltitudeLine(
+  g: SVGGElement,
+  x: number,
+  topY: number,
+  bottomY: number,
+  markDirX: number,
+  text: string,
+  labelOffsetX = 6,
+  anchor: 'start' | 'end' = 'start',
+): void {
+  g.appendChild(
+    svgEl('line', {
+      x1: x,
+      y1: topY,
+      x2: x,
+      y2: bottomY,
+      stroke: '#fbbf24',
+      'stroke-width': 1.8,
+      'stroke-dasharray': '5 4',
+    }),
+  );
+  drawRightAngleMark(g, x, bottomY, markDirX, -1, 8);
+  drawDimLabel(g, x + labelOffsetX, (topY + bottomY) / 2, text, '#fde68a', anchor, 12.5);
+}
+
+export function renderQuizFigure(figure: QuizFigure): HTMLElement {
+  const wrap = dom('div', 'qw-figure-card hub-chamfer-sm');
+  const unit = figure.unit ?? '';
+  const showAlt = figure.showAltitude !== false;
+
+  const isCircle = figure.kind === 'fraction_circle';
+  const isBar = figure.kind === 'fraction_bar';
+  const vw = isCircle ? 260 : isBar ? 380 : 380;
+  const vh = isCircle ? 168 : isBar ? 104 : 184;
+
+  const svg = svgEl('svg', {
+    class: 'qw-figure-svg',
+    viewBox: `0 0 ${vw} ${vh}`,
+    role: 'img',
+    'aria-label': figure.label || figure.kind,
+  });
+  addBlueprintBackdrop(svg, vw, vh);
+  const g = svgEl('g');
+  svg.appendChild(g);
+
+  const missingHText =
+    figure.label && figure.label.includes('?') && figure.label.includes('高')
+      ? figure.label
+      : '高 = ?';
+
+  switch (figure.kind) {
+    case 'rect': {
+      const rw = Math.max(1, figure.width ?? 12);
+      const rh = Math.max(1, figure.height ?? 8);
+      const scale = Math.min(230 / rw, 108 / rh);
+      const pw = Math.max(66, rw * scale);
+      const ph = Math.max(46, rh * scale);
+      const x = (vw - pw) / 2 - 12;
+      const y = (vh - ph) / 2 - 2;
+      g.appendChild(
+        svgEl('rect', {
+          x,
+          y,
+          width: pw,
+          height: ph,
+          fill: 'rgba(56, 189, 248, 0.16)',
+          stroke: '#38bdf8',
+          'stroke-width': 2.3,
+        }),
+      );
+      drawRightAngleMark(g, x, y + ph, 1, -1, 7);
+      drawDimLabel(g, x + pw / 2, y + ph + 20, fmtDim(figure.width, unit), '#bae6fd');
+      drawDimLabel(
+        g,
+        x + pw + 10,
+        y + ph / 2,
+        fmtDim(figure.height, unit, '?'),
+        '#fde68a',
+        'start',
+      );
+      drawFigureCaption(svg, vw, figure.label);
+      break;
+    }
+
+    case 'parallelogram': {
+      const bVal = Math.max(1, figure.base ?? figure.width ?? 10);
+      const rawH = figure.height;
+      const hVal = rawH !== undefined && rawH > 0 ? rawH : bVal * 0.56;
+      const slantRaw = figure.slant && figure.slant > 0 ? figure.slant : bVal * 0.28;
+      const scale = Math.min(220 / (bVal + slantRaw), 104 / hVal);
+      const pb = Math.max(92, bVal * scale);
+      const ph = Math.max(58, hVal * scale);
+      const ps = Math.max(24, Math.min(64, slantRaw * scale));
+      const x0 = (vw - (pb + ps)) / 2;
+      const yBottom = vh / 2 + ph / 2 + 2;
+      const yTop = yBottom - ph;
+      const pts = `${x0},${yBottom} ${x0 + pb},${yBottom} ${x0 + pb + ps},${yTop} ${x0 + ps},${yTop}`;
+      g.appendChild(
+        svgEl('polygon', {
+          points: pts,
+          fill: 'rgba(56, 189, 248, 0.16)',
+          stroke: '#38bdf8',
+          'stroke-width': 2.3,
+          'stroke-linejoin': 'round',
+        }),
+      );
+      if (showAlt) {
+        const hText = rawH !== undefined && rawH > 0 ? fmtDim(rawH, unit) : missingHText;
+        drawAltitudeLine(g, x0 + ps, yTop, yBottom, 1, hText, 8, 'start');
+      }
+      drawDimLabel(g, x0 + pb / 2, yBottom + 20, fmtDim(figure.base ?? figure.width, unit), '#bae6fd');
+      const altAlreadyShowsHeightQ =
+        showAlt &&
+        (rawH === undefined || rawH <= 0) &&
+        Boolean(figure.label && figure.label.includes('?') && figure.label.includes('高'));
+      if (!altAlreadyShowsHeightQ) {
+        drawFigureCaption(svg, vw, figure.label);
+      }
+      break;
+    }
+
+    case 'triangle': {
+      const variant = figure.variant ?? 'acute';
+      const bVal = Math.max(1, figure.base ?? figure.width ?? 10);
+      const rawH = figure.height;
+      const hVal = rawH !== undefined && rawH > 0 ? rawH : bVal * 0.6;
+      const hText = rawH !== undefined && rawH > 0 ? fmtDim(rawH, unit) : '?';
+      const pb = variant === 'obtuse' ? 148 : 196;
+      const ph = Math.max(70, Math.min(108, hVal * (pb / bVal)));
+      const yBottom = vh / 2 + ph / 2 + 6;
+      const yTop = yBottom - ph;
+
+      if (variant === 'right') {
+        const x0 = (vw - pb) / 2 + 8;
+        const pts = `${x0},${yBottom} ${x0 + pb},${yBottom} ${x0},${yTop}`;
+        g.appendChild(
+          svgEl('polygon', {
+            points: pts,
+            fill: 'rgba(56, 189, 248, 0.16)',
+            stroke: '#38bdf8',
+            'stroke-width': 2.3,
+            'stroke-linejoin': 'round',
+          }),
+        );
+        drawRightAngleMark(g, x0, yBottom, 1, -1, 9);
+        drawDimLabel(g, x0 - 10, (yTop + yBottom) / 2, hText, '#fde68a', 'end');
+        drawDimLabel(g, x0 + pb / 2, yBottom + 20, fmtDim(figure.base ?? figure.width, unit), '#bae6fd');
+      } else if (variant === 'obtuse') {
+        const ext = 58;
+        const xBaseStart = (vw - (pb + ext)) / 2 + ext;
+        const xBaseEnd = xBaseStart + pb;
+        const xApex = xBaseStart - ext;
+        // Extended dashed base line to foot of altitude
+        g.appendChild(
+          svgEl('line', {
+            x1: xApex,
+            y1: yBottom,
+            x2: xBaseStart,
+            y2: yBottom,
+            stroke: 'rgba(186, 230, 253, 0.65)',
+            'stroke-width': 1.6,
+            'stroke-dasharray': '5 4',
+          }),
+        );
+        const pts = `${xBaseStart},${yBottom} ${xBaseEnd},${yBottom} ${xApex},${yTop}`;
+        g.appendChild(
+          svgEl('polygon', {
+            points: pts,
+            fill: 'rgba(56, 189, 248, 0.16)',
+            stroke: '#38bdf8',
+            'stroke-width': 2.3,
+            'stroke-linejoin': 'round',
+          }),
+        );
+        if (showAlt) {
+          drawAltitudeLine(g, xApex, yTop, yBottom, 1, hText, -8, 'end');
+        }
+        drawDimLabel(g, (xBaseStart + xBaseEnd) / 2, yBottom + 20, fmtDim(figure.base ?? figure.width, unit), '#bae6fd');
+      } else {
+        const x0 = (vw - pb) / 2;
+        const xApex = x0 + pb * 0.36;
+        const pts = `${x0},${yBottom} ${x0 + pb},${yBottom} ${xApex},${yTop}`;
+        g.appendChild(
+          svgEl('polygon', {
+            points: pts,
+            fill: 'rgba(56, 189, 248, 0.16)',
+            stroke: '#38bdf8',
+            'stroke-width': 2.3,
+            'stroke-linejoin': 'round',
+          }),
+        );
+        if (showAlt) {
+          drawAltitudeLine(g, xApex, yTop, yBottom, 1, hText, 8, 'start');
+        }
+        drawDimLabel(g, x0 + pb / 2, yBottom + 20, fmtDim(figure.base ?? figure.width, unit), '#bae6fd');
+      }
+      drawFigureCaption(svg, vw, figure.label);
+      break;
+    }
+
+    case 'trapezoid': {
+      const topVal = Math.max(1, figure.top ?? 6);
+      const botVal = Math.max(1, figure.bottom ?? figure.base ?? 12);
+      const maxSpan = Math.max(topVal, botVal);
+      const rawH = figure.height;
+      const hVal = rawH !== undefined && rawH > 0 ? rawH : maxSpan * 0.48;
+      const scale = Math.min(230 / maxSpan, 102 / hVal);
+      const pTop = Math.max(48, topVal * scale);
+      const pBot = Math.max(70, botVal * scale);
+      const pH = Math.max(60, Math.min(104, hVal * scale));
+      const cx = vw / 2 - 4;
+      const yBot = vh / 2 + pH / 2 + 6;
+      const yTop = yBot - pH;
+      const tL = cx - pTop / 2;
+      const tR = cx + pTop / 2;
+      const bL = cx - pBot / 2;
+      const bR = cx + pBot / 2;
+      g.appendChild(
+        svgEl('polygon', {
+          points: `${bL},${yBot} ${bR},${yBot} ${tR},${yTop} ${tL},${yTop}`,
+          fill: 'rgba(56, 189, 248, 0.16)',
+          stroke: '#38bdf8',
+          'stroke-width': 2.3,
+          'stroke-linejoin': 'round',
+        }),
+      );
+      if (showAlt) {
+        const altX = Math.max(bL + 22, tL);
+        const hText = rawH !== undefined && rawH > 0 ? fmtDim(rawH, unit) : missingHText;
+        drawAltitudeLine(g, altX, yTop, yBot, 1, hText, 8, 'start');
+      }
+      drawDimLabel(g, cx, yTop - 10, fmtDim(figure.top, unit), '#bae6fd');
+      drawDimLabel(g, cx, yBot + 20, fmtDim(figure.bottom ?? figure.base, unit), '#bae6fd');
+      drawFigureCaption(svg, vw, figure.label);
+      break;
+    }
+
+    case 'composite_L': {
+      let w1 = Math.max(1, figure.w1 ?? (figure.width ? figure.width * 0.45 : 4));
+      let h1 = Math.max(1, figure.h1 ?? (figure.height ?? 10));
+      let w2 = Math.max(1, figure.w2 ?? (figure.width ? figure.width * 0.55 : 6));
+      let h2 = Math.max(1, figure.h2 ?? h1 * 0.45);
+      // Ensure clear L-step visually (tall arm left or right)
+      const leftTaller = h1 >= h2;
+      const totalW = w1 + w2;
+      const maxH = Math.max(h1, h2);
+      const scale = Math.min(220 / totalW, 108 / maxH);
+      const pw1 = Math.max(38, w1 * scale);
+      const pw2 = Math.max(42, w2 * scale);
+      const ph1 = Math.max(38, h1 * scale);
+      const ph2 = Math.max(38, h2 * scale);
+      const x0 = (vw - (pw1 + pw2)) / 2;
+      const yBot = vh / 2 + Math.max(ph1, ph2) / 2 + 6;
+
+      if (leftTaller) {
+        const yLeftTop = yBot - ph1;
+        const yRightTop = yBot - ph2;
+        const xSplit = x0 + pw1;
+        // Left shaded region + right lightly amber region
+        g.appendChild(
+          svgEl('rect', {
+            x: x0,
+            y: yLeftTop,
+            width: pw1,
+            height: ph1,
+            fill: 'rgba(56, 189, 248, 0.16)',
+          }),
+        );
+        g.appendChild(
+          svgEl('rect', {
+            x: xSplit,
+            y: yRightTop,
+            width: pw2,
+            height: ph2,
+            fill: 'rgba(251, 191, 36, 0.12)',
+          }),
+        );
+        // Outer L outline
+        const d = [
+          `M ${x0} ${yLeftTop}`,
+          `L ${xSplit} ${yLeftTop}`,
+          `L ${xSplit} ${yRightTop}`,
+          `L ${xSplit + pw2} ${yRightTop}`,
+          `L ${xSplit + pw2} ${yBot}`,
+          `L ${x0} ${yBot}`,
+          'Z',
+        ].join(' ');
+        g.appendChild(
+          svgEl('path', {
+            d,
+            fill: 'none',
+            stroke: '#38bdf8',
+            'stroke-width': 2.3,
+            'stroke-linejoin': 'round',
+          }),
+        );
+        // Dashed split line
+        g.appendChild(
+          svgEl('line', {
+            x1: xSplit,
+            y1: yRightTop,
+            x2: xSplit,
+            y2: yBot,
+            stroke: '#fbbf24',
+            'stroke-width': 1.7,
+            'stroke-dasharray': '5 4',
+          }),
+        );
+        drawDimLabel(g, x0 + pw1 / 2, yLeftTop - 10, fmtDim(figure.w1 ?? w1, unit), '#bae6fd');
+        drawDimLabel(g, x0 - 8, yLeftTop + ph1 / 2, fmtDim(figure.h1 ?? h1, unit), '#bae6fd', 'end');
+        drawDimLabel(g, xSplit + pw2 / 2, yBot + 20, fmtDim(figure.w2 ?? w2, unit), '#fde68a');
+        drawDimLabel(g, xSplit + pw2 + 8, yRightTop + ph2 / 2, fmtDim(figure.h2 ?? h2, unit), '#fde68a', 'start');
+      } else {
+        const yLeftTop = yBot - ph1;
+        const yRightTop = yBot - ph2;
+        const xSplit = x0 + pw1;
+        g.appendChild(
+          svgEl('rect', {
+            x: x0,
+            y: yLeftTop,
+            width: pw1,
+            height: ph1,
+            fill: 'rgba(251, 191, 36, 0.12)',
+          }),
+        );
+        g.appendChild(
+          svgEl('rect', {
+            x: xSplit,
+            y: yRightTop,
+            width: pw2,
+            height: ph2,
+            fill: 'rgba(56, 189, 248, 0.16)',
+          }),
+        );
+        const d = [
+          `M ${x0} ${yLeftTop}`,
+          `L ${xSplit} ${yLeftTop}`,
+          `L ${xSplit} ${yRightTop}`,
+          `L ${xSplit + pw2} ${yRightTop}`,
+          `L ${xSplit + pw2} ${yBot}`,
+          `L ${x0} ${yBot}`,
+          'Z',
+        ].join(' ');
+        g.appendChild(
+          svgEl('path', {
+            d,
+            fill: 'none',
+            stroke: '#38bdf8',
+            'stroke-width': 2.3,
+            'stroke-linejoin': 'round',
+          }),
+        );
+        g.appendChild(
+          svgEl('line', {
+            x1: xSplit,
+            y1: yLeftTop,
+            x2: xSplit,
+            y2: yBot,
+            stroke: '#fbbf24',
+            'stroke-width': 1.7,
+            'stroke-dasharray': '5 4',
+          }),
+        );
+        drawDimLabel(g, x0 + pw1 / 2, yBot + 20, fmtDim(figure.w1 ?? w1, unit), '#fde68a');
+        drawDimLabel(g, x0 - 8, yLeftTop + ph1 / 2, fmtDim(figure.h1 ?? h1, unit), '#fde68a', 'end');
+        drawDimLabel(g, xSplit + pw2 / 2, yRightTop - 10, fmtDim(figure.w2 ?? w2, unit), '#bae6fd');
+        drawDimLabel(g, xSplit + pw2 + 8, yRightTop + ph2 / 2, fmtDim(figure.h2 ?? h2, unit), '#bae6fd', 'start');
+      }
+      drawFigureCaption(svg, vw, figure.label);
+      break;
+    }
+
+    case 'shaded_rect_triangle': {
+      const rw = Math.max(1, figure.width ?? 12);
+      const rh = Math.max(1, figure.height ?? 8);
+      const cb = Math.min(rw, Math.max(0.5, figure.cutBase ?? rw * 0.55));
+      const ch = Math.min(rh, Math.max(0.5, figure.cutHeight ?? rh * 0.8));
+      const scale = Math.min(226 / rw, 108 / rh);
+      const pw = Math.max(110, rw * scale);
+      const ph = Math.max(72, rh * scale);
+      const x0 = (vw - pw) / 2 - 4;
+      const y0 = (vh - ph) / 2 + 2;
+
+      const hatchId = nextSvgId('hatch');
+      const defs = svg.querySelector('defs') ?? svgEl('defs');
+      if (!defs.parentNode) svg.prepend(defs);
+      const hatch = svgEl('pattern', {
+        id: hatchId,
+        width: 8,
+        height: 8,
+        patternTransform: 'rotate(45 0 0)',
+        patternUnits: 'userSpaceOnUse',
+      });
+      hatch.appendChild(
+        svgEl('line', {
+          x1: 0,
+          y1: 0,
+          x2: 0,
+          y2: 8,
+          stroke: 'rgba(56, 189, 248, 0.52)',
+          'stroke-width': 2,
+        }),
+      );
+      defs.appendChild(hatch);
+
+      // Shaded outer rectangle
+      g.appendChild(
+        svgEl('rect', {
+          x: x0,
+          y: y0,
+          width: pw,
+          height: ph,
+          fill: 'rgba(56, 189, 248, 0.22)',
+        }),
+      );
+      g.appendChild(
+        svgEl('rect', {
+          x: x0,
+          y: y0,
+          width: pw,
+          height: ph,
+          fill: `url(#${hatchId})`,
+          stroke: '#38bdf8',
+          'stroke-width': 2.3,
+        }),
+      );
+
+      // Cutout triangle along bottom edge
+      const pcb = Math.max(36, (cb / rw) * pw);
+      const pch = Math.max(28, (ch / rh) * ph);
+      const triStart = x0 + (pw - pcb) / 2;
+      const triEnd = triStart + pcb;
+      const triApexX = triStart + pcb / 2;
+      const triApexY = y0 + ph - pch;
+      g.appendChild(
+        svgEl('polygon', {
+          points: `${triStart},${y0 + ph} ${triEnd},${y0 + ph} ${triApexX},${triApexY}`,
+          fill: '#0b1524',
+          stroke: '#fbbf24',
+          'stroke-width': 2,
+          'stroke-linejoin': 'round',
+        }),
+      );
+      drawAltitudeLine(g, triApexX, triApexY, y0 + ph, 1, fmtDim(figure.cutHeight, unit, '?'), 6, 'start');
+      drawDimLabel(g, x0 + pw / 2, y0 - 10, fmtDim(figure.width, unit), '#bae6fd');
+      drawDimLabel(g, x0 - 8, y0 + ph / 2, fmtDim(figure.height, unit), '#bae6fd', 'end');
+      drawDimLabel(g, triApexX, y0 + ph + 19, `底 ${fmtDim(figure.cutBase, unit)}`, '#fde68a');
+      drawFigureCaption(svg, vw, figure.label);
+      break;
+    }
+
+    case 'grid_shape': {
+      const pts = figure.points ?? [];
+      const maxPtX = pts.reduce((m, p) => Math.max(m, p[0]), 0);
+      const maxPtY = pts.reduce((m, p) => Math.max(m, p[1]), 0);
+      const cols = Math.max(4, Math.min(18, Math.round(figure.cols ?? Math.max(8, maxPtX + 2))));
+      const rows = Math.max(3, Math.min(12, Math.round(figure.rows ?? Math.max(5, maxPtY + 1))));
+      const cell = Math.min(300 / cols, 132 / rows);
+      const gx0 = (vw - cols * cell) / 2;
+      const gy0 = (vh - rows * cell) / 2 - 4;
+
+      for (let c = 0; c <= cols; c++) {
+        g.appendChild(
+          svgEl('line', {
+            x1: gx0 + c * cell,
+            y1: gy0,
+            x2: gx0 + c * cell,
+            y2: gy0 + rows * cell,
+            stroke: 'rgba(148, 163, 184, 0.28)',
+            'stroke-width': c === 0 || c === cols ? 1.4 : 0.9,
+          }),
+        );
+      }
+      for (let r = 0; r <= rows; r++) {
+        g.appendChild(
+          svgEl('line', {
+            x1: gx0,
+            y1: gy0 + r * cell,
+            x2: gx0 + cols * cell,
+            y2: gy0 + r * cell,
+            stroke: 'rgba(148, 163, 184, 0.28)',
+            'stroke-width': r === 0 || r === rows ? 1.4 : 0.9,
+          }),
+        );
+      }
+
+      if (pts.length > 0) {
+        const mapped = pts.map(([px, py]) => `${gx0 + px * cell},${gy0 + py * cell}`).join(' ');
+        if (pts.length >= 3) {
+          g.appendChild(
+            svgEl('polygon', {
+              points: mapped,
+              fill: resolveShadeFill(figure.shade, 'rgba(56, 189, 248, 0.34)'),
+              stroke: '#38bdf8',
+              'stroke-width': 2.2,
+              'stroke-linejoin': 'round',
+            }),
+          );
+        } else {
+          g.appendChild(
+            svgEl('polyline', {
+              points: mapped,
+              fill: 'none',
+              stroke: '#38bdf8',
+              'stroke-width': 2.2,
+            }),
+          );
+        }
+        for (const [px, py] of pts) {
+          g.appendChild(
+            svgEl('circle', {
+              cx: gx0 + px * cell,
+              cy: gy0 + py * cell,
+              r: 3.6,
+              fill: '#38bdf8',
+              stroke: '#f8fafc',
+              'stroke-width': 1.2,
+            }),
+          );
+        }
+      }
+      // 1cm scale bracket
+      const sy = gy0 + rows * cell + 10;
+      g.appendChild(
+        svgEl('path', {
+          d: `M ${gx0} ${sy - 3} L ${gx0} ${sy + 2} L ${gx0 + cell} ${sy + 2} L ${gx0 + cell} ${sy - 3}`,
+          fill: 'none',
+          stroke: '#fbbf24',
+          'stroke-width': 1.4,
+        }),
+      );
+      g.appendChild(
+        svgEl(
+          'text',
+          {
+            x: gx0 + cell + 6,
+            y: sy + 5,
+            fill: '#fde68a',
+            'font-size': 11,
+            'font-weight': 700,
+          },
+          `1 格 = 1 ${unit || 'cm'}`,
+        ),
+      );
+      drawFigureCaption(svg, vw, figure.label);
+      break;
+    }
+
+    case 'fraction_bar': {
+      const den = Math.max(1, Math.min(24, Math.round(figure.den ?? 4)));
+      const num = Math.max(0, Math.min(den, Math.round(figure.num ?? 1)));
+      const bw = 316;
+      const bh = 44;
+      const x0 = (vw - bw) / 2;
+      const y0 = figure.showFractionLbl ? 20 : (vh - bh) / 2;
+      const segW = bw / den;
+
+      for (let i = 0; i < den; i++) {
+        const filled = i < num;
+        g.appendChild(
+          svgEl('rect', {
+            x: x0 + i * segW,
+            y: y0,
+            width: segW,
+            height: bh,
+            fill: filled
+              ? resolveShadeFill(figure.shade, 'rgba(56, 189, 248, 0.72)')
+              : 'rgba(15, 23, 42, 0.9)',
+            stroke: '#e0f2fe',
+            'stroke-width': 1.4,
+          }),
+        );
+      }
+      g.appendChild(
+        svgEl('rect', {
+          x: x0,
+          y: y0,
+          width: bw,
+          height: bh,
+          fill: 'none',
+          stroke: '#38bdf8',
+          'stroke-width': 2.2,
+        }),
+      );
+      if (figure.showFractionLbl === true) {
+        drawDimLabel(g, vw / 2, y0 + bh + 20, `${num} / ${den}`, '#fde68a', 'middle', 14);
+      }
+      drawFigureCaption(svg, vw, figure.label);
+      break;
+    }
+
+    case 'fraction_circle': {
+      const den = Math.max(1, Math.min(24, Math.round(figure.den ?? 4)));
+      const num = Math.max(0, Math.min(den, Math.round(figure.num ?? 1)));
+      const cx = vw / 2;
+      const cy = figure.showFractionLbl ? 76 : vh / 2;
+      const r = 56;
+      // Base circle
+      g.appendChild(
+        svgEl('circle', {
+          cx,
+          cy,
+          r,
+          fill: 'rgba(15, 23, 42, 0.9)',
+          stroke: '#38bdf8',
+          'stroke-width': 2.2,
+        }),
+      );
+      if (num >= den) {
+        g.appendChild(
+          svgEl('circle', {
+            cx,
+            cy,
+            r: r - 1,
+            fill: resolveShadeFill(figure.shade, 'rgba(56, 189, 248, 0.72)'),
+          }),
+        );
+      } else if (num > 0) {
+        for (let i = 0; i < num; i++) {
+          const a0 = -Math.PI / 2 + (i * 2 * Math.PI) / den;
+          const a1 = -Math.PI / 2 + ((i + 1) * 2 * Math.PI) / den;
+          const x1 = cx + r * Math.cos(a0);
+          const y1 = cy + r * Math.sin(a0);
+          const x2 = cx + r * Math.cos(a1);
+          const y2 = cy + r * Math.sin(a1);
+          const largeArc = a1 - a0 > Math.PI ? 1 : 0;
+          const d = `M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${largeArc} 1 ${x2} ${y2} Z`;
+          g.appendChild(
+            svgEl('path', {
+              d,
+              fill: resolveShadeFill(figure.shade, 'rgba(56, 189, 248, 0.72)'),
+              stroke: 'none',
+            }),
+          );
+        }
+      }
+      // Radial dividers
+      if (den > 1) {
+        for (let i = 0; i < den; i++) {
+          const a = -Math.PI / 2 + (i * 2 * Math.PI) / den;
+          g.appendChild(
+            svgEl('line', {
+              x1: cx,
+              y1: cy,
+              x2: cx + r * Math.cos(a),
+              y2: cy + r * Math.sin(a),
+              stroke: '#e0f2fe',
+              'stroke-width': 1.4,
+            }),
+          );
+        }
+      }
+      g.appendChild(
+        svgEl('circle', {
+          cx,
+          cy,
+          r,
+          fill: 'none',
+          stroke: '#38bdf8',
+          'stroke-width': 2.2,
+        }),
+      );
+      if (figure.showFractionLbl === true) {
+        drawDimLabel(g, cx, cy + r + 20, `${num} / ${den}`, '#fde68a', 'middle', 14);
+      }
+      drawFigureCaption(svg, vw, figure.label);
+      break;
+    }
+  }
+
+  wrap.appendChild(svg);
+  return wrap;
+}
+
+// ============================================================================
+// 3. 交互几何坐标画图组件（grid_plot）
+// ============================================================================
+
+export interface GridPlotWidgetOptions {
+  readonly spec: QuizGridSpec;
+  readonly selectedPoints: readonly [number, number][];
+  readonly correctPoints?: readonly (readonly [number, number])[];
+  readonly disabled: boolean;
+  readonly isResult: boolean;
+  readonly onChange: (points: [number, number][]) => void;
+}
+
+const GRID_MODE_LABELS: Readonly<Record<QuizGridSpec['mode'], string>> = {
+  symmetry: '轴对称描点',
+  translate: '平移描点',
+  triangle_area: '画三角形（选 3 个顶点）',
+  parallelogram_area: '画平行四边形（选 4 个顶点）',
+  trapezoid_area: '画梯形（选 4 个顶点）',
+  plot_points: '网格描点',
+};
+
+export function renderGridPlotWidget(opts: GridPlotWidgetOptions): HTMLElement {
+  const { spec, disabled, isResult, correctPoints, onChange } = opts;
+  const cols = Math.max(2, Math.min(20, Math.round(spec.cols || 10)));
+  const rows = Math.max(2, Math.min(16, Math.round(spec.rows || 6)));
+  const reqCount = getRequiredPlotPointCount(spec);
+  const isAreaMode =
+    spec.mode === 'triangle_area' ||
+    spec.mode === 'parallelogram_area' ||
+    spec.mode === 'trapezoid_area';
+
+  let currentPts: [number, number][] = opts.selectedPoints.map(([x, y]) => [x, y]);
+  let noticeText = '';
+
+  const root = dom('div', 'qw-grid-widget hub-chamfer-sm');
+  const toolbar = dom('div', 'qw-grid-toolbar');
+  const statusGroup = dom('div', 'qw-grid-status-group');
+  const modePill = dom('span', 'qw-grid-pill', spec.promptLabel || GRID_MODE_LABELS[spec.mode]);
+  const countPill = dom('span', 'qw-grid-pill is-count hub-num');
+  statusGroup.append(modePill, countPill);
+
+  if (spec.targetArea !== undefined && spec.targetArea > 0) {
+    statusGroup.appendChild(
+      dom('span', 'qw-grid-pill is-target hub-num', `目标面积 ${fmtNum(spec.targetArea)} 格²`),
+    );
+  }
+
+  const actions = dom('div', 'qw-grid-actions');
+  const undoBtn = dom('button', 'qw-mini-btn', '撤回一点') as HTMLButtonElement;
+  undoBtn.type = 'button';
+  const clearBtn = dom('button', 'qw-mini-btn', '清空重画') as HTMLButtonElement;
+  clearBtn.type = 'button';
+  actions.append(undoBtn, clearBtn);
+  toolbar.append(statusGroup, actions);
+
+  const svgHost = dom('div', 'qw-grid-svg-host');
+  const coordBar = dom('div', 'qw-grid-coords');
+
+  const cell = 38;
+  const padL = 34;
+  const padR = 24;
+  const padT = 28;
+  const padB = 20;
+  const vw = cols * cell + padL + padR;
+  const vh = rows * cell + padT + padB;
+  const toX = (gx: number): number => padL + gx * cell;
+  const toY = (gy: number): number => padT + gy * cell;
+
+  const paint = (): void => {
+    const reqLabel = reqCount !== null ? `已选 ${currentPts.length} / ${reqCount} 个顶点` : `已选 ${currentPts.length} 点`;
+    countPill.textContent = noticeText || reqLabel;
+    countPill.classList.toggle(
+      'is-ready',
+      !noticeText && (isAreaMode ? currentPts.length === reqCount : currentPts.length >= 1),
+    );
+    undoBtn.disabled = disabled || isResult || currentPts.length === 0;
+    clearBtn.disabled = disabled || isResult || currentPts.length === 0;
+
+    svgHost.textContent = '';
+    const svg = svgEl('svg', {
+      class: 'qw-grid-svg',
+      viewBox: `0 0 ${vw} ${vh}`,
+      role: 'group',
+      'aria-label': '交互坐标网格',
+    });
+    const defs = svgEl('defs');
+    const arrowId = nextSvgId('arr');
+    const marker = svgEl('marker', {
+      id: arrowId,
+      viewBox: '0 0 10 10',
+      refX: 8,
+      refY: 5,
+      markerWidth: 6,
+      markerHeight: 6,
+      orient: 'auto',
+    });
+    marker.appendChild(svgEl('path', { d: 'M 0 1 L 10 5 L 0 9 z', fill: '#fbbf24' }));
+    defs.appendChild(marker);
+    svg.appendChild(defs);
+
+    svg.appendChild(svgEl('rect', { x: 0, y: 0, width: vw, height: vh, fill: '#08111f' }));
+
+    // Grid lines & labels
+    for (let x = 0; x <= cols; x++) {
+      const px = toX(x);
+      svg.appendChild(
+        svgEl('line', {
+          x1: px,
+          y1: padT,
+          x2: px,
+          y2: toY(rows),
+          stroke: x === 0 ? 'rgba(186,230,253,0.72)' : 'rgba(148,163,184,0.25)',
+          'stroke-width': x === 0 ? 1.6 : 1,
+        }),
+      );
+      svg.appendChild(
+        svgEl(
+          'text',
+          {
+            x: px,
+            y: padT - 9,
+            fill: '#94a3b8',
+            'font-size': 11,
+            'text-anchor': 'middle',
+            'font-family': 'Cascadia Mono, JetBrains Mono, Consolas, ui-monospace, monospace',
+          },
+          String(x),
+        ),
+      );
+    }
+    for (let y = 0; y <= rows; y++) {
+      const py = toY(y);
+      svg.appendChild(
+        svgEl('line', {
+          x1: padL,
+          y1: py,
+          x2: toX(cols),
+          y2: py,
+          stroke: y === 0 ? 'rgba(186,230,253,0.72)' : 'rgba(148,163,184,0.25)',
+          'stroke-width': y === 0 ? 1.6 : 1,
+        }),
+      );
+      svg.appendChild(
+        svgEl(
+          'text',
+          {
+            x: padL - 10,
+            y: py + 4,
+            fill: '#94a3b8',
+            'font-size': 11,
+            'text-anchor': 'end',
+            'font-family': 'Cascadia Mono, JetBrains Mono, Consolas, ui-monospace, monospace',
+          },
+          String(y),
+        ),
+      );
+    }
+    // Explicit origin (0,0), x → and y ↓ indicators for 5th-grade clarity
+    svg.appendChild(
+      svgEl('text', { x: padL - 22, y: padT - 9, fill: '#38bdf8', 'font-size': 9.5, 'font-weight': 700 }, '(0,0)'),
+    );
+    svg.appendChild(
+      svgEl('text', { x: toX(cols) + 6, y: padT + 4, fill: '#7dd3fc', 'font-size': 10.5, 'font-weight': 700 }, 'x →'),
+    );
+    svg.appendChild(
+      svgEl('text', { x: padL, y: toY(rows) + 14, fill: '#7dd3fc', 'font-size': 10.5, 'font-weight': 700, 'text-anchor': 'middle' }, 'y ↓'),
+    );
+
+    // Symmetry axes
+    if (spec.axisX !== undefined) {
+      const ax = toX(spec.axisX);
+      svg.appendChild(
+        svgEl('line', {
+          x1: ax,
+          y1: padT - 4,
+          x2: ax,
+          y2: toY(rows) + 4,
+          stroke: '#fb7185',
+          'stroke-width': 2.1,
+          'stroke-dasharray': '6 4',
+        }),
+      );
+      svg.appendChild(
+        svgEl('text', { x: ax, y: toY(rows) + 15, fill: '#fda4af', 'font-size': 10.5, 'font-weight': 700, 'text-anchor': 'middle' }, '对称轴'),
+      );
+    }
+    if (spec.axisY !== undefined) {
+      const ay = toY(spec.axisY);
+      svg.appendChild(
+        svgEl('line', {
+          x1: padL - 4,
+          y1: ay,
+          x2: toX(cols) + 4,
+          y2: ay,
+          stroke: '#fb7185',
+          'stroke-width': 2.1,
+          'stroke-dasharray': '6 4',
+        }),
+      );
+      svg.appendChild(
+        svgEl('text', { x: toX(cols) + 4, y: ay + 4, fill: '#fda4af', 'font-size': 10, 'font-weight': 700, 'text-anchor': 'start' }, '轴'),
+      );
+    }
+
+    // Given points shape (muted slate-cyan)
+    const given = spec.givenPoints ?? [];
+    if (given.length > 0) {
+      const gPts = given.map(([gx, gy]) => `${toX(gx)},${toY(gy)}`).join(' ');
+      if (given.length >= 3) {
+        svg.appendChild(
+          svgEl('polygon', {
+            points: gPts,
+            fill: 'rgba(148, 163, 184, 0.24)',
+            stroke: '#94a3b8',
+            'stroke-width': 2,
+            'stroke-linejoin': 'round',
+          }),
+        );
+      } else if (given.length === 2) {
+        svg.appendChild(
+          svgEl('polyline', {
+            points: gPts,
+            fill: 'none',
+            stroke: '#94a3b8',
+            'stroke-width': 2,
+          }),
+        );
+      }
+      for (const [gx, gy] of given) {
+        svg.appendChild(
+          svgEl('circle', {
+            cx: toX(gx),
+            cy: toY(gy),
+            r: 4.5,
+            fill: '#cbd5e1',
+            stroke: '#0f172a',
+            'stroke-width': 1.4,
+          }),
+        );
+      }
+    }
+
+    // Translation vector hint arrow
+    if (
+      spec.mode === 'translate' &&
+      given.length > 0 &&
+      ((spec.translateDx ?? 0) !== 0 || (spec.translateDy ?? 0) !== 0)
+    ) {
+      const dx = spec.translateDx ?? 0;
+      const dy = spec.translateDy ?? 0;
+      const cxG = given.reduce((s, p) => s + p[0], 0) / given.length;
+      const cyG = given.reduce((s, p) => s + p[1], 0) / given.length;
+      const x1 = toX(cxG);
+      const y1 = toY(cyG);
+      const x2 = toX(Math.max(0, Math.min(cols, cxG + dx)));
+      const y2 = toY(Math.max(0, Math.min(rows, cyG + dy)));
+      svg.appendChild(
+        svgEl('line', {
+          x1,
+          y1,
+          x2,
+          y2,
+          stroke: '#fbbf24',
+          'stroke-width': 2,
+          'stroke-dasharray': '5 3',
+          'marker-end': `url(#${arrowId})`,
+        }),
+      );
+      const parts: string[] = [];
+      if (dx !== 0) parts.push(`${dx > 0 ? '右' : '左'}${Math.abs(dx)}`);
+      if (dy !== 0) parts.push(`${dy > 0 ? '下' : '上'}${Math.abs(dy)}`);
+      if (parts.length > 0) {
+        svg.appendChild(
+          svgEl(
+            'text',
+            {
+              x: (x1 + x2) / 2,
+              y: (y1 + y2) / 2 - 7,
+              fill: '#fde68a',
+              'font-size': 11,
+              'font-weight': 700,
+              'text-anchor': 'middle',
+            },
+            parts.join(' '),
+          ),
+        );
+      }
+    }
+
+    // Correct points overlay (emerald dashed) when result is displayed
+    if (isResult && correctPoints && correctPoints.length > 0) {
+      const cPts = correctPoints.map(([cx, cy]) => `${toX(cx)},${toY(cy)}`).join(' ');
+      if (correctPoints.length >= 3) {
+        svg.appendChild(
+          svgEl('polygon', {
+            points: cPts,
+            fill: 'rgba(52, 211, 153, 0.14)',
+            stroke: '#34d399',
+            'stroke-width': 2.6,
+            'stroke-dasharray': '6 4',
+            'stroke-linejoin': 'round',
+          }),
+        );
+      } else if (correctPoints.length === 2) {
+        svg.appendChild(
+          svgEl('polyline', {
+            points: cPts,
+            fill: 'none',
+            stroke: '#34d399',
+            'stroke-width': 2.6,
+            'stroke-dasharray': '6 4',
+          }),
+        );
+      }
+      for (const [cx, cy] of correctPoints) {
+        svg.appendChild(
+          svgEl('circle', {
+            cx: toX(cx),
+            cy: toY(cy),
+            r: 7,
+            fill: 'none',
+            stroke: '#34d399',
+            'stroke-width': 2.2,
+          }),
+        );
+      }
+    }
+
+    // User selected shape & glowing dots (centroid-sorted polygon preview avoids bowtie; badges keep click order)
+    if (currentPts.length > 0) {
+      if (spec.mode !== 'plot_points') {
+        if (currentPts.length >= 3) {
+          const ordered = sortPolygonPointsByCentroid(currentPts);
+          const uPts = ordered.map(([ux, uy]) => `${toX(ux)},${toY(uy)}`).join(' ');
+          svg.appendChild(
+            svgEl('polygon', {
+              points: uPts,
+              fill: 'rgba(56, 189, 248, 0.24)',
+              stroke: '#38bdf8',
+              'stroke-width': 2.4,
+              'stroke-linejoin': 'round',
+            }),
+          );
+        } else if (currentPts.length === 2) {
+          const uPts = currentPts.map(([ux, uy]) => `${toX(ux)},${toY(uy)}`).join(' ');
+          svg.appendChild(
+            svgEl('polyline', {
+              points: uPts,
+              fill: 'none',
+              stroke: '#38bdf8',
+              'stroke-width': 2.4,
+            }),
+          );
+        }
+      }
+      currentPts.forEach(([ux, uy], i) => {
+        const px = toX(ux);
+        const py = toY(uy);
+        svg.appendChild(
+          svgEl('circle', {
+            cx: px,
+            cy: py,
+            r: 9,
+            fill: 'rgba(56, 189, 248, 0.24)',
+          }),
+        );
+        svg.appendChild(
+          svgEl('circle', {
+            cx: px,
+            cy: py,
+            r: 6.2,
+            fill: '#0ea5e9',
+            stroke: '#f0f9ff',
+            'stroke-width': 1.8,
+          }),
+        );
+        svg.appendChild(
+          svgEl(
+            'text',
+            {
+              x: px,
+              y: py + 3.5,
+              fill: '#08111f',
+              'font-size': 8.5,
+              'font-weight': 800,
+              'text-anchor': 'middle',
+            },
+            String(i + 1),
+          ),
+        );
+      });
+    }
+
+    // Large invisible hit targets on every integer grid intersection
+    if (!disabled && !isResult) {
+      for (let gy = 0; gy <= rows; gy++) {
+        for (let gx = 0; gx <= cols; gx++) {
+          const hit = svgEl('circle', {
+            class: 'qw-grid-hit',
+            cx: toX(gx),
+            cy: toY(gy),
+            r: 17,
+            fill: 'transparent',
+            role: 'button',
+            'aria-label': `坐标 (${gx}, ${gy})`,
+          });
+          hit.addEventListener('click', () => {
+            noticeText = '';
+            const existingIdx = currentPts.findIndex(([x, y]) => x === gx && y === gy);
+            if (existingIdx >= 0) {
+              currentPts = currentPts.filter((_, i) => i !== existingIdx);
+            } else if (isAreaMode && reqCount !== null && currentPts.length >= reqCount) {
+              noticeText = `已满 ${reqCount} 个顶点，点击已有蓝点或撤回可重选`;
+              paint();
+              return;
+            } else {
+              currentPts = [...currentPts, [gx, gy]];
+            }
+            onChange(currentPts.map(([x, y]) => [x, y]));
+            paint();
+          });
+          svg.appendChild(hit);
+        }
+      }
+    }
+
+    svgHost.appendChild(svg);
+
+    coordBar.textContent = '';
+    if (currentPts.length === 0) {
+      coordBar.appendChild(dom('span', 'qw-grid-hint', '点击网格交叉点添加顶点（再点已有蓝点可取消）'));
+    } else {
+      currentPts.forEach(([x, y], i) => {
+        coordBar.appendChild(dom('span', 'qw-coord-chip hub-num', `${i + 1}:(${x},${y})`));
+      });
+    }
+    if (isResult && correctPoints && correctPoints.length > 0) {
+      coordBar.appendChild(
+        dom(
+          'span',
+          'qw-coord-chip is-answer hub-num',
+          `参考：${correctPoints.map(([x, y]) => `(${x},${y})`).join(' ')}`,
+        ),
+      );
+    }
+  };
+
+  undoBtn.addEventListener('click', () => {
+    if (disabled || isResult || currentPts.length === 0) return;
+    noticeText = '';
+    currentPts = currentPts.slice(0, -1);
+    onChange(currentPts.map(([x, y]) => [x, y]));
+    paint();
+  });
+
+  clearBtn.addEventListener('click', () => {
+    if (disabled || isResult || currentPts.length === 0) return;
+    noticeText = '';
+    currentPts = [];
+    onChange([]);
+    paint();
+  });
+
+  root.append(toolbar, svgHost, coordBar);
+  paint();
+  return root;
+}
+
+// ============================================================================
+// 4. 判断题（true_false）
+// ============================================================================
+
+export interface TrueFalseWidgetOptions {
+  readonly options: readonly string[];
+  readonly isMathContext?: boolean;
+  readonly selectedIndex: number | null;
+  readonly correctIndex: number | null;
+  readonly isResult: boolean;
+  readonly isAnswerCorrect: boolean;
+  readonly onSelect: (idx: number) => void;
+  readonly onButtons?: (buttons: HTMLButtonElement[]) => void;
+}
+
+export function renderTrueFalseWidget(opts: TrueFalseWidgetOptions): HTMLElement {
+  const grid = dom('div', 'qw-tf-grid');
+  const labels = [
+    opts.options[0] || '正确',
+    opts.options[1] || '错误',
+  ];
+  const icons = ['✓', '✗'];
+  const tones = ['is-true', 'is-false'];
+  const btns: HTMLButtonElement[] = [];
+
+  labels.forEach((lbl, idx) => {
+    const btn = dom('button', `qw-tf-btn hub-chamfer-sm ${tones[idx]}`) as HTMLButtonElement;
+    btn.type = 'button';
+    if (opts.isResult) {
+      btn.disabled = true;
+      if (idx === opts.correctIndex) {
+        btn.classList.add('correct');
+      } else if (idx === opts.selectedIndex && !opts.isAnswerCorrect) {
+        btn.classList.add('wrong');
+      }
+    } else if (idx === opts.selectedIndex) {
+      btn.classList.add('selected');
+    }
+    const labelSpan = dom('span', 'qw-tf-label');
+    appendMathText(labelSpan, lbl, { isMathContext: opts.isMathContext });
+    btn.append(dom('span', 'qw-tf-icon', icons[idx]), labelSpan);
+    btn.addEventListener('click', () => opts.onSelect(idx));
+    btns.push(btn);
+    grid.appendChild(btn);
+  });
+
+  opts.onButtons?.(btns);
+  return grid;
+}
+
+// ============================================================================
+// 5. 多选题（multi_choice）
+// ============================================================================
+
+export interface MultiChoiceWidgetOptions {
+  readonly options: readonly string[];
+  readonly isMathContext?: boolean;
+  readonly selectedIndices: readonly number[];
+  readonly correctIndices?: readonly number[];
+  readonly isResult: boolean;
+  readonly onToggle: (idx: number) => void;
+}
+
+export function renderMultiChoiceWidget(opts: MultiChoiceWidgetOptions): HTMLElement {
+  const wrap = dom('div', 'qw-multi-wrap');
+  const badge = dom('div', 'qw-widget-note', '多选（全部选对才得分，可点击多个选项）');
+  const grid = dom('div', 'quiz-options-grid qw-multi-grid');
+  const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
+  const selectedSet = new Set(opts.selectedIndices);
+  const correctSet = new Set(opts.correctIndices ?? []);
+
+  opts.options.forEach((optText, idx) => {
+    let picked = selectedSet.has(idx);
+    const isCorrectOpt = correctSet.has(idx);
+    const btn = dom('button', 'quiz-option-btn qw-multi-btn hub-chamfer-sm') as HTMLButtonElement;
+    btn.type = 'button';
+    let noteText = '';
+    let noteIsCorrect = false;
+    if (opts.isResult) {
+      btn.disabled = true;
+      if (picked && isCorrectOpt) {
+        btn.classList.add('correct');
+        noteText = '正确';
+        noteIsCorrect = true;
+      } else if (picked && !isCorrectOpt) {
+        btn.classList.add('wrong');
+        noteText = '误选';
+      } else if (!picked && isCorrectOpt) {
+        btn.classList.add('qw-missed');
+        noteText = '漏选';
+      }
+    } else if (picked) {
+      btn.classList.add('selected');
+    }
+
+    const chk = dom('span', `qw-checkbox ${picked ? 'is-checked' : ''}`, picked ? '☑' : '□');
+    const optSpan = dom('span', 'qw-opt-text');
+    const hasTall = appendMathText(optSpan, optText, { isMathContext: opts.isMathContext });
+    if (hasTall) btn.classList.add('has-math-frac');
+    btn.append(
+      chk,
+      dom('span', 'quiz-opt-idx', letters[idx] ?? String(idx + 1)),
+      optSpan,
+    );
+    if (noteText) {
+      btn.appendChild(dom('span', `quiz-opt-note ${noteIsCorrect ? 'is-correct' : ''}`, noteText));
+    }
+    btn.addEventListener('click', () => {
+      if (opts.isResult) return;
+      picked = !picked;
+      btn.classList.toggle('selected', picked);
+      chk.classList.toggle('is-checked', picked);
+      chk.textContent = picked ? '☑' : '□';
+      opts.onToggle(idx);
+    });
+    grid.appendChild(btn);
+  });
+
+  wrap.append(badge, grid);
+  return wrap;
+}
+
+// ============================================================================
+// 6. 多空填空（multi_blank）
+// ============================================================================
+
+export interface MultiBlankWidgetOptions {
+  readonly blanks: readonly QuizBlankSpec[];
+  readonly isMathContext?: boolean;
+  readonly values: readonly string[];
+  readonly disabled: boolean;
+  readonly onChange: (values: string[]) => void;
+  readonly onSubmit: () => void;
+}
+
+export function renderMultiBlankWidget(opts: MultiBlankWidgetOptions): HTMLElement {
+  const wrap = dom('div', 'qw-blanks-area');
+  const grid = dom('div', 'qw-blanks-grid');
+  const curValues = opts.blanks.map((_, i) => opts.values[i] ?? '');
+  const inputs: HTMLInputElement[] = [];
+  let activeIdx = Math.max(0, opts.blanks.findIndex((b) => b.kind === 'number'));
+  const hasNumBlank = opts.blanks.some((b) => b.kind === 'number');
+  const preview = createMathLivePreview();
+  let padOpen = false;
+  let symOpen = false;
+  let padEl: HTMLElement | null = null;
+  let symEl: HTMLElement | null = null;
+
+  const updatePreview = (idx: number): void => {
+    if (opts.blanks[idx]?.kind === 'number' || opts.isMathContext) {
+      preview.update(curValues[idx] ?? '');
+    } else {
+      preview.update('');
+    }
+  };
+
+  opts.blanks.forEach((blank, idx) => {
+    const row = dom('label', 'qw-blank-row');
+    const lbl = dom('span', 'qw-blank-label');
+    appendMathText(lbl, blank.label || `空 ${idx + 1}`, {
+      isMathContext: opts.isMathContext || blank.kind === 'number',
+    });
+    const inputWrap = dom('div', 'qw-blank-input-wrap');
+    const input = dom('input', `hub-input qw-blank-input ${blank.kind === 'number' ? 'hub-num' : ''}`) as HTMLInputElement;
+    input.type = 'text';
+    input.inputMode = blank.kind === 'number' ? 'decimal' : 'text';
+    input.autocomplete = 'off';
+    input.spellcheck = false;
+    input.enterKeyHint = idx === opts.blanks.length - 1 ? 'done' : 'next';
+    input.value = curValues[idx];
+    input.placeholder = blank.placeholder || (blank.kind === 'number' ? '输入数值' : '输入答案');
+    input.disabled = opts.disabled;
+
+    input.addEventListener('focus', () => {
+      activeIdx = idx;
+      updatePreview(idx);
+    });
+    input.addEventListener('input', () => {
+      const next = blank.kind === 'number' ? normalizeMathInput(input.value) : input.value;
+      if (next !== input.value) input.value = next;
+      curValues[idx] = next;
+      activeIdx = idx;
+      updatePreview(idx);
+      opts.onChange([...curValues]);
+    });
+    input.addEventListener('keydown', (e) => {
+      if (e.isComposing || e.keyCode === 229) return;
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        e.stopPropagation();
+        if (idx < inputs.length - 1) {
+          inputs[idx + 1].focus();
+        } else {
+          opts.onSubmit();
+        }
+      }
+    });
+
+    inputs.push(input);
+    inputWrap.appendChild(input);
+    if (blank.unit) {
+      const unitEl = dom('span', 'quiz-fill-unit');
+      appendMathText(unitEl, blank.unit, { isMathContext: true });
+      inputWrap.appendChild(unitEl);
+    }
+    row.append(lbl, inputWrap);
+    grid.appendChild(row);
+  });
+
+  wrap.append(grid, preview.el);
+  if (hasNumBlank || opts.isMathContext) {
+    updatePreview(activeIdx);
+  }
+
+  if ((hasNumBlank || opts.isMathContext) && !opts.disabled) {
+    const toggleRow = dom('div', 'qw-blank-pad-row');
+    toggleRow.style.gap = '6px';
+    const symBtn = dom('button', 'qw-mini-btn math-sym-toggle-btn', '∑ 符号') as HTMLButtonElement;
+    symBtn.type = 'button';
+    symEl = renderMathSymbolDrawer((text, cursorBack) => {
+      const targetIdx = activeIdx >= 0 ? activeIdx : 0;
+      const inp = inputs[targetIdx];
+      if (!inp || inp.disabled) return;
+      if (Array.from(inp.value).length >= 32) return;
+      const rawNext = insertTextIntoInput(inp, text, cursorBack ?? 0);
+      const next = opts.blanks[targetIdx]?.kind === 'number' ? normalizeMathInput(rawNext) : rawNext;
+      if (next !== inp.value) inp.value = next;
+      curValues[targetIdx] = next;
+      updatePreview(targetIdx);
+      opts.onChange([...curValues]);
+    });
+    symEl.hidden = true;
+    symBtn.addEventListener('click', () => {
+      symOpen = !symOpen;
+      symBtn.classList.toggle('is-active', symOpen);
+      if (symEl) {
+        symEl.hidden = !symOpen;
+        if (symOpen) {
+          window.requestAnimationFrame(() => symEl?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
+        }
+      }
+    });
+    toggleRow.appendChild(symBtn);
+
+    if (hasNumBlank) {
+      const toggleBtn = dom('button', 'qw-mini-btn', '⌨ 展开数字小键盘') as HTMLButtonElement;
+      toggleBtn.type = 'button';
+      padEl = dom('div', 'quiz-numpad qw-compact-numpad');
+      padEl.hidden = true;
+      const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '.', '−', '/', 'DEL', 'CLR'];
+      for (const k of keys) {
+        const kb = dom(
+          'button',
+          'quiz-numpad-btn hub-chamfer-sm',
+          k === 'DEL' ? '⌫' : k === 'CLR' ? '清空' : k === '/' ? '分数 /' : k,
+        ) as HTMLButtonElement;
+        kb.type = 'button';
+        kb.addEventListener('click', () => {
+          const targetIdx = activeIdx >= 0 ? activeIdx : 0;
+          const inp = inputs[targetIdx];
+          if (!inp || inp.disabled) return;
+          if (k === 'DEL') {
+            curValues[targetIdx] = curValues[targetIdx].slice(0, -1);
+          } else if (k === 'CLR') {
+            curValues[targetIdx] = '';
+          } else if (curValues[targetIdx].length < 32) {
+            curValues[targetIdx] += k === '−' ? '-' : k;
+          }
+          inp.value = curValues[targetIdx];
+          updatePreview(targetIdx);
+          opts.onChange([...curValues]);
+        });
+        padEl.appendChild(kb);
+      }
+      toggleBtn.addEventListener('click', () => {
+        padOpen = !padOpen;
+        if (padEl) padEl.hidden = !padOpen;
+        toggleBtn.textContent = padOpen ? '收起数字小键盘' : '⌨ 展开数字小键盘';
+      });
+      toggleRow.appendChild(toggleBtn);
+    }
+
+    wrap.append(toggleRow, symEl);
+    if (padEl) wrap.appendChild(padEl);
+  }
+
+  return wrap;
+}
+
+// ============================================================================
+// 7. 文本/拼写/默写填空（fill_text）
+// ============================================================================
+
+export interface FillTextWidgetOptions {
+  readonly value: string;
+  readonly subject: string;
+  readonly inputMode?: QuizInputMode;
+  readonly inputHint: string | null;
+  readonly unitLabel: string | null;
+  readonly disabled: boolean;
+  readonly onChange: (val: string) => void;
+  readonly onSubmit: () => void;
+}
+
+export function renderFillTextWidget(opts: FillTextWidgetOptions): HTMLElement {
+  const wrap = dom('div', 'qw-text-area');
+  const isEn = opts.inputMode === 'en';
+  const isMath = opts.inputMode === 'math' || opts.subject === 'math';
+  const badgeLabel = isEn
+    ? '英文拼写（已关闭自动纠错）'
+    : opts.inputMode === 'math'
+    ? opts.inputHint || '数学表达输入（支持分数与符号）'
+    : opts.subject === 'chinese'
+    ? opts.inputHint || '古诗默写 · 按课文填空'
+    : opts.inputHint || '输入答案文本';
+  wrap.appendChild(dom('div', 'qw-widget-note', badgeLabel));
+
+  const row = dom('div', 'quiz-fill-row');
+  const input = dom('input', `hub-input qw-text-input ${isEn ? 'is-en' : ''}`) as HTMLInputElement;
+  input.type = 'text';
+  input.autocomplete = 'off';
+  input.spellcheck = false;
+  input.enterKeyHint = 'done';
+  if (isEn) {
+    input.autocapitalize = 'off';
+    input.setAttribute('autocorrect', 'off');
+    input.lang = 'en';
+  }
+  input.value = opts.value;
+  input.placeholder =
+    opts.inputHint || (isEn ? '输入英文单词或短语...' : isMath ? '输入答案或点击「∑ 符号」...' : '请输入你的答案...');
+  input.disabled = opts.disabled;
+
+  const preview = isMath ? createMathLivePreview() : null;
+  if (preview) preview.update(opts.value);
+
+  input.addEventListener('input', () => {
+    if (preview) preview.update(input.value);
+    opts.onChange(input.value);
+  });
+  input.addEventListener('keydown', (e) => {
+    if (e.isComposing || e.keyCode === 229) return;
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      e.stopPropagation();
+      opts.onSubmit();
+    }
+  });
+
+  row.appendChild(input);
+  if (opts.unitLabel) {
+    const unitEl = dom('span', 'quiz-fill-unit');
+    appendMathText(unitEl, opts.unitLabel, { isMathContext: isMath });
+    row.appendChild(unitEl);
+  }
+
+  let symDrawer: HTMLElement | null = null;
+  if (isMath && !opts.disabled) {
+    const symBtn = dom('button', 'qw-mini-btn math-sym-toggle-btn qw-space-btn hub-chamfer-sm', '∑ 符号') as HTMLButtonElement;
+    symBtn.type = 'button';
+    symDrawer = renderMathSymbolDrawer((text, cursorBack) => {
+      if (Array.from(input.value).length >= 48) return;
+      const next = insertTextIntoInput(input, text, cursorBack ?? 0);
+      preview?.update(next);
+      opts.onChange(next);
+    });
+    symDrawer.hidden = true;
+    let open = false;
+    symBtn.addEventListener('click', () => {
+      open = !open;
+      symBtn.classList.toggle('is-active', open);
+      if (symDrawer) {
+        symDrawer.hidden = !open;
+        if (open) {
+          window.requestAnimationFrame(() => symDrawer?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
+        }
+      }
+    });
+    row.appendChild(symBtn);
+  }
+
+  wrap.appendChild(row);
+  if (preview) wrap.appendChild(preview.el);
+  if (symDrawer) wrap.appendChild(symDrawer);
+  return wrap;
+}
+
+// ============================================================================
+// 8. 连词 / 排序（order_tokens — 按池索引跟踪，支持重复词块）
+// ============================================================================
+
+export interface OrderTokensWidgetOptions {
+  readonly tokens: readonly string[];
+  readonly isMathContext?: boolean;
+  readonly selectedPoolIndices: readonly number[];
+  readonly orderMode?: QuizOrderMode;
+  readonly disabled: boolean;
+  readonly onChange: (poolIndices: number[]) => void;
+}
+
+export function renderOrderTokensWidget(opts: OrderTokensWidgetOptions): HTMLElement {
+  const mode = opts.orderMode ?? 'sentence';
+  const isSpell = mode === 'spell_chars';
+  const isSeq = mode === 'sequence';
+  let selected = opts.selectedPoolIndices.filter((i) => i >= 0 && i < opts.tokens.length);
+
+  const root = dom('div', `qw-order-wrap mode-${mode}`);
+  const header = dom('div', 'qw-order-header');
+  const noteText = isSpell
+    ? '点击字块拼出正确汉字/单词'
+    : isSeq
+    ? '按正确顺序点击词块排列'
+    : '按语序点击词块组成句子';
+  const countPill = dom('span', 'qw-grid-pill is-count hub-num');
+  const actionRow = dom('div', 'qw-grid-actions');
+  const undoBtn = dom('button', 'qw-mini-btn', '撤回') as HTMLButtonElement;
+  undoBtn.type = 'button';
+  const clearBtn = dom('button', 'qw-mini-btn', '清空') as HTMLButtonElement;
+  clearBtn.type = 'button';
+  actionRow.append(undoBtn, clearBtn);
+  header.append(dom('span', 'qw-widget-note', noteText), countPill, actionRow);
+
+  const slotZone = dom('div', 'qw-order-zone qw-order-slot-zone hub-chamfer-sm');
+  const poolZone = dom('div', 'qw-order-zone qw-order-pool-zone');
+
+  const paint = (): void => {
+    const usedSet = new Set(selected);
+    countPill.textContent = `已选 ${selected.length} 项`;
+    undoBtn.disabled = opts.disabled || selected.length === 0;
+    clearBtn.disabled = opts.disabled || selected.length === 0;
+
+    slotZone.textContent = '';
+    if (selected.length === 0) {
+      slotZone.appendChild(dom('span', 'qw-order-placeholder', '点击下方备选块按顺序填入这里…'));
+    } else {
+      selected.forEach((poolIdx, pos) => {
+        const chip = dom(
+          'button',
+          `qw-token-chip is-selected ${isSpell ? 'is-char' : ''}`,
+        ) as HTMLButtonElement;
+        chip.type = 'button';
+        chip.disabled = opts.disabled;
+        if (isSeq) {
+          chip.appendChild(dom('span', 'qw-token-seq-num hub-num', String(pos + 1)));
+        }
+        const chipText = dom('span', '');
+        const hasTall = appendMathText(chipText, opts.tokens[poolIdx], { isMathContext: opts.isMathContext });
+        if (hasTall) chip.classList.add('has-math-frac');
+        chip.appendChild(chipText);
+        chip.addEventListener('click', () => {
+          if (opts.disabled) return;
+          selected = selected.filter((_, k) => k !== pos);
+          opts.onChange([...selected]);
+          paint();
+        });
+        slotZone.appendChild(chip);
+      });
+    }
+
+    poolZone.textContent = '';
+    opts.tokens.forEach((tok, poolIdx) => {
+      const used = usedSet.has(poolIdx);
+      const chip = dom(
+        'button',
+        `qw-token-chip ${used ? 'is-used' : ''} ${isSpell ? 'is-char' : ''}`,
+      ) as HTMLButtonElement;
+      chip.type = 'button';
+      chip.disabled = opts.disabled || used;
+      const chipText = dom('span', '');
+      const hasTall = appendMathText(chipText, tok, { isMathContext: opts.isMathContext });
+      if (hasTall) chip.classList.add('has-math-frac');
+      chip.appendChild(chipText);
+      chip.addEventListener('click', () => {
+        if (opts.disabled || used) return;
+        selected = [...selected, poolIdx];
+        opts.onChange([...selected]);
+        paint();
+      });
+      poolZone.appendChild(chip);
+    });
+  };
+
+  undoBtn.addEventListener('click', () => {
+    if (opts.disabled || selected.length === 0) return;
+    selected = selected.slice(0, -1);
+    opts.onChange([...selected]);
+    paint();
+  });
+
+  clearBtn.addEventListener('click', () => {
+    if (opts.disabled || selected.length === 0) return;
+    selected = [];
+    opts.onChange([]);
+    paint();
+  });
+
+  root.append(header, slotZone, poolZone);
+  paint();
+  return root;
+}
+
+// ============================================================================
+// 9. 听力单选（listen_choice）+ 安全音频控制器
+// ============================================================================
+
+export class QuizListenAudioController {
+  private audio: HTMLAudioElement | null = null;
+  private activeUrl = '';
+  private playing = false;
+  private listener: ((playing: boolean, err?: string) => void) | null = null;
+  private speakingListener: ((speaking: boolean) => void) | null = null;
+
+  public isPlaying(): boolean {
+    return this.playing;
+  }
+
+  public bind(listener: ((playing: boolean, err?: string) => void) | null): void {
+    this.listener = listener;
+  }
+
+  public setSpeakingListener(listener: ((speaking: boolean) => void) | null): void {
+    this.speakingListener = listener;
+  }
+
+  private setPlayingState(playing: boolean, err?: string): void {
+    this.playing = playing;
+    this.listener?.(playing, err);
+    this.speakingListener?.(playing);
+  }
+
+  public stop(): void {
+    if (this.audio) {
+      try {
+        this.audio.pause();
+        this.audio.currentTime = 0;
+      } catch {
+        // ignore audio reset failures
+      }
+      this.audio.onended = null;
+      this.audio.onerror = null;
+      this.audio.onpause = null;
+      this.audio = null;
+    }
+    this.activeUrl = '';
+    this.setPlayingState(false);
+  }
+
+  public toggle(rawUrl: string, slow: boolean, onStarted?: () => void): void {
+    const resolved = resolveQuizAssetUrl(rawUrl);
+    if (!resolved) {
+      this.setPlayingState(false, '暂无可用本地听力音频');
+      return;
+    }
+    if (this.playing && this.activeUrl === resolved) {
+      this.stop();
+      return;
+    }
+    this.stop();
+    const audio = new Audio(resolved);
+    const rate = slow ? 0.75 : 1.0;
+    audio.defaultPlaybackRate = rate;
+    audio.playbackRate = rate;
+    this.audio = audio;
+    this.activeUrl = resolved;
+
+    audio.onended = () => {
+      if (this.audio === audio) {
+        this.setPlayingState(false);
+      }
+    };
+    audio.onpause = () => {
+      if (this.audio === audio && this.playing) {
+        this.setPlayingState(false);
+      }
+    };
+    audio.onerror = () => {
+      if (this.audio === audio) {
+        this.setPlayingState(false, '音频加载失败，请检查本地听力资源');
+      }
+    };
+
+    const p = audio.play();
+    if (p && typeof p.then === 'function') {
+      void p
+        .then(() => {
+          if (this.audio === audio) {
+            audio.playbackRate = rate;
+            this.setPlayingState(true);
+            onStarted?.();
+          }
+        })
+        .catch(() => {
+          if (this.audio === audio) {
+            this.setPlayingState(false, '浏览器拦截了播放，请再次点击播放听力');
+          }
+        });
+    } else {
+      this.setPlayingState(true);
+      onStarted?.();
+    }
+  }
+
+  public setSlow(slow: boolean): void {
+    if (this.audio) {
+      const rate = slow ? 0.75 : 1.0;
+      this.audio.defaultPlaybackRate = rate;
+      this.audio.playbackRate = rate;
+    }
+  }
+}
+
+export interface ListenChoiceWidgetOptions {
+  readonly audioUrl?: string;
+  readonly controller: QuizListenAudioController;
+  readonly slow: boolean;
+  readonly playCount: number;
+  readonly options: readonly string[];
+  readonly isMathContext?: boolean;
+  readonly selectedIndex: number | null;
+  readonly correctIndex: number | null;
+  readonly isResult: boolean;
+  readonly isAnswerCorrect: boolean;
+  readonly rivalMode: boolean;
+  readonly onToggleSlow: (slow: boolean) => void;
+  readonly onPlayed: () => void;
+  readonly onSelectOption: (idx: number) => void;
+  readonly onButtons?: (buttons: HTMLButtonElement[]) => void;
+}
+
+export function renderListenChoiceWidget(opts: ListenChoiceWidgetOptions): HTMLElement {
+  const wrap = dom('div', 'qw-listen-wrap');
+  const deck = dom('div', 'qw-audio-deck hub-chamfer-sm');
+
+  const playBtn = dom('button', 'qw-audio-play-btn hub-chamfer-sm') as HTMLButtonElement;
+  playBtn.type = 'button';
+  const playIcon = dom('span', 'qw-audio-icon', opts.controller.isPlaying() ? '■' : '▶');
+  const playLabel = dom('span', '', opts.controller.isPlaying() ? '停止播放' : '播放听力');
+  const wave = dom('span', `qw-wave ${opts.controller.isPlaying() ? 'is-playing' : ''}`);
+  for (let i = 0; i < 5; i++) {
+    wave.appendChild(dom('span', 'qw-wave-bar'));
+  }
+  playBtn.append(playIcon, playLabel, wave);
+
+  const controls = dom('div', 'qw-audio-controls');
+  let curSlow = opts.slow;
+  const slowBtn = dom('button', `qw-mini-btn ${curSlow ? 'is-active' : ''}`, '0.75× 慢速') as HTMLButtonElement;
+  slowBtn.type = 'button';
+  let curCount = opts.playCount;
+  const replayBtn = dom('button', 'qw-mini-btn', '↻ 重播') as HTMLButtonElement;
+  replayBtn.type = 'button';
+  const countBadge = dom('span', 'qw-grid-pill hub-num', `已播放 ${curCount} 次`);
+  const errLine = dom('div', 'qw-audio-error');
+  errLine.hidden = true;
+
+  const syncPlayUI = (playing: boolean, errMsg?: string): void => {
+    playBtn.classList.toggle('is-playing', playing);
+    playIcon.textContent = playing ? '■' : '▶';
+    playLabel.textContent = playing ? '停止播放' : '播放听力';
+    wave.classList.toggle('is-playing', playing);
+    if (errMsg) {
+      errLine.textContent = errMsg;
+      errLine.hidden = false;
+    } else {
+      errLine.hidden = true;
+    }
+  };
+
+  opts.controller.bind(syncPlayUI);
+
+  const triggerPlay = (): void => {
+    if (!opts.audioUrl) {
+      syncPlayUI(false, '本题暂未绑定音频文件');
+      return;
+    }
+    opts.controller.toggle(opts.audioUrl, curSlow, () => {
+      curCount += 1;
+      countBadge.textContent = `已播放 ${curCount} 次`;
+      opts.onPlayed();
+    });
+  };
+
+  playBtn.addEventListener('click', triggerPlay);
+  replayBtn.addEventListener('click', () => {
+    opts.controller.stop();
+    triggerPlay();
+  });
+  slowBtn.addEventListener('click', () => {
+    curSlow = !curSlow;
+    slowBtn.classList.toggle('is-active', curSlow);
+    opts.controller.setSlow(curSlow);
+    opts.onToggleSlow(curSlow);
+  });
+
+  controls.append(slowBtn, replayBtn, countBadge);
+  deck.append(playBtn, controls, errLine);
+
+  // Clean A/B/C/D options below (NEVER show transcript before submit!)
+  const grid = dom('div', 'quiz-options-grid');
+  const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
+  const btns: HTMLButtonElement[] = [];
+  opts.options.forEach((optText, idx) => {
+    const btn = dom('button', 'quiz-option-btn hub-chamfer-sm') as HTMLButtonElement;
+    btn.type = 'button';
+    if (opts.isResult) {
+      btn.disabled = true;
+      if (idx === opts.correctIndex) {
+        btn.classList.add('correct');
+      } else if (idx === opts.selectedIndex && !opts.isAnswerCorrect) {
+        btn.classList.add('wrong');
+      }
+    } else if (idx === opts.selectedIndex) {
+      btn.classList.add('selected');
+    }
+    const optSpan = dom('span', 'qw-opt-text');
+    const hasTall = appendMathText(optSpan, optText, { isMathContext: opts.isMathContext });
+    if (hasTall) btn.classList.add('has-math-frac');
+    btn.append(dom('span', 'quiz-opt-idx', letters[idx] ?? String(idx + 1)), optSpan);
+    if (opts.isResult && idx === opts.selectedIndex && !opts.isAnswerCorrect) {
+      btn.appendChild(dom('span', 'quiz-opt-note', opts.rivalMode ? '听岔了？' : '再听听'));
+    }
+    btn.addEventListener('click', () => opts.onSelectOption(idx));
+    btns.push(btn);
+    grid.appendChild(btn);
+  });
+
+  opts.onButtons?.(btns);
+  wrap.append(deck, grid);
+  return wrap;
+}

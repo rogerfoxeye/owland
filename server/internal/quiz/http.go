@@ -106,7 +106,15 @@ func (h *Handler) handleSubmit(w http.ResponseWriter, r *http.Request) {
 
 	resp, err := h.svc.SubmitAnswer(r.Context(), user, req)
 	if err != nil {
+		var cdErr *CooldownError
 		switch {
+		case errors.As(err, &cdErr):
+			writeJSON(w, http.StatusTooManyRequests, map[string]any{
+				"error":           "QUIZ_COOLDOWN_ACTIVE",
+				"message":         "冷静充能中，稍等几秒再提交哦！",
+				"retryAfterMs":    cdErr.RetryAfterMs,
+				"cooldownUntilMs": cdErr.CooldownUntilMs,
+			})
 		case errors.Is(err, ErrInstanceConsumed):
 			writeJSON(w, http.StatusConflict, map[string]any{
 				"error":   "QUIZ_INSTANCE_CONSUMED",

@@ -73,7 +73,13 @@ export type SfxType =
   | 'wall_impact'
   | 'overdrive'
   | 'ko_explosion'
-  | 'ui_click';
+  | 'ui_click'
+  | 'plasma_whip'
+  | 'blade_slash'
+  | 'blade_parry'
+  | 'piston_slam'
+  | 'magma_quake'
+  | 'blink_zip';
 
 /** 剧场版 2~4 帧电影冲击帧风格（v5.0 新增 custom_accent 零改 Shader 通用主题色分支） */
 export type ImpactFrameStyle =
@@ -137,7 +143,29 @@ export type PosePrimitiveId =
   | 'hitstun'
   | 'armor_break'
   | 'core_shatter'
-  | 'ko_collapse';
+  | 'ko_collapse'
+  | 'iaido_hilt_check'
+  | 'katana_slash_h'
+  | 'katana_cleave_v'
+  | 'iaido_guard'
+  | 'iaido_counter'
+  | 'katana_whirl_slash'
+  | 'katana_meteor_cleave'
+  | 'iaido_moon_ult'
+  | 'piston_hammer'
+  | 'heavy_sweep'
+  | 'twin_smash'
+  | 'fortress_brace'
+  | 'bunker_counter'
+  | 'bunker_quake_slam'
+  | 'pile_cataclysm_ult'
+  | 'twin_cross_slash'
+  | 'spin_blade_flurry'
+  | 'mist_evade_guard'
+  | 'mirage_counter'
+  | 'twin_scissor_spin'
+  | 'phase_dive_xcut'
+  | 'zero_blitz_ult';
 
 /** 单动作原语可调参数修饰器（零代码微调节奏、幅度、阻尼、重心与左右镜像） */
 export interface PoseModifier {
@@ -189,7 +217,23 @@ export type VfxPresetId =
   | 'ult_solar_meteor'
   | 'ult_molten_quake'
   | 'ult_zero_blitz'
-  | 'ult_generic_rift';
+  | 'ult_generic_rift'
+  | 'katana_glint_draw'
+  | 'katana_arc_h'
+  | 'katana_arc_diag'
+  | 'katana_thrust_line'
+  | 'blade_deflect_arc'
+  | 'katana_whirl_ring'
+  | 'katana_cleave_crater'
+  | 'piston_cone_jab'
+  | 'bunker_sweep_wall'
+  | 'magma_spike_burst'
+  | 'quake_spire_crater'
+  | 'twin_x_sparks'
+  | 'twin_helix_slash'
+  | 'blink_cut_line'
+  | 'mirage_scissor_rings'
+  | 'phase_dive_xcrater';
 
 /** 三段普攻单段配置（挂于 BASIC_COMBO 技能下） */
 export interface ComboStepDef {

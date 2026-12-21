@@ -23,6 +23,7 @@ export type HubIconName =
   | 'tickets'
   | 'alloy'
   | 'crystals'
+  | 'fuel'
   | 'shards'
   | 'chip'
   // 核心功能与系统图标
@@ -74,6 +75,7 @@ const ICON_SVG_MAP: Readonly<Record<HubIconName, string>> = {
   tickets: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><path d="M3 7h18v3.5a1.5 1.5 0 000 3V17H3v-3.5a1.5 1.5 0 000-3V7z"/><path d="M14 7v10" stroke-dasharray="2 2"/><path d="M7.5 12h3.5"/></svg>`,
   alloy: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><polygon points="12,3 20,12 12,21 4,12"/><polygon points="12,8 16,12 12,16 8,12" fill="currentColor" fill-opacity="0.28"/></svg>`,
   crystals: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><polygon points="12,2 19,9 12,22 5,9"/><path d="M5 9h14M12 2l-2.5 7 2.5 13 2.5-13L12 2z"/></svg>`,
+  fuel: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="miter"><polygon points="13,2 4.5,13 11,13 9.5,22 19.5,10.5 13,10.5" fill="currentColor" fill-opacity="0.22"/></svg>`,
   shards: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><polygon points="12,3 17.5,9 14.5,20 7,17 6.5,8.5"/><path d="M12 3l-.5 9.5L17.5 9M11.5 12.5L7 17"/></svg>`,
   chip: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><rect x="6" y="6" width="12" height="12"/><rect x="9.5" y="9.5" width="5" height="5" fill="currentColor" fill-opacity="0.25"/><path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"/></svg>`,
 

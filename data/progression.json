@@ -3,7 +3,12 @@
   "rules": {
     "allMatchesFullStatsActive": true,
     "allMatchesRanked": true,
-    "targetAudience": "shenzhen_grade_5"
+    "targetAudience": "shenzhen_grade_5",
+    "battleFuel": {
+      "starterFuel": 2,
+      "questionsPerBattle": 5,
+      "maxFuel": 6
+    }
   },
   "starterKit": {
     "mechaId": "valkyrie",
@@ -230,7 +235,7 @@
         "tier": "gold",
         "label": "黄金空投宝箱",
         "tickets": 1,
-        "crystals": 80,
+        "crystals": 60,
         "credits": 300,
         "alloy": 20,
         "message": "太棒啦！5 题全部一次答对，黄金补给箱空降成功！"
@@ -239,7 +244,7 @@
         "tier": "silver",
         "label": "白银空投宝箱",
         "tickets": 0,
-        "crystals": 100,
+        "crystals": 150,
         "credits": 220,
         "alloy": 14,
         "message": "表现很优秀！答对 4 题，收获白银补给箱！"
@@ -248,7 +253,7 @@
         "tier": "bronze",
         "label": "青铜空投宝箱",
         "tickets": 0,
-        "crystals": 50,
+        "crystals": 80,
         "credits": 140,
         "alloy": 10,
         "message": "稳扎稳打！一次答对 3 题，获得青铜补给箱！"

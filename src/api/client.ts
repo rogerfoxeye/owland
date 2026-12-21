@@ -239,6 +239,11 @@ export interface ProgressionConfig {
     readonly allMatchesFullStatsActive: boolean;
     readonly allMatchesRanked: boolean;
     readonly targetAudience: string;
+    readonly battleFuel?: {
+      readonly starterFuel: number;
+      readonly questionsPerBattle: number;
+      readonly maxFuel: number;
+    };
   };
   readonly starterKit: {
     readonly mechaId: string;
@@ -312,6 +317,10 @@ export interface Wallet {
   readonly alloy: number;
   readonly crystals: number;
   readonly tickets: number;
+  readonly battleFuel?: number;
+  readonly maxBattleFuel?: number;
+  readonly battleFuelProgress?: number;
+  readonly questionsPerBattle?: number;
 }
 
 export interface UserMecha {
@@ -413,9 +422,12 @@ export interface LobbyResponse {
     readonly dailyAnsweredCount: number;
     readonly dailyFullLimit: number;
     readonly roundProgress: number;
+    readonly roundFirstTryCorrect?: number;
     readonly roundSize: number;
+    readonly roundSlots?: readonly QuizSlotState[];
     readonly streak: number;
     readonly focusMode: boolean;
+    readonly pendingRetryCount?: number;
   };
   readonly gachaPity?: Readonly<Record<string, GachaPityState>>;
 }
@@ -468,11 +480,87 @@ export interface LeaderboardResponse {
 // ============================================================================
 
 export type QuizSubject = 'math' | 'english' | 'chinese' | string;
-export type QuizQuestionType = 'choice' | 'fill_number';
+export type QuizQuestionType =
+  | 'choice'
+  | 'true_false'
+  | 'multi_choice'
+  | 'fill_number'
+  | 'multi_blank'
+  | 'fill_text'
+  | 'order_tokens'
+  | 'listen_choice'
+  | 'grid_plot';
+export type QuizOrderMode = 'sentence' | 'sequence' | 'spell_chars';
+export type QuizInputMode = 'number' | 'text' | 'en' | 'math';
+export type QuizFigureKind =
+  | 'rect'
+  | 'parallelogram'
+  | 'triangle'
+  | 'trapezoid'
+  | 'composite_L'
+  | 'shaded_rect_triangle'
+  | 'grid_shape'
+  | 'fraction_bar'
+  | 'fraction_circle';
+export type QuizGridMode =
+  | 'symmetry'
+  | 'translate'
+  | 'triangle_area'
+  | 'parallelogram_area'
+  | 'trapezoid_area'
+  | 'plot_points';
 export type QuizDifficulty = 'easy' | 'medium' | 'hard';
 export type QuizVerdict = 'correct' | 'wrong' | 'too_fast';
 export type QuizChestTier = 'gold' | 'silver' | 'bronze' | 'consolation';
 export type QuizSlotState = 'pending' | 'correct' | 'wrong' | 'too_fast';
+
+export interface QuizBlankSpec {
+  readonly label: string;
+  readonly kind: 'number' | 'text';
+  readonly unit?: string;
+  readonly placeholder?: string;
+}
+
+export interface QuizFigure {
+  readonly kind: QuizFigureKind;
+  readonly width?: number;
+  readonly height?: number;
+  readonly base?: number;
+  readonly top?: number;
+  readonly bottom?: number;
+  readonly slant?: number;
+  readonly w1?: number;
+  readonly h1?: number;
+  readonly w2?: number;
+  readonly h2?: number;
+  readonly cutBase?: number;
+  readonly cutHeight?: number;
+  readonly variant?: 'acute' | 'right' | 'obtuse' | string;
+  readonly unit?: string;
+  readonly showAltitude?: boolean;
+  readonly label?: string;
+  readonly cols?: number;
+  readonly rows?: number;
+  readonly points?: readonly (readonly [number, number])[];
+  readonly shade?: boolean | string;
+  readonly num?: number;
+  readonly den?: number;
+  readonly showFractionLbl?: boolean;
+}
+
+export interface QuizGridSpec {
+  readonly cols: number;
+  readonly rows: number;
+  readonly mode: QuizGridMode;
+  readonly axisX?: number;
+  readonly axisY?: number;
+  readonly givenPoints?: readonly (readonly [number, number])[];
+  readonly targetArea?: number;
+  readonly translateDx?: number;
+  readonly translateDy?: number;
+  readonly promptLabel?: string;
+  readonly requiredPointCount?: number;
+}
 
 export interface QuizChestItem {
   readonly id?: number;
@@ -530,6 +618,17 @@ export interface QuizQuestion {
   readonly options: readonly string[];
   readonly inputHint: string | null;
   readonly unitLabel: string | null;
+  readonly hint?: string;
+  readonly blanks?: readonly QuizBlankSpec[];
+  readonly tokens?: readonly string[];
+  readonly orderMode?: QuizOrderMode;
+  readonly audioUrl?: string;
+  readonly passageId?: string;
+  readonly passageTitle?: string;
+  readonly passage?: string;
+  readonly inputMode?: QuizInputMode;
+  readonly figure?: QuizFigure;
+  readonly grid?: QuizGridSpec;
   readonly issuedAtMs: number;
   readonly minThinkMs: number;
   readonly isRetry: boolean;
@@ -540,7 +639,11 @@ export interface QuizQuestion {
 export interface QuizSubmitRequest {
   readonly instanceId: string;
   readonly chosenIndex?: number;
+  readonly chosenIndices?: number[];
   readonly answerText?: string;
+  readonly answerTexts?: string[];
+  readonly orderedTokens?: string[];
+  readonly plotPoints?: [number, number][];
 }
 
 export interface QuizSubmitResponse {
@@ -548,7 +651,10 @@ export interface QuizSubmitResponse {
   readonly verdict: QuizVerdict;
   readonly isAnswerCorrect: boolean;
   readonly correctIndex: number | null;
+  readonly correctIndices?: readonly number[];
   readonly correctAnswerDisplay: string;
+  readonly transcript?: string;
+  readonly correctPoints?: readonly [number, number][];
   readonly explanation: string;
   readonly elapsedMs: number;
   readonly attemptNo: number;
@@ -559,6 +665,7 @@ export interface QuizSubmitResponse {
     readonly alloy: number;
     readonly tickets: number;
     readonly crystals?: number;
+    readonly battleFuel?: number;
   };
   readonly chestReward: QuizChestItem | null;
   readonly cooldownCard: QuizCooldownCard | null;
@@ -701,6 +808,10 @@ export interface MatchSession {
   readonly allMatchesRanked?: boolean;
   readonly expiresAtMs?: number;
   readonly opponentName?: string;
+  readonly battleFuel?: number;
+  readonly maxBattleFuel?: number;
+  readonly battleFuelProgress?: number;
+  readonly questionsPerBattle?: number;
 }
 
 export interface MatchStartRequest {
@@ -820,15 +931,176 @@ function normalizeQuizSession(raw: unknown): QuizSessionState {
   };
 }
 
+const VALID_QUIZ_TYPES = new Set<QuizQuestionType>([
+  'choice',
+  'true_false',
+  'multi_choice',
+  'fill_number',
+  'multi_blank',
+  'fill_text',
+  'order_tokens',
+  'listen_choice',
+  'grid_plot',
+]);
+
+const VALID_FIGURE_KINDS = new Set<QuizFigureKind>([
+  'rect',
+  'parallelogram',
+  'triangle',
+  'trapezoid',
+  'composite_L',
+  'shaded_rect_triangle',
+  'grid_shape',
+  'fraction_bar',
+  'fraction_circle',
+]);
+
+const VALID_GRID_MODES = new Set<QuizGridMode>([
+  'symmetry',
+  'translate',
+  'triangle_area',
+  'parallelogram_area',
+  'trapezoid_area',
+  'plot_points',
+]);
+
+function optNum(obj: AnyRec, camel: string, snake: string): number | undefined {
+  const v = obj[camel] !== undefined ? obj[camel] : obj[snake];
+  if (v === undefined || v === null || v === '') return undefined;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : undefined;
+}
+
+function normalizePoints(raw: unknown): [number, number][] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const out: [number, number][] = [];
+  for (const item of raw) {
+    if (Array.isArray(item) && item.length >= 2) {
+      const x = Number(item[0]);
+      const y = Number(item[1]);
+      if (Number.isFinite(x) && Number.isFinite(y)) {
+        out.push([x, y]);
+      }
+    }
+  }
+  return out;
+}
+
+function normalizeQuizFigure(raw: unknown): QuizFigure | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const o = raw as AnyRec;
+  const kindRaw = String(o.kind ?? '') as QuizFigureKind;
+  if (!VALID_FIGURE_KINDS.has(kindRaw)) return undefined;
+  const showAltRaw = pick<unknown>(o, 'showAltitude', 'show_altitude', undefined);
+  const showFracRaw = pick<unknown>(o, 'showFractionLbl', 'show_fraction_lbl', undefined);
+  const unitRaw = o.unit;
+  const labelRaw = o.label;
+  const shadeRaw = o.shade;
+  const variantRaw = o.variant;
+  return {
+    kind: kindRaw,
+    width: optNum(o, 'width', 'width'),
+    height: optNum(o, 'height', 'height'),
+    base: optNum(o, 'base', 'base'),
+    top: optNum(o, 'top', 'top'),
+    bottom: optNum(o, 'bottom', 'bottom'),
+    slant: optNum(o, 'slant', 'slant'),
+    w1: optNum(o, 'w1', 'w1'),
+    h1: optNum(o, 'h1', 'h1'),
+    w2: optNum(o, 'w2', 'w2'),
+    h2: optNum(o, 'h2', 'h2'),
+    cutBase: optNum(o, 'cutBase', 'cut_base'),
+    cutHeight: optNum(o, 'cutHeight', 'cut_height'),
+    variant: typeof variantRaw === 'string' && variantRaw.trim() ? variantRaw.trim() : undefined,
+    unit: typeof unitRaw === 'string' && unitRaw.trim() ? unitRaw.trim() : undefined,
+    showAltitude: showAltRaw !== undefined ? Boolean(showAltRaw) : undefined,
+    label: typeof labelRaw === 'string' && labelRaw.trim() ? labelRaw.trim() : undefined,
+    cols: optNum(o, 'cols', 'cols'),
+    rows: optNum(o, 'rows', 'rows'),
+    points: normalizePoints(o.points),
+    shade:
+      typeof shadeRaw === 'boolean'
+        ? shadeRaw
+        : typeof shadeRaw === 'string' && shadeRaw.trim()
+        ? shadeRaw.trim()
+        : undefined,
+    num: optNum(o, 'num', 'num'),
+    den: optNum(o, 'den', 'den'),
+    showFractionLbl: showFracRaw !== undefined ? Boolean(showFracRaw) : undefined,
+  };
+}
+
+function normalizeQuizGrid(raw: unknown): QuizGridSpec | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const o = raw as AnyRec;
+  const modeRaw = String(o.mode ?? 'plot_points') as QuizGridMode;
+  const mode: QuizGridMode = VALID_GRID_MODES.has(modeRaw) ? modeRaw : 'plot_points';
+  const promptRaw = pick<unknown>(o, 'promptLabel', 'prompt_label', undefined);
+  return {
+    cols: Math.max(2, Math.min(20, Math.round(Number(o.cols ?? 10)))),
+    rows: Math.max(2, Math.min(16, Math.round(Number(o.rows ?? 6)))),
+    mode,
+    axisX: optNum(o, 'axisX', 'axis_x'),
+    axisY: optNum(o, 'axisY', 'axis_y'),
+    givenPoints: normalizePoints(pick<unknown>(o, 'givenPoints', 'given_points', undefined)),
+    targetArea: optNum(o, 'targetArea', 'target_area'),
+    translateDx: optNum(o, 'translateDx', 'translate_dx'),
+    translateDy: optNum(o, 'translateDy', 'translate_dy'),
+    promptLabel: typeof promptRaw === 'string' && promptRaw.trim() ? promptRaw.trim() : undefined,
+    requiredPointCount: optNum(o, 'requiredPointCount', 'required_point_count'),
+  };
+}
+
 function normalizeQuizQuestion(raw: unknown): QuizQuestion {
   const o = (raw && typeof raw === 'object' ? raw : {}) as AnyRec;
-  const qTypeRaw = String(pick(o, 'questionType', 'question_type', 'choice'));
-  const questionType: QuizQuestionType = qTypeRaw === 'fill_number' ? 'fill_number' : 'choice';
+  const qTypeRaw = String(pick(o, 'questionType', 'question_type', 'choice')) as QuizQuestionType;
+  const questionType: QuizQuestionType = VALID_QUIZ_TYPES.has(qTypeRaw) ? qTypeRaw : 'choice';
   const diffRaw = String(o.difficulty ?? 'easy');
   const difficulty: QuizDifficulty =
     diffRaw === 'medium' || diffRaw === 'hard' ? diffRaw : 'easy';
   const optionsRaw = o.options;
   const options = Array.isArray(optionsRaw) ? optionsRaw.map((x) => String(x)) : [];
+
+  const blanksRaw = o.blanks;
+  const blanks: QuizBlankSpec[] | undefined = Array.isArray(blanksRaw)
+    ? blanksRaw.map((item) => {
+        const bo = (item && typeof item === 'object' ? item : {}) as AnyRec;
+        const unit = bo.unit !== undefined && String(bo.unit).trim() ? String(bo.unit).trim() : undefined;
+        const placeholder =
+          bo.placeholder !== undefined && String(bo.placeholder).trim()
+            ? String(bo.placeholder).trim()
+            : undefined;
+        return {
+          label: String(bo.label ?? ''),
+          kind: bo.kind === 'text' ? 'text' : 'number',
+          unit,
+          placeholder,
+        };
+      })
+    : undefined;
+
+  const tokensRaw = o.tokens;
+  const tokens = Array.isArray(tokensRaw) ? tokensRaw.map((x) => String(x)) : undefined;
+
+  const orderModeRaw = String(pick(o, 'orderMode', 'order_mode', ''));
+  const orderMode: QuizOrderMode | undefined =
+    orderModeRaw === 'sentence' || orderModeRaw === 'sequence' || orderModeRaw === 'spell_chars'
+      ? orderModeRaw
+      : undefined;
+
+  const inputModeRaw = String(pick(o, 'inputMode', 'input_mode', ''));
+  const inputMode: QuizInputMode | undefined =
+    inputModeRaw === 'number' ||
+    inputModeRaw === 'text' ||
+    inputModeRaw === 'en' ||
+    inputModeRaw === 'math'
+      ? inputModeRaw
+      : undefined;
+
+  const audioUrlRaw = String(pick(o, 'audioUrl', 'audio_url', '')).trim();
+  const passageIdRaw = String(pick(o, 'passageId', 'passage_id', '')).trim();
+  const passageTitleRaw = String(pick(o, 'passageTitle', 'passage_title', '')).trim();
+  const passageRaw = typeof o.passage === 'string' && o.passage.trim() ? o.passage : undefined;
 
   return {
     instanceId: String(pick(o, 'instanceId', 'instance_id', '')),
@@ -843,6 +1115,17 @@ function normalizeQuizQuestion(raw: unknown): QuizQuestion {
     options,
     inputHint: pick<string | null>(o, 'inputHint', 'input_hint', null),
     unitLabel: pick<string | null>(o, 'unitLabel', 'unit_label', null),
+    hint: String(o.hint ?? '').trim() || undefined,
+    blanks,
+    tokens,
+    orderMode,
+    audioUrl: audioUrlRaw || undefined,
+    passageId: passageIdRaw || undefined,
+    passageTitle: passageTitleRaw || undefined,
+    passage: passageRaw,
+    inputMode,
+    figure: normalizeQuizFigure(o.figure),
+    grid: normalizeQuizGrid(o.grid),
     issuedAtMs: Number(pick(o, 'issuedAtMs', 'issued_at_ms', Date.now())),
     minThinkMs: Number(pick(o, 'minThinkMs', 'min_think_ms', 2500)),
     isRetry: Boolean(pick(o, 'isRetry', 'is_retry', false)),
@@ -872,12 +1155,22 @@ function normalizeQuizSubmitResponse(raw: unknown): QuizSubmitResponse {
       }
     : null;
 
+  const rawCorrectIndices = pick<unknown>(o, 'correctIndices', 'correct_indices', undefined);
+  const correctIndices = Array.isArray(rawCorrectIndices)
+    ? rawCorrectIndices.map(Number).filter(Number.isFinite)
+    : undefined;
+  const rawTranscript = typeof o.transcript === 'string' && o.transcript.trim() ? o.transcript.trim() : undefined;
+  const correctPoints = normalizePoints(pick<unknown>(o, 'correctPoints', 'correct_points', undefined));
+
   return {
     instanceId: String(pick(o, 'instanceId', 'instance_id', '')),
     verdict,
     isAnswerCorrect: Boolean(pick(o, 'isAnswerCorrect', 'is_answer_correct', verdict === 'correct')),
     correctIndex: pick<number | null>(o, 'correctIndex', 'correct_index', null),
+    correctIndices,
     correctAnswerDisplay: String(pick(o, 'correctAnswerDisplay', 'correct_answer_display', '')),
+    transcript: rawTranscript,
+    correctPoints,
     explanation: String(o.explanation ?? ''),
     elapsedMs: Number(pick(o, 'elapsedMs', 'elapsed_ms', 0)),
     attemptNo: Number(pick(o, 'attemptNo', 'attempt_no', 1)),
@@ -888,27 +1181,31 @@ function normalizeQuizSubmitResponse(raw: unknown): QuizSubmitResponse {
       alloy: Number(pick(rewardObj, 'alloy', 'alloys', 0)),
       tickets: Number(rewardObj.tickets ?? 0),
       crystals: Number(rewardObj.crystals ?? 0),
+      battleFuel: Number(pick(rewardObj, 'battleFuel', 'battle_fuel', 0)),
     },
     chestReward: normalizeQuizChest(pick(o, 'chestReward', 'chest_reward', null)),
     cooldownCard,
     noticeMessage: pick<string | null>(o, 'noticeMessage', 'notice_message', null),
     session: normalizeQuizSession(o.session),
-    wallet: {
-      credits: Number(walletObj.credits ?? 0),
-      alloy: Number(pick(walletObj, 'alloy', 'alloys', 0)),
-      crystals: Number(walletObj.crystals ?? 0),
-      tickets: Number(walletObj.tickets ?? 0),
-    },
+    wallet: normalizeWallet(walletObj),
   };
 }
 
 function normalizeWallet(raw: unknown): Wallet {
   const o = (raw && typeof raw === 'object' ? raw : {}) as AnyRec;
+  const bf = pick<unknown>(o, 'battleFuel', 'battle_fuel', undefined);
+  const mbf = pick<unknown>(o, 'maxBattleFuel', 'max_battle_fuel', undefined);
+  const bfp = pick<unknown>(o, 'battleFuelProgress', 'battle_fuel_progress', undefined);
+  const qpb = pick<unknown>(o, 'questionsPerBattle', 'questions_per_battle', undefined);
   return {
     credits: Number(o.credits ?? 0),
     alloy: Number(pick(o, 'alloy', 'alloys', 0)),
     crystals: Number(o.crystals ?? 0),
     tickets: Number(o.tickets ?? 0),
+    battleFuel: bf !== undefined ? Number(bf) : undefined,
+    maxBattleFuel: mbf !== undefined ? Number(mbf) : undefined,
+    battleFuelProgress: bfp !== undefined ? Number(bfp) : undefined,
+    questionsPerBattle: qpb !== undefined ? Number(qpb) : undefined,
   };
 }
 
@@ -1426,9 +1723,12 @@ export class ApiClient {
             dailyAnsweredCount: quizState.dailyAnsweredCount,
             dailyFullLimit: quizState.dailyFullLimit,
             roundProgress: quizState.roundProgress,
+            roundFirstTryCorrect: quizState.roundFirstTryCorrect,
             roundSize: quizState.roundSize,
+            roundSlots: quizState.roundSlots,
             streak: quizState.streak,
             focusMode: quizState.focusMode,
+            pendingRetryCount: quizState.pendingRetryCount,
           }
         : (raw.quizSummary as LobbyResponse['quizSummary']),
       gachaPity: raw.gachaPity as LobbyResponse['gachaPity'],
@@ -1490,8 +1790,20 @@ export class ApiClient {
     if (req.chosenIndex !== undefined) {
       payload.chosen_index = req.chosenIndex;
     }
+    if (req.chosenIndices !== undefined) {
+      payload.chosen_indices = req.chosenIndices;
+    }
     if (req.answerText !== undefined) {
       payload.answer_text = req.answerText;
+    }
+    if (req.answerTexts !== undefined) {
+      payload.answer_texts = req.answerTexts;
+    }
+    if (req.orderedTokens !== undefined) {
+      payload.ordered_tokens = req.orderedTokens;
+    }
+    if (req.plotPoints !== undefined) {
+      payload.plot_points = req.plotPoints;
     }
     const raw = await this.request<AnyRec>('/api/quiz/submit', {
       method: 'POST',
@@ -1734,6 +2046,10 @@ export class ApiClient {
       allMatchesRanked: raw.allMatchesRanked !== undefined ? Boolean(raw.allMatchesRanked) : true,
       expiresAtMs: raw.expiresAtMs !== undefined ? Number(raw.expiresAtMs) : undefined,
       opponentName: typeof raw.opponentName === 'string' ? raw.opponentName : undefined,
+      battleFuel: raw.battleFuel !== undefined ? Number(raw.battleFuel) : undefined,
+      maxBattleFuel: raw.maxBattleFuel !== undefined ? Number(raw.maxBattleFuel) : undefined,
+      battleFuelProgress: raw.battleFuelProgress !== undefined ? Number(raw.battleFuelProgress) : undefined,
+      questionsPerBattle: raw.questionsPerBattle !== undefined ? Number(raw.questionsPerBattle) : undefined,
     };
   }
 

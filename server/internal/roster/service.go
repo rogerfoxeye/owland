@@ -20,10 +20,14 @@ var (
 )
 
 type WalletView struct {
-	Credits  int `json:"credits"`
-	Alloy    int `json:"alloy"`
-	Crystals int `json:"crystals"`
-	Tickets  int `json:"tickets"`
+	Credits            int `json:"credits"`
+	Alloy              int `json:"alloy"`
+	Crystals           int `json:"crystals"`
+	Tickets            int `json:"tickets"`
+	BattleFuel         int `json:"battleFuel"`
+	MaxBattleFuel      int `json:"maxBattleFuel"`
+	BattleFuelProgress int `json:"battleFuelProgress"`
+	QuestionsPerBattle int `json:"questionsPerBattle"`
 }
 
 type MechaBagItem struct {
@@ -136,19 +140,18 @@ type ownedMechaRow struct {
 
 // GetBag 返回玩家钱包、全部机甲（含已拥有与未拥有预览及真实计算全属性）、芯片背包与当前出战机甲。
 func (s *Service) GetBag(ctx context.Context, userID int64) (*BagResponse, error) {
-	if err := EnsureSchema(ctx, s.sqlDB); err != nil {
-		return nil, err
-	}
-
 	snap := s.catalog.Snapshot()
 	prog := snap.Progression
 
 	var wallet WalletView
 	if err := s.sqlDB.QueryRowContext(ctx, `
-		SELECT credits, alloy, crystals, tickets FROM wallets WHERE user_id = ?
-	`, userID).Scan(&wallet.Credits, &wallet.Alloy, &wallet.Crystals, &wallet.Tickets); err != nil {
+		SELECT credits, alloy, crystals, tickets, battle_fuel, battle_fuel_progress FROM wallets WHERE user_id = ?
+	`, userID).Scan(&wallet.Credits, &wallet.Alloy, &wallet.Crystals, &wallet.Tickets, &wallet.BattleFuel, &wallet.BattleFuelProgress); err != nil {
 		return nil, fmt.Errorf("query wallet: %w", err)
 	}
+	fuelCfg := prog.Rules.NormalizedBattleFuel()
+	wallet.MaxBattleFuel = fuelCfg.MaxFuel
+	wallet.QuestionsPerBattle = fuelCfg.QuestionsPerBattle
 
 	var activeMechaID string
 	if err := s.sqlDB.QueryRowContext(ctx, `

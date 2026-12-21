@@ -10,6 +10,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -300,21 +301,80 @@ var allowedDifficulties = map[string]bool{
 }
 
 var allowedQuestionTypes = map[string]bool{
-	"choice":      true,
-	"fill_number": true,
+	"choice":        true,
+	"true_false":    true,
+	"multi_choice":  true,
+	"fill_number":   true,
+	"multi_blank":   true,
+	"fill_text":     true,
+	"order_tokens":  true,
+	"listen_choice": true,
+	"grid_plot":     true,
 }
 
 var allowedTemplateKinds = map[string]bool{
-	"decimal_mul_int":    true,
-	"decimal_div_int":    true,
-	"parallelogram_area": true,
+	"decimal_mul_int":           true,
+	"decimal_div_int":           true,
+	"parallelogram_area":        true,
+	"triangle_area":             true,
+	"trapezoid_area":            true,
+	"linear_eq":                 true,
+	"lcm_two":                   true,
+	"meet_travel":               true,
+	"rect_area":                 true,
+	"percent_of_int":            true,
+	"composite_L_area":          true,
+	"shaded_rect_triangle":      true,
+	"parallelogram_find_height": true,
+	"gcd_lcm_pair":              true,
+	"div_remainder":             true,
+	"rect_area_perimeter":       true,
+}
+
+var multiBlankTemplateKinds = map[string]bool{
+	"gcd_lcm_pair":        true,
+	"div_remainder":       true,
+	"rect_area_perimeter": true,
+}
+
+var allowedFigureKinds = map[string]bool{
+	"rect":                 true,
+	"parallelogram":        true,
+	"triangle":             true,
+	"trapezoid":            true,
+	"composite_L":          true,
+	"shaded_rect_triangle": true,
+	"grid_shape":           true,
+	"fraction_bar":         true,
+	"fraction_circle":      true,
+}
+
+var allowedTriangleVariants = map[string]bool{
+	"acute":  true,
+	"right":  true,
+	"obtuse": true,
+}
+
+var allowedOrderModes = map[string]bool{
+	"sentence":    true,
+	"sequence":    true,
+	"spell_chars": true,
+}
+
+var allowedInputModes = map[string]bool{
+	"number": true,
+	"text":   true,
+	"en":     true,
+	"math":   true,
+}
+
+var allowedGridModes = map[string]bool{
+	"symmetry":           true,
+	"translate":          true,
 	"triangle_area":      true,
+	"parallelogram_area": true,
 	"trapezoid_area":     true,
-	"linear_eq":          true,
-	"lcm_two":            true,
-	"meet_travel":        true,
-	"rect_area":          true,
-	"percent_of_int":     true,
+	"plot_points":        true,
 }
 
 // ValidateQuizBank 对可配置题库执行全量安全校验，任何非法配置都会返回清晰中文错误。
@@ -417,7 +477,7 @@ func ValidateQuizBank(qb *QuizBankFile) error {
 			return fmt.Errorf("题目 %q 的难度 difficulty=%q 非法（仅支持 easy/medium/hard）", q.ID, q.Difficulty)
 		}
 		if !allowedQuestionTypes[q.Type] {
-			return fmt.Errorf("题目 %q 的题型 type=%q 非法（仅支持 choice/fill_number）", q.ID, q.Type)
+			return fmt.Errorf("题目 %q 的题型 type=%q 非法", q.ID, q.Type)
 		}
 		if strings.TrimSpace(q.Prompt) == "" {
 			return fmt.Errorf("题目 %q 缺少题干 prompt", q.ID)
@@ -431,33 +491,150 @@ func ValidateQuizBank(qb *QuizBankFile) error {
 
 		switch q.Type {
 		case "choice":
-			if len(q.Options) < 2 {
-				return fmt.Errorf("选择题 %q 至少需要 2 个选项", q.ID)
+			if err := validateSingleChoiceOptions(q.ID, "选择题", q.Options, q.Answer); err != nil {
+				return err
 			}
-			optSeen := make(map[string]bool, len(q.Options))
-			matchedAnswer := false
+		case "true_false":
+			if len(q.Options) == 0 {
+				qb.Questions[idx].Options = []string{"正确", "错误"}
+				q.Options = qb.Questions[idx].Options
+			}
+			normAns := strings.ToLower(strings.TrimSpace(q.Answer))
+			if normAns == "true" {
+				qb.Questions[idx].Answer = "正确"
+				q.Answer = "正确"
+			} else if normAns == "false" {
+				qb.Questions[idx].Answer = "错误"
+				q.Answer = "错误"
+			}
+			if err := validateSingleChoiceOptions(q.ID, "判断题", q.Options, q.Answer); err != nil {
+				return err
+			}
+		case "multi_choice":
+			if len(q.Options) < 3 {
+				return fmt.Errorf("多选题 %q 至少需要 3 个选项", q.ID)
+			}
+			optSet := make(map[string]bool, len(q.Options))
 			for _, opt := range q.Options {
 				if strings.TrimSpace(opt) == "" {
-					return fmt.Errorf("选择题 %q 存在空选项", q.ID)
+					return fmt.Errorf("多选题 %q 存在空选项", q.ID)
 				}
-				if optSeen[opt] {
-					return fmt.Errorf("选择题 %q 存在重复选项 %q", q.ID, opt)
+				if optSet[opt] {
+					return fmt.Errorf("多选题 %q 存在重复选项 %q", q.ID, opt)
 				}
-				optSeen[opt] = true
-				if opt == q.Answer {
-					matchedAnswer = true
-				}
+				optSet[opt] = true
 			}
-			if !matchedAnswer {
-				return fmt.Errorf("选择题 %q 的标准答案 answer=%q 不在 options 选项列表中", q.ID, q.Answer)
+			if len(q.Answers) < 2 {
+				return fmt.Errorf("多选题 %q 的 answers 至少需要 2 个答案", q.ID)
+			}
+			ansSet := make(map[string]bool, len(q.Answers))
+			for _, ans := range q.Answers {
+				if strings.TrimSpace(ans) == "" {
+					return fmt.Errorf("多选题 %q 存在空标准答案", q.ID)
+				}
+				if ansSet[ans] {
+					return fmt.Errorf("多选题 %q 的 answers 存在重复项 %q", q.ID, ans)
+				}
+				if !optSet[ans] {
+					return fmt.Errorf("多选题 %q 的标准答案 %q 不在 options 选项列表中", q.ID, ans)
+				}
+				ansSet[ans] = true
 			}
 		case "fill_number":
-			num, err := strconv.ParseFloat(strings.TrimSpace(q.Answer), 64)
-			if err != nil || math.IsNaN(num) || math.IsInf(num, 0) {
+			if !isValidNumericLiteral(q.Answer) {
 				return fmt.Errorf("填空数字题 %q 的标准答案 answer=%q 不是合法有限数字", q.ID, q.Answer)
 			}
 			if q.Tolerance < 0 || q.Tolerance > 10 {
 				return fmt.Errorf("填空数字题 %q 的容差 tolerance=%.4f 非法", q.ID, q.Tolerance)
+			}
+			if q.InputMode != "" && !allowedInputModes[q.InputMode] {
+				return fmt.Errorf("填空数字题 %q 的 inputMode=%q 非法（仅支持 number/text/en/math）", q.ID, q.InputMode)
+			}
+		case "multi_blank":
+			if len(q.Blanks) < 2 || len(q.Blanks) > 4 {
+				return fmt.Errorf("多空题 %q 的 blanks 数量须在 2~4 之间（当前 %d）", q.ID, len(q.Blanks))
+			}
+			for bi, bl := range q.Blanks {
+				if strings.TrimSpace(bl.Label) == "" {
+					return fmt.Errorf("多空题 %q 第 %d 空缺少 label", q.ID, bi+1)
+				}
+				if bl.Kind != "number" && bl.Kind != "text" {
+					return fmt.Errorf("多空题 %q 第 %d 空的 kind=%q 非法（仅支持 number/text）", q.ID, bi+1, bl.Kind)
+				}
+				if strings.TrimSpace(bl.Answer) == "" {
+					return fmt.Errorf("多空题 %q 第 %d 空缺少 answer", q.ID, bi+1)
+				}
+				if bl.Kind == "number" {
+					if !isValidNumericLiteral(bl.Answer) {
+						return fmt.Errorf("多空题 %q 第 %d 空 answer=%q 不是合法有限数字", q.ID, bi+1, bl.Answer)
+					}
+					if bl.Tolerance < 0 || bl.Tolerance > 10 {
+						return fmt.Errorf("多空题 %q 第 %d 空 tolerance=%.4f 非法", q.ID, bi+1, bl.Tolerance)
+					}
+					for _, acc := range bl.Accept {
+						if !isValidNumericLiteral(acc) {
+							return fmt.Errorf("多空题 %q 第 %d 空 accept=%q 不是合法有限数字", q.ID, bi+1, acc)
+						}
+					}
+				} else {
+					for _, acc := range bl.Accept {
+						if strings.TrimSpace(acc) == "" {
+							return fmt.Errorf("多空题 %q 第 %d 空 accept 含空字符串", q.ID, bi+1)
+						}
+					}
+				}
+			}
+		case "fill_text":
+			if strings.TrimSpace(q.Answer) == "" {
+				return fmt.Errorf("文本填空题 %q 缺少标准答案 answer", q.ID)
+			}
+			for _, acc := range q.Accept {
+				if strings.TrimSpace(acc) == "" {
+					return fmt.Errorf("文本填空题 %q 的 accept 含空字符串", q.ID)
+				}
+			}
+			if q.InputMode != "" && !allowedInputModes[q.InputMode] {
+				return fmt.Errorf("文本填空题 %q 的 inputMode=%q 非法（仅支持 number/text/en/math）", q.ID, q.InputMode)
+			}
+		case "order_tokens":
+			if len(q.Tokens) < 2 {
+				return fmt.Errorf("排序题 %q 的 tokens 至少需要 2 个片段", q.ID)
+			}
+			for ti, tok := range q.Tokens {
+				if strings.TrimSpace(tok) == "" {
+					return fmt.Errorf("排序题 %q 第 %d 个 token 不能为空", q.ID, ti+1)
+				}
+			}
+			for di, dist := range q.Distractors {
+				if strings.TrimSpace(dist) == "" {
+					return fmt.Errorf("排序题 %q 第 %d 个干扰项 distractor 不能为空", q.ID, di+1)
+				}
+			}
+			if len(q.Tokens)+len(q.Distractors) > 64 {
+				return fmt.Errorf("排序题 %q 的总片段数（tokens+distractors=%d）超过上限 64", q.ID, len(q.Tokens)+len(q.Distractors))
+			}
+			if q.OrderMode != "" && !allowedOrderModes[q.OrderMode] {
+				return fmt.Errorf("排序题 %q 的 orderMode=%q 非法（仅支持 sentence/sequence/spell_chars）", q.ID, q.OrderMode)
+			}
+		case "listen_choice":
+			if err := validateLocalAudioURL(q.ID, q.AudioURL); err != nil {
+				return err
+			}
+			if strings.TrimSpace(q.Transcript) == "" {
+				return fmt.Errorf("听力选择题 %q 缺少 transcript 听力原文", q.ID)
+			}
+			if err := validateSingleChoiceOptions(q.ID, "听力选择题", q.Options, q.Answer); err != nil {
+				return err
+			}
+		case "grid_plot":
+			if err := validateGridSpec(q.ID, q.Grid); err != nil {
+				return err
+			}
+		}
+
+		if q.Figure != nil {
+			if err := validateQuizFigure(q.ID, q.Figure, q.Template != nil); err != nil {
+				return err
 			}
 		}
 
@@ -471,12 +648,329 @@ func ValidateQuizBank(qb *QuizBankFile) error {
 	return nil
 }
 
-func validateTemplate(qid, qtype string, tpl *QuizTemplate) error {
-	if qtype != "fill_number" {
-		return fmt.Errorf("题目 %q 仅 fill_number 题型支持动态参数模板", qid)
+func validateSingleChoiceOptions(qid, label string, options []string, answer string) error {
+	if len(options) < 2 {
+		return fmt.Errorf("%s %q 至少需要 2 个选项", label, qid)
 	}
+	optSeen := make(map[string]bool, len(options))
+	matchedAnswer := false
+	for _, opt := range options {
+		if strings.TrimSpace(opt) == "" {
+			return fmt.Errorf("%s %q 存在空选项", label, qid)
+		}
+		if optSeen[opt] {
+			return fmt.Errorf("%s %q 存在重复选项 %q", label, qid, opt)
+		}
+		optSeen[opt] = true
+		if opt == answer {
+			matchedAnswer = true
+		}
+	}
+	if !matchedAnswer {
+		return fmt.Errorf("%s %q 的标准答案 answer=%q 不在 options 选项列表中", label, qid, answer)
+	}
+	return nil
+}
+
+func validateLocalAudioURL(qid, audioURL string) error {
+	au := strings.TrimSpace(audioURL)
+	if au == "" {
+		return fmt.Errorf("听力题 %q 缺少 audioUrl", qid)
+	}
+	for _, r := range au {
+		if r < 0x20 || r == 0x7f {
+			return fmt.Errorf("听力题 %q 的 audioUrl 含非法控制字符", qid)
+		}
+	}
+	lower := strings.ToLower(au)
+	if strings.Contains(lower, "://") || strings.HasPrefix(lower, "//") || strings.HasPrefix(lower, "data:") || strings.HasPrefix(lower, "javascript:") {
+		return fmt.Errorf("听力题 %q 的 audioUrl=%q 禁止使用外部或内联 URL（仅允许 ./audio/ 或 /audio/ 本地路径）", qid, audioURL)
+	}
+	if strings.Contains(au, `\`) || strings.Contains(lower, "%5c") || strings.Contains(au, "..") || strings.Contains(lower, "%2e%2e") {
+		return fmt.Errorf("听力题 %q 的 audioUrl=%q 含非法路径字符或回溯", qid, audioURL)
+	}
+	if !strings.HasPrefix(au, "./audio/") && !strings.HasPrefix(au, "/audio/") {
+		return fmt.Errorf("听力题 %q 的 audioUrl=%q 必须以 ./audio/ 或 /audio/ 开头", qid, audioURL)
+	}
+	return nil
+}
+
+func validateQuizFigure(qid string, fig *QuizFigure, hasTemplate bool) error {
+	if !allowedFigureKinds[fig.Kind] {
+		return fmt.Errorf("题目 %q 的图示 figure.kind=%q 非法", qid, fig.Kind)
+	}
+	for name, v := range map[string]float64{
+		"width": fig.Width, "height": fig.Height, "base": fig.Base,
+		"top": fig.Top, "bottom": fig.Bottom, "slant": fig.Slant,
+		"w1": fig.W1, "h1": fig.H1, "w2": fig.W2, "h2": fig.H2,
+		"cutBase": fig.CutBase, "cutHeight": fig.CutHeight,
+	} {
+		if math.IsNaN(v) || math.IsInf(v, 0) || v < 0 {
+			return fmt.Errorf("题目 %q 的图示参数 figure.%s=%.2f 非法", qid, name, v)
+		}
+	}
+	switch fig.Kind {
+	case "rect":
+		if !hasTemplate && (fig.Width <= 0 || fig.Height <= 0) {
+			return fmt.Errorf("题目 %q 的 rect 图示须满足 width>0 且 height>0", qid)
+		}
+	case "parallelogram":
+		if !hasTemplate && fig.Base <= 0 {
+			return fmt.Errorf("题目 %q 的 parallelogram 图示须满足 base>0", qid)
+		}
+	case "triangle":
+		if fig.Variant != "" && !allowedTriangleVariants[fig.Variant] {
+			return fmt.Errorf("题目 %q 的 triangle 图示 variant=%q 非法（仅支持 acute/right/obtuse）", qid, fig.Variant)
+		}
+		if !hasTemplate && fig.Base <= 0 {
+			return fmt.Errorf("题目 %q 的 triangle 图示须满足 base>0", qid)
+		}
+	case "trapezoid":
+		if !hasTemplate && (fig.Top <= 0 || fig.Bottom <= 0) {
+			return fmt.Errorf("题目 %q 的 trapezoid 图示须满足 top>0 且 bottom>0", qid)
+		}
+	case "composite_L":
+		if !hasTemplate && (fig.W1 <= 0 || fig.H1 <= 0 || fig.W2 <= 0 || fig.H2 <= 0) {
+			return fmt.Errorf("题目 %q 的 composite_L 图示须满足 w1/h1/w2/h2 均 > 0", qid)
+		}
+	case "shaded_rect_triangle":
+		if !hasTemplate {
+			if fig.Width <= 0 || fig.Height <= 0 || fig.CutBase <= 0 || fig.CutHeight <= 0 {
+				return fmt.Errorf("题目 %q 的 shaded_rect_triangle 图示须满足 width/height/cutBase/cutHeight 均 > 0", qid)
+			}
+			if fig.CutBase > fig.Width || fig.CutHeight > fig.Height {
+				return fmt.Errorf("题目 %q 的 shaded_rect_triangle 裁剪三角形尺寸 (cutBase=%g, cutHeight=%g) 不能超过矩形 (%g×%g)", qid, fig.CutBase, fig.CutHeight, fig.Width, fig.Height)
+			}
+		}
+	case "grid_shape":
+		if fig.Cols < 2 || fig.Cols > 20 || fig.Rows < 2 || fig.Rows > 16 {
+			return fmt.Errorf("题目 %q 的 grid_shape 图示网格尺寸须满足 cols∈[2,20], rows∈[2,16]", qid)
+		}
+		if len(fig.Points) < 3 {
+			return fmt.Errorf("题目 %q 的 grid_shape 图示至少需要 3 个顶点", qid)
+		}
+		for _, pt := range fig.Points {
+			if pt[0] < 0 || pt[0] > fig.Cols || pt[1] < 0 || pt[1] > fig.Rows {
+				return fmt.Errorf("题目 %q 的 grid_shape 顶点 (%d,%d) 超出网格 [0..%d, 0..%d]", qid, pt[0], pt[1], fig.Cols, fig.Rows)
+			}
+		}
+	case "fraction_bar", "fraction_circle":
+		if fig.Den <= 0 || fig.Den > 24 {
+			return fmt.Errorf("题目 %q 的分数图示 den 必须 > 0 且 <= 24（当前 %d）", qid, fig.Den)
+		}
+		if fig.Num < 0 || fig.Num > fig.Den {
+			return fmt.Errorf("题目 %q 的分数图示 num=%d 须在 [0, %d] 范围内", qid, fig.Num, fig.Den)
+		}
+	}
+	return nil
+}
+
+func validateGridSpec(qid string, g *GridSpec) error {
+	if g == nil {
+		return fmt.Errorf("网格作图题 %q 缺少 grid 配置", qid)
+	}
+	if g.Cols < 2 || g.Cols > 20 || g.Rows < 2 || g.Rows > 16 {
+		return fmt.Errorf("网格作图题 %q 的网格尺寸 cols=%d, rows=%d 须满足 cols∈[2,20], rows∈[2,16]", qid, g.Cols, g.Rows)
+	}
+	if !allowedGridModes[g.Mode] {
+		return fmt.Errorf("网格作图题 %q 的 mode=%q 非法", qid, g.Mode)
+	}
+	if g.AxisX != nil && (*g.AxisX < 0 || *g.AxisX > g.Cols) {
+		return fmt.Errorf("网格作图题 %q 的 axisX=%d 超出范围 [0, %d]", qid, *g.AxisX, g.Cols)
+	}
+	if g.AxisY != nil && (*g.AxisY < 0 || *g.AxisY > g.Rows) {
+		return fmt.Errorf("网格作图题 %q 的 axisY=%d 超出范围 [0, %d]", qid, *g.AxisY, g.Rows)
+	}
+	checkBounds := func(label string, pts [][2]int) error {
+		seen := make(map[[2]int]bool, len(pts))
+		for _, pt := range pts {
+			if pt[0] < 0 || pt[0] > g.Cols || pt[1] < 0 || pt[1] > g.Rows {
+				return fmt.Errorf("网格作图题 %q 的 %s 点 (%d,%d) 超出网格 [0..%d, 0..%d]", qid, label, pt[0], pt[1], g.Cols, g.Rows)
+			}
+			if seen[pt] {
+				return fmt.Errorf("网格作图题 %q 的 %s 存在重复点 (%d,%d)", qid, label, pt[0], pt[1])
+			}
+			seen[pt] = true
+		}
+		return nil
+	}
+	if err := checkBounds("givenPoints", g.GivenPoints); err != nil {
+		return err
+	}
+	if err := checkBounds("expectedPoints", g.ExpectedPoints); err != nil {
+		return err
+	}
+
+	switch g.Mode {
+	case "symmetry":
+		if g.AxisX == nil && g.AxisY == nil {
+			return fmt.Errorf("网格作图题 %q (symmetry) 必须指定 axisX 或 axisY 对称轴", qid)
+		}
+		if len(g.GivenPoints) == 0 {
+			return fmt.Errorf("网格作图题 %q (symmetry) 至少需要 1 个 givenPoints", qid)
+		}
+		if len(g.ExpectedPoints) != len(g.GivenPoints) {
+			return fmt.Errorf("网格作图题 %q (symmetry) 的 expectedPoints 数量 (%d) 必须等于 givenPoints (%d)", qid, len(g.ExpectedPoints), len(g.GivenPoints))
+		}
+	case "translate":
+		if len(g.GivenPoints) == 0 {
+			return fmt.Errorf("网格作图题 %q (translate) 至少需要 1 个 givenPoints", qid)
+		}
+		if len(g.ExpectedPoints) != len(g.GivenPoints) {
+			return fmt.Errorf("网格作图题 %q (translate) 的 expectedPoints 数量 (%d) 必须等于 givenPoints (%d)", qid, len(g.ExpectedPoints), len(g.GivenPoints))
+		}
+	case "plot_points":
+		if len(g.ExpectedPoints) == 0 {
+			return fmt.Errorf("网格作图题 %q (plot_points) 至少需要 1 个 expectedPoints", qid)
+		}
+	case "triangle_area":
+		if g.TargetArea <= 0 || math.IsNaN(g.TargetArea) || math.IsInf(g.TargetArea, 0) {
+			return fmt.Errorf("网格作图题 %q (triangle_area) 须指定 targetArea > 0", qid)
+		}
+		if len(g.ExpectedPoints) > 0 {
+			area, ok := IsValidTriangle(g.ExpectedPoints)
+			if !ok || math.Abs(area-g.TargetArea) > 1e-6 {
+				return fmt.Errorf("网格作图题 %q 的示例 expectedPoints 不是面积为 %g 的有效三角形（计算面积=%g）", qid, g.TargetArea, area)
+			}
+		}
+	case "parallelogram_area":
+		if g.TargetArea <= 0 || math.IsNaN(g.TargetArea) || math.IsInf(g.TargetArea, 0) {
+			return fmt.Errorf("网格作图题 %q (parallelogram_area) 须指定 targetArea > 0", qid)
+		}
+		if len(g.ExpectedPoints) > 0 {
+			area, ok := IsValidParallelogram(g.ExpectedPoints)
+			if !ok || math.Abs(area-g.TargetArea) > 1e-6 {
+				return fmt.Errorf("网格作图题 %q 的示例 expectedPoints 不是面积为 %g 的有效平行四边形（计算面积=%g）", qid, g.TargetArea, area)
+			}
+		}
+	case "trapezoid_area":
+		if g.TargetArea <= 0 || math.IsNaN(g.TargetArea) || math.IsInf(g.TargetArea, 0) {
+			return fmt.Errorf("网格作图题 %q (trapezoid_area) 须指定 targetArea > 0", qid)
+		}
+		if len(g.ExpectedPoints) > 0 {
+			area, ok := IsValidTrapezoid(g.ExpectedPoints)
+			if !ok || math.Abs(area-g.TargetArea) > 1e-6 {
+				return fmt.Errorf("网格作图题 %q 的示例 expectedPoints 不是面积为 %g 的有效梯形（计算面积=%g）", qid, g.TargetArea, area)
+			}
+		}
+	}
+	return nil
+}
+
+func isValidNumericLiteral(raw string) bool {
+	var b strings.Builder
+	for _, r := range strings.TrimSpace(raw) {
+		switch {
+		case r == '\u3000':
+			b.WriteByte(' ')
+		case r >= 0xFF01 && r <= 0xFF5E:
+			b.WriteRune(r - 0xFEE0)
+		case r == '。':
+			b.WriteByte('.')
+		case r == '−' || r == '–' || r == '—':
+			b.WriteByte('-')
+		case r == '÷':
+			b.WriteByte('/')
+		default:
+			b.WriteRune(r)
+		}
+	}
+	s := strings.TrimSpace(b.String())
+	s = strings.TrimSpace(strings.TrimSuffix(s, "%"))
+	if s == "" || len([]rune(s)) > 32 {
+		return false
+	}
+	s = strings.ReplaceAll(s, " / ", "/")
+	s = strings.ReplaceAll(s, "/ ", "/")
+	s = strings.ReplaceAll(s, " /", "/")
+	fields := strings.Fields(s)
+	if len(fields) == 2 && strings.Contains(fields[1], "/") {
+		if !isStrictIntString(fields[0], true) {
+			return false
+		}
+		whole, err1 := strconv.ParseInt(fields[0], 10, 64)
+		parts := strings.Split(fields[1], "/")
+		if err1 != nil || len(parts) != 2 || !isStrictIntString(parts[0], false) || !isStrictIntString(parts[1], false) {
+			return false
+		}
+		num, err2 := strconv.ParseInt(parts[0], 10, 64)
+		den, err3 := strconv.ParseInt(parts[1], 10, 64)
+		return err2 == nil && err3 == nil && num >= 0 && den > 0 && !math.IsInf(float64(whole), 0)
+	}
+	if len(fields) == 1 && strings.Contains(fields[0], "/") {
+		parts := strings.Split(fields[0], "/")
+		if len(parts) != 2 || !isPlainDecimalLiteral(parts[0]) || !isPlainDecimalLiteral(parts[1]) {
+			return false
+		}
+		num, err1 := strconv.ParseFloat(strings.TrimSpace(parts[0]), 64)
+		den, err2 := strconv.ParseFloat(strings.TrimSpace(parts[1]), 64)
+		return err1 == nil && err2 == nil && den != 0 && !math.IsNaN(num) && !math.IsNaN(den) && !math.IsInf(num, 0) && !math.IsInf(den, 0)
+	}
+	if len(fields) != 1 || !isPlainDecimalLiteral(fields[0]) {
+		return false
+	}
+	num, err := strconv.ParseFloat(fields[0], 64)
+	return err == nil && !math.IsNaN(num) && !math.IsInf(num, 0)
+}
+
+func isStrictIntString(s string, allowSign bool) bool {
+	if s == "" {
+		return false
+	}
+	start := 0
+	if allowSign && (s[0] == '-' || s[0] == '+') {
+		if len(s) == 1 {
+			return false
+		}
+		start = 1
+	}
+	for i := start; i < len(s); i++ {
+		if s[i] < '0' || s[i] > '9' {
+			return false
+		}
+	}
+	return true
+}
+
+func isPlainDecimalLiteral(s string) bool {
+	if s == "" {
+		return false
+	}
+	start := 0
+	if s[0] == '-' || s[0] == '+' {
+		if len(s) == 1 {
+			return false
+		}
+		start = 1
+	}
+	digits := 0
+	dots := 0
+	for i := start; i < len(s); i++ {
+		ch := s[i]
+		if ch >= '0' && ch <= '9' {
+			digits++
+		} else if ch == '.' {
+			dots++
+			if dots > 1 {
+				return false
+			}
+		} else {
+			return false
+		}
+	}
+	return digits > 0
+}
+
+func validateTemplate(qid, qtype string, tpl *QuizTemplate) error {
 	if !allowedTemplateKinds[tpl.Kind] {
 		return fmt.Errorf("题目 %q 使用了未注册的动态数学模板 kind=%q", qid, tpl.Kind)
+	}
+	if multiBlankTemplateKinds[tpl.Kind] {
+		if qtype != "multi_blank" {
+			return fmt.Errorf("题目 %q 的模板 %q 仅支持 multi_blank 题型", qid, tpl.Kind)
+		}
+	} else if qtype != "fill_number" {
+		return fmt.Errorf("题目 %q 仅 fill_number 题型支持动态参数模板 %q", qid, tpl.Kind)
 	}
 	if strings.TrimSpace(tpl.PromptTemplate) == "" || strings.TrimSpace(tpl.ExplanationTemplate) == "" {
 		return fmt.Errorf("题目 %q 动态模板缺少 promptTemplate 或 explanationTemplate", qid)
@@ -551,6 +1045,182 @@ func validateTemplate(qid, qtype string, tpl *QuizTemplate) error {
 			return err
 		}
 		return checkRange("pctHalfMin", "pctHalfMax", 5, 50)
+	case "composite_L_area":
+		if err := checkRange("w1Min", "w1Max", 1, 100); err != nil {
+			return err
+		}
+		if err := checkRange("h1Min", "h1Max", 1, 100); err != nil {
+			return err
+		}
+		if err := checkRange("w2Min", "w2Max", 1, 100); err != nil {
+			return err
+		}
+		return checkRange("h2Min", "h2Max", 1, 100)
+	case "shaded_rect_triangle":
+		if err := checkRange("wMin", "wMax", 4, 200); err != nil {
+			return err
+		}
+		if err := checkRange("hMin", "hMax", 4, 200); err != nil {
+			return err
+		}
+		if err := checkRange("cutBaseHalfMin", "cutBaseHalfMax", 1, 100); err != nil {
+			return err
+		}
+		if err := checkRange("cutHeightMin", "cutHeightMax", 1, 200); err != nil {
+			return err
+		}
+		if tpl.Params["cutBaseHalfMin"]*2 > tpl.Params["wMax"] || tpl.Params["cutHeightMin"] > tpl.Params["hMax"] {
+			return fmt.Errorf("题目 %q 模板 shaded_rect_triangle 裁剪三角形尺寸超过矩形最大值", qid)
+		}
+		return nil
+	case "parallelogram_find_height":
+		if err := checkRange("baseMin", "baseMax", 1, 200); err != nil {
+			return err
+		}
+		return checkRange("heightMin", "heightMax", 1, 200)
+	case "gcd_lcm_pair":
+		return checkRange("gMin", "gMax", 1, 20)
+	case "div_remainder":
+		if err := checkRange("divisorMin", "divisorMax", 2, 50); err != nil {
+			return err
+		}
+		return checkRange("quotientMin", "quotientMax", 1, 100)
+	case "rect_area_perimeter":
+		if err := checkRange("lengthMin", "lengthMax", 1, 200); err != nil {
+			return err
+		}
+		return checkRange("widthMin", "widthMax", 1, 200)
 	}
 	return nil
+}
+
+// ============================================================================
+// 共享网格几何校验纯函数（供 loader 校验与 quiz 判题共同复用，避免漂移）
+// ============================================================================
+
+// PolygonShoelaceArea 使用鞋带公式计算有序顶点多边形面积。
+func PolygonShoelaceArea(pts [][2]int) float64 {
+	n := len(pts)
+	if n < 3 {
+		return 0
+	}
+	var sum int64
+	for i := 0; i < n; i++ {
+		j := (i + 1) % n
+		sum += int64(pts[i][0])*int64(pts[j][1]) - int64(pts[j][0])*int64(pts[i][1])
+	}
+	if sum < 0 {
+		sum = -sum
+	}
+	return float64(sum) / 2.0
+}
+
+func hasDistinctPoints(pts [][2]int) bool {
+	seen := make(map[[2]int]bool, len(pts))
+	for _, p := range pts {
+		if seen[p] {
+			return false
+		}
+		seen[p] = true
+	}
+	return true
+}
+
+func edgeVec(a, b [2]int) [2]int64 {
+	return [2]int64{int64(b[0] - a[0]), int64(b[1] - a[1])}
+}
+
+func vecCross(a, b [2]int64) int64 {
+	return a[0]*b[1] - a[1]*b[0]
+}
+
+func sortQuadAroundCentroid(pts [][2]int) [][2]int {
+	var cx, cy float64
+	for _, p := range pts {
+		cx += float64(p[0])
+		cy += float64(p[1])
+	}
+	cx /= float64(len(pts))
+	cy /= float64(len(pts))
+	out := make([][2]int, len(pts))
+	copy(out, pts)
+	sort.Slice(out, func(i, j int) bool {
+		ai := math.Atan2(float64(out[i][1])-cy, float64(out[i][0])-cx)
+		aj := math.Atan2(float64(out[j][1])-cy, float64(out[j][0])-cx)
+		return ai < aj
+	})
+	return out
+}
+
+func isStrictlyConvexQuad(ord [][2]int) bool {
+	if len(ord) != 4 {
+		return false
+	}
+	var sign int
+	for i := 0; i < 4; i++ {
+		e1 := edgeVec(ord[i], ord[(i+1)%4])
+		e2 := edgeVec(ord[(i+1)%4], ord[(i+2)%4])
+		c := vecCross(e1, e2)
+		if c == 0 {
+			return false
+		}
+		cur := 1
+		if c < 0 {
+			cur = -1
+		}
+		if sign == 0 {
+			sign = cur
+		} else if sign != cur {
+			return false
+		}
+	}
+	return true
+}
+
+// IsValidTriangle 校验 3 个不重复且非共线的格点，返回鞋带公式面积。
+func IsValidTriangle(pts [][2]int) (float64, bool) {
+	if len(pts) != 3 || !hasDistinctPoints(pts) {
+		return 0, false
+	}
+	area := PolygonShoelaceArea(pts)
+	return area, area > 1e-6
+}
+
+// IsValidParallelogram 校验 4 个不重复格点构成非退化平行四边形（对角线互相平分且严格凸）。
+func IsValidParallelogram(pts [][2]int) (float64, bool) {
+	if len(pts) != 4 || !hasDistinctPoints(pts) {
+		return 0, false
+	}
+	ord := sortQuadAroundCentroid(pts)
+	if !isStrictlyConvexQuad(ord) {
+		return 0, false
+	}
+	// 对角线中点相等（整数和相等，避免浮点误差）
+	if ord[0][0]+ord[2][0] != ord[1][0]+ord[3][0] || ord[0][1]+ord[2][1] != ord[1][1]+ord[3][1] {
+		return 0, false
+	}
+	area := PolygonShoelaceArea(ord)
+	return area, area > 1e-6
+}
+
+// IsValidTrapezoid 校验 4 个不重复格点构成严格凸梯形（恰有一组对边平行）。
+func IsValidTrapezoid(pts [][2]int) (float64, bool) {
+	if len(pts) != 4 || !hasDistinctPoints(pts) {
+		return 0, false
+	}
+	ord := sortQuadAroundCentroid(pts)
+	if !isStrictlyConvexQuad(ord) {
+		return 0, false
+	}
+	e0 := edgeVec(ord[0], ord[1])
+	e1 := edgeVec(ord[1], ord[2])
+	e2 := edgeVec(ord[2], ord[3])
+	e3 := edgeVec(ord[3], ord[0])
+	p02 := vecCross(e0, e2) == 0
+	p13 := vecCross(e1, e3) == 0
+	if p02 == p13 {
+		return 0, false
+	}
+	area := PolygonShoelaceArea(ord)
+	return area, area > 1e-6
 }
