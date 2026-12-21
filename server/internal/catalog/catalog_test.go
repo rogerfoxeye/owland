@@ -101,6 +101,30 @@ func TestReloadQuizBankRejectsInvalidWithoutPollution(t *testing.T) {
 			t.Fatalf("write %s: %v", name, err)
 		}
 	}
+	if vocabRaw, err := os.ReadFile(filepath.Join(srcDir, "en_vocab_1000.json")); err == nil {
+		if err := os.WriteFile(filepath.Join(tmpDir, "en_vocab_1000.json"), vocabRaw, 0o644); err != nil {
+			t.Fatalf("write en_vocab_1000.json: %v", err)
+		}
+	}
+	srcBanksDir := filepath.Join(srcDir, "quiz_banks")
+	if entries, err := os.ReadDir(srcBanksDir); err == nil {
+		dstBanksDir := filepath.Join(tmpDir, "quiz_banks")
+		if err := os.MkdirAll(dstBanksDir, 0o755); err != nil {
+			t.Fatalf("mkdir quiz_banks: %v", err)
+		}
+		for _, entry := range entries {
+			if entry.IsDir() {
+				continue
+			}
+			raw, err := os.ReadFile(filepath.Join(srcBanksDir, entry.Name()))
+			if err != nil {
+				t.Fatalf("read quiz_banks/%s: %v", entry.Name(), err)
+			}
+			if err := os.WriteFile(filepath.Join(dstBanksDir, entry.Name()), raw, 0o644); err != nil {
+				t.Fatalf("write quiz_banks/%s: %v", entry.Name(), err)
+			}
+		}
+	}
 
 	store, err := Load(tmpDir)
 	if err != nil {
@@ -707,5 +731,195 @@ func TestGeometryPolygonValidators(t *testing.T) {
 	// 凹四边形（镖形）必须拒绝
 	if _, ok := IsValidTrapezoid([][2]int{{0, 0}, {4, 0}, {2, 1}, {2, 4}}); ok {
 		t.Fatal("concave quad must fail IsValidTrapezoid")
+	}
+}
+
+func TestStructuredBanksTermsAndPathTraversal(t *testing.T) {
+	store, err := Load(locateDataDir(t))
+	if err != nil {
+		t.Fatalf("Load real structured banks failed: %v", err)
+	}
+	pub := store.PublicPayload()
+	if pub.QuizMeta.TermCounts["g5:a"] < 134 || pub.QuizMeta.TermCounts["g5:b"] < 8 {
+		t.Fatalf("unexpected g5 term counts: %+v", pub.QuizMeta.TermCounts)
+	}
+	if pub.QuizMeta.TermCounts["all:a"] != 0 || pub.QuizMeta.TermCounts["all:b"] != 0 {
+		t.Fatalf("expected cross-grade banks excluded from term counts, got %+v", pub.QuizMeta.TermCounts)
+	}
+	if len(pub.QuizMeta.Banks) < 10 {
+		t.Fatalf("expected >= 10 structured quiz banks, got %d", len(pub.QuizMeta.Banks))
+	}
+	if store.Snapshot().Vocab == nil || len(store.Snapshot().Vocab.Words) == 0 {
+		t.Fatalf("expected real en_vocab_1000.json loaded into Snapshot.Vocab")
+	}
+
+	// 验证分册题库文件越出 dataDir 时会被拒绝
+	if _, err := resolveSafeDataSubpath(t.TempDir(), "../secret.json"); err == nil {
+		t.Fatal("expected path traversal bank file to be rejected")
+	}
+	if _, err := resolveSafeDataSubpath(t.TempDir(), `quiz_banks\g5a_math.json`); err == nil {
+		t.Fatal("expected backslash bank file path to be rejected")
+	}
+
+	// 跨学年自动升年级时，下学期应重置回新学年上学期
+	loc, _ := time.LoadLocation("Asia/Shanghai")
+	now2027 := time.Date(2027, 9, 1, 8, 0, 0, 0, loc)
+	info := ResolveEffectiveGrade(GradeAnchorInput{
+		RegisteredGrade:  "g5",
+		RegisteredTerm:   "b",
+		GradeAnchorYear:  2026,
+		AutoPromoteGrade: true,
+	}, now2027.UnixMilli(), store.Snapshot().QuizBank)
+	if info.EffectiveGrade != "g6" || info.EffectiveTerm != "a" || info.PromotedCount != 1 {
+		t.Fatalf("expected promoted g6 term=a, got %+v", info)
+	}
+}
+
+func TestCrossGradeAllAndNewFiguresAndTemplatesValidation(t *testing.T) {
+	openTop := true
+	qAllVocab := QuizQuestion{
+		ID: "all_v1", Region: "shenzhen", Grade: "all", Term: "all", Subject: "english_vocab",
+		UnitID: "u1", UnitOrder: 1, Difficulty: "easy", Type: "choice", MinThinkSec: 2,
+		Prompt: "p", Explanation: "e", Enabled: true,
+		Template: &QuizTemplate{Kind: "vocab_en_to_zh", Params: map[string]int{"unitOrder": 1}},
+	}
+	qAllGrammar := QuizQuestion{
+		ID: "all_g1", Region: "shenzhen", Grade: "all", Term: "all", Subject: "english_grammar",
+		UnitID: "g1", UnitOrder: 1, Difficulty: "easy", Type: "choice", MinThinkSec: 2,
+		Prompt: "He ___ a boy.", Options: []string{"is", "are"}, Answer: "is", Explanation: "e", Enabled: true,
+	}
+	qFrac := baseQ("g5b_frac_1", "math", "fill_number")
+	qFrac.Answer = "5/6"
+	qFrac.Template = &QuizTemplate{
+		Kind: "fraction_add_sub", PromptTemplate: "{a}/{d1} {op} {b}/{d2}", ExplanationTemplate: "{ans}",
+		Params: map[string]int{"opMode": 0},
+	}
+	qCuboid := baseQ("g5b_cub_1", "math", "fill_number")
+	qCuboid.Answer = "52"
+	qCuboid.Figure = &QuizFigure{Kind: "cuboid", Length: 4, Width: 3, Height: 2, OpenTop: &openTop, Unit: "cm"}
+	qCuboid.Template = &QuizTemplate{
+		Kind: "cuboid_surface_area", PromptTemplate: "{l}×{w}×{h}", ExplanationTemplate: "{ans}",
+		Params: map[string]int{"minLen": 2, "maxLen": 8, "openTop": 1},
+	}
+	qCompass := baseQ("g5b_comp_1", "math", "choice")
+	qCompass.Options = []string{"A", "B"}
+	qCompass.Answer = "A"
+	qCompass.Figure = &QuizFigure{
+		Kind: "compass_direction", AngleDeg: 30, Quadrant: "NE",
+		FromLabel: "学校", ToLabel: "图书馆", DistanceLabel: "400 m",
+	}
+	qBar := baseQ("g5b_bar_1", "math", "fill_number")
+	qBar.Answer = "12"
+	qBar.Figure = &QuizFigure{
+		Kind: "double_bar_chart", Categories: []string{"一月", "二月", "三月"},
+		SeriesAName: "男生", SeriesBName: "女生",
+		SeriesA: []float64{10, 12, 15}, SeriesB: []float64{8, 14, 13},
+	}
+	qAx := baseQ("g5b_ax_1", "math", "fill_number")
+	qAx.Answer = "5"
+	qAx.Template = &QuizTemplate{
+		Kind: "ax_plus_bx_eq", PromptTemplate: "{a}x {op} {b}x = {rhs}", ExplanationTemplate: "{coef}x={rhs},x={ans}",
+		Params: map[string]int{"aMin": 3, "aMax": 8, "bMin": 1, "bMax": 4, "xMin": 2, "xMax": 10, "sub": 1},
+	}
+	qSpellOrd := QuizQuestion{
+		ID: "all_so1", Region: "shenzhen", Grade: "all", Term: "all", Subject: "english_vocab",
+		Difficulty: "medium", Type: "order_tokens", MinThinkSec: 2,
+		Prompt: "p", Explanation: "e", Enabled: true,
+		Template: &QuizTemplate{Kind: "vocab_spell_order", Params: map[string]int{"unitOrder": 1}},
+	}
+	qSpellEn := QuizQuestion{
+		ID: "all_se1", Region: "shenzhen", Grade: "all", Term: "all", Subject: "english_vocab",
+		Difficulty: "hard", Type: "fill_text", MinThinkSec: 2,
+		Prompt: "p", Explanation: "e", Enabled: true,
+		Template: &QuizTemplate{Kind: "vocab_spell_en", Params: map[string]int{"unitOrder": 1}},
+	}
+
+	bank := makeMinimalValidBank([]QuizQuestion{
+		qAllVocab, qAllGrammar, qFrac, qCuboid, qCompass, qBar, qAx, qSpellOrd, qSpellEn,
+	})
+	bank.Subjects = append(bank.Subjects,
+		SubjectDef{ID: "english_vocab", Label: "单词1000", ColorHex: "#10B981", Enabled: true},
+		SubjectDef{ID: "english_grammar", Label: "英语语法", ColorHex: "#EC4899", Enabled: true},
+	)
+	if err := ValidateQuizBank(bank); err != nil {
+		t.Fatalf("expected grade=all + new figures + new templates valid, got: %v", err)
+	}
+
+	// 验证 PublicPayload 将 grade=all 与 g5/termCounts 严格隔离
+	s := &Store{snap: buildSnapshot(&MechasFile{}, &SkillsFile{}, &GachaPoolsFile{}, &ProgressionFile{}, bank, nil, nil)}
+	pub := s.PublicPayload()
+	if pub.QuizMeta.QuestionCounts["g5"] != 5 || pub.QuizMeta.QuestionCounts["all"] != 4 {
+		t.Fatalf("expected g5=5, all=4, got %+v", pub.QuizMeta.QuestionCounts)
+	}
+	if pub.QuizMeta.TermCounts["all:a"] != 0 || pub.QuizMeta.TermCounts["all:b"] != 0 {
+		t.Fatalf("expected cross-grade questions excluded from TermCounts, got %+v", pub.QuizMeta.TermCounts)
+	}
+
+	// 验证非法 compass_direction / double_bar_chart / cuboid 与 vocab 缺失依赖会被拒绝
+	badCompass := baseQ("bad_cmp", "math", "choice")
+	badCompass.Options = []string{"A", "B"}
+	badCompass.Answer = "A"
+	badCompass.Figure = &QuizFigure{Kind: "compass_direction", AngleDeg: 95, Quadrant: "XX"}
+	if err := ValidateQuizBank(makeMinimalValidBank([]QuizQuestion{badCompass})); err == nil {
+		t.Fatal("expected invalid compass_direction rejected")
+	}
+
+	badBar := baseQ("bad_bar", "math", "fill_number")
+	badBar.Answer = "1"
+	badBar.Figure = &QuizFigure{Kind: "double_bar_chart", Categories: []string{"A", "B"}, SeriesA: []float64{1}, SeriesB: []float64{1, 2}}
+	if err := ValidateQuizBank(makeMinimalValidBank([]QuizQuestion{badBar})); err == nil {
+		t.Fatal("expected mismatched double_bar_chart rejected")
+	}
+
+	badCub := baseQ("bad_cub", "math", "fill_number")
+	badCub.Answer = "1"
+	badCub.Figure = &QuizFigure{Kind: "cuboid", Length: 0, Width: 2, Height: 3}
+	if err := ValidateQuizBank(makeMinimalValidBank([]QuizQuestion{badCub})); err == nil {
+		t.Fatal("expected zero-length static cuboid rejected")
+	}
+
+	if err := validateVocabDependency(bank, nil); err == nil {
+		t.Fatal("expected missing vocab dependency rejected")
+	}
+
+	// 验证临时目录加载真实 vocab 文件并参与 catalogHash
+	tmpDir := t.TempDir()
+	srcDir := locateDataDir(t)
+	for _, name := range []string{"mechas.json", "skills.json", "gacha_pools.json", "progression.json"} {
+		raw, err := os.ReadFile(filepath.Join(srcDir, name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(tmpDir, name), raw, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	qbRaw, _ := json.Marshal(bank)
+	_ = os.WriteFile(filepath.Join(tmpDir, "quiz_bank.json"), qbRaw, 0o644)
+	vf := VocabFile{
+		SchemaVersion: "1.0.0",
+		Units:         []VocabUnitDef{{ID: "u1", Order: 1, Label: "基础1"}},
+		Words: []VocabWord{
+			{ID: "w1", Word: "apple", Phonetic: "/ˈæpl/", POS: "n.", Zh: "苹果", UnitID: "u1", UnitOrder: 1},
+			{ID: "w2", Word: "banana", POS: "n.", Zh: "香蕉", UnitID: "u1", UnitOrder: 1},
+			{ID: "w3", Word: "orange", POS: "n.", Zh: "橙子", UnitID: "u1", UnitOrder: 1},
+			{ID: "w4", Word: "grape", POS: "n.", Zh: "葡萄", UnitID: "u1", UnitOrder: 1},
+		},
+	}
+	vfRaw, _ := json.Marshal(vf)
+	_ = os.WriteFile(filepath.Join(tmpDir, "en_vocab_1000.json"), vfRaw, 0o644)
+	loaded, err := Load(tmpDir)
+	if err != nil {
+		t.Fatalf("expected temp dir with vocab to load cleanly, got: %v", err)
+	}
+	h1 := loaded.Snapshot().CatalogHash
+	vf.Words[1].Zh = "大香蕉"
+	vfRaw2, _ := json.Marshal(vf)
+	_ = os.WriteFile(filepath.Join(tmpDir, "en_vocab_1000.json"), vfRaw2, 0o644)
+	if err := loaded.ReloadQuizBank(); err != nil {
+		t.Fatalf("reload with updated vocab failed: %v", err)
+	}
+	if loaded.Snapshot().CatalogHash == h1 {
+		t.Fatal("expected catalogHash to change when en_vocab_1000.json changes")
 	}
 }

@@ -1,0 +1,1430 @@
+{
+  "schemaVersion": "7.1.0",
+  "bankId": "en_vocab_1000",
+  "label": "小学英语 1000 词",
+  "region": "shenzhen",
+  "grade": "all",
+  "term": "all",
+  "subject": "english_vocab",
+  "textbookNote": "2022 新课标核心词 + 深圳牛津小学拓展，共 1000 词分 10 关递进记忆",
+  "units": [
+    {
+      "id": "v01_greetings_num_color",
+      "order": 1,
+      "label": "第1关 · 问候、数字与颜色"
+    },
+    {
+      "id": "v02_family_body_people",
+      "order": 2,
+      "label": "第2关 · 家庭、身体与人物"
+    },
+    {
+      "id": "v03_school_study",
+      "order": 3,
+      "label": "第3关 · 学校、学科与文具"
+    },
+    {
+      "id": "v04_food_drink",
+      "order": 4,
+      "label": "第4关 · 食物、水果与餐具"
+    },
+    {
+      "id": "v05_animals_nature_weather",
+      "order": 5,
+      "label": "第5关 · 动物、自然与天气"
+    },
+    {
+      "id": "v06_time_calendar_festival",
+      "order": 6,
+      "label": "第6关 · 时间、月份与节日"
+    },
+    {
+      "id": "v07_clothes_home_daily",
+      "order": 7,
+      "label": "第7关 · 衣物、居家与用品"
+    },
+    {
+      "id": "v08_city_transport_jobs",
+      "order": 8,
+      "label": "第8关 · 地点、交通与职业"
+    },
+    {
+      "id": "v09_core_verbs_actions",
+      "order": 9,
+      "label": "第9关 · 高频动词与日常活动"
+    },
+    {
+      "id": "v10_adj_adv_func_ext",
+      "order": 10,
+      "label": "第10关 · 形容词、功能词与拓展"
+    }
+  ],
+  "questions": [
+    {
+      "id": "vocab_u01_e2z",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_vocab",
+      "unitId": "v01_greetings_num_color",
+      "enabled": true,
+      "difficulty": "easy",
+      "type": "choice",
+      "minThinkSec": 2,
+      "prompt": "选出英文单词 “hello” 的正确中文意思：",
+      "options": [
+        "哦；啊",
+        "十二",
+        "八十",
+        "你好"
+      ],
+      "answer": "你好",
+      "hint": "音标提示：/həˈləʊ/（int.），例句：___, nice to meet you!",
+      "explanation": "hello /həˈləʊ/ (int.) 意为“你好”。例句：Hello, nice to meet you!（你好，很高兴认识你！）",
+      "tags": [
+        "单词释义",
+        "英译中",
+        "动态模板"
+      ],
+      "template": {
+        "kind": "vocab_en_to_zh",
+        "params": {
+          "unitOrder": 1
+        }
+      }
+    },
+    {
+      "id": "vocab_u01_z2e",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_vocab",
+      "unitId": "v01_greetings_num_color",
+      "enabled": true,
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 2.5,
+      "prompt": "“再见”（int.）对应的英文单词是？",
+      "options": [
+        "fourteen",
+        "hundred",
+        "goodbye",
+        "zero"
+      ],
+      "answer": "goodbye",
+      "hint": "发音提示：/ˌɡʊdˈbaɪ/，首字母是 “g”。",
+      "explanation": "“再见”的英文是 goodbye /ˌɡʊdˈbaɪ/。例句：Goodbye, see you tomorrow morning.（再见，明天早上见。）",
+      "tags": [
+        "单词释义",
+        "中译英",
+        "动态模板"
+      ],
+      "template": {
+        "kind": "vocab_zh_to_en",
+        "params": {
+          "unitOrder": 1
+        }
+      }
+    },
+    {
+      "id": "vocab_u01_ord",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_vocab",
+      "unitId": "v01_greetings_num_color",
+      "enabled": true,
+      "difficulty": "medium",
+      "type": "order_tokens",
+      "orderMode": "spell_chars",
+      "minThinkSec": 3,
+      "prompt": "按顺序点选字母拼出单词：“请”（int. /pliːz/）",
+      "tokens": [
+        "p",
+        "l",
+        "e",
+        "a",
+        "s",
+        "e"
+      ],
+      "distractors": [
+        "t",
+        "n"
+      ],
+      "answer": "please",
+      "hint": "共 6 个字母，首字母提示：p。",
+      "explanation": "正确拼写为 please（请）。例句：Please sit down and open your book.（请坐下，打开你的书。）",
+      "tags": [
+        "字母拼写",
+        "顺序组合",
+        "动态模板"
+      ],
+      "template": {
+        "kind": "vocab_spell_order",
+        "params": {
+          "unitOrder": 1
+        }
+      }
+    },
+    {
+      "id": "vocab_u01_spl",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_vocab",
+      "unitId": "v01_greetings_num_color",
+      "enabled": true,
+      "difficulty": "hard",
+      "type": "fill_text",
+      "inputMode": "en",
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "accept": [],
+      "minThinkSec": 3.5,
+      "prompt": "根据中文释义写出英文单词：“对不起；抱歉的”（adj. /ˈsɒri/）",
+      "answer": "sorry",
+      "hint": "共 5 个字母，以 “s” 开头。",
+      "explanation": "正确答案是 sorry（对不起；抱歉的）。例句：Sorry, I am late for class.（对不起，我上课迟到了。）",
+      "tags": [
+        "看中写英",
+        "单词拼写",
+        "动态模板"
+      ],
+      "template": {
+        "kind": "vocab_spell_en",
+        "params": {
+          "unitOrder": 1
+        }
+      }
+    },
+    {
+      "id": "vocab_u02_e2z",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_vocab",
+      "unitId": "v02_family_body_people",
+      "enabled": true,
+      "difficulty": "easy",
+      "type": "choice",
+      "minThinkSec": 2,
+      "prompt": "选出英文单词 “family” 的正确中文意思：",
+      "options": [
+        "嘴唇",
+        "胃；肚子",
+        "家庭；家人",
+        "叔叔；舅舅"
+      ],
+      "answer": "家庭；家人",
+      "hint": "音标提示：/ˈfæməli/（n.），例句：I love my happy ___ very much.",
+      "explanation": "family /ˈfæməli/ (n.) 意为“家庭；家人”。例句：I love my happy family very much.（我非常爱我幸福的家庭。）",
+      "tags": [
+        "单词释义",
+        "英译中",
+        "动态模板"
+      ],
+      "template": {
+        "kind": "vocab_en_to_zh",
+        "params": {
+          "unitOrder": 2
+        }
+      }
+    },
+    {
+      "id": "vocab_u02_z2e",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_vocab",
+      "unitId": "v02_family_body_people",
+      "enabled": true,
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 2.5,
+      "prompt": "“父亲”（n.）对应的英文单词是？",
+      "options": [
+        "leg",
+        "father",
+        "aunt",
+        "tooth"
+      ],
+      "answer": "father",
+      "hint": "发音提示：/ˈfɑːðə/，首字母是 “f”。",
+      "explanation": "“父亲”的英文是 father /ˈfɑːðə/。例句：My father reads newspapers every evening.（我爸爸每天晚上看报纸。）",
+      "tags": [
+        "单词释义",
+        "中译英",
+        "动态模板"
+      ],
+      "template": {
+        "kind": "vocab_zh_to_en",
+        "params": {
+          "unitOrder": 2
+        }
+      }
+    },
+    {
+      "id": "vocab_u02_ord",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_vocab",
+      "unitId": "v02_family_body_people",
+      "enabled": true,
+      "difficulty": "medium",
+      "type": "order_tokens",
+      "orderMode": "spell_chars",
+      "minThinkSec": 3,
+      "prompt": "按顺序点选字母拼出单词：“母亲”（n. /ˈmʌðə/）",
+      "tokens": [
+        "m",
+        "o",
+        "t",
+        "h",
+        "e",
+        "r"
+      ],
+      "distractors": [
+        "n",
+        "s"
+      ],
+      "answer": "mother",
+      "hint": "共 6 个字母，首字母提示：m。",
+      "explanation": "正确拼写为 mother（母亲）。例句：My mother makes tasty noodles for me.（我妈妈给我做美味的面条。）",
+      "tags": [
+        "字母拼写",
+        "顺序组合",
+        "动态模板"
+      ],
+      "template": {
+        "kind": "vocab_spell_order",
+        "params": {
+          "unitOrder": 2
+        }
+      }
+    },
+    {
+      "id": "vocab_u02_spl",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_vocab",
+      "unitId": "v02_family_body_people",
+      "enabled": true,
+      "difficulty": "hard",
+      "type": "fill_text",
+      "inputMode": "en",
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "accept": [],
+      "minThinkSec": 3.5,
+      "prompt": "根据中文释义写出英文单词：“父母之一”（n. /ˈpeərənt/）",
+      "answer": "parent",
+      "hint": "共 6 个字母，以 “p” 开头。",
+      "explanation": "正确答案是 parent（父母之一）。例句：Each parent got a school notice.（每位家长都收到了一张学校通知。）",
+      "tags": [
+        "看中写英",
+        "单词拼写",
+        "动态模板"
+      ],
+      "template": {
+        "kind": "vocab_spell_en",
+        "params": {
+          "unitOrder": 2
+        }
+      }
+    },
+    {
+      "id": "vocab_u03_e2z",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_vocab",
+      "unitId": "v03_school_study",
+      "enabled": true,
+      "difficulty": "easy",
+      "type": "choice",
+      "minThinkSec": 2,
+      "prompt": "选出英文单词 “school” 的正确中文意思：",
+      "options": [
+        "黑板",
+        "学校",
+        "学科；科目",
+        "笔记本"
+      ],
+      "answer": "学校",
+      "hint": "音标提示：/skuːl/（n.），例句：Our ___ has a lovely garden.",
+      "explanation": "school /skuːl/ (n.) 意为“学校”。例句：Our school has a lovely garden.（我们学校有一个可爱的花园。）",
+      "tags": [
+        "单词释义",
+        "英译中",
+        "动态模板"
+      ],
+      "template": {
+        "kind": "vocab_en_to_zh",
+        "params": {
+          "unitOrder": 3
+        }
+      }
+    },
+    {
+      "id": "vocab_u03_z2e",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_vocab",
+      "unitId": "v03_school_study",
+      "enabled": true,
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 2.5,
+      "prompt": "“图书馆”（n.）对应的英文单词是？",
+      "options": [
+        "library",
+        "English",
+        "storybook",
+        "chair"
+      ],
+      "answer": "library",
+      "hint": "发音提示：/ˈlaɪbrəri/，首字母是 “l”。",
+      "explanation": "“图书馆”的英文是 library /ˈlaɪbrəri/。例句：Please keep quiet in the library.（请在图书馆里保持安静。）",
+      "tags": [
+        "单词释义",
+        "中译英",
+        "动态模板"
+      ],
+      "template": {
+        "kind": "vocab_zh_to_en",
+        "params": {
+          "unitOrder": 3
+        }
+      }
+    },
+    {
+      "id": "vocab_u03_ord",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_vocab",
+      "unitId": "v03_school_study",
+      "enabled": true,
+      "difficulty": "medium",
+      "type": "order_tokens",
+      "orderMode": "spell_chars",
+      "minThinkSec": 3,
+      "prompt": "按顺序点选字母拼出单词：“办公室”（n. /ˈɒfɪs/）",
+      "tokens": [
+        "o",
+        "f",
+        "f",
+        "i",
+        "c",
+        "e"
+      ],
+      "distractors": [
+        "t",
+        "n"
+      ],
+      "answer": "office",
+      "hint": "共 6 个字母，首字母提示：o。",
+      "explanation": "正确拼写为 office（办公室）。例句：Miss Lin is in the teachers' office.（林老师在教师办公室里。）",
+      "tags": [
+        "字母拼写",
+        "顺序组合",
+        "动态模板"
+      ],
+      "template": {
+        "kind": "vocab_spell_order",
+        "params": {
+          "unitOrder": 3
+        }
+      }
+    },
+    {
+      "id": "vocab_u03_spl",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_vocab",
+      "unitId": "v03_school_study",
+      "enabled": true,
+      "difficulty": "hard",
+      "type": "fill_text",
+      "inputMode": "en",
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "accept": [],
+      "minThinkSec": 3.5,
+      "prompt": "根据中文释义写出英文单词：“班级；课”（n. /klɑːs/）",
+      "answer": "class",
+      "hint": "共 5 个字母，以 “c” 开头。",
+      "explanation": "正确答案是 class（班级；课）。例句：I am in Class Two, Grade Five.（我在五年级二班。）",
+      "tags": [
+        "看中写英",
+        "单词拼写",
+        "动态模板"
+      ],
+      "template": {
+        "kind": "vocab_spell_en",
+        "params": {
+          "unitOrder": 3
+        }
+      }
+    },
+    {
+      "id": "vocab_u04_e2z",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_vocab",
+      "unitId": "v04_food_drink",
+      "enabled": true,
+      "difficulty": "easy",
+      "type": "choice",
+      "minThinkSec": 2,
+      "prompt": "选出英文单词 “fruit” 的正确中文意思：",
+      "options": [
+        "水果",
+        "猕猴桃",
+        "豌豆",
+        "面条"
+      ],
+      "answer": "水果",
+      "hint": "音标提示：/fruːt/（n.），例句：Eat fresh ___ every single day.",
+      "explanation": "fruit /fruːt/ (n.) 意为“水果”。例句：Eat fresh fruit every single day.（每天吃新鲜水果。）",
+      "tags": [
+        "单词释义",
+        "英译中",
+        "动态模板"
+      ],
+      "template": {
+        "kind": "vocab_en_to_zh",
+        "params": {
+          "unitOrder": 4
+        }
+      }
+    },
+    {
+      "id": "vocab_u04_z2e",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_vocab",
+      "unitId": "v04_food_drink",
+      "enabled": true,
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 2.5,
+      "prompt": "“苹果”（n.）对应的英文单词是？",
+      "options": [
+        "coconut",
+        "corn",
+        "bread",
+        "apple"
+      ],
+      "answer": "apple",
+      "hint": "发音提示：/ˈæpəl/，首字母是 “a”。",
+      "explanation": "“苹果”的英文是 apple /ˈæpəl/。例句：An apple a day keeps the doctor away.（一天一苹果，医生远离我。）",
+      "tags": [
+        "单词释义",
+        "中译英",
+        "动态模板"
+      ],
+      "template": {
+        "kind": "vocab_zh_to_en",
+        "params": {
+          "unitOrder": 4
+        }
+      }
+    },
+    {
+      "id": "vocab_u04_ord",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_vocab",
+      "unitId": "v04_food_drink",
+      "enabled": true,
+      "difficulty": "medium",
+      "type": "order_tokens",
+      "orderMode": "spell_chars",
+      "minThinkSec": 3,
+      "prompt": "按顺序点选字母拼出单词：“香蕉”（n. /bəˈnɑːnə/）",
+      "tokens": [
+        "b",
+        "a",
+        "n",
+        "a",
+        "n",
+        "a"
+      ],
+      "distractors": [
+        "e",
+        "t"
+      ],
+      "answer": "banana",
+      "hint": "共 6 个字母，首字母提示：b。",
+      "explanation": "正确拼写为 banana（香蕉）。例句：Monkeys love eating sweet yellow bananas.（猴子喜欢吃甜甜的黄香蕉。）",
+      "tags": [
+        "字母拼写",
+        "顺序组合",
+        "动态模板"
+      ],
+      "template": {
+        "kind": "vocab_spell_order",
+        "params": {
+          "unitOrder": 4
+        }
+      }
+    },
+    {
+      "id": "vocab_u04_spl",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_vocab",
+      "unitId": "v04_food_drink",
+      "enabled": true,
+      "difficulty": "hard",
+      "type": "fill_text",
+      "inputMode": "en",
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "accept": [],
+      "minThinkSec": 3.5,
+      "prompt": "根据中文释义写出英文单词：“梨”（n. /peə/）",
+      "answer": "pear",
+      "hint": "共 4 个字母，以 “p” 开头。",
+      "explanation": "正确答案是 pear（梨）。例句：This juicy pear tastes very sweet.（这个多汁的梨尝起来很甜。）",
+      "tags": [
+        "看中写英",
+        "单词拼写",
+        "动态模板"
+      ],
+      "template": {
+        "kind": "vocab_spell_en",
+        "params": {
+          "unitOrder": 4
+        }
+      }
+    },
+    {
+      "id": "vocab_u05_e2z",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_vocab",
+      "unitId": "v05_animals_nature_weather",
+      "enabled": true,
+      "difficulty": "easy",
+      "type": "choice",
+      "minThinkSec": 2,
+      "prompt": "选出英文单词 “animal” 的正确中文意思：",
+      "options": [
+        "鹅",
+        "蛇",
+        "蚂蚁",
+        "动物"
+      ],
+      "answer": "动物",
+      "hint": "音标提示：/ˈænɪməl/（n.），例句：We should protect wild animals.",
+      "explanation": "animal /ˈænɪməl/ (n.) 意为“动物”。例句：We should protect wild animals.（我们应该保护野生动物。）",
+      "tags": [
+        "单词释义",
+        "英译中",
+        "动态模板"
+      ],
+      "template": {
+        "kind": "vocab_en_to_zh",
+        "params": {
+          "unitOrder": 5
+        }
+      }
+    },
+    {
+      "id": "vocab_u05_z2e",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_vocab",
+      "unitId": "v05_animals_nature_weather",
+      "enabled": true,
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 2.5,
+      "prompt": "“兔子”（n.）对应的英文单词是？",
+      "options": [
+        "dolphin",
+        "wing",
+        "rabbit",
+        "bear"
+      ],
+      "answer": "rabbit",
+      "hint": "发音提示：/ˈræbɪt/，首字母是 “r”。",
+      "explanation": "“兔子”的英文是 rabbit /ˈræbɪt/。例句：The white rabbit has long soft ears.（白兔有长长软软的耳朵。）",
+      "tags": [
+        "单词释义",
+        "中译英",
+        "动态模板"
+      ],
+      "template": {
+        "kind": "vocab_zh_to_en",
+        "params": {
+          "unitOrder": 5
+        }
+      }
+    },
+    {
+      "id": "vocab_u05_ord",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_vocab",
+      "unitId": "v05_animals_nature_weather",
+      "enabled": true,
+      "difficulty": "medium",
+      "type": "order_tokens",
+      "orderMode": "spell_chars",
+      "minThinkSec": 3,
+      "prompt": "按顺序点选字母拼出单词：“马”（n. /hɔːs/）",
+      "tokens": [
+        "h",
+        "o",
+        "r",
+        "s",
+        "e"
+      ],
+      "distractors": [
+        "t",
+        "n"
+      ],
+      "answer": "horse",
+      "hint": "共 5 个字母，首字母提示：h。",
+      "explanation": "正确拼写为 horse（马）。例句：A brown horse runs across the field.（一匹棕马跑过田野。）",
+      "tags": [
+        "字母拼写",
+        "顺序组合",
+        "动态模板"
+      ],
+      "template": {
+        "kind": "vocab_spell_order",
+        "params": {
+          "unitOrder": 5
+        }
+      }
+    },
+    {
+      "id": "vocab_u05_spl",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_vocab",
+      "unitId": "v05_animals_nature_weather",
+      "enabled": true,
+      "difficulty": "hard",
+      "type": "fill_text",
+      "inputMode": "en",
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "accept": [],
+      "minThinkSec": 3.5,
+      "prompt": "根据中文释义写出英文单词：“绵羊”（n. /ʃiːp/）",
+      "answer": "sheep",
+      "hint": "共 5 个字母，以 “s” 开头。",
+      "explanation": "正确答案是 sheep（绵羊）。例句：White sheep graze on the hillside.（白绵羊在山坡上吃草。）",
+      "tags": [
+        "看中写英",
+        "单词拼写",
+        "动态模板"
+      ],
+      "template": {
+        "kind": "vocab_spell_en",
+        "params": {
+          "unitOrder": 5
+        }
+      }
+    },
+    {
+      "id": "vocab_u06_e2z",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_vocab",
+      "unitId": "v06_time_calendar_festival",
+      "enabled": true,
+      "difficulty": "easy",
+      "type": "choice",
+      "minThinkSec": 2,
+      "prompt": "选出英文单词 “spring” 的正确中文意思：",
+      "options": [
+        "昨天",
+        "从不",
+        "春天",
+        "工作日"
+      ],
+      "answer": "春天",
+      "hint": "音标提示：/sprɪŋ/（n.），例句：Swallows fly back in warm ___.",
+      "explanation": "spring /sprɪŋ/ (n.) 意为“春天”。例句：Swallows fly back in warm spring.（燕子在温暖的春天飞回来了。）",
+      "tags": [
+        "单词释义",
+        "英译中",
+        "动态模板"
+      ],
+      "template": {
+        "kind": "vocab_en_to_zh",
+        "params": {
+          "unitOrder": 6
+        }
+      }
+    },
+    {
+      "id": "vocab_u06_z2e",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_vocab",
+      "unitId": "v06_time_calendar_festival",
+      "enabled": true,
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 2.5,
+      "prompt": "“夏天”（n.）对应的英文单词是？",
+      "options": [
+        "ever",
+        "summer",
+        "month",
+        "tonight"
+      ],
+      "answer": "summer",
+      "hint": "发音提示：/ˈsʌmə/，首字母是 “s”。",
+      "explanation": "“夏天”的英文是 summer /ˈsʌmə/。例句：We eat watermelon every summer.（我们每年夏天都吃西瓜。）",
+      "tags": [
+        "单词释义",
+        "中译英",
+        "动态模板"
+      ],
+      "template": {
+        "kind": "vocab_zh_to_en",
+        "params": {
+          "unitOrder": 6
+        }
+      }
+    },
+    {
+      "id": "vocab_u06_ord",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_vocab",
+      "unitId": "v06_time_calendar_festival",
+      "enabled": true,
+      "difficulty": "medium",
+      "type": "order_tokens",
+      "orderMode": "spell_chars",
+      "minThinkSec": 3,
+      "prompt": "按顺序点选字母拼出单词：“秋天”（n. /ˈɔːtəm/）",
+      "tokens": [
+        "a",
+        "u",
+        "t",
+        "u",
+        "m",
+        "n"
+      ],
+      "distractors": [
+        "e",
+        "r"
+      ],
+      "answer": "autumn",
+      "hint": "共 6 个字母，首字母提示：a。",
+      "explanation": "正确拼写为 autumn（秋天）。例句：Leaves turn gold in cool autumn.（树叶在凉爽的秋天变成金黄色。）",
+      "tags": [
+        "字母拼写",
+        "顺序组合",
+        "动态模板"
+      ],
+      "template": {
+        "kind": "vocab_spell_order",
+        "params": {
+          "unitOrder": 6
+        }
+      }
+    },
+    {
+      "id": "vocab_u06_spl",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_vocab",
+      "unitId": "v06_time_calendar_festival",
+      "enabled": true,
+      "difficulty": "hard",
+      "type": "fill_text",
+      "inputMode": "en",
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "accept": [],
+      "minThinkSec": 3.5,
+      "prompt": "根据中文释义写出英文单词：“冬天”（n. /ˈwɪntə/）",
+      "answer": "winter",
+      "hint": "共 6 个字母，以 “w” 开头。",
+      "explanation": "正确答案是 winter（冬天）。例句：Harbin has beautiful snow in winter.（哈尔滨冬天有美丽的雪景。）",
+      "tags": [
+        "看中写英",
+        "单词拼写",
+        "动态模板"
+      ],
+      "template": {
+        "kind": "vocab_spell_en",
+        "params": {
+          "unitOrder": 6
+        }
+      }
+    },
+    {
+      "id": "vocab_u07_e2z",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_vocab",
+      "unitId": "v07_clothes_home_daily",
+      "enabled": true,
+      "difficulty": "easy",
+      "type": "choice",
+      "minThinkSec": 2,
+      "prompt": "选出英文单词 “clothes” 的正确中文意思：",
+      "options": [
+        "窗户",
+        "衣服",
+        "围巾",
+        "房子"
+      ],
+      "answer": "衣服",
+      "hint": "音标提示：/kləʊðz/（n.），例句：Fold your clean ___ neatly.",
+      "explanation": "clothes /kləʊðz/ (n.) 意为“衣服”。例句：Fold your clean clothes neatly.（把干净的衣服叠整齐。）",
+      "tags": [
+        "单词释义",
+        "英译中",
+        "动态模板"
+      ],
+      "template": {
+        "kind": "vocab_en_to_zh",
+        "params": {
+          "unitOrder": 7
+        }
+      }
+    },
+    {
+      "id": "vocab_u07_z2e",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_vocab",
+      "unitId": "v07_clothes_home_daily",
+      "enabled": true,
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 2.5,
+      "prompt": "“衬衫”（n.）对应的英文单词是？",
+      "options": [
+        "shirt",
+        "hat",
+        "home",
+        "gate"
+      ],
+      "answer": "shirt",
+      "hint": "发音提示：/ʃɜːt/，首字母是 “s”。",
+      "explanation": "“衬衫”的英文是 shirt /ʃɜːt/。例句：Dad wears a crisp white shirt.（爸爸穿着一件挺括的白衬衫。）",
+      "tags": [
+        "单词释义",
+        "中译英",
+        "动态模板"
+      ],
+      "template": {
+        "kind": "vocab_zh_to_en",
+        "params": {
+          "unitOrder": 7
+        }
+      }
+    },
+    {
+      "id": "vocab_u07_ord",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_vocab",
+      "unitId": "v07_clothes_home_daily",
+      "enabled": true,
+      "difficulty": "medium",
+      "type": "order_tokens",
+      "orderMode": "spell_chars",
+      "minThinkSec": 3,
+      "prompt": "按顺序点选字母拼出单词：“毛衣”（n. /ˈswetə/）",
+      "tokens": [
+        "s",
+        "w",
+        "e",
+        "a",
+        "t",
+        "e",
+        "r"
+      ],
+      "distractors": [
+        "n",
+        "o"
+      ],
+      "answer": "sweater",
+      "hint": "共 7 个字母，首字母提示：s。",
+      "explanation": "正确拼写为 sweater（毛衣）。例句：Put on your wool sweater today.（今天穿上你的羊毛毛衣。）",
+      "tags": [
+        "字母拼写",
+        "顺序组合",
+        "动态模板"
+      ],
+      "template": {
+        "kind": "vocab_spell_order",
+        "params": {
+          "unitOrder": 7
+        }
+      }
+    },
+    {
+      "id": "vocab_u07_spl",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_vocab",
+      "unitId": "v07_clothes_home_daily",
+      "enabled": true,
+      "difficulty": "hard",
+      "type": "fill_text",
+      "inputMode": "en",
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "accept": [],
+      "minThinkSec": 3.5,
+      "prompt": "根据中文释义写出英文单词：“外套；大衣”（n. /kəʊt/）",
+      "answer": "coat",
+      "hint": "共 4 个字母，以 “c” 开头。",
+      "explanation": "正确答案是 coat（外套；大衣）。例句：Hang your coat behind the door.（把你的外套挂在门后。）",
+      "tags": [
+        "看中写英",
+        "单词拼写",
+        "动态模板"
+      ],
+      "template": {
+        "kind": "vocab_spell_en",
+        "params": {
+          "unitOrder": 7
+        }
+      }
+    },
+    {
+      "id": "vocab_u08_e2z",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_vocab",
+      "unitId": "v08_city_transport_jobs",
+      "enabled": true,
+      "difficulty": "easy",
+      "type": "choice",
+      "minThinkSec": 2,
+      "prompt": "选出英文单词 “city” 的正确中文意思：",
+      "options": [
+        "城市",
+        "超市",
+        "北京",
+        "左边；向左"
+      ],
+      "answer": "城市",
+      "hint": "音标提示：/ˈsɪti/（n.），例句：Shenzhen is a modern seaside ___.",
+      "explanation": "city /ˈsɪti/ (n.) 意为“城市”。例句：Shenzhen is a modern seaside city.（深圳是一座现代化的海滨城市。）",
+      "tags": [
+        "单词释义",
+        "英译中",
+        "动态模板"
+      ],
+      "template": {
+        "kind": "vocab_en_to_zh",
+        "params": {
+          "unitOrder": 8
+        }
+      }
+    },
+    {
+      "id": "vocab_u08_z2e",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_vocab",
+      "unitId": "v08_city_transport_jobs",
+      "enabled": true,
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 2.5,
+      "prompt": "“国家；乡村”（n.）对应的英文单词是？",
+      "options": [
+        "store",
+        "Britain",
+        "sign",
+        "country"
+      ],
+      "answer": "country",
+      "hint": "发音提示：/ˈkʌntri/，首字母是 “c”。",
+      "explanation": "“国家；乡村”的英文是 country /ˈkʌntri/。例句：China is a large friendly country.（中国是一个幅员辽阔且友好的国家。）",
+      "tags": [
+        "单词释义",
+        "中译英",
+        "动态模板"
+      ],
+      "template": {
+        "kind": "vocab_zh_to_en",
+        "params": {
+          "unitOrder": 8
+        }
+      }
+    },
+    {
+      "id": "vocab_u08_ord",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_vocab",
+      "unitId": "v08_city_transport_jobs",
+      "enabled": true,
+      "difficulty": "medium",
+      "type": "order_tokens",
+      "orderMode": "spell_chars",
+      "minThinkSec": 3,
+      "prompt": "按顺序点选字母拼出单词：“街道”（n. /striːt/）",
+      "tokens": [
+        "s",
+        "t",
+        "r",
+        "e",
+        "e",
+        "t"
+      ],
+      "distractors": [
+        "n",
+        "a"
+      ],
+      "answer": "street",
+      "hint": "共 6 个字母，首字母提示：s。",
+      "explanation": "正确拼写为 street（街道）。例句：Cleaners sweep the street at dawn.（环卫工人在黎明时清扫街道。）",
+      "tags": [
+        "字母拼写",
+        "顺序组合",
+        "动态模板"
+      ],
+      "template": {
+        "kind": "vocab_spell_order",
+        "params": {
+          "unitOrder": 8
+        }
+      }
+    },
+    {
+      "id": "vocab_u08_spl",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_vocab",
+      "unitId": "v08_city_transport_jobs",
+      "enabled": true,
+      "difficulty": "hard",
+      "type": "fill_text",
+      "inputMode": "en",
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "accept": [],
+      "minThinkSec": 3.5,
+      "prompt": "根据中文释义写出英文单词：“公路；马路”（n. /rəʊd/）",
+      "answer": "road",
+      "hint": "共 4 个字母，以 “r” 开头。",
+      "explanation": "正确答案是 road（公路；马路）。例句：Look both ways before crossing the road.（过马路前要看两边。）",
+      "tags": [
+        "看中写英",
+        "单词拼写",
+        "动态模板"
+      ],
+      "template": {
+        "kind": "vocab_spell_en",
+        "params": {
+          "unitOrder": 8
+        }
+      }
+    },
+    {
+      "id": "vocab_u09_e2z",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_vocab",
+      "unitId": "v09_core_verbs_actions",
+      "enabled": true,
+      "difficulty": "easy",
+      "type": "choice",
+      "minThinkSec": 2,
+      "prompt": "选出英文单词 “have” 的正确中文意思：",
+      "options": [
+        "得到；到达；变得",
+        "有；吃；举行",
+        "拿；带走；乘坐",
+        "想；认为；思考"
+      ],
+      "answer": "有；吃；举行",
+      "hint": "音标提示：/hæv/（v.），例句：I ___ two cute pencil cases.",
+      "explanation": "have /hæv/ (v.) 意为“有；吃；举行”。例句：I have two cute pencil cases.（我有两个可爱的笔袋。）",
+      "tags": [
+        "单词释义",
+        "英译中",
+        "动态模板"
+      ],
+      "template": {
+        "kind": "vocab_en_to_zh",
+        "params": {
+          "unitOrder": 9
+        }
+      }
+    },
+    {
+      "id": "vocab_u09_z2e",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_vocab",
+      "unitId": "v09_core_verbs_actions",
+      "enabled": true,
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 2.5,
+      "prompt": "“来；来到”（v.）对应的英文单词是？",
+      "options": [
+        "talk",
+        "swim",
+        "come",
+        "love"
+      ],
+      "answer": "come",
+      "hint": "发音提示：/kʌm/，首字母是 “c”。",
+      "explanation": "“来；来到”的英文是 come /kʌm/。例句：Please come to my birthday tea.（请来参加我的生日茶话会。）",
+      "tags": [
+        "单词释义",
+        "中译英",
+        "动态模板"
+      ],
+      "template": {
+        "kind": "vocab_zh_to_en",
+        "params": {
+          "unitOrder": 9
+        }
+      }
+    },
+    {
+      "id": "vocab_u09_ord",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_vocab",
+      "unitId": "v09_core_verbs_actions",
+      "enabled": true,
+      "difficulty": "medium",
+      "type": "order_tokens",
+      "orderMode": "spell_chars",
+      "minThinkSec": 3,
+      "prompt": "按顺序点选字母拼出单词：“制作；使”（v. /meɪk/）",
+      "tokens": [
+        "m",
+        "a",
+        "k",
+        "e"
+      ],
+      "distractors": [
+        "t",
+        "n"
+      ],
+      "answer": "make",
+      "hint": "共 4 个字母，首字母提示：m。",
+      "explanation": "正确拼写为 make（制作；使）。例句：Let's make paper lanterns together.（我们一起做纸灯笼吧。）",
+      "tags": [
+        "字母拼写",
+        "顺序组合",
+        "动态模板"
+      ],
+      "template": {
+        "kind": "vocab_spell_order",
+        "params": {
+          "unitOrder": 9
+        }
+      }
+    },
+    {
+      "id": "vocab_u09_spl",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_vocab",
+      "unitId": "v09_core_verbs_actions",
+      "enabled": true,
+      "difficulty": "hard",
+      "type": "fill_text",
+      "inputMode": "en",
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "accept": [],
+      "minThinkSec": 3.5,
+      "prompt": "根据中文释义写出英文单词：“拿；带走；乘坐”（v. /teɪk/）",
+      "answer": "take",
+      "hint": "共 4 个字母，以 “t” 开头。",
+      "explanation": "正确答案是 take（拿；带走；乘坐）。例句：Take a coat if it gets cool.（如果天变凉就带件外套。）",
+      "tags": [
+        "看中写英",
+        "单词拼写",
+        "动态模板"
+      ],
+      "template": {
+        "kind": "vocab_spell_en",
+        "params": {
+          "unitOrder": 9
+        }
+      }
+    },
+    {
+      "id": "vocab_u10_e2z",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_vocab",
+      "unitId": "v10_adj_adv_func_ext",
+      "enabled": true,
+      "difficulty": "easy",
+      "type": "choice",
+      "minThinkSec": 2,
+      "prompt": "选出英文单词 “they” 的正确中文意思：",
+      "options": [
+        "健康的；晴朗的；好的",
+        "能够；可以（礼貌请求）",
+        "他们；它们（主格）",
+        "乘坐；在……旁；通过"
+      ],
+      "answer": "他们；它们（主格）",
+      "hint": "音标提示：/ðeɪ/（pron.），例句：___ are reading quietly together.",
+      "explanation": "they /ðeɪ/ (pron.) 意为“他们；它们（主格）”。例句：They are reading quietly together.（他们正在一起安静地阅读。）",
+      "tags": [
+        "单词释义",
+        "英译中",
+        "动态模板"
+      ],
+      "template": {
+        "kind": "vocab_en_to_zh",
+        "params": {
+          "unitOrder": 10
+        }
+      }
+    },
+    {
+      "id": "vocab_u10_z2e",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_vocab",
+      "unitId": "v10_adj_adv_func_ext",
+      "enabled": true,
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 2.5,
+      "prompt": "“他们；它们（宾格）”（pron.）对应的英文单词是？",
+      "options": [
+        "behind",
+        "them",
+        "a",
+        "other"
+      ],
+      "answer": "them",
+      "hint": "发音提示：/ðem/，首字母是 “t”。",
+      "explanation": "“他们；它们（宾格）”的英文是 them /ðem/。例句：Feed them fresh lettuce leaves.（给它们喂些新鲜生菜叶。）",
+      "tags": [
+        "单词释义",
+        "中译英",
+        "动态模板"
+      ],
+      "template": {
+        "kind": "vocab_zh_to_en",
+        "params": {
+          "unitOrder": 10
+        }
+      }
+    },
+    {
+      "id": "vocab_u10_ord",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_vocab",
+      "unitId": "v10_adj_adv_func_ext",
+      "enabled": true,
+      "difficulty": "medium",
+      "type": "order_tokens",
+      "orderMode": "spell_chars",
+      "minThinkSec": 3,
+      "prompt": "按顺序点选字母拼出单词：“你的；你们的”（pron. /jɔː/）",
+      "tokens": [
+        "y",
+        "o",
+        "u",
+        "r"
+      ],
+      "distractors": [
+        "e",
+        "t"
+      ],
+      "answer": "your",
+      "hint": "共 4 个字母，首字母提示：y。",
+      "explanation": "正确拼写为 your（你的；你们的）。例句：Wash your hands before eating.（吃饭前洗你的手。）",
+      "tags": [
+        "字母拼写",
+        "顺序组合",
+        "动态模板"
+      ],
+      "template": {
+        "kind": "vocab_spell_order",
+        "params": {
+          "unitOrder": 10
+        }
+      }
+    },
+    {
+      "id": "vocab_u10_spl",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_vocab",
+      "unitId": "v10_adj_adv_func_ext",
+      "enabled": true,
+      "difficulty": "hard",
+      "type": "fill_text",
+      "inputMode": "en",
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "accept": [],
+      "minThinkSec": 3.5,
+      "prompt": "根据中文释义写出英文单词：“他们的；它们的”（pron. /ðeə/）",
+      "answer": "their",
+      "hint": "共 5 个字母，以 “t” 开头。",
+      "explanation": "正确答案是 their（他们的；它们的）。例句：Dogs wag their tails happily.（小狗们开心地摇尾巴。）",
+      "tags": [
+        "看中写英",
+        "单词拼写",
+        "动态模板"
+      ],
+      "template": {
+        "kind": "vocab_spell_en",
+        "params": {
+          "unitOrder": 10
+        }
+      }
+    }
+  ]
+}

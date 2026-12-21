@@ -68,6 +68,7 @@ export interface SubjectDef {
   readonly label: string;
   readonly colorHex: string;
   readonly enabled: boolean;
+  readonly rewardEnabled?: boolean;
 }
 
 export interface AcademicYearConfig {
@@ -259,13 +260,35 @@ export interface ProgressionConfig {
   readonly quiz: QuizProgressionConfig;
 }
 
+export interface QuizUnitSummary {
+  readonly id: string;
+  readonly order: number;
+  readonly label: string;
+  readonly questionCount: number;
+}
+
+export interface QuizBankSummary {
+  readonly id: string;
+  readonly label: string;
+  readonly grade: string;
+  readonly term: 'a' | 'b' | 'all' | string;
+  readonly subject: string;
+  readonly textbookNote?: string;
+  readonly questionCount: number;
+  readonly enabled: boolean;
+  readonly units?: readonly QuizUnitSummary[];
+}
+
 export interface PublicQuizMetadata {
   readonly defaultRegion: string;
   readonly defaultGrade: string;
+  readonly defaultTerm?: 'a' | 'b' | string;
   readonly academicYear: AcademicYearConfig;
   readonly grades: readonly GradeDef[];
   readonly subjects: readonly SubjectDef[];
+  readonly banks?: readonly QuizBankSummary[];
   readonly questionCounts: Readonly<Record<string, number>>;
+  readonly termCounts?: Readonly<Record<string, number>>;
   readonly totalEnabled: number;
 }
 
@@ -296,6 +319,8 @@ export interface User {
   readonly username: string;
   readonly displayName: string;
   readonly registeredGrade: string;
+  readonly registeredTerm?: 'a' | 'b' | string;
+  readonly unitProgress?: Readonly<Record<string, number>>;
   readonly region: string;
   readonly gradeAnchorYear: number;
   readonly autoPromoteGrade: boolean;
@@ -306,6 +331,8 @@ export interface User {
 export interface EffectiveGradeInfo {
   readonly effectiveGrade: string;
   readonly registeredGrade: string;
+  readonly effectiveTerm?: 'a' | 'b' | string;
+  readonly registeredTerm?: 'a' | 'b' | string;
   readonly gradeAnchorYear: number;
   readonly autoPromoteGrade: boolean;
   readonly promotedCount: number;
@@ -343,6 +370,7 @@ export interface RegisterRequest {
   readonly password: string;
   readonly displayName: string;
   readonly grade: string;
+  readonly term?: 'a' | 'b';
   readonly region?: string;
   readonly autoPromoteGrade?: boolean;
 }
@@ -354,6 +382,8 @@ export interface LoginRequest {
 
 export interface UpdateGradeRequest {
   readonly grade: string;
+  readonly term?: 'a' | 'b';
+  readonly unitProgress?: Readonly<Record<string, number>>;
   readonly region?: string;
   readonly autoPromoteGrade?: boolean;
 }
@@ -371,6 +401,9 @@ export interface MeResponse {
   readonly user: User;
   readonly effectiveGrade: string;
   readonly registeredGrade: string;
+  readonly effectiveTerm?: 'a' | 'b' | string;
+  readonly registeredTerm?: 'a' | 'b' | string;
+  readonly unitProgress?: Readonly<Record<string, number>>;
   readonly gradeAnchorYear: number;
   readonly autoPromoteGrade: boolean;
   readonly promotedCount: number;
@@ -412,6 +445,7 @@ export interface SeasonStatsSummary {
 export interface LobbyResponse {
   readonly user: User;
   readonly gradeInfo: EffectiveGradeInfo;
+  readonly unitProgress?: Readonly<Record<string, number>>;
   readonly wallet: Wallet;
   readonly equippedMecha: UserMecha | null;
   readonly mechas: readonly UserMecha[];
@@ -501,7 +535,10 @@ export type QuizFigureKind =
   | 'shaded_rect_triangle'
   | 'grid_shape'
   | 'fraction_bar'
-  | 'fraction_circle';
+  | 'fraction_circle'
+  | 'cuboid'
+  | 'compass_direction'
+  | 'double_bar_chart';
 export type QuizGridMode =
   | 'symmetry'
   | 'translate'
@@ -525,6 +562,8 @@ export interface QuizFigure {
   readonly kind: QuizFigureKind;
   readonly width?: number;
   readonly height?: number;
+  readonly length?: number;
+  readonly openTop?: boolean;
   readonly base?: number;
   readonly top?: number;
   readonly bottom?: number;
@@ -546,6 +585,53 @@ export interface QuizFigure {
   readonly num?: number;
   readonly den?: number;
   readonly showFractionLbl?: boolean;
+  readonly angleDeg?: number;
+  readonly quadrant?: 'NE' | 'NW' | 'SE' | 'SW' | string;
+  readonly fromLabel?: string;
+  readonly toLabel?: string;
+  readonly distanceLabel?: string;
+  readonly categories?: readonly string[];
+  readonly seriesAName?: string;
+  readonly seriesBName?: string;
+  readonly seriesA?: readonly number[];
+  readonly seriesB?: readonly number[];
+}
+
+export interface VocabUnitProgress {
+  readonly id: string;
+  readonly order: number;
+  readonly label: string;
+  readonly total: number;
+  readonly learned: number;
+  readonly mastered: number;
+  readonly dueReviewCount?: number;
+}
+
+export interface VocabWordItem {
+  readonly id: string;
+  readonly word: string;
+  readonly phonetic?: string;
+  readonly pos?: string;
+  readonly zh: string;
+  readonly unitId: string;
+  readonly unitOrder: number;
+  readonly example?: string;
+  readonly exampleZh?: string;
+  readonly timesSeen: number;
+  readonly timesCorrect: number;
+  readonly masteryLevel?: number;
+  readonly srIntervalDays?: number;
+  readonly nextReviewAt?: number;
+  readonly mastered: boolean;
+}
+
+export interface VocabOverview {
+  readonly totalWords: number;
+  readonly learnedWords: number;
+  readonly masteredWords: number;
+  readonly dueReviewCount?: number;
+  readonly units: readonly VocabUnitProgress[];
+  readonly words?: readonly VocabWordItem[];
 }
 
 export interface QuizGridSpec {
@@ -587,6 +673,8 @@ export interface QuizCooldownCard {
 }
 
 export interface QuizSessionState {
+  readonly effectiveGrade?: string;
+  readonly effectiveTerm?: 'a' | 'b' | string;
   readonly dailyAnsweredCount: number;
   readonly dailyFullLimit: number;
   readonly dailyHalfLimit: number;
@@ -610,6 +698,10 @@ export interface QuizQuestion {
   readonly questionKey: string;
   readonly subject: QuizSubject;
   readonly grade?: string;
+  readonly term?: 'a' | 'b' | string;
+  readonly unitId?: string;
+  readonly unitName?: string;
+  readonly unitOrder?: number;
   readonly curriculumTag: string;
   readonly knowledgeTag: string;
   readonly questionType: QuizQuestionType;
@@ -633,6 +725,7 @@ export interface QuizQuestion {
   readonly minThinkMs: number;
   readonly isRetry: boolean;
   readonly attemptNo: number;
+  readonly rewardEnabled?: boolean;
   readonly session: QuizSessionState;
 }
 
@@ -672,6 +765,7 @@ export interface QuizSubmitResponse {
   readonly noticeMessage: string | null;
   readonly session: QuizSessionState;
   readonly wallet: Wallet;
+  readonly rewardEnabled?: boolean;
 }
 
 export interface QuizOpenChestResponse {
@@ -912,6 +1006,8 @@ function normalizeQuizSession(raw: unknown): QuizSessionState {
     diffRaw === 'medium' || diffRaw === 'hard' ? diffRaw : 'easy';
 
   return {
+    effectiveGrade: o.effectiveGrade !== undefined ? String(o.effectiveGrade) : undefined,
+    effectiveTerm: o.effectiveTerm !== undefined ? String(o.effectiveTerm) : undefined,
     dailyAnsweredCount: Number(pick(o, 'dailyAnsweredCount', 'daily_answered_count', 0)),
     dailyFullLimit: Number(pick(o, 'dailyFullLimit', 'daily_full_limit', 30)),
     dailyHalfLimit: Number(pick(o, 'dailyHalfLimit', 'daily_half_limit', 45)),
@@ -953,6 +1049,9 @@ const VALID_FIGURE_KINDS = new Set<QuizFigureKind>([
   'grid_shape',
   'fraction_bar',
   'fraction_circle',
+  'cuboid',
+  'compass_direction',
+  'double_bar_chart',
 ]);
 
 const VALID_GRID_MODES = new Set<QuizGridMode>([
@@ -993,14 +1092,38 @@ function normalizeQuizFigure(raw: unknown): QuizFigure | undefined {
   if (!VALID_FIGURE_KINDS.has(kindRaw)) return undefined;
   const showAltRaw = pick<unknown>(o, 'showAltitude', 'show_altitude', undefined);
   const showFracRaw = pick<unknown>(o, 'showFractionLbl', 'show_fraction_lbl', undefined);
+  const openTopRaw = pick<unknown>(o, 'openTop', 'open_top', undefined);
   const unitRaw = o.unit;
   const labelRaw = o.label;
   const shadeRaw = o.shade;
   const variantRaw = o.variant;
+  const quadrantRaw = o.quadrant;
+  const fromLabelRaw = pick<unknown>(o, 'fromLabel', 'from_label', undefined);
+  const toLabelRaw = pick<unknown>(o, 'toLabel', 'to_label', undefined);
+  const distLabelRaw = pick<unknown>(o, 'distanceLabel', 'distance_label', undefined);
+  const seriesANameRaw = pick<unknown>(o, 'seriesAName', 'series_a_name', undefined);
+  const seriesBNameRaw = pick<unknown>(o, 'seriesBName', 'series_b_name', undefined);
+  const rawCats = Array.isArray(o.categories)
+    ? o.categories.map((c) => String(c))
+    : undefined;
+  const rawSeriesA = pick<unknown>(o, 'seriesA', 'series_a', undefined);
+  const rawSeriesB = pick<unknown>(o, 'seriesB', 'series_b', undefined);
+  const toNumArr = (arr: unknown): number[] | undefined => {
+    if (!Array.isArray(arr)) return undefined;
+    const out: number[] = [];
+    for (const v of arr) {
+      const n = Number(v);
+      if (!Number.isFinite(n)) return [];
+      out.push(n);
+    }
+    return out;
+  };
   return {
     kind: kindRaw,
     width: optNum(o, 'width', 'width'),
     height: optNum(o, 'height', 'height'),
+    length: optNum(o, 'length', 'length'),
+    openTop: openTopRaw !== undefined ? Boolean(openTopRaw) : undefined,
     base: optNum(o, 'base', 'base'),
     top: optNum(o, 'top', 'top'),
     bottom: optNum(o, 'bottom', 'bottom'),
@@ -1027,6 +1150,16 @@ function normalizeQuizFigure(raw: unknown): QuizFigure | undefined {
     num: optNum(o, 'num', 'num'),
     den: optNum(o, 'den', 'den'),
     showFractionLbl: showFracRaw !== undefined ? Boolean(showFracRaw) : undefined,
+    angleDeg: optNum(o, 'angleDeg', 'angle_deg'),
+    quadrant: typeof quadrantRaw === 'string' && quadrantRaw.trim() ? quadrantRaw.trim().toUpperCase() : undefined,
+    fromLabel: typeof fromLabelRaw === 'string' && fromLabelRaw.trim() ? fromLabelRaw.trim() : undefined,
+    toLabel: typeof toLabelRaw === 'string' && toLabelRaw.trim() ? toLabelRaw.trim() : undefined,
+    distanceLabel: typeof distLabelRaw === 'string' && distLabelRaw.trim() ? distLabelRaw.trim() : undefined,
+    categories: rawCats,
+    seriesAName: typeof seriesANameRaw === 'string' && seriesANameRaw.trim() ? seriesANameRaw.trim() : undefined,
+    seriesBName: typeof seriesBNameRaw === 'string' && seriesBNameRaw.trim() ? seriesBNameRaw.trim() : undefined,
+    seriesA: toNumArr(rawSeriesA),
+    seriesB: toNumArr(rawSeriesB),
   };
 }
 
@@ -1107,6 +1240,10 @@ function normalizeQuizQuestion(raw: unknown): QuizQuestion {
     questionKey: String(pick(o, 'questionKey', 'question_key', '')),
     subject: String(o.subject ?? 'math'),
     grade: o.grade !== undefined ? String(o.grade) : undefined,
+    term: o.term !== undefined ? String(o.term) : undefined,
+    unitId: pick<string | undefined>(o, 'unitId', 'unit_id', undefined),
+    unitName: pick<string | undefined>(o, 'unitName', 'unit_name', undefined),
+    unitOrder: o.unit_order !== undefined ? Number(o.unit_order) : o.unitOrder !== undefined ? Number(o.unitOrder) : undefined,
     curriculumTag: String(pick(o, 'curriculumTag', 'curriculum_tag', '')),
     knowledgeTag: String(pick(o, 'knowledgeTag', 'knowledge_tag', '')),
     questionType,
@@ -1130,6 +1267,10 @@ function normalizeQuizQuestion(raw: unknown): QuizQuestion {
     minThinkMs: Number(pick(o, 'minThinkMs', 'min_think_ms', 2500)),
     isRetry: Boolean(pick(o, 'isRetry', 'is_retry', false)),
     attemptNo: Number(pick(o, 'attemptNo', 'attempt_no', 1)),
+    rewardEnabled: (() => {
+      const re = pick<unknown>(o, 'rewardEnabled', 'reward_enabled', undefined);
+      return re === undefined ? true : Boolean(re);
+    })(),
     session: normalizeQuizSession(o.session),
   };
 }
@@ -1188,6 +1329,10 @@ function normalizeQuizSubmitResponse(raw: unknown): QuizSubmitResponse {
     noticeMessage: pick<string | null>(o, 'noticeMessage', 'notice_message', null),
     session: normalizeQuizSession(o.session),
     wallet: normalizeWallet(walletObj),
+    rewardEnabled: (() => {
+      const re = pick<unknown>(o, 'rewardEnabled', 'reward_enabled', undefined);
+      return re === undefined ? true : Boolean(re);
+    })(),
   };
 }
 
@@ -1667,6 +1812,8 @@ export class ApiClient {
       ? {
           effectiveGrade: String(rawGradeInfo.effectiveGrade ?? 'g5'),
           registeredGrade: String(rawGradeInfo.registeredGrade ?? 'g5'),
+          effectiveTerm: String(rawGradeInfo.effectiveTerm ?? user?.registeredTerm ?? 'a'),
+          registeredTerm: String(rawGradeInfo.registeredTerm ?? user?.registeredTerm ?? 'a'),
           gradeAnchorYear: Number(rawGradeInfo.gradeAnchorYear ?? new Date().getFullYear()),
           autoPromoteGrade: Boolean(rawGradeInfo.autoPromoteGrade ?? true),
           promotedCount: Number(rawGradeInfo.promotedCount ?? 0),
@@ -1675,11 +1822,17 @@ export class ApiClient {
       : {
           effectiveGrade: String(raw.effectiveGrade ?? user?.registeredGrade ?? 'g5'),
           registeredGrade: String(raw.registeredGrade ?? user?.registeredGrade ?? 'g5'),
+          effectiveTerm: String(raw.effectiveTerm ?? user?.registeredTerm ?? 'a'),
+          registeredTerm: String(raw.registeredTerm ?? user?.registeredTerm ?? 'a'),
           gradeAnchorYear: Number(raw.gradeAnchorYear ?? user?.gradeAnchorYear ?? new Date().getFullYear()),
           autoPromoteGrade: Boolean(raw.autoPromoteGrade ?? user?.autoPromoteGrade ?? true),
           promotedCount: Number(raw.promotedCount ?? 0),
           nextPromoteAt: String(raw.nextPromoteAt ?? ''),
         };
+    const unitProgress =
+      raw.unitProgress && typeof raw.unitProgress === 'object'
+        ? (raw.unitProgress as Record<string, number>)
+        : user?.unitProgress;
 
     const wallet = normalizeWallet(raw.wallet);
     const activeRaw = raw.equippedMecha ?? raw.activeMecha ?? null;
@@ -1712,6 +1865,7 @@ export class ApiClient {
     return {
       user,
       gradeInfo,
+      unitProgress,
       wallet,
       equippedMecha: equippedMecha ?? mechas.find((m) => m.isEquipped) ?? mechas[0] ?? null,
       mechas,
@@ -1750,6 +1904,49 @@ export class ApiClient {
       }
     }
     return session;
+  }
+
+  public async getVocabOverview(unitOrder?: number): Promise<VocabOverview> {
+    const qs = unitOrder && unitOrder > 0 ? `?unit=${encodeURIComponent(String(unitOrder))}` : '';
+    const raw = await this.request<AnyRec>(`/api/vocab/overview${qs}`, { method: 'GET' });
+    const units: VocabUnitProgress[] = Array.isArray(raw?.units)
+      ? raw.units.map((u: AnyRec) => ({
+          id: String(u?.id ?? ''),
+          order: Number(u?.order ?? 0),
+          label: String(u?.label ?? ''),
+          total: Number(u?.total ?? 0),
+          learned: Number(u?.learned ?? 0),
+          mastered: Number(u?.mastered ?? 0),
+          dueReviewCount: Number(u?.dueReviewCount ?? 0),
+        }))
+      : [];
+    const words: VocabWordItem[] | undefined = Array.isArray(raw?.words)
+      ? raw.words.map((w: AnyRec) => ({
+          id: String(w?.id ?? ''),
+          word: String(w?.word ?? ''),
+          phonetic: typeof w?.phonetic === 'string' && w.phonetic ? w.phonetic : undefined,
+          pos: typeof w?.pos === 'string' && w.pos ? w.pos : undefined,
+          zh: String(w?.zh ?? ''),
+          unitId: String(w?.unitId ?? ''),
+          unitOrder: Number(w?.unitOrder ?? 0),
+          example: typeof w?.example === 'string' && w.example ? w.example : undefined,
+          exampleZh: typeof w?.exampleZh === 'string' && w.exampleZh ? w.exampleZh : undefined,
+          timesSeen: Number(w?.timesSeen ?? 0),
+          timesCorrect: Number(w?.timesCorrect ?? 0),
+          masteryLevel: Number(w?.masteryLevel ?? 0),
+          srIntervalDays: Number(w?.srIntervalDays ?? 0),
+          nextReviewAt: Number(w?.nextReviewAt ?? 0),
+          mastered: Boolean(w?.mastered),
+        }))
+      : undefined;
+    return {
+      totalWords: Number(raw?.totalWords ?? 0),
+      learnedWords: Number(raw?.learnedWords ?? 0),
+      masteredWords: Number(raw?.masteredWords ?? 0),
+      dueReviewCount: Number(raw?.dueReviewCount ?? 0),
+      units,
+      words,
+    };
   }
 
   public async listQuizChests(): Promise<readonly QuizChestItem[]> {

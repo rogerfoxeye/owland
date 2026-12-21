@@ -1,0 +1,4764 @@
+{
+  "schemaVersion": "7.1.0",
+  "bankId": "g5b_chinese",
+  "label": "五年级下 · 语文",
+  "region": "shenzhen",
+  "grade": "g5",
+  "term": "b",
+  "subject": "chinese",
+  "textbookNote": "统编版五年级下册语文（全 8 单元）",
+  "units": [
+    {
+      "id": "u1_childhood",
+      "order": 1,
+      "label": "一、童年往事"
+    },
+    {
+      "id": "u2_classics",
+      "order": 2,
+      "label": "二、走进古典名著"
+    },
+    {
+      "id": "u3_hanzi",
+      "order": 3,
+      "label": "三、遨游汉字王国"
+    },
+    {
+      "id": "u4_patriotism",
+      "order": 4,
+      "label": "四、家国情怀"
+    },
+    {
+      "id": "u5_portrait",
+      "order": 5,
+      "label": "五、人物描写一组"
+    },
+    {
+      "id": "u6_thinking",
+      "order": 6,
+      "label": "六、思维的火花"
+    },
+    {
+      "id": "u7_world",
+      "order": 7,
+      "label": "七、异域风情"
+    },
+    {
+      "id": "u8_wit",
+      "order": 8,
+      "label": "八、风趣与智慧"
+    }
+  ],
+  "questions": [
+    {
+      "id": "g5b_chn_u1_01",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "prompt": "古诗名句默写：昼出耘田夜绩麻，__________________。（宋·范成大《四时田园杂兴（其三十一）》）",
+      "answer": "村庄儿女各当家",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "text",
+      "hint": "描写村里的男女各自承担起家庭劳作，注意“各当家”！",
+      "explanation": "宋代范成大《四时田园杂兴（其三十一）》：“昼出耘田夜绩麻，村庄儿女各当家。童孙未解供耕织，也傍桑阴学种瓜。”",
+      "tags": [
+        "古诗默写",
+        "统编版五下"
+      ],
+      "enabled": true,
+      "unitId": "u1_childhood"
+    },
+    {
+      "id": "g5b_chn_u1_02",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "difficulty": "easy",
+      "type": "true_false",
+      "minThinkSec": 2.5,
+      "prompt": "判断对错：课文《祖父的园子》节选自萧红的长篇小说《呼兰河传》，表现了作者童年时期在园子里自由自在的生活。",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "正确",
+      "hint": "回想课文中“花开了，就像睡醒了似的……一切都活了，要做什么，就做什么”！",
+      "explanation": "正确！《祖父的园子》节选自萧红的《呼兰河传》，字里行间充满了对祖父和童年自由生活的怀念。",
+      "tags": [
+        "文学常识",
+        "课文理解"
+      ],
+      "enabled": true,
+      "unitId": "u1_childhood"
+    },
+    {
+      "id": "g5b_chn_u1_03",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "difficulty": "easy",
+      "type": "order_tokens",
+      "minThinkSec": 4.5,
+      "prompt": "按诗句先后顺序排列唐代孟郊《游子吟》（语文园地一日积月累）。",
+      "tokens": [
+        "慈母手中线",
+        "游子身上衣",
+        "临行密密缝",
+        "意恐迟迟归",
+        "谁言寸草心",
+        "报得三春晖"
+      ],
+      "orderMode": "sequence",
+      "hint": "先写缝衣场景，再写临行担忧，最后抒发报恩之情！",
+      "explanation": "唐代孟郊《游子吟》全诗：“慈母手中线，游子身上衣。临行密密缝，意恐迟迟归。谁言寸草心，报得三春晖。”",
+      "tags": [
+        "日积月累",
+        "古诗排序"
+      ],
+      "enabled": true,
+      "unitId": "u1_childhood"
+    },
+    {
+      "id": "g5b_chn_u1_09",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "prompt": "古诗名句默写：敲成玉磬穿林响，__________________。（宋·杨万里《稚子弄冰》）",
+      "answer": "忽作玻璃碎地声",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "text",
+      "hint": "写出冰块突然掉在地上摔碎发出清脆声响的童趣画面！",
+      "explanation": "宋代杨万里《稚子弄冰》：“稚子金盆脱晓冰，彩丝穿取当银钲。敲成玉磬穿林响，忽作玻璃碎地声。”",
+      "tags": [
+        "古诗默写",
+        "统编版五下"
+      ],
+      "unitId": "u1_childhood"
+    },
+    {
+      "id": "g5b_chn_u1_10",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "prompt": "古诗名句默写：牧童归去横牛背，__________________。（宋·雷震《村晚》）",
+      "answer": "短笛无腔信口吹",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "text",
+      "hint": "牧童骑在牛背上，拿着短笛没有固定曲调地随意吹奏！",
+      "explanation": "宋代雷震《村晚》后两句：“牧童归去横牛背，短笛无腔信口吹。”注意“腔”与“信口”。",
+      "tags": [
+        "古诗默写",
+        "统编版五下"
+      ],
+      "unitId": "u1_childhood"
+    },
+    {
+      "id": "g5b_chn_u1_11",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "easy",
+      "type": "true_false",
+      "minThinkSec": 2.5,
+      "prompt": "判断对错：“童孙未解供耕织”中的“供”读 gōng，意思是供给；“供给”中的“供”读 gòng。",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "错误",
+      "hint": "区分多音字“供”：表示“从事、参加”读四声，表示“供应”读一声！",
+      "explanation": "错误！刚好说反了：“供耕织”意为从事耕田和织布，读 gòng；“供给”“提供”读 gōng。",
+      "tags": [
+        "多音字",
+        "古诗字音"
+      ],
+      "unitId": "u1_childhood"
+    },
+    {
+      "id": "g5b_chn_u1_12",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "easy",
+      "type": "order_tokens",
+      "minThinkSec": 3.5,
+      "prompt": "看拼音选字块拼词（《梅花魂》重点词语，注意干扰字）：dī tóu zhé jié",
+      "tokens": [
+        "低",
+        "头",
+        "折",
+        "节"
+      ],
+      "distractors": [
+        "拆",
+        "洁"
+      ],
+      "orderMode": "spell_chars",
+      "hint": "形容丧失气节、向恶势力屈服，梅花最可贵的就是“不管历经多少磨难”也不“低头折节”！",
+      "explanation": "正确写法：低头折节（排除干扰字“拆”“洁”）。",
+      "tags": [
+        "看拼音写词语",
+        "拼字"
+      ],
+      "unitId": "u1_childhood"
+    },
+    {
+      "id": "g5b_chn_u1_04",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "difficulty": "medium",
+      "type": "multi_blank",
+      "minThinkSec": 4.5,
+      "ignorePunctuation": true,
+      "inputMode": "text",
+      "prompt": "请分别写出第一单元《古诗三首》的三位宋代作者姓名。",
+      "blanks": [
+        {
+          "label": "《四时田园杂兴（其三十一）》",
+          "kind": "text",
+          "answer": "范成大",
+          "placeholder": "输入作者姓名"
+        },
+        {
+          "label": "《稚子弄冰》",
+          "kind": "text",
+          "answer": "杨万里",
+          "placeholder": "输入作者姓名"
+        },
+        {
+          "label": "《村晚》",
+          "kind": "text",
+          "answer": "雷震",
+          "placeholder": "输入作者姓名"
+        }
+      ],
+      "hint": "三位都是宋代诗人：范成大、杨万里、雷震，别张冠李戴哦！",
+      "explanation": "《四时田园杂兴（其三十一）》作者宋·范成大；《稚子弄冰》作者宋·杨万里；《村晚》作者宋·雷震。",
+      "tags": [
+        "古诗作者",
+        "文学常识"
+      ],
+      "enabled": true,
+      "unitId": "u1_childhood"
+    },
+    {
+      "id": "g5b_chn_u1_05",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 3.5,
+      "prompt": "杨万里《稚子弄冰》“稚子金盆脱晓冰，彩丝穿取当银钲”中，“钲”（zhēng）指的是（ ）。",
+      "options": [
+        "一种古代盛水玉器",
+        "一种金属打击乐器",
+        "一种编织丝线工具",
+        "一种装饰帽檐银饰"
+      ],
+      "answer": "一种金属打击乐器",
+      "hint": "结合下句“敲成玉磬穿林响”来猜它的用途！",
+      "explanation": "“钲”是一种金属打击乐器，形似钟而狭长。儿童把冰块穿起来当作银钲敲打，十分童趣盎然。",
+      "tags": [
+        "古诗字义",
+        "统编版五下"
+      ],
+      "enabled": true,
+      "unitId": "u1_childhood"
+    },
+    {
+      "id": "g5b_chn_u1_06",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "difficulty": "medium",
+      "type": "multi_choice",
+      "minThinkSec": 4.5,
+      "prompt": "下列关于《月是故乡明》和《梅花魂》的说法，正确的有哪些？（选出全部正确项）",
+      "options": [
+        "《月是故乡明》的作者是季羡林",
+        "《月是故乡明》认为朗润园的月亮最美",
+        "《梅花魂》表现了外祖父思念祖国之情",
+        "《梅花魂》中的外祖父是一位国内老花匠"
+      ],
+      "answers": [
+        "《月是故乡明》的作者是季羡林",
+        "《梅花魂》表现了外祖父思念祖国之情"
+      ],
+      "hint": "想想季羡林对比各地月亮是为了衬托哪里的月亮？外祖父身在何处？",
+      "explanation": "季羡林在《月是故乡明》中对比各地月亮，衬托自己最爱故乡的小月亮；《梅花魂》作者陈慧瑛，写的是身在异国的外祖父眷恋祖国。",
+      "tags": [
+        "课文理解",
+        "思乡主题"
+      ],
+      "enabled": true,
+      "unitId": "u1_childhood"
+    },
+    {
+      "id": "g5b_chn_u1_13",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "medium",
+      "type": "multi_choice",
+      "minThinkSec": 4,
+      "prompt": "下列第一单元词语中，括号里的加点字读音正确的有哪些？（选出全部正确项）",
+      "options": [
+        "明晃晃（huǎng）",
+        "摇晃（huàng）",
+        "燕园美景（yàn）",
+        "澄澈（chéng）"
+      ],
+      "answers": [
+        "明晃晃（huǎng）",
+        "摇晃（huàng）",
+        "澄澈（chéng）"
+      ],
+      "hint": "“燕”作地名或国名（如北京大学的燕园、燕山）时读几声？",
+      "explanation": "“明晃晃”读 huǎng，“摇晃”读 huàng，“澄澈”读 chéng；“燕园”的“燕”读 yān（读 yàn 时指燕子）。",
+      "tags": [
+        "多音字",
+        "易错字音"
+      ],
+      "unitId": "u1_childhood"
+    },
+    {
+      "id": "g5b_chn_u1_14",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "passageId": "g5b_cn_p_zfy",
+      "passageTitle": "课内精读：《祖父的园子》（节选）",
+      "passage": "花开了，就像睡醒了似的。鸟飞了，就像在天上逛似的。虫子叫了，就像在说话似的。一切都活了，要做什么，就做什么。要怎么样，就怎么样，都是自由的。",
+      "prompt": "根据选文填空：作者用排比和__________（填 2 个字）的修辞手法，把花、鸟、虫子写得像人一样有灵性、自由自在。",
+      "answer": "拟人",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "text",
+      "hint": "“睡醒了似的”“逛似的”“说话似的”，赋予动植物人的动作与情态！",
+      "explanation": "选文把花、鸟、虫子当作人来写，运用了拟人的修辞手法，充满童趣与生机。",
+      "tags": [
+        "课内阅读",
+        "修辞手法"
+      ],
+      "unitId": "u1_childhood"
+    },
+    {
+      "id": "g5b_chn_u1_15",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "medium",
+      "type": "true_false",
+      "minThinkSec": 3,
+      "passageId": "g5b_cn_p_zfy",
+      "passageTitle": "课内精读：《祖父的园子》（节选）",
+      "passage": "花开了，就像睡醒了似的。鸟飞了，就像在天上逛似的。虫子叫了，就像在说话似的。一切都活了，要做什么，就做什么。要怎么样，就怎么样，都是自由的。",
+      "prompt": "根据选文判断对错：“要做什么，就做什么。要怎么样，就怎么样”突出表现了祖父的园子管理混乱、无人照看。",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "错误",
+      "hint": "想一想作者是用什么样的感情回忆童年在园子里的日子？",
+      "explanation": "错误！这句话表现的是园子里万物自由生长、作者童年无拘无束的快乐生活，表达了深深的留恋与热爱。",
+      "tags": [
+        "课内阅读",
+        "情感理解"
+      ],
+      "unitId": "u1_childhood"
+    },
+    {
+      "id": "g5b_chn_u1_16",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "prompt": "古诗名句默写：童孙未解供耕织，__________________。（宋·范成大《四时田园杂兴（其三十一）》）",
+      "answer": "也傍桑阴学种瓜",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "text",
+      "hint": "注意“傍”（靠近）和“桑阴”（桑树荫下），不要把“阴”写成“荫”！",
+      "explanation": "宋代范成大《四时田园杂兴（其三十一）》：“童孙未解供耕织，也傍桑阴学种瓜。”生动刻画了农村儿童天真勤劳的形象。",
+      "tags": [
+        "古诗默写",
+        "易错字"
+      ],
+      "unitId": "u1_childhood"
+    },
+    {
+      "id": "g5b_chn_u1_17",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 4,
+      "prompt": "下列诗句中，最能体现儿童模仿大人劳作、天真可爱模样的一项是（ ）。",
+      "options": [
+        "稚子金盆脱晓冰，彩丝穿取当银钲",
+        "牧童归去横牛背，短笛无腔信口吹",
+        "童孙未解供耕织，也傍桑阴学种瓜",
+        "昼出耘田夜绩麻，村庄儿女各当家"
+      ],
+      "answer": "童孙未解供耕织，也傍桑阴学种瓜",
+      "hint": "找出写小孩子“学着干农活”的那两句！",
+      "explanation": "“童孙未解供耕织，也傍桑阴学种瓜”写儿童学种瓜；“稚子弄冰”写玩冰，“村晚”写吹笛，“昼出耘田夜绩麻”写大人劳作。",
+      "tags": [
+        "古诗理解",
+        "情景匹配"
+      ],
+      "unitId": "u1_childhood"
+    },
+    {
+      "id": "g5b_chn_u1_07",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "difficulty": "hard",
+      "type": "fill_text",
+      "minThinkSec": 4,
+      "prompt": "古诗名句默写：草满池塘水满陂，__________________。（宋·雷震《村晚》）",
+      "answer": "山衔落日浸寒漪",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "text",
+      "hint": "注意“衔”是行字旁中间加金，“浸”是三点水，“漪”是水波纹！",
+      "explanation": "宋代雷震《村晚》：“草满池塘水满陂，山衔落日浸寒漪。牧童归去横牛背，短笛无腔信口吹。”",
+      "tags": [
+        "古诗默写",
+        "易错字"
+      ],
+      "enabled": true,
+      "unitId": "u1_childhood"
+    },
+    {
+      "id": "g5b_chn_u1_08",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "difficulty": "hard",
+      "type": "choice",
+      "minThinkSec": 4.5,
+      "prompt": "下列对第一单元古诗中加点字词的注音或释义，完全正确的一项是（ ）。",
+      "options": [
+        "“浸寒漪”的“漪”读 yǐ，指水中的波纹",
+        "“夜绩麻”的“绩”指夜晚收割并晾晒麻",
+        "“也傍桑阴”的“傍”指傍晚时分才回家",
+        "“水满陂”的“陂”读 bēi，指池岸"
+      ],
+      "answer": "“水满陂”的“陂”读 bēi，指池岸",
+      "hint": "回忆《村晚》课下注释：陂读 bēi，漪读 yī！",
+      "explanation": "“陂”读 bēi，指池岸；“漪”读 yī（不是 yǐ），指水中的波纹；“绩麻”指把麻搓成线；“傍”指靠近（桑树荫下）。",
+      "tags": [
+        "古诗字音",
+        "古诗字义"
+      ],
+      "enabled": true,
+      "unitId": "u1_childhood"
+    },
+    {
+      "id": "g5b_chn_u1_18",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "hard",
+      "type": "fill_text",
+      "minThinkSec": 4,
+      "prompt": "日积月累默写：谁言寸草心，__________________。（唐·孟郊《游子吟》）",
+      "answer": "报得三春晖",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "text",
+      "hint": "注意“三春晖”指春天阳光，比喻母爱的温暖与伟大！",
+      "explanation": "唐代孟郊《游子吟》尾句：“谁言寸草心，报得三春晖。”用寸草难报春晖表达对母爱的深深感恩。",
+      "tags": [
+        "日积月累",
+        "古诗默写"
+      ],
+      "unitId": "u1_childhood"
+    },
+    {
+      "id": "g5b_chn_u1_19",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "hard",
+      "type": "choice",
+      "minThinkSec": 4.5,
+      "prompt": "下列对第一单元古诗中字词的解释，有误的一项是（ ）。",
+      "options": [
+        "脱晓冰：傍晚结成的薄冰",
+        "昼出耘田：白天下田除草",
+        "短笛无腔：没有固定曲调",
+        "三春晖：比喻慈母的恩情"
+      ],
+      "answer": "脱晓冰：傍晚结成的薄冰",
+      "hint": "仔细辨析“晓”字是指一天的什么时候（如“春晓”）！",
+      "explanation": "“晓”是清晨、天刚亮的意思，“脱晓冰”指清晨把盆里冻结的冰取出来，而非傍晚。其余三项解释均正确。",
+      "tags": [
+        "古诗字义",
+        "易错辨析"
+      ],
+      "unitId": "u1_childhood"
+    },
+    {
+      "id": "g5b_chn_u1_20",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "hard",
+      "type": "multi_choice",
+      "minThinkSec": 4.5,
+      "prompt": "下列关于《祖父的园子》和《游子吟》表达情感的分析，正确的有哪些？（选出全部正确项）",
+      "options": [
+        "《祖父的园子》借景抒发对自由童年怀念",
+        "《游子吟》用寸草与春晖比喻子女与母爱",
+        "《游子吟》的密密缝流露母亲对远行担忧",
+        "《祖父的园子》重点批评祖父干活太粗心"
+      ],
+      "answers": [
+        "《祖父的园子》借景抒发对自由童年怀念",
+        "《游子吟》用寸草与春晖比喻子女与母爱",
+        "《游子吟》的密密缝流露母亲对远行担忧"
+      ],
+      "hint": "祖父在园子里是慈祥包容还是需要批评呢？",
+      "explanation": "“借景抒发对自由童年怀念”“寸草与春晖比喻”“密密缝流露担忧”理解均准确；萧红在《祖父的园子》中赞美祖父慈爱与童年自由，并无批评祖父之意。",
+      "tags": [
+        "阅读理解",
+        "情感主旨"
+      ],
+      "unitId": "u1_childhood"
+    },
+    {
+      "id": "g5b_chn_u1_21",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "hard",
+      "type": "true_false",
+      "minThinkSec": 3.5,
+      "prompt": "判断对错：“通过学习《梅花魂》，使我深深感受到了外祖父对祖国的眷恋。”这句话没有语病。",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "错误",
+      "hint": "找找看这句话的主语是谁？“通过”和“使”连用会造成什么病句？",
+      "explanation": "错误！这是典型的“成分残缺（缺主语）”病句。应删去“通过”或删去“使”，句子就通顺了。",
+      "tags": [
+        "病句修改",
+        "成分残缺"
+      ],
+      "unitId": "u1_childhood"
+    },
+    {
+      "id": "g5b_chn_u2_01",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "difficulty": "easy",
+      "type": "multi_blank",
+      "minThinkSec": 4.5,
+      "ignorePunctuation": true,
+      "inputMode": "text",
+      "prompt": "请分别写出第二单元四篇课文所属古典名著的作者。",
+      "blanks": [
+        {
+          "label": "《草船借箭》（《三国演义》）",
+          "kind": "text",
+          "answer": "罗贯中",
+          "placeholder": "输入作者姓名"
+        },
+        {
+          "label": "《景阳冈》（《水浒传》）",
+          "kind": "text",
+          "answer": "施耐庵",
+          "placeholder": "输入作者姓名"
+        },
+        {
+          "label": "《猴王出世》（《西游记》）",
+          "kind": "text",
+          "answer": "吴承恩",
+          "placeholder": "输入作者姓名"
+        },
+        {
+          "label": "《红楼春趣》（《红楼梦》）",
+          "kind": "text",
+          "answer": "曹雪芹",
+          "placeholder": "输入作者姓名"
+        }
+      ],
+      "hint": "中国古典四大名著对应的四位大家，注意“施耐庵”的“庵”别写错！",
+      "explanation": "《三国演义》罗贯中（元末明初），《水浒传》施耐庵（元末明初），《西游记》吴承恩（明代），《红楼梦》曹雪芹（清代）。",
+      "tags": [
+        "四大名著",
+        "文学常识"
+      ],
+      "enabled": true,
+      "unitId": "u2_classics"
+    },
+    {
+      "id": "g5b_chn_u2_02",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "difficulty": "easy",
+      "type": "true_false",
+      "minThinkSec": 2.5,
+      "prompt": "判断对错：课文《草船借箭》中，周瑜限诸葛亮十天造好十万支箭，诸葛亮主动立下军令状，说只需五天就能完成。",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "错误",
+      "hint": "诸葛亮立下军令状，说只需几天？",
+      "explanation": "错误！诸葛亮主动立下军令状，表示只需三天就能造好十万支箭，体现了他的神机妙算。",
+      "tags": [
+        "四大名著",
+        "课文细节"
+      ],
+      "enabled": true,
+      "unitId": "u2_classics"
+    },
+    {
+      "id": "g5b_chn_u2_03",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "prompt": "日积月累默写：人闲桂花落，__________________。（唐·王维《鸟鸣涧》）",
+      "answer": "夜静春山空",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "text",
+      "hint": "写春夜山中安静空旷的意境，注意是“春山”不是“秋山”！",
+      "explanation": "唐代王维《鸟鸣涧》：“人闲桂花落，夜静春山空。月出惊山鸟，时鸣春涧中。”",
+      "tags": [
+        "日积月累",
+        "古诗默写"
+      ],
+      "enabled": true,
+      "unitId": "u2_classics"
+    },
+    {
+      "id": "g5b_chn_u2_09",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "difficulty": "easy",
+      "type": "fill_number",
+      "minThinkSec": 3,
+      "prompt": "《景阳冈》中，武松在“三碗不过冈”酒家豪饮不听劝阻，一共喝了多少碗酒？（填阿拉伯数字）",
+      "answer": "18",
+      "tolerance": 0.001,
+      "unit": "碗",
+      "hint": "店家的酒叫“三碗不过冈”，武松却足足喝了它的 6 倍！",
+      "explanation": "《水浒传》节选《景阳冈》中，武松豪爽倔强，在“三碗不过冈”酒家连喝了十八碗酒，趁着酒兴大步上冈。",
+      "tags": [
+        "四大名著",
+        "课文细节"
+      ],
+      "enabled": true,
+      "unitId": "u2_classics"
+    },
+    {
+      "id": "g5b_chn_u2_10",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "prompt": "古典名著词语积累：古代走村串巷、挑着担子卖小商品的商贩叫“__________”（填 2 个字）。",
+      "answer": "货郎",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "text",
+      "hint": "“货”指货物，“郎”是古代对男子的称呼，常摇着拨浪鼓走街串巷！",
+      "explanation": "语文园地二古白话词语：“货郎”指古代在城乡走街串巷挑担卖货的小贩。",
+      "tags": [
+        "古白话词义",
+        "语文园地"
+      ],
+      "unitId": "u2_classics"
+    },
+    {
+      "id": "g5b_chn_u2_11",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "easy",
+      "type": "true_false",
+      "minThinkSec": 2.5,
+      "prompt": "判断对错：《猴王出世》中，石猴跳进水帘洞后又出来提醒众猴守信，于是众猴拜他为“千岁大王”，石猴随后自称“美猴王”。",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "正确",
+      "hint": "回忆众猴在瀑布前约定了什么：“哪一个有本事的，钻进去寻个源头出来，不伤身体者，我等即拜他为王。”",
+      "explanation": "正确！石猴提醒众猴“人而无信，不知其可”，众猴依约礼拜称其“千岁大王”，石猴隐去“石”字遂称“美猴王”。",
+      "tags": [
+        "四大名著",
+        "课文理解"
+      ],
+      "unitId": "u2_classics"
+    },
+    {
+      "id": "g5b_chn_u2_12",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "easy",
+      "type": "order_tokens",
+      "minThinkSec": 3.5,
+      "prompt": "看拼音选字块拼词（形容诸葛亮的经典成语，注意干扰字）：shén jī miào suàn",
+      "tokens": [
+        "神",
+        "机",
+        "妙",
+        "算"
+      ],
+      "distractors": [
+        "积",
+        "蒜"
+      ],
+      "orderMode": "spell_chars",
+      "hint": "惊人的机智、巧妙的谋划，注意“机”是木字旁，“算”是竹字头！",
+      "explanation": "正确写法：神机妙算（排除干扰字“积”“蒜”）。",
+      "tags": [
+        "看拼音写词语",
+        "拼字"
+      ],
+      "unitId": "u2_classics"
+    },
+    {
+      "id": "g5b_chn_u2_04",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 4,
+      "prompt": "古典名著中常见古白话词语。下列词语与现代汉语意思对应有误的一项是（ ）。",
+      "options": [
+        "榜文：官府张贴的告示",
+        "驿站：古代换马休息处",
+        "郎中：古代街边的商贩",
+        "墨客：喜爱诗文的文人"
+      ],
+      "answer": "郎中：古代街边的商贩",
+      "hint": "看病抓药时，古人请谁到家里来呢？",
+      "explanation": "“郎中”在古典小说和民间指的是医生，而不是街边商贩。榜文、驿站、墨客的解释均正确。",
+      "tags": [
+        "古白话词义",
+        "语文园地"
+      ],
+      "enabled": true,
+      "unitId": "u2_classics"
+    },
+    {
+      "id": "g5b_chn_u2_05",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "difficulty": "medium",
+      "type": "multi_choice",
+      "minThinkSec": 4.5,
+      "prompt": "下列古典名著人物与故事情节对应正确的有哪些？（选出全部正确项）",
+      "options": [
+        "武松——景阳冈打虎",
+        "石猴——闯水帘洞称王",
+        "周瑜——大观园放风筝",
+        "鲁智深——误入白虎堂"
+      ],
+      "answers": [
+        "武松——景阳冈打虎",
+        "石猴——闯水帘洞称王"
+      ],
+      "hint": "“大观园放风筝”是《红楼梦》里的情节，“误入白虎堂”是《水浒传》里的哪位好汉？",
+      "explanation": "武松景阳冈打虎（《水浒传》）、石猴闯水帘洞称王（《西游记》）正确；大观园放风筝是宝玉、黛玉等人（《红楼梦》），误入白虎堂的是林冲。",
+      "tags": [
+        "四大名著",
+        "人物情节"
+      ],
+      "enabled": true,
+      "unitId": "u2_classics"
+    },
+    {
+      "id": "g5b_chn_u2_06",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "difficulty": "medium",
+      "type": "order_tokens",
+      "minThinkSec": 5,
+      "prompt": "按《景阳冈》故事情节发展顺序排列下列四个阶段。",
+      "tokens": [
+        "在三碗不过冈酒店喝酒",
+        "趁着酒兴大步走上山冈",
+        "遇猛虎周旋后赤手打虎",
+        "见两位猎户一起走下山冈"
+      ],
+      "orderMode": "sequence",
+      "hint": "对应课后总结的四字脉络：喝酒 → 上冈 → 打虎 → 下冈！",
+      "explanation": "《景阳冈》按时间顺序写了武松“喝酒 → 上冈 → 打虎 → 下冈”的全过程。",
+      "tags": [
+        "四大名著",
+        "情节排序"
+      ],
+      "enabled": true,
+      "unitId": "u2_classics"
+    },
+    {
+      "id": "g5b_chn_u2_13",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "medium",
+      "type": "multi_blank",
+      "minThinkSec": 4.5,
+      "ignorePunctuation": true,
+      "inputMode": "text",
+      "prompt": "语文园地二古白话词语：写出下列词语对应的现代汉语常用称呼（每空填 2—3 个字）。",
+      "blanks": [
+        {
+          "label": "客舍",
+          "kind": "text",
+          "answer": "旅店",
+          "accept": [
+            "客栈",
+            "旅馆",
+            "宾馆",
+            "酒店"
+          ],
+          "placeholder": "输入词义"
+        },
+        {
+          "label": "店家",
+          "kind": "text",
+          "answer": "老板",
+          "accept": [
+            "店主",
+            "掌柜",
+            "店老板",
+            "开店的人"
+          ],
+          "placeholder": "输入词义"
+        },
+        {
+          "label": "伙计",
+          "kind": "text",
+          "answer": "店员",
+          "accept": [
+            "帮工",
+            "服务员",
+            "跑堂",
+            "小二",
+            "店小二"
+          ],
+          "placeholder": "输入词义"
+        }
+      ],
+      "hint": "想想住店时谁是房子（旅店）、谁管钱财（老板/掌柜）、谁负责端茶倒水（店员/小二）！",
+      "explanation": "古白话常见词：客舍指旅店，店家指店老板/掌柜，伙计指店员或帮工。",
+      "tags": [
+        "古白话词义",
+        "语文园地"
+      ],
+      "unitId": "u2_classics"
+    },
+    {
+      "id": "g5b_chn_u2_14",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "prompt": "日积月累默写：月出惊山鸟，__________________。（唐·王维《鸟鸣涧》）",
+      "answer": "时鸣春涧中",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "text",
+      "hint": "月亮升起惊动了山中宿鸟，它们时不时在春天的山涧里鸣叫！",
+      "explanation": "唐代王维《鸟鸣涧》后两句：“月出惊山鸟，时鸣春涧中。”注意“春涧”二字。",
+      "tags": [
+        "日积月累",
+        "古诗默写"
+      ],
+      "unitId": "u2_classics"
+    },
+    {
+      "id": "g5b_chn_u2_15",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 4,
+      "passageId": "g5b_cn_p_cj",
+      "passageTitle": "课内精读：《草船借箭》（节选改编）",
+      "passage": "这时候大雾漫天，江上的人连面对面都看不清。五更时分，船已经靠近曹军的水寨。诸葛亮下令把船头朝西，船尾朝东，一字摆开，又叫船上的军士一边擂鼓，一边呐喊。鲁肃吃惊地说：“如果曹兵出来，怎么办？”诸葛亮笑着说：“雾这么大，曹操一定不敢派兵出来。我们只管饮酒取乐，雾散了就回去。”",
+      "prompt": "选文中诸葛亮选择大雾漫天、五更时分逼近曹军水寨，这主要体现了他的什么特点？（ ）",
+      "options": [
+        "胆小怕事，不敢正面对敌",
+        "依赖运气，碰巧遇到大雾",
+        "听从鲁肃，按照建议行事",
+        "熟悉天象，胸有成竹自信"
+      ],
+      "answer": "熟悉天象，胸有成竹自信",
+      "hint": "注意诸葛亮三天前就立下军令状，而且鲁肃当时还“吃惊”呢！",
+      "explanation": "诸葛亮识天文、知人心，提前算准大雾天气并摸透曹操生性多疑的弱点，因此胸有成竹。",
+      "tags": [
+        "课内阅读",
+        "人物形象"
+      ],
+      "unitId": "u2_classics"
+    },
+    {
+      "id": "g5b_chn_u2_16",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "medium",
+      "type": "true_false",
+      "minThinkSec": 3,
+      "passageId": "g5b_cn_p_cj",
+      "passageTitle": "课内精读：《草船借箭》（节选改编）",
+      "passage": "这时候大雾漫天，江上的人连面对面都看不清。五更时分，船已经靠近曹军的水寨。诸葛亮下令把船头朝西，船尾朝东，一字摆开，又叫船上的军士一边擂鼓，一边呐喊。鲁肃吃惊地说：“如果曹兵出来，怎么办？”诸葛亮笑着说：“雾这么大，曹操一定不敢派兵出来。我们只管饮酒取乐，雾散了就回去。”",
+      "prompt": "根据选文判断对错：从“我们只管饮酒取乐，雾散了就回去”可以看出，诸葛亮早已料定曹操不敢贸然派兵出战。",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "正确",
+      "hint": "大雾漫天看不清虚实，曹操生性多疑，必然只敢放箭不敢出船！",
+      "explanation": "正确！诸葛亮知己知彼，利用曹操生性多疑、不敢轻出的特点，料定在浓雾中曹军只敢放箭不敢出兵。",
+      "tags": [
+        "课内阅读",
+        "人物形象"
+      ],
+      "unitId": "u2_classics"
+    },
+    {
+      "id": "g5b_chn_u2_17",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "medium",
+      "type": "multi_choice",
+      "minThinkSec": 4,
+      "prompt": "下列多音字在古典名著词语中的读音，正确的有哪些？（选出全部正确项）",
+      "options": [
+        "梁山泊（pō）",
+        "血泊（pō）",
+        "绰起哨棒（chāo）",
+        "迸裂（bìng）"
+      ],
+      "answers": [
+        "梁山泊（pō）",
+        "血泊（pō）",
+        "绰起哨棒（chāo）"
+      ],
+      "hint": "回忆《猴王出世》里石卵“一日迸裂”的“迸”读几声？",
+      "explanation": "“梁山泊”“血泊”的“泊”读 pō；“绰起”（同“抄起”）读 chāo；“迸裂”的“迸”读 bèng，不读 bìng。",
+      "tags": [
+        "多音字",
+        "易错字音"
+      ],
+      "unitId": "u2_classics"
+    },
+    {
+      "id": "g5b_chn_u2_07",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "difficulty": "hard",
+      "type": "fill_text",
+      "minThinkSec": 4,
+      "prompt": "古典名著中，官府文告上加盖的官方印章叫“__________”（填 2 个字的古白话词语，如《景阳冈》榜文上所见）。",
+      "answer": "印信",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "text",
+      "hint": "“印”指印章，“信”指凭证，是语文园地二要求理解的古白话词！",
+      "explanation": "“印信”指官府的公章。《景阳冈》里武松看见树干榜文上盖着官府的印信，才知道真有老虎。",
+      "tags": [
+        "古白话词义",
+        "语文园地"
+      ],
+      "enabled": true,
+      "unitId": "u2_classics"
+    },
+    {
+      "id": "g5b_chn_u2_08",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "difficulty": "hard",
+      "type": "true_false",
+      "minThinkSec": 3.5,
+      "prompt": "判断对错：王维《鸟鸣涧》中“月出惊山鸟，时鸣春涧中”运用了“以动衬静”的手法，反衬出春山夜间的幽静。",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "正确",
+      "hint": "山涧里偶尔传来几声鸟鸣，反而让人觉得夜晚的山林更加安静！",
+      "explanation": "正确！“鸟惊”“时鸣”是动态，反衬出春山月夜的宁静与空灵，这是王维“以动衬静”的经典写法。",
+      "tags": [
+        "古诗赏析",
+        "描写手法"
+      ],
+      "enabled": true,
+      "unitId": "u2_classics"
+    },
+    {
+      "id": "g5b_chn_u2_18",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "hard",
+      "type": "order_tokens",
+      "minThinkSec": 5.5,
+      "prompt": "按起因、经过、结果的顺序排列《草船借箭》的四个关键情节。",
+      "tokens": [
+        "周瑜妒忌，假借公事限十天造箭",
+        "诸葛亮借鲁肃二十条船和草把子",
+        "大雾夜擂鼓呐喊，骗得曹军十万箭",
+        "满载而归，周瑜自叹不如诸葛亮"
+      ],
+      "orderMode": "sequence",
+      "hint": "先找故事起因（周瑜刁难），再找准备与行动，最后找结果（周瑜叹服）！",
+      "explanation": "《草船借箭》结构清晰：周瑜设局 → 暗中筹备 → 大雾借箭 → 周瑜叹服，体现了诸葛亮的非凡智慧。",
+      "tags": [
+        "四大名著",
+        "情节排序"
+      ],
+      "unitId": "u2_classics"
+    },
+    {
+      "id": "g5b_chn_u2_19",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "hard",
+      "type": "multi_blank",
+      "minThinkSec": 5,
+      "ignorePunctuation": true,
+      "inputMode": "text",
+      "prompt": "古典名著细节填空：根据《红楼春趣》与《景阳冈》填写关键物件名称。",
+      "blanks": [
+        {
+          "label": "《红楼春趣》探春的精致风筝（软翅子大____）",
+          "kind": "text",
+          "answer": "凤凰",
+          "placeholder": "填2字"
+        },
+        {
+          "label": "《红楼春趣》宝玉想放却被晴雯放走的风筝",
+          "kind": "text",
+          "answer": "大鱼",
+          "accept": [
+            "大鱼风筝"
+          ],
+          "placeholder": "填2字"
+        },
+        {
+          "label": "《景阳冈》武松上冈携带的防身武器",
+          "kind": "text",
+          "answer": "哨棒",
+          "accept": [
+            "梢棒",
+            "木棒",
+            "木棍",
+            "棍子"
+          ],
+          "placeholder": "填2字"
+        }
+      ],
+      "hint": "探春放的是软翅子大凤凰，宝玉原先的大鱼被晴雯放了，武松手里拄着的是……",
+      "explanation": "《红楼春趣》写了大观园众人放风筝的热闹情景：探春放软翅子大凤凰，宝玉心念的大鱼已被晴雯放走；《景阳冈》中武松携哨棒上冈，哨棒打树打折后赤手打虎。",
+      "tags": [
+        "四大名著",
+        "课文细节"
+      ],
+      "unitId": "u2_classics"
+    },
+    {
+      "id": "g5b_chn_u2_20",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "hard",
+      "type": "true_false",
+      "minThinkSec": 3.5,
+      "prompt": "判断对错：“折本”的“折”读 shé，“停泊”的“泊”读 pō，“哗笑”的“哗”读 huá。",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "错误",
+      "hint": "仔细逐个核对多音字“折”“泊”“哗”，哪个字读错了？",
+      "explanation": "错误！“折本”读 shé，“哗笑”读 huá，但“停泊”的“泊”读 bó（湖泊、血泊才读 pō）。",
+      "tags": [
+        "多音字",
+        "易错字音"
+      ],
+      "unitId": "u2_classics"
+    },
+    {
+      "id": "g5b_chn_u2_21",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "hard",
+      "type": "choice",
+      "minThinkSec": 4.5,
+      "prompt": "下列古典名著歇后语及意思解释，有误的一项是（ ）。",
+      "options": [
+        "孙猴子的脸——说变就变：态度变化极快",
+        "关公赴会——单刀直入：说话不拐弯抹角",
+        "猪八戒照镜子——里外不是人：两边讨好",
+        "刘备借荆州——有借无还：借东西不归还"
+      ],
+      "answer": "猪八戒照镜子——里外不是人：两边讨好",
+      "hint": "“里外不是人”比喻两边都得罪，而不是两边都能讨好哦！",
+      "explanation": "“猪八戒照镜子——里外不是人”比喻两面不讨好、处处受气，并不是“两边讨好”。其余三项解释均准确。",
+      "tags": [
+        "名著歇后语",
+        "词语理解"
+      ],
+      "unitId": "u2_classics"
+    },
+    {
+      "id": "g5b_chn_u3_01",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "difficulty": "easy",
+      "type": "order_tokens",
+      "minThinkSec": 4.5,
+      "prompt": "按汉字字体演变的历史先后顺序，排列下列五种主要字体。",
+      "tokens": [
+        "甲骨文",
+        "金文",
+        "小篆",
+        "隶书",
+        "楷书"
+      ],
+      "orderMode": "sequence",
+      "hint": "从商周刻在龟甲兽骨上的文字，到青铜器铭文，再到秦朝统一文字……",
+      "explanation": "汉字字体演变的主要顺序为：甲骨文 → 金文 → 小篆 → 隶书 → 楷书，总体趋势是由繁到简、由图画到符号。",
+      "tags": [
+        "汉字演变",
+        "综合性学习"
+      ],
+      "enabled": true,
+      "unitId": "u3_hanzi"
+    },
+    {
+      "id": "g5b_chn_u3_02",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "prompt": "歇后语谐音填空：外甥打灯笼——__________（填 2 个字，写出表示“和原来一样”的词语）。",
+      "answer": "照旧",
+      "accept": [
+        "照旧（舅）",
+        "照旧(舅)"
+      ],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "text",
+      "hint": "利用“舅”和“旧”读音相同的谐音趣味！",
+      "explanation": "“外甥打灯笼——照旧（舅）”，用“舅”谐音“旧”，表示事情依然像原来一样。",
+      "tags": [
+        "谐音歇后语",
+        "汉字真有趣"
+      ],
+      "enabled": true,
+      "unitId": "u3_hanzi"
+    },
+    {
+      "id": "g5b_chn_u3_03",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "prompt": "猜字谜：“画时圆，写时方，冬时短，夏时长。”谜底是__________字。（填 1 个汉字）",
+      "answer": "日",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "text",
+      "hint": "什么东西画出来圆圆的，冬天白天短、夏天白天长？",
+      "explanation": "谜底是“日”。太阳画出来是圆的，写成汉字是方的；冬天日照时间短，夏天日照时间长。",
+      "tags": [
+        "字谜",
+        "汉字真有趣"
+      ],
+      "enabled": true,
+      "unitId": "u3_hanzi"
+    },
+    {
+      "id": "g5b_chn_u3_09",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "prompt": "猜字谜：“一点一横长，口字在中央，大口张着嘴，小口往里藏。”谜底是__________字。（填 1 个汉字）",
+      "answer": "高",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "text",
+      "hint": "按笔画顺序从上到下把部件拼起来：亠 + 口 + 冂 + 口！",
+      "explanation": "谜底是“高”。顶部一点一横长，中间一个“口”，下面大口框里藏着一个小口。",
+      "tags": [
+        "字谜",
+        "汉字真有趣"
+      ],
+      "unitId": "u3_hanzi"
+    },
+    {
+      "id": "g5b_chn_u3_10",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "prompt": "猜字谜：“一块土，两人站，中间隔条线，两人看不见。”谜底是__________字。（填 1 个汉字）",
+      "answer": "坐",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "text",
+      "hint": "下方是“土”，左右两边各站着一个“人”！",
+      "explanation": "谜底是“坐”。两个“人”被竖画隔开在“土”上两边，合起来正好是“坐”。",
+      "tags": [
+        "字谜",
+        "汉字真有趣"
+      ],
+      "unitId": "u3_hanzi"
+    },
+    {
+      "id": "g5b_chn_u3_11",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "prompt": "猜字谜（《汉字真有趣》）：曹操在新建的园门上写了一个“活”字，杨修一眼猜出曹操嫌门造得太宽了，这个字谜的谜底是__________字。（填 1 个汉字）",
+      "answer": "阔",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "text",
+      "hint": "把“活”字放进“门”字里面组成一个新字！",
+      "explanation": "谜底是“阔”。“门”内添“活”字就是“阔”（宽阔），杨修由此猜中曹操的心意。",
+      "tags": [
+        "字谜",
+        "汉字真有趣"
+      ],
+      "unitId": "u3_hanzi"
+    },
+    {
+      "id": "g5b_chn_u3_12",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "difficulty": "easy",
+      "type": "order_tokens",
+      "minThinkSec": 4.5,
+      "prompt": "《我爱你，汉字》学习写简单的研究报告。请按先后顺序排列开展汉字研究并写报告的四个步骤。",
+      "tokens": [
+        "确定具体的研究主题和问题",
+        "多渠道搜集并筛选相关资料",
+        "梳理分析材料得出研究结论",
+        "整理成篇并撰写完整研究报告"
+      ],
+      "orderMode": "sequence",
+      "hint": "先决定研究什么，再找资料、做分析，最后动笔写成报告！",
+      "explanation": "统编版五下第三单元语文要素是“学写简单的研究报告”，规范流程为：定主题 → 搜资料 → 析结论 → 写报告。",
+      "tags": [
+        "研究报告",
+        "我爱你汉字"
+      ],
+      "enabled": true,
+      "unitId": "u3_hanzi"
+    },
+    {
+      "id": "g5b_chn_u3_04",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "difficulty": "medium",
+      "type": "multi_blank",
+      "minThinkSec": 5,
+      "ignorePunctuation": true,
+      "inputMode": "text",
+      "prompt": "补全下列谐音歇后语（每空填 1 个表示实际意思的汉字，不要填同音字）。",
+      "blanks": [
+        {
+          "label": "梁山泊的军师——（　）用",
+          "kind": "text",
+          "answer": "无",
+          "placeholder": "填1字"
+        },
+        {
+          "label": "咸菜烧豆腐——有（　）在先",
+          "kind": "text",
+          "answer": "言",
+          "placeholder": "填1字"
+        },
+        {
+          "label": "孔夫子搬家——净是（　）",
+          "kind": "text",
+          "answer": "输",
+          "placeholder": "填1字"
+        },
+        {
+          "label": "隔着门缝吹喇叭——（　）声在外",
+          "kind": "text",
+          "answer": "名",
+          "placeholder": "填1字"
+        }
+      ],
+      "hint": "分别对应谐音字：吴→无、盐→言、书→输、鸣→名！",
+      "explanation": "梁山泊的军师——无（吴）用；咸菜烧豆腐——有言（盐）在先；孔夫子搬家——净是输（书）；隔着门缝吹喇叭——名（鸣）声在外。",
+      "tags": [
+        "谐音歇后语",
+        "汉字真有趣"
+      ],
+      "enabled": true,
+      "unitId": "u3_hanzi"
+    },
+    {
+      "id": "g5b_chn_u3_05",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 4,
+      "prompt": "下列汉字中，全部属于“形声字”（由形旁和声旁组成）的一组是（ ）。",
+      "options": [
+        "江  河  湖  晴",
+        "日  月  山  水",
+        "休  明  林  从",
+        "上  下  本  末"
+      ],
+      "answer": "江  河  湖  晴",
+      "hint": "找一半表示意思（偏旁），一半提示读音（声旁）的那一组！",
+      "explanation": "“江（氵+工）、河（氵+可）、湖（氵+胡）、晴（日+青）”都是形声字；“日月山水”是象形字，“休明林从”是会意字，“上下本末”是指事字。",
+      "tags": [
+        "造字法",
+        "形声字"
+      ],
+      "enabled": true,
+      "unitId": "u3_hanzi"
+    },
+    {
+      "id": "g5b_chn_u3_06",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "difficulty": "medium",
+      "type": "true_false",
+      "minThinkSec": 3,
+      "prompt": "判断对错：清代学者王懿荣是第一个发现并研究甲骨文的人，甲骨文是刻在青铜器上的文字。",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "错误",
+      "hint": "前半句没错，仔细检查“甲骨文”的“甲”“骨”是指什么载体！",
+      "explanation": "错误！王懿荣确实最先发现了甲骨文，但甲骨文是刻在龟甲或兽骨上的文字；铸刻在青铜器上的文字叫金文。",
+      "tags": [
+        "汉字演变",
+        "甲骨文"
+      ],
+      "enabled": true,
+      "unitId": "u3_hanzi"
+    },
+    {
+      "id": "g5b_chn_u3_13",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 4,
+      "accept": [
+        "一清（青）二白",
+        "一清(青)二白"
+      ],
+      "prompt": "歇后语谐音填空：小葱拌豆腐——__________（填 4 个字，写出表示非常清白清楚的词语，原指“一青二白”）。",
+      "answer": "一清二白",
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "text",
+      "hint": "利用葱的“青”谐音清白的“清”！",
+      "explanation": "“小葱拌豆腐——一清（青）二白”，借“青”“清”同音，比喻十分清楚明白或为人清白干净。",
+      "tags": [
+        "谐音歇后语",
+        "汉字真有趣"
+      ],
+      "unitId": "u3_hanzi"
+    },
+    {
+      "id": "g5b_chn_u3_14",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "medium",
+      "type": "multi_blank",
+      "minThinkSec": 4.5,
+      "ignorePunctuation": true,
+      "inputMode": "text",
+      "prompt": "巧猜三则趣味字谜（每空填 1 个汉字）。",
+      "blanks": [
+        {
+          "label": "加倍才算多",
+          "kind": "text",
+          "answer": "夕",
+          "placeholder": "填1字"
+        },
+        {
+          "label": "七十二小时",
+          "kind": "text",
+          "answer": "晶",
+          "placeholder": "填1字"
+        },
+        {
+          "label": "一人一张口，口下长只手",
+          "kind": "text",
+          "answer": "拿",
+          "placeholder": "填1字"
+        }
+      ],
+      "hint": "两个“夕”拼成“多”；72小时是三天，三个“日”是……；“人+一+口+手”合起来是……",
+      "explanation": "三个谜底分别是：“夕”（加倍成“多”）、“晶”（72小时=3日）、“拿”（人一口即“合”，下面加“手”）。",
+      "tags": [
+        "字谜",
+        "汉字真有趣"
+      ],
+      "unitId": "u3_hanzi"
+    },
+    {
+      "id": "g5b_chn_u3_15",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 4,
+      "prompt": "下列汉字中，全部属于“会意字”（合并两个或以上独体字表示新意义）的一组是（ ）。",
+      "options": [
+        "日  月  山  水",
+        "休  明  林  森",
+        "清  晴  情  请",
+        "上  下  本  末"
+      ],
+      "answer": "休  明  林  森",
+      "hint": "找找看哪组字靠“组合部件的意思”来表意，比如人靠在树旁就是“休息”！",
+      "explanation": "“休（人倚木）、明（日月光）、林（双木）、森（三木）”都是会意字；“日月山水”是象形字，“清晴情请”是形声字，“上下本末”是指事字。",
+      "tags": [
+        "造字法",
+        "会意字"
+      ],
+      "unitId": "u3_hanzi"
+    },
+    {
+      "id": "g5b_chn_u3_16",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "medium",
+      "type": "true_false",
+      "minThinkSec": 3,
+      "prompt": "判断对错：秦始皇统一六国后，推行“书同文”，以小篆作为全国统一的规范文字。",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "正确",
+      "hint": "秦代以前的各国文字五花八门，统一后推行的是哪种圆转匀称的字体？",
+      "explanation": "正确！秦统一六国后实行“书同文”，由李斯等人整理推行小篆，成为中国历史上第一次全国统一的文字。",
+      "tags": [
+        "汉字演变",
+        "小篆"
+      ],
+      "unitId": "u3_hanzi"
+    },
+    {
+      "id": "g5b_chn_u3_17",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "medium",
+      "type": "multi_choice",
+      "minThinkSec": 4.5,
+      "prompt": "下列歇后语中，搭配准确且运用了谐音妙趣的有哪些？（选出全部正确项）",
+      "options": [
+        "老虎拉车——谁敢（赶）",
+        "飞机上吹喇叭——想（响）得高",
+        "四两棉花——谈（弹）不上",
+        "竹篮打水——稳赚（转）不赔"
+      ],
+      "answers": [
+        "老虎拉车——谁敢（赶）",
+        "飞机上吹喇叭——想（响）得高",
+        "四两棉花——谈（弹）不上"
+      ],
+      "hint": "竹篮子打水漏光了，怎么会“稳赚不赔”呢？",
+      "explanation": "“老虎拉车”“飞机上吹喇叭”“四两棉花”都是经典谐音歇后语（敢/赶、想/响、谈/弹）；“竹篮打水”应接“一场空”，也不是谐音歇后语。",
+      "tags": [
+        "谐音歇后语",
+        "汉字真有趣"
+      ],
+      "unitId": "u3_hanzi"
+    },
+    {
+      "id": "g5b_chn_u3_07",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "difficulty": "hard",
+      "type": "multi_choice",
+      "minThinkSec": 4.5,
+      "prompt": "下列街头标语或广告牌中，存在滥用谐音改字、不规范用字现象的有哪些？（选出全部正确项）",
+      "options": [
+        "某服饰店：衣衣不舍",
+        "某止咳药：咳不容缓",
+        "某书店：博览群书",
+        "某蚊香：默默无蚊"
+      ],
+      "answers": [
+        "某服饰店：衣衣不舍",
+        "某止咳药：咳不容缓",
+        "某蚊香：默默无蚊"
+      ],
+      "hint": "对照正确成语：依依不舍、刻不容缓、博览群书、默默无闻！",
+      "explanation": "“衣衣不舍”（依依不舍）、“咳不容缓”（刻不容缓）、“默默无蚊”（默默无闻）均属不规范谐音用字；“博览群书”书写规范。",
+      "tags": [
+        "规范用字",
+        "我爱你汉字"
+      ],
+      "enabled": true,
+      "unitId": "u3_hanzi"
+    },
+    {
+      "id": "g5b_chn_u3_08",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "difficulty": "hard",
+      "type": "choice",
+      "minThinkSec": 4,
+      "prompt": "在汉字演变史上，将篆书圆转的线条改为方折、笔画趋于定型，成为古今汉字分水岭的字体是（ ）。",
+      "options": [
+        "金文",
+        "小篆",
+        "隶书",
+        "草书"
+      ],
+      "answer": "隶书",
+      "hint": "这场重要变化在文字学上被称为“隶变”！",
+      "explanation": "“隶书”把小篆圆转的线条改为方折直笔，基本笔画趋于定型，标志着汉字成为纯粹的符号，是古今文字的分水岭。",
+      "tags": [
+        "汉字演变",
+        "隶书"
+      ],
+      "enabled": true,
+      "unitId": "u3_hanzi"
+    },
+    {
+      "id": "g5b_chn_u3_18",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "hard",
+      "type": "choice",
+      "minThinkSec": 4.5,
+      "prompt": "下列关于形声字“形旁表意、声旁表音”的说法，有误的一项是（ ）。",
+      "options": [
+        "“星”字“日”表形，“生”表声",
+        "“湖”字“氵”表形，“胡”表声",
+        "“清”字“青”表形，“氵”表声",
+        "“妈”字“女”表形，“马”表声"
+      ],
+      "answer": "“清”字“青”表形，“氵”表声",
+      "hint": "“清澈”与水有关还是与颜色读音有关？仔细检查形旁和声旁有没有写反！",
+      "explanation": "“清”字的三点水（氵）表示与水有关，是形旁；“青”提示读音（qīng），是声旁，该项把形旁和声旁说反了。",
+      "tags": [
+        "造字法",
+        "形声字"
+      ],
+      "unitId": "u3_hanzi"
+    },
+    {
+      "id": "g5b_chn_u3_19",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "hard",
+      "type": "multi_choice",
+      "minThinkSec": 4.5,
+      "prompt": "下列街头店铺招牌中，用字完全规范、没有错别字或滥用谐音的有哪些？（选出全部正确项）",
+      "options": [
+        "某文具店：妙笔生花",
+        "某饭店：食全食美",
+        "某茶楼：回味无穷",
+        "某浴室：随心所浴"
+      ],
+      "answers": [
+        "某文具店：妙笔生花",
+        "某茶楼：回味无穷"
+      ],
+      "hint": "检查有没有把成语里的“十”“欲”偷偷改成了同音字！",
+      "explanation": "“妙笔生花”“回味无穷”用字规范且契合行业；“食全食美”应为“十全十美”，“随心所浴”应为“随心所欲”，都属于不规范谐音用字。",
+      "tags": [
+        "规范用字",
+        "我爱你汉字"
+      ],
+      "unitId": "u3_hanzi"
+    },
+    {
+      "id": "g5b_chn_u3_20",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "hard",
+      "type": "order_tokens",
+      "minThinkSec": 4,
+      "prompt": "看拼音选字块拼词（规范用字，防广告牌错别字干扰）：kè bù róng huǎn",
+      "tokens": [
+        "刻",
+        "不",
+        "容",
+        "缓"
+      ],
+      "distractors": [
+        "咳",
+        "暖"
+      ],
+      "orderMode": "spell_chars",
+      "hint": "形容形势紧迫，一刻也不能拖延；别被止咳药广告牌上的“咳”字骗了！",
+      "explanation": "正确写法：刻不容缓（排除干扰字“咳”“暖”）。",
+      "tags": [
+        "规范用字",
+        "拼字"
+      ],
+      "unitId": "u3_hanzi"
+    },
+    {
+      "id": "g5b_chn_u3_21",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "hard",
+      "type": "true_false",
+      "minThinkSec": 3,
+      "prompt": "判断对错：汉字演变的总体趋势是由简到繁、由符号变为图画，因此现代楷书比甲骨文笔画更复杂。",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "错误",
+      "hint": "对比一下“鱼”“马”的甲骨文图画和今天的楷书，谁更简练规范？",
+      "explanation": "错误！汉字演变的总体趋势恰好相反：是由繁到简、由图画变为抽象符号，越来越便于书写和辨识。",
+      "tags": [
+        "汉字演变",
+        "我爱你汉字"
+      ],
+      "unitId": "u3_hanzi"
+    },
+    {
+      "id": "g5b_chn_u4_01",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "prompt": "古诗名句默写：三万里河东入海，__________________。（宋·陆游《秋夜将晓出篱门迎凉有感》）",
+      "answer": "五千仞岳上摩天",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "text",
+      "hint": "描写五千仞高的华山高耸入云，注意“仞”字左边是单人旁！",
+      "explanation": "南宋陆游《秋夜将晓出篱门迎凉有感》：“三万里河东入海，五千仞岳上摩天。遗民泪尽胡尘里，南望王师又一年。”",
+      "tags": [
+        "古诗默写",
+        "统编版五下"
+      ],
+      "enabled": true,
+      "unitId": "u4_patriotism"
+    },
+    {
+      "id": "g5b_chn_u4_02",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "difficulty": "easy",
+      "type": "true_false",
+      "minThinkSec": 2.5,
+      "prompt": "判断对错：课文《清贫》中，两个国方兵士把方志敏从上身摸到下身，除了一只时表和一枝自来水笔之外，一个铜板也没搜出来。",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "正确",
+      "hint": "回忆方志敏被俘时的随身物品，展现革命者“清贫、洁白朴素的生活”！",
+      "explanation": "正确！《清贫》通过敌兵失望的搜身经过，彰显了方志敏烈士清正廉洁、舍己为公的崇高品质。",
+      "tags": [
+        "课文细节",
+        "家国情怀"
+      ],
+      "enabled": true,
+      "unitId": "u4_patriotism"
+    },
+    {
+      "id": "g5b_chn_u4_03",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "difficulty": "easy",
+      "type": "order_tokens",
+      "minThinkSec": 3.5,
+      "prompt": "看拼音选字块拼词（《军神》重点词语，注意干扰字）：sù rán qǐ jìng",
+      "tokens": [
+        "肃",
+        "然",
+        "起",
+        "敬"
+      ],
+      "distractors": [
+        "萧",
+        "竟"
+      ],
+      "orderMode": "spell_chars",
+      "hint": "因受感动而产生恭敬、钦佩之情，不是“萧”也不是“竟”！",
+      "explanation": "正确写法：肃然起敬（排除干扰字“萧”“竟”）。",
+      "tags": [
+        "看拼音写词语",
+        "拼字"
+      ],
+      "enabled": true,
+      "unitId": "u4_patriotism"
+    },
+    {
+      "id": "g5b_chn_u4_09",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "prompt": "古诗名句默写：青海长云暗雪山，__________________。（唐·王昌龄《从军行》）",
+      "answer": "孤城遥望玉门关",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "text",
+      "hint": "写从孤零零的边塞城池远远眺望玉门关！",
+      "explanation": "唐代王昌龄《从军行》前两句：“青海长云暗雪山，孤城遥望玉门关。”注意“遥”是走之底。",
+      "tags": [
+        "古诗默写",
+        "统编版五下"
+      ],
+      "unitId": "u4_patriotism"
+    },
+    {
+      "id": "g5b_chn_u4_10",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "easy",
+      "type": "fill_number",
+      "minThinkSec": 3,
+      "prompt": "课文《军神》中，刘伯承拒绝使用麻醉药完成眼部手术，他清醒地数出手术一共切了多少刀？（填阿拉伯数字）",
+      "answer": "72",
+      "tolerance": 0.001,
+      "unit": "刀",
+      "hint": "沃克医生震惊地问道：“你居然一直在数我的刀数！”答案是个两位数！",
+      "explanation": "手术结束时，刘伯承脸色苍白却勉力一笑，说出“七十二刀”，震惊了沃克医生。",
+      "tags": [
+        "课文细节",
+        "家国情怀"
+      ],
+      "unitId": "u4_patriotism"
+    },
+    {
+      "id": "g5b_chn_u4_11",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "easy",
+      "type": "true_false",
+      "minThinkSec": 2.5,
+      "prompt": "判断对错：《青山处处埋忠骨》中，毛主席得知爱子毛岸英在朝鲜牺牲后，最终决定立刻把遗体运回北京安葬。",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "错误",
+      "hint": "回想题目《青山处处埋忠骨》里的“青山处处”，毛主席做出了怎样的艰难决定？",
+      "explanation": "错误！经过剧烈思想斗争，毛主席最终尊重朝鲜人民意愿，忍痛批示把毛岸英安葬在朝鲜，体现了舍小家为大家的伟人胸怀。",
+      "tags": [
+        "课文理解",
+        "家国情怀"
+      ],
+      "unitId": "u4_patriotism"
+    },
+    {
+      "id": "g5b_chn_u4_12",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "easy",
+      "type": "order_tokens",
+      "minThinkSec": 3.5,
+      "prompt": "看拼音选字块拼词（《青山处处埋忠骨》重点成语，注意干扰字）：qíng bù zì jìn",
+      "tokens": [
+        "情",
+        "不",
+        "自",
+        "禁"
+      ],
+      "distractors": [
+        "晴",
+        "尽"
+      ],
+      "orderMode": "spell_chars",
+      "hint": "抑制不住自己的感情，注意“禁”在这里读 jìn，不是“尽”！",
+      "explanation": "正确写法：情不自禁（排除干扰字“晴”“尽”）。",
+      "tags": [
+        "看拼音写词语",
+        "拼字"
+      ],
+      "unitId": "u4_patriotism"
+    },
+    {
+      "id": "g5b_chn_u4_04",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 4,
+      "prompt": "古诗名句默写：即从巴峡穿巫峡，__________________。（唐·杜甫《闻官军收河南河北》）",
+      "answer": "便下襄阳向洛阳",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "text",
+      "hint": "顺流而下经过襄阳直奔洛阳，连用两个“阳”字！",
+      "explanation": "唐代杜甫《闻官军收河南河北》尾联：“即从巴峡穿巫峡，便下襄阳向洛阳。”写出诗人归心似箭的喜悦。",
+      "tags": [
+        "古诗默写",
+        "易错字"
+      ],
+      "enabled": true,
+      "unitId": "u4_patriotism"
+    },
+    {
+      "id": "g5b_chn_u4_05",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "difficulty": "medium",
+      "type": "multi_blank",
+      "minThinkSec": 4.5,
+      "ignorePunctuation": true,
+      "inputMode": "text",
+      "prompt": "写出第四单元革命题材课文中的相关人物姓名。",
+      "blanks": [
+        {
+          "label": "《军神》中拒绝用麻醉药做手术的将军",
+          "kind": "text",
+          "answer": "刘伯承",
+          "placeholder": "输入姓名"
+        },
+        {
+          "label": "《军神》中赞叹病人为“军神”的德国医生",
+          "kind": "text",
+          "answer": "沃克医生",
+          "accept": [
+            "沃克"
+          ],
+          "placeholder": "输入姓名"
+        },
+        {
+          "label": "《清贫》的作者、无产阶级革命家",
+          "kind": "text",
+          "answer": "方志敏",
+          "placeholder": "输入姓名"
+        }
+      ],
+      "hint": "忍受 72 刀剧痛的是刘伯承，为他主刀的是沃克医生，写《清贫》的是方志敏！",
+      "explanation": "《军神》记述了刘伯承忍受七十二刀不打麻醉药完成手术，沃克医生由衷赞其为“军神”；《清贫》是方志敏在狱中写下的自传散文。",
+      "tags": [
+        "课文人物",
+        "家国情怀"
+      ],
+      "enabled": true,
+      "unitId": "u4_patriotism"
+    },
+    {
+      "id": "g5b_chn_u4_06",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 4,
+      "prompt": "下列第四单元词语中，括号里的加点字读音完全正确的一项是（ ）。",
+      "options": [
+        "恐吓（xià） 吭声（háng）",
+        "蓟北（jì）  涕泪（tì）",
+        "绷带（pēng） 眷恋（quàn）",
+        "拟定（yǐ）  踌躇（shòu）"
+      ],
+      "answer": "蓟北（jì）  涕泪（tì）",
+      "hint": "留意多音字“吓”“吭”“绷”在词语里的读音，以及“拟定”“踌躇”的声母！",
+      "explanation": "“蓟北”读 jì，“涕泪”读 tì。其他错误项正确读音为：恐吓（hè）、吭声（kēng）、绷带（bēng）、眷恋（juàn）、拟定（nǐ）、踌躇（chóu chú）。",
+      "tags": [
+        "易错字音",
+        "多音字"
+      ],
+      "enabled": true,
+      "unitId": "u4_patriotism"
+    },
+    {
+      "id": "g5b_chn_u4_13",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 4,
+      "prompt": "古诗名句默写：遗民泪尽胡尘里，__________________。（宋·陆游《秋夜将晓出篱门迎凉有感》）",
+      "answer": "南望王师又一年",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "text",
+      "hint": "北方沦陷区百姓期盼南宋朝廷军队收复失地，又盼过了一年！",
+      "explanation": "南宋陆游《秋夜将晓出篱门迎凉有感》：“遗民泪尽胡尘里，南望王师又一年。”抒发了诗人深沉的忧国忧民之情。",
+      "tags": [
+        "古诗默写",
+        "统编版五下"
+      ],
+      "unitId": "u4_patriotism"
+    },
+    {
+      "id": "g5b_chn_u4_14",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 4,
+      "prompt": "古诗名句默写：剑外忽传收蓟北，__________________。（唐·杜甫《闻官军收河南河北》）",
+      "answer": "初闻涕泪满衣裳",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "text",
+      "hint": "刚刚听到胜利消息时喜极而泣，注意“涕”是三点水，“裳”不是“常”！",
+      "explanation": "唐代杜甫《闻官军收河南河北》首联：“剑外忽传收蓟北，初闻涕泪满衣裳。”",
+      "tags": [
+        "古诗默写",
+        "易错字"
+      ],
+      "unitId": "u4_patriotism"
+    },
+    {
+      "id": "g5b_chn_u4_15",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 4.5,
+      "passageId": "g5b_cn_p_js",
+      "passageTitle": "课内精读：《军神》（节选）",
+      "passage": "手术台上，一向从容镇定的沃克医生，这次双手却有些颤抖，他额上汗珠滚滚，护士帮他擦了一次又一次。最后他忍不住开口对病人说：“你挺不住可以哼叫。”病人一声不吭，他双手紧紧抓住身下的白床单，手背青筋暴起，汗如雨下。他越来越使劲，崭新的白床单居然被抓破了。",
+      "prompt": "选文描写沃克医生“双手颤抖、额上汗珠滚滚”，这样写的主要作用是（ ）。",
+      "options": [
+        "证明沃克医生年纪大了体力已经不支",
+        "说明手术难度极大、医生心里没把握",
+        "侧面烘托刘伯承令人敬佩的钢铁意志",
+        "表现沃克医生因为害怕见血不敢手术"
+      ],
+      "answer": "侧面烘托刘伯承令人敬佩的钢铁意志",
+      "hint": "沃克医生平时“一向从容镇定”，为什么这次却紧张得直冒汗？",
+      "explanation": "作者通过沃克医生反常的紧张表现，侧面衬托出不用麻醉药承受剧痛的刘伯承意志坚强、令人敬佩，堪称“军神”。",
+      "tags": [
+        "课内阅读",
+        "侧面描写"
+      ],
+      "unitId": "u4_patriotism"
+    },
+    {
+      "id": "g5b_chn_u4_16",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "medium",
+      "type": "true_false",
+      "minThinkSec": 3,
+      "passageId": "g5b_cn_p_js",
+      "passageTitle": "课内精读：《军神》（节选）",
+      "passage": "手术台上，一向从容镇定的沃克医生，这次双手却有些颤抖，他额上汗珠滚滚，护士帮他擦了一次又一次。最后他忍不住开口对病人说：“你挺不住可以哼叫。”病人一声不吭，他双手紧紧抓住身下的白床单，手背青筋暴起，汗如雨下。他越来越使劲，崭新的白床单居然被抓破了。",
+      "prompt": "根据选文判断对错：“抓破白床单”“青筋暴起”“汗如雨下”是心理描写，表现刘伯承后悔没打麻醉药。",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "错误",
+      "hint": "抓床单、青筋暴起、汗如雨下都是可以直接看到的什么描写？他后悔了吗？",
+      "explanation": "错误！“抓破白床单”是动作描写，“青筋暴起”“汗如雨下”是外貌/神态细节描写，写出了剧痛之强，反衬出刘伯承咬牙硬撑、决不屈服的钢铁意志。",
+      "tags": [
+        "课内阅读",
+        "描写方法"
+      ],
+      "unitId": "u4_patriotism"
+    },
+    {
+      "id": "g5b_chn_u4_17",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "medium",
+      "type": "multi_choice",
+      "minThinkSec": 4,
+      "prompt": "下列第四单元词语书写完全正确、没有错别字的有哪些？（选出全部正确项）",
+      "options": [
+        "锻炼",
+        "眷恋",
+        "由衷",
+        "慈详"
+      ],
+      "answers": [
+        "锻炼",
+        "眷恋",
+        "由衷"
+      ],
+      "hint": "留意“慈详”的偏旁应该是示字旁还是言字旁？",
+      "explanation": "“锻炼”“眷恋”“由衷”书写均正确；“慈祥”的“祥”是示字旁（礻），表示吉祥安详，不是言字旁的“详”。",
+      "tags": [
+        "易错字形",
+        "词语书写"
+      ],
+      "unitId": "u4_patriotism"
+    },
+    {
+      "id": "g5b_chn_u4_07",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "difficulty": "hard",
+      "type": "multi_choice",
+      "minThinkSec": 4.5,
+      "prompt": "下列对《秋夜将晓出篱门迎凉有感》和《闻官军收河南河北》的赏析，正确的有哪些？（选出全部正确项）",
+      "options": [
+        "陆游诗中的“河”指黄河，“岳”指华山",
+        "“遗民泪尽胡尘里”表达了对百姓的同情",
+        "《闻官军收河南河北》抒发悲伤离别之情",
+        "这两首诗都出自宋代爱国诗人之手"
+      ],
+      "answers": [
+        "陆游诗中的“河”指黄河，“岳”指华山",
+        "“遗民泪尽胡尘里”表达了对百姓的同情"
+      ],
+      "hint": "《闻官军收河南河北》是哪位朝代诗人写的“生平第一快诗”？",
+      "explanation": "陆游诗“河/岳”释义及“遗民泪尽胡尘里”理解均正确；《闻官军收河南河北》是唐代杜甫所作，抒发的是欣喜若狂的爱国情怀。",
+      "tags": [
+        "古诗赏析",
+        "爱国情怀"
+      ],
+      "enabled": true,
+      "unitId": "u4_patriotism"
+    },
+    {
+      "id": "g5_chn_ft06",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "difficulty": "hard",
+      "type": "fill_text",
+      "minThinkSec": 4.5,
+      "prompt": "古诗名句默写：黄沙百战穿金甲，__________________。（王昌龄《从军行》）",
+      "answer": "不破楼兰终不还",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "text",
+      "hint": "写出将士们不打败敌人誓不回家的豪情！",
+      "explanation": "唐代王昌龄《从军行》：“黄沙百战穿金甲，不破楼兰终不还。”注意“楼兰”与“终”。",
+      "tags": [
+        "古诗默写",
+        "统编版五下"
+      ],
+      "enabled": true,
+      "unitId": "u4_patriotism"
+    },
+    {
+      "id": "g5b_chn_u4_18",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "hard",
+      "type": "fill_text",
+      "minThinkSec": 4,
+      "prompt": "古诗名句默写：白日放歌须纵酒，__________________。（唐·杜甫《闻官军收河南河北》）",
+      "answer": "青春作伴好还乡",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "text",
+      "hint": "趁着明媚春光结伴回到故乡！",
+      "explanation": "唐代杜甫《闻官军收河南河北》颈联：“白日放歌须纵酒，青春作伴好还乡。”",
+      "tags": [
+        "古诗默写",
+        "统编版五下"
+      ],
+      "unitId": "u4_patriotism"
+    },
+    {
+      "id": "g5b_chn_u4_19",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "hard",
+      "type": "order_tokens",
+      "minThinkSec": 4.5,
+      "prompt": "按诗句先后顺序排列杜甫《闻官军收河南河北》的前四句。",
+      "tokens": [
+        "剑外忽传收蓟北",
+        "初闻涕泪满衣裳",
+        "却看妻子愁何在",
+        "漫卷诗书喜欲狂"
+      ],
+      "orderMode": "sequence",
+      "hint": "先写听到捷报，再写喜极而泣，然后看家人愁容尽消，最后收拾诗书欣喜若狂！",
+      "explanation": "前四句层层推进，从“初闻”到“涕泪”到“却看”再到“喜欲狂”，把诗人惊喜之情写得淋漓尽致。",
+      "tags": [
+        "古诗排序",
+        "统编版五下"
+      ],
+      "unitId": "u4_patriotism"
+    },
+    {
+      "id": "g5b_chn_u4_20",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "hard",
+      "type": "multi_blank",
+      "minThinkSec": 5,
+      "ignorePunctuation": true,
+      "inputMode": "text",
+      "prompt": "理解第四单元古诗中的加点词语（每空填 2 个字）。",
+      "blanks": [
+        {
+          "label": "“青春作伴好还乡”的“青春”指明媚的",
+          "kind": "text",
+          "answer": "春光",
+          "accept": [
+            "春天",
+            "春季"
+          ],
+          "placeholder": "填2字"
+        },
+        {
+          "label": "“即从巴峡穿巫峡”的“即”意思是",
+          "kind": "text",
+          "answer": "立刻",
+          "accept": [
+            "马上",
+            "立即",
+            "随即",
+            "就"
+          ],
+          "placeholder": "填2字"
+        },
+        {
+          "label": "“孤城遥望玉门关”的“孤城”指边塞",
+          "kind": "text",
+          "answer": "城堡",
+          "accept": [
+            "城池",
+            "古城",
+            "城邑"
+          ],
+          "placeholder": "填2字"
+        }
+      ],
+      "hint": "“青春”在古诗里不是指年轻岁数，而是春天明媚的景色！",
+      "explanation": "“青春”指明媚春光，“即”指立刻、马上，“孤城”指边塞孤立的城堡。理解古今异义有助于读懂古诗。",
+      "tags": [
+        "古诗字义",
+        "古今异义"
+      ],
+      "unitId": "u4_patriotism"
+    },
+    {
+      "id": "g5b_chn_u4_21",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "hard",
+      "type": "choice",
+      "minThinkSec": 4.5,
+      "prompt": "下列句子中，没有语病的一项是（ ）。",
+      "options": [
+        "读完《军神》，让我对刘伯承充满敬意。",
+        "方志敏洁白朴素的生活值得我们学习。",
+        "他忍不住情不自禁地流下了感动的泪水。",
+        "《清贫》这篇课文的作者是方志敏写的。"
+      ],
+      "answer": "方志敏洁白朴素的生活值得我们学习。",
+      "hint": "分别排查缺主语（让我）、重复啰嗦（忍不住/情不自禁）、句式杂糅（作者是……写的）！",
+      "explanation": "“方志敏洁白朴素的生活值得我们学习。”表述准确无语病；“读完《军神》，让我……”缺主语，“忍不住情不自禁地”重复啰嗦，“作者是方志敏写的”句式杂糅。",
+      "tags": [
+        "病句修改",
+        "综合运用"
+      ],
+      "unitId": "u4_patriotism"
+    },
+    {
+      "id": "g5b_chn_u5_01",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "difficulty": "easy",
+      "type": "multi_blank",
+      "minThinkSec": 4.5,
+      "ignorePunctuation": true,
+      "inputMode": "text",
+      "prompt": "《人物描写一组》包含三个经典片段，请分别写出它们节选自哪部小说原著。",
+      "blanks": [
+        {
+          "label": "《摔跤》（徐光耀）",
+          "kind": "text",
+          "answer": "小兵张嘎",
+          "accept": [
+            "《小兵张嘎》"
+          ],
+          "placeholder": "输入原著书名"
+        },
+        {
+          "label": "《他像一棵挺脱的树》（老舍）",
+          "kind": "text",
+          "answer": "骆驼祥子",
+          "accept": [
+            "《骆驼祥子》"
+          ],
+          "placeholder": "输入原著书名"
+        },
+        {
+          "label": "《两茎灯草》（吴敬梓）",
+          "kind": "text",
+          "answer": "儒林外史",
+          "accept": [
+            "《儒林外史》"
+          ],
+          "placeholder": "输入原著书名"
+        }
+      ],
+      "hint": "主角分别是小嘎子、祥子、严监生！",
+      "explanation": "《摔跤》选自徐光耀《小兵张嘎》；《他像一棵挺脱的树》选自老舍《骆驼祥子》；《两茎灯草》选自清代吴敬梓《儒林外史》。",
+      "tags": [
+        "文学常识",
+        "原著出处"
+      ],
+      "enabled": true,
+      "unitId": "u5_portrait"
+    },
+    {
+      "id": "g5b_chn_u5_02",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "difficulty": "easy",
+      "type": "true_false",
+      "minThinkSec": 2.5,
+      "prompt": "判断对错：《两茎灯草》中，严监生临死前伸出两根指头不肯断气，是因为惦记着家里还有两处田产没有分给两个亲人。",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "错误",
+      "hint": "最后是谁猜中了严监生的心思？她立刻去吹灭了什么？",
+      "explanation": "错误！严监生伸出两根指头，是因为油灯里点着两茎灯草，他觉得太费油了！赵氏挑掉一茎后他才安心咽气，刻画了他极端吝啬的形象。",
+      "tags": [
+        "课文细节",
+        "人物形象"
+      ],
+      "enabled": true,
+      "unitId": "u5_portrait"
+    },
+    {
+      "id": "g5b_chn_u5_03",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "prompt": "课文《刷子李》选自当代作家__________（填 3 个字）的短篇小说集《俗世奇人》。",
+      "answer": "冯骥才",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "text",
+      "hint": "注意中间那个字是“马+冀”组成的“骥”（jì）！",
+      "explanation": "《刷子李》选自冯骥才的《俗世奇人》，塑造了天津粉刷匠“刷子李”技艺高超的奇人形象。",
+      "tags": [
+        "文学常识",
+        "作家作品"
+      ],
+      "enabled": true,
+      "unitId": "u5_portrait"
+    },
+    {
+      "id": "g5b_chn_u5_09",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "easy",
+      "type": "true_false",
+      "minThinkSec": 2.5,
+      "prompt": "判断对错：“严监生”的“监”是多音字，在“严监生”中读 jiàn，在“监考”“监狱”中读 jiān。",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "正确",
+      "hint": "“监生”指明清时期在国子监取得读书资格的身份！",
+      "explanation": "正确！“监”在“国子监”“太监”“监生”中读 jiàn；在“监督”“监考”“监狱”中读 jiān。",
+      "tags": [
+        "多音字",
+        "易错字音"
+      ],
+      "unitId": "u5_portrait"
+    },
+    {
+      "id": "g5b_chn_u5_10",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "prompt": "《刷子李》中，刷子李干活有个奇特的规矩：穿着一身黑去刷浆，只要身上沾了一个__________（填 2 个字），白刷不要钱。",
+      "answer": "白点",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "text",
+      "hint": "全身黑衣对比一个微小的白色浆点！",
+      "explanation": "刷子李定下“身上只要有一个白点，白刷不要钱”的严苛规矩，足见他对自身手艺的极度自信。",
+      "tags": [
+        "课文细节",
+        "刷子李"
+      ],
+      "unitId": "u5_portrait"
+    },
+    {
+      "id": "g5b_chn_u5_11",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "easy",
+      "type": "true_false",
+      "minThinkSec": 2.5,
+      "prompt": "判断对错：《摔跤》结尾，小嘎子沉不住气想用脚腕子去钩胖墩儿的腿，反被胖墩儿别住脚并趁势一推摔了个仰面朝天，可见胖墩儿也并非只会蛮干。",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "正确",
+      "hint": "小嘎子一直觉得胖墩儿“傻大黑粗，动转不灵”，结果呢？",
+      "explanation": "正确！小嘎子刚想用脚腕子去钩胖墩儿的腿，反被别住脚推了个仰面朝天，可见胖墩儿沉稳冷静、很有真本事。",
+      "tags": [
+        "课文理解",
+        "人物形象"
+      ],
+      "unitId": "u5_portrait"
+    },
+    {
+      "id": "g5b_chn_u5_12",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "easy",
+      "type": "order_tokens",
+      "minThinkSec": 3.5,
+      "prompt": "看拼音选字块拼词（《刷子李》重点成语，注意干扰字）：tiān yī wú fèng",
+      "tokens": [
+        "天",
+        "衣",
+        "无",
+        "缝"
+      ],
+      "distractors": [
+        "峰",
+        "依"
+      ],
+      "orderMode": "spell_chars",
+      "hint": "形容刷过的墙面衔接极其严密、找不出一点破绽！",
+      "explanation": "正确写法：天衣无缝（排除干扰字“峰”“依”）。",
+      "tags": [
+        "看拼音写词语",
+        "拼字"
+      ],
+      "unitId": "u5_portrait"
+    },
+    {
+      "id": "g5b_chn_u5_04",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 4,
+      "prompt": "“起初，小嘎子精神抖擞，欺负对手傻大黑粗，动转不灵，围着他猴儿似的蹦来蹦去，总想使巧招，下冷绊子。”这句话主要运用了什么描写方法？",
+      "options": [
+        "动作描写",
+        "外貌描写",
+        "环境描写",
+        "心理描写"
+      ],
+      "answer": "动作描写",
+      "hint": "抓住句子里的动词“围着”“蹦来蹦去”“使巧招”“下冷绊子”！",
+      "explanation": "通过一系列利落机灵的动作描写，生动展现了小嘎子顽皮好胜、机智灵活的特点。",
+      "tags": [
+        "描写方法",
+        "动作描写"
+      ],
+      "enabled": true,
+      "unitId": "u5_portrait"
+    },
+    {
+      "id": "g5b_chn_u5_05",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 4,
+      "prompt": "“头不很大，圆眼，肉鼻子，两条眉很短很粗，头上永远剃得发亮。”这段话描写的是哪个人物，运用了什么描写方法？",
+      "options": [
+        "严监生，神态描写",
+        "小嘎子，动作描写",
+        "祥子，外貌描写",
+        "曹小三，细节描写"
+      ],
+      "answer": "祥子，外貌描写",
+      "hint": "这是《他像一棵挺脱的树》里描写年轻车夫长相的句子！",
+      "explanation": "这段话出自老舍《骆驼祥子》节选《他像一棵挺脱的树》，通过头、眼、鼻、眉等外貌描写，刻画了祥子朴实健康、充满生命力的形象。",
+      "tags": [
+        "描写方法",
+        "外貌描写"
+      ],
+      "enabled": true,
+      "unitId": "u5_portrait"
+    },
+    {
+      "id": "g5b_chn_u5_06",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "difficulty": "medium",
+      "type": "order_tokens",
+      "minThinkSec": 5,
+      "prompt": "按《刷子李》中徒弟曹小三观察师傅刷墙的心理变化顺序，排列下列四句话。",
+      "tokens": [
+        "半信半疑，觉得师傅是在吹牛",
+        "亲眼看见绝活，佩服得五体投地",
+        "发现黑裤有白点，以为师傅露馅",
+        "得知白点是烟洞，更加崇敬佩服"
+      ],
+      "orderMode": "sequence",
+      "hint": "曹小三的心情可谓“一波三折”：怀疑 → 佩服 → 失望 → 更佩服！",
+      "explanation": "曹小三经历了从“半信半疑”到“五体投地”，再到发现白点后的“失望动摇”，最后真相大白时“更加崇敬”。",
+      "tags": [
+        "课文理解",
+        "情节排序"
+      ],
+      "enabled": true,
+      "unitId": "u5_portrait"
+    },
+    {
+      "id": "g5b_chn_u5_13",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "passageId": "g5b_cn_p_szl",
+      "passageTitle": "课内精读：《刷子李》（节选）",
+      "passage": "只见师傅的手臂悠然摆来，悠然摆去，如同伴着鼓点，和着琴音，每一摆刷，那长长的带浆的毛刷便在墙面啪地清脆一响，极是好听。啪啪声里，一道道浆，衔接得天衣无缝，刷过去的墙面，真好比平平整整打开一面雪白的屏障。",
+      "prompt": "根据选文填空：作者把刷过去的墙面比作“一面雪白的屏障”，运用了__________（填 2 个字）的修辞手法。",
+      "answer": "比喻",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "text",
+      "hint": "句中有明显喻词“真好比”！",
+      "explanation": "“真好比平平整整打开一面雪白的屏障”是比喻句，形象写出刷子李刷墙平整均匀、雪白如画的效果。",
+      "tags": [
+        "课内阅读",
+        "修辞手法"
+      ],
+      "unitId": "u5_portrait"
+    },
+    {
+      "id": "g5b_chn_u5_14",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "medium",
+      "type": "multi_choice",
+      "minThinkSec": 4,
+      "passageId": "g5b_cn_p_szl",
+      "passageTitle": "课内精读：《刷子李》（节选）",
+      "passage": "只见师傅的手臂悠然摆来，悠然摆去，如同伴着鼓点，和着琴音，每一摆刷，那长长的带浆的毛刷便在墙面啪地清脆一响，极是好听。啪啪声里，一道道浆，衔接得天衣无缝，刷过去的墙面，真好比平平整整打开一面雪白的屏障。",
+      "prompt": "这段选文是从哪些角度生动表现刷子李高超绝活的？（选出全部正确项）",
+      "options": [
+        "手臂悠然摆动的动作描写",
+        "毛刷啪地一响的声音描写",
+        "刷后墙面雪白平整的画面",
+        "曹小三上上下下搜查师傅"
+      ],
+      "answers": [
+        "手臂悠然摆动的动作描写",
+        "毛刷啪地一响的声音描写",
+        "刷后墙面雪白平整的画面"
+      ],
+      "hint": "仔细回看选文里有没有出现“搜查师傅”的句子！",
+      "explanation": "选文结合了动作（悠然摆来摆去）、听觉（啪地清脆一响）与视觉画面（雪白的屏障）来凸显技艺精湛；并未写曹小三搜查。",
+      "tags": [
+        "课内阅读",
+        "描写角度"
+      ],
+      "unitId": "u5_portrait"
+    },
+    {
+      "id": "g5b_chn_u5_15",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 4,
+      "prompt": "下列描写人物的句子，主要运用“语言描写”的一项是（ ）。",
+      "options": [
+        "他眉头紧锁，眼神直勾勾盯着桌上信封。",
+        "她心里盘算着明天先背古诗还是先写字。",
+        "他身穿蓝色运动服，脚踩一双白色球鞋。",
+        "“别急，我们再仔细核对一遍数据！”"
+      ],
+      "answer": "“别急，我们再仔细核对一遍数据！”",
+      "hint": "找直接写人物说出的话（带双引号）的那一句！",
+      "explanation": "“别急，我们再仔细核对一遍数据！”是直接引语，属于语言描写；“眉头紧锁”是神态描写，“心里盘算”是心理描写，“身穿蓝色运动服”是外貌描写。",
+      "tags": [
+        "描写方法",
+        "语言描写"
+      ],
+      "unitId": "u5_portrait"
+    },
+    {
+      "id": "g5b_chn_u5_16",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "medium",
+      "type": "multi_blank",
+      "minThinkSec": 4.5,
+      "ignorePunctuation": true,
+      "inputMode": "text",
+      "prompt": "写出第五单元课文中下列配角的姓名（注意不要多字漏字）。",
+      "blanks": [
+        {
+          "label": "《摔跤》中和小嘎子比赛摔跤的对手",
+          "kind": "text",
+          "answer": "胖墩儿",
+          "accept": [
+            "胖墩",
+            "小胖墩儿",
+            "小胖墩"
+          ],
+          "placeholder": "输入姓名"
+        },
+        {
+          "label": "《两茎灯草》中挑掉一茎灯草的妻子（姓氏）",
+          "kind": "text",
+          "answer": "赵氏",
+          "accept": [
+            "赵"
+          ],
+          "placeholder": "输入称谓"
+        },
+        {
+          "label": "《刷子李》中在一旁观察师傅的徒弟",
+          "kind": "text",
+          "answer": "曹小三",
+          "placeholder": "输入姓名"
+        }
+      ],
+      "hint": "分别是摔跤的憨厚壮男孩、严监生的续弦妻子、刷子李的新徒弟！",
+      "explanation": "《摔跤》对手是胖墩儿；《两茎灯草》挑灯草的是赵氏；《刷子李》的徒弟是曹小三。配角往往能衬托主角形象。",
+      "tags": [
+        "课文人物",
+        "文学常识"
+      ],
+      "unitId": "u5_portrait"
+    },
+    {
+      "id": "g5b_chn_u5_17",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "medium",
+      "type": "true_false",
+      "minThinkSec": 3,
+      "prompt": "判断对错：“难道严监生不是一个极其吝啬的人吗？”改为陈述句是：“严监生是一个极其吝啬的人。”",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "正确",
+      "hint": "反问句改陈述句：去掉“难道”“吗”，否定词“不是”改肯定，问号改句号！",
+      "explanation": "正确！反问句表达肯定的意思，去掉反问词与否定词后语气平实，意思完全不变。",
+      "tags": [
+        "句式变换",
+        "反问改陈述"
+      ],
+      "unitId": "u5_portrait"
+    },
+    {
+      "id": "g5b_chn_u5_07",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "difficulty": "hard",
+      "type": "multi_choice",
+      "minThinkSec": 4.5,
+      "prompt": "下列关于《刷子李》写作手法的分析，正确的有哪些？（选出全部正确项）",
+      "options": [
+        "写曹小三的心理变化，属于侧面描写",
+        "“手臂悠然摆来摆去”属于动作描写",
+        "白点原是烟洞的反转，凸显技艺高超",
+        "文章主要靠刷子李自夸来表现他绝活"
+      ],
+      "answers": [
+        "写曹小三的心理变化，属于侧面描写",
+        "“手臂悠然摆来摆去”属于动作描写",
+        "白点原是烟洞的反转，凸显技艺高超"
+      ],
+      "hint": "刷子李在刷墙时有没有靠嘴不停地吹嘘自己？",
+      "explanation": "课文综合运用了正面描写（动作、细节）和侧面描写（徒弟曹小三的心理反应），以及“白点竟是小洞”的巧妙反转，突出了刷子李的高超技艺。",
+      "tags": [
+        "侧面描写",
+        "细节描写"
+      ],
+      "enabled": true,
+      "unitId": "u5_portrait"
+    },
+    {
+      "id": "g5b_chn_u5_08",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "difficulty": "hard",
+      "type": "true_false",
+      "minThinkSec": 3.5,
+      "prompt": "判断对错：《两茎灯草》中“把头摇了两三摇”“把两眼睁得滴溜圆”等动作、神态细节描写，生动刻画了严监生极端吝啬的性格特征。",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "正确",
+      "hint": "作者有没有用“严监生非常小气”去贴标签，而是用细微动作神态让人一眼看穿？",
+      "explanation": "正确！吴敬梓通过细致的动作、神态描写把严监生爱财如命、极其吝啬的形象刻画得入木三分。",
+      "tags": [
+        "细节描写",
+        "神态描写"
+      ],
+      "enabled": true,
+      "unitId": "u5_portrait"
+    },
+    {
+      "id": "g5b_chn_u5_18",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "hard",
+      "type": "choice",
+      "minThinkSec": 4.5,
+      "prompt": "下列对《人物描写一组》三篇课文的写法比较，有误的一项是（ ）。",
+      "options": [
+        "《摔跤》主要靠连贯动作表现小嘎子机灵",
+        "《挺脱的树》主要靠外貌描写刻画祥子强壮",
+        "《两茎灯草》靠动作细节凸显严监生吝啬",
+        "三篇课文都靠大段心理独白揭示人物内心"
+      ],
+      "answer": "三篇课文都靠大段心理独白揭示人物内心",
+      "hint": "回忆一下《两茎灯草》中临终不能说话的严监生，作者有写他大段心理独白吗？",
+      "explanation": "三篇课文分别侧重动作描写（《摔跤》）、外貌描写（《他像一棵挺脱的树》）和动作神态细节（《两茎灯草》），并非依赖大段心理独白。",
+      "tags": [
+        "写作方法",
+        "对比阅读"
+      ],
+      "unitId": "u5_portrait"
+    },
+    {
+      "id": "g5b_chn_u5_19",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "hard",
+      "type": "multi_choice",
+      "minThinkSec": 4.5,
+      "prompt": "下列课文句子中，运用了“比喻”修辞手法的有哪些？（选出全部正确项）",
+      "options": [
+        "他像一棵挺脱的树",
+        "刷过的墙面好比一面雪白屏障",
+        "头不很大，圆眼，肉鼻子",
+        "围着他猴儿似的蹦来蹦去"
+      ],
+      "answers": [
+        "他像一棵挺脱的树",
+        "刷过的墙面好比一面雪白屏障",
+        "围着他猴儿似的蹦来蹦去"
+      ],
+      "hint": "把祥子比作挺拔的树，把墙面比作屏障，把小嘎子比作猴儿……哪一句只是直接白描外貌？",
+      "explanation": "“头不很大，圆眼，肉鼻子”是朴实的外貌白描，没有喻体；其余三句均运用了形象生动的比喻。",
+      "tags": [
+        "修辞手法",
+        "比喻"
+      ],
+      "unitId": "u5_portrait"
+    },
+    {
+      "id": "g5b_chn_u5_20",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "hard",
+      "type": "order_tokens",
+      "minThinkSec": 5.5,
+      "prompt": "按《两茎灯草》中严监生伸着两根指头时，众人依次猜测的先后顺序排列。",
+      "tokens": [
+        "大侄子猜他是不是还有两个亲人",
+        "二侄子猜他是不是还有两笔银子",
+        "奶妈猜他是不是还有两位舅爷没见",
+        "赵氏挑掉一茎灯草，他立刻断了气"
+      ],
+      "orderMode": "sequence",
+      "hint": "按照亲疏辈分和课文顺序：大侄子 → 二侄子 → 奶妈 → 赵氏！",
+      "explanation": "吴敬梓一层层铺垫误解（亲人 → 银子 → 舅爷），最后赵氏揭晓答案“两茎灯草”，制造了极强的讽刺和喜剧效果。",
+      "tags": [
+        "情节排序",
+        "两茎灯草"
+      ],
+      "unitId": "u5_portrait"
+    },
+    {
+      "id": "g5b_chn_u5_21",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "hard",
+      "type": "true_false",
+      "minThinkSec": 3.5,
+      "prompt": "判断对错：把“妈妈对小明说：‘我明天带你去公园。’”改为转述句是：“妈妈对小明说，我明天带他去公园。”",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "错误",
+      "hint": "转述别人的话时，引号里的第一人称“我”应该改成什么？",
+      "explanation": "错误！转述句应将“我”改为“她”，把“你”改为“他”，正确句为：“妈妈对小明说，她明天带他去公园。”",
+      "tags": [
+        "句式变换",
+        "转述句"
+      ],
+      "unitId": "u5_portrait"
+    },
+    {
+      "id": "g5b_chn_u6_01",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "passageId": "g5b_cn_p_mao",
+      "passageTitle": "课内文言文精读：《自相矛盾》（《韩非子·难一》）",
+      "passage": "楚人有鬻盾与矛者，誉之曰：“吾盾之坚，物莫能陷也。”又誉其矛曰：“吾矛之利，于物无不陷也。”或曰：“以子之矛陷子之盾，何如？”其人弗能应也。夫不可陷之盾与无不陷之矛，不可同世而立。",
+      "prompt": "根据文言文填空：“楚人有鬻盾与矛者”中的“鬻”（yù）意思是__________（填 1 个字）。",
+      "answer": "卖",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "text",
+      "hint": "这位楚国人在集市上做什么生意呢？",
+      "explanation": "“鬻”（yù）的意思是“卖”。整句话指楚国有个卖盾和矛的人。",
+      "tags": [
+        "文言实词",
+        "自相矛盾"
+      ],
+      "enabled": true,
+      "unitId": "u6_thinking"
+    },
+    {
+      "id": "g5b_chn_u6_02",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "difficulty": "easy",
+      "type": "order_tokens",
+      "minThinkSec": 4,
+      "prompt": "在《田忌赛马》中，孙膑帮田忌调换出场顺序取得了“两胜一负”。请按第一场（先输）、第二场（胜）、第三场（胜）的顺序排列田忌派出的马匹。",
+      "tokens": [
+        "下等马",
+        "上等马",
+        "中等马"
+      ],
+      "orderMode": "sequence",
+      "hint": "先用自己最弱的马去消耗对方最强的马，再用剩余的马各赢一局！",
+      "explanation": "孙膑的策略是：第一场田忌派下等马对齐威王上等马（输）；第二场派上等马对中等马（胜）；第三场派中等马对下等马（胜），最终两胜一负赢了齐威王。",
+      "tags": [
+        "田忌赛马",
+        "思维方法"
+      ],
+      "enabled": true,
+      "unitId": "u6_thinking"
+    },
+    {
+      "id": "g5b_chn_u6_03",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "difficulty": "easy",
+      "type": "multi_blank",
+      "minThinkSec": 5,
+      "ignorePunctuation": true,
+      "inputMode": "text",
+      "passageId": "g5b_cn_p_mao",
+      "passageTitle": "课内文言文精读：《自相矛盾》（《韩非子·难一》）",
+      "passage": "楚人有鬻盾与矛者，誉之曰：“吾盾之坚，物莫能陷也。”又誉其矛曰：“吾矛之利，于物无不陷也。”或曰：“以子之矛陷子之盾，何如？”其人弗能应也。夫不可陷之盾与无不陷之矛，不可同世而立。",
+      "prompt": "结合短文，解释《自相矛盾》中的下列加点文言实词（各填 1—2 个字）。",
+      "blanks": [
+        {
+          "label": "誉之曰（誉）",
+          "kind": "text",
+          "answer": "夸耀",
+          "accept": [
+            "称赞",
+            "赞美",
+            "夸奖",
+            "夸赞"
+          ],
+          "placeholder": "填1-2字"
+        },
+        {
+          "label": "物莫能陷也（陷）",
+          "kind": "text",
+          "answer": "刺破",
+          "accept": [
+            "穿透",
+            "刺穿",
+            "击穿",
+            "攻破"
+          ],
+          "placeholder": "填1-2字"
+        },
+        {
+          "label": "其人弗能应也（弗）",
+          "kind": "text",
+          "answer": "不",
+          "placeholder": "填1字"
+        },
+        {
+          "label": "不可同世而立（立）",
+          "kind": "text",
+          "answer": "存在",
+          "accept": [
+            "并存",
+            "共存"
+          ],
+          "placeholder": "填1-2字"
+        }
+      ],
+      "hint": "结合上下文想楚国人怎样吹嘘他的盾和矛，以及为什么“弗能应”！",
+      "explanation": "誉：夸耀；陷：刺破、穿透；弗：不；立：存在。这些都是统编版五下《自相矛盾》必掌握的核心文言实词。",
+      "tags": [
+        "文言实词",
+        "自相矛盾"
+      ],
+      "enabled": true,
+      "unitId": "u6_thinking"
+    },
+    {
+      "id": "g5b_chn_u6_09",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "easy",
+      "type": "true_false",
+      "minThinkSec": 2.5,
+      "passageId": "g5b_cn_p_mao",
+      "passageTitle": "课内文言文精读：《自相矛盾》（《韩非子·难一》）",
+      "passage": "楚人有鬻盾与矛者，誉之曰：“吾盾之坚，物莫能陷也。”又誉其矛曰：“吾矛之利，于物无不陷也。”或曰：“以子之矛陷子之盾，何如？”其人弗能应也。夫不可陷之盾与无不陷之矛，不可同世而立。",
+      "prompt": "根据选文判断对错：“吾盾之坚，物莫能陷也”中的“莫”意思是“没有谁、没有什么”。",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "正确",
+      "hint": "这句话是在夸赞盾牌非常坚固，什么东西都刺不穿它！",
+      "explanation": "正确！“莫”表示否定性无定代词，“物莫能陷也”意为没有什么东西能够刺破它。",
+      "tags": [
+        "文言实词",
+        "自相矛盾"
+      ],
+      "unitId": "u6_thinking"
+    },
+    {
+      "id": "g5b_chn_u6_10",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "accept": [
+        "《史记》"
+      ],
+      "prompt": "《田忌赛马》是根据西汉司马迁所著的《__________》（填 2 个字）相关内容改写的。",
+      "answer": "史记",
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "text",
+      "hint": "被鲁迅誉为“史家之绝唱，无韵之《离骚》”的历史名著！",
+      "explanation": "《田忌赛马》选自《史记·孙子吴起列传》，作者是西汉著名史学家司马迁。",
+      "tags": [
+        "文学常识",
+        "田忌赛马"
+      ],
+      "unitId": "u6_thinking"
+    },
+    {
+      "id": "g5b_chn_u6_11",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "prompt": "语文园地六“日积月累”：古代用来指女子十三四岁年纪的成语是“__________”（填 4 个字）。",
+      "answer": "豆蔻年华",
+      "accept": [
+        "豆蔻"
+      ],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "text",
+      "hint": "源自唐代杜牧“娉娉袅袅十三余，豆蔻梢头二月初”！",
+      "explanation": "“豆蔻年华”指女子十三四岁的年纪。注意“蔻”是草字头，不要写错。",
+      "tags": [
+        "日积月累",
+        "年龄代称"
+      ],
+      "enabled": true,
+      "unitId": "u6_thinking"
+    },
+    {
+      "id": "g5b_chn_u6_12",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "easy",
+      "type": "order_tokens",
+      "minThinkSec": 3.5,
+      "prompt": "看拼音选字块拼词（《田忌赛马》重点成语，注意干扰字）：mó quán cā zhǎng",
+      "tokens": [
+        "摩",
+        "拳",
+        "擦",
+        "掌"
+      ],
+      "distractors": [
+        "磨",
+        "察"
+      ],
+      "orderMode": "spell_chars",
+      "hint": "形容比赛前振奋跃跃欲试的样子，“摩”是手字底，“擦”是提手旁！",
+      "explanation": "正确写法：摩拳擦掌（排除干扰字“磨”“察”）。",
+      "tags": [
+        "看拼音写词语",
+        "拼字"
+      ],
+      "unitId": "u6_thinking"
+    },
+    {
+      "id": "g5b_chn_u6_04",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "difficulty": "medium",
+      "type": "multi_blank",
+      "minThinkSec": 4.5,
+      "prompt": "日积月累 · 古代年龄代称填空：请写出下列代称对应的具体年龄（直接填阿拉伯数字）。",
+      "blanks": [
+        {
+          "label": "及笄（女子）",
+          "kind": "number",
+          "answer": "15",
+          "tolerance": 0.001,
+          "unit": "岁",
+          "placeholder": "输入数字"
+        },
+        {
+          "label": "弱冠（男子）",
+          "kind": "number",
+          "answer": "20",
+          "tolerance": 0.001,
+          "unit": "岁",
+          "placeholder": "输入数字"
+        },
+        {
+          "label": "花甲",
+          "kind": "number",
+          "answer": "60",
+          "tolerance": 0.001,
+          "unit": "岁",
+          "placeholder": "输入数字"
+        },
+        {
+          "label": "期颐",
+          "kind": "number",
+          "answer": "100",
+          "tolerance": 0.001,
+          "unit": "岁",
+          "placeholder": "输入数字"
+        }
+      ],
+      "hint": "及笄（jī）年满十五，弱冠（guàn）二十岁，一甲子六十年，期颐百岁！",
+      "explanation": "语文园地六“日积月累”：及笄指女子年满十五岁，弱冠指男子二十岁左右，花甲指人六十岁，期颐指人一百岁。",
+      "tags": [
+        "日积月累",
+        "年龄代称"
+      ],
+      "enabled": true,
+      "unitId": "u6_thinking"
+    },
+    {
+      "id": "g5b_chn_u6_05",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "difficulty": "medium",
+      "type": "true_false",
+      "minThinkSec": 3,
+      "prompt": "判断对错：俄国作家列夫·托尔斯泰的《跳水》中，船长举枪逼孩子跳海，是因为他一时冲动生气，想吓唬儿子。",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "错误",
+      "hint": "对比“摔到硬甲板上”和“跳进风平浪静的大海里”两种结果！",
+      "explanation": "错误！在万分危急时刻，船长沉着冷静、果断机智：如果孩子走回来摔到甲板上必死无疑，跳进海里反而有水手能立刻救起他。",
+      "tags": [
+        "课文理解",
+        "思维方法"
+      ],
+      "enabled": true,
+      "unitId": "u6_thinking"
+    },
+    {
+      "id": "g5b_chn_u6_06",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 3.5,
+      "prompt": "下列古代年龄代称与实际年龄对应有误的一项是（ ）。",
+      "options": [
+        "豆蔻年华：女子十三四岁",
+        "而立之年：指人三十岁",
+        "不惑之年：指人五十岁",
+        "古稀之年：指人七十岁"
+      ],
+      "answer": "不惑之年：指人五十岁",
+      "hint": "回忆《论语》：“三十而立，四十而……”",
+      "explanation": "“不惑”指人四十岁（不是五十岁，五十岁叫知天命）。豆蔻年华（女子十三四岁）、而立（三十岁）、古稀（七十岁）均正确。",
+      "tags": [
+        "日积月累",
+        "年龄代称"
+      ],
+      "enabled": true,
+      "unitId": "u6_thinking"
+    },
+    {
+      "id": "g5b_chn_u6_13",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 4,
+      "passageId": "g5b_cn_p_mao",
+      "passageTitle": "课内文言文精读：《自相矛盾》（《韩非子·难一》）",
+      "passage": "楚人有鬻盾与矛者，誉之曰：“吾盾之坚，物莫能陷也。”又誉其矛曰：“吾矛之利，于物无不陷也。”或曰：“以子之矛陷子之盾，何如？”其人弗能应也。夫不可陷之盾与无不陷之矛，不可同世而立。",
+      "prompt": "下列对《自相矛盾》中“或”“以”“子”三个字的解释，完全正确的一项是（ ）。",
+      "options": [
+        "或：有的人；以：用；子：您",
+        "或：或许；以：以为；子：儿子",
+        "或：或者；以：因为；子：儿子",
+        "或：如果；以：用手；子：孩子"
+      ],
+      "answer": "或：有的人；以：用；子：您",
+      "hint": "把答案代入“或曰：以子之矛陷子之盾，何如？”读一读通不通顺！",
+      "explanation": "“或”指有的人，“以”指用，“子”是对男子的尊称“您”。整句意思是：有的人说：“用您的矛刺您的盾，怎么样？”",
+      "tags": [
+        "文言实词",
+        "自相矛盾"
+      ],
+      "unitId": "u6_thinking"
+    },
+    {
+      "id": "g5b_chn_u6_14",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "medium",
+      "type": "multi_choice",
+      "minThinkSec": 4.5,
+      "prompt": "下列课文与其蕴含的思维方式匹配正确的有哪些？（选出全部正确项）",
+      "options": [
+        "自相矛盾——说话做事要前后一致",
+        "田忌赛马——打破常规、巧用策略",
+        "跳水——危急关头保持冷静果断",
+        "自相矛盾——凡事都要大胆去夸大"
+      ],
+      "answers": [
+        "自相矛盾——说话做事要前后一致",
+        "田忌赛马——打破常规、巧用策略",
+        "跳水——危急关头保持冷静果断"
+      ],
+      "hint": "《自相矛盾》中的楚人就是因为过度夸大才“弗能应也”！",
+      "explanation": "第六单元主题是“思维的火花”：《自相矛盾》告诫实事求是、不自相矛盾；《田忌赛马》启发系统统筹与策略调整；《跳水》展示逆向果断决策。",
+      "tags": [
+        "单元主旨",
+        "思维方法"
+      ],
+      "unitId": "u6_thinking"
+    },
+    {
+      "id": "g5b_chn_u6_15",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "medium",
+      "type": "multi_blank",
+      "minThinkSec": 4.5,
+      "ignorePunctuation": true,
+      "inputMode": "text",
+      "prompt": "情境运用 · 请在横线上填写恰当的古代年龄代称（每空填 2 个字）。",
+      "blanks": [
+        {
+          "label": "姐姐年满 15 岁，已到（　）之年",
+          "kind": "text",
+          "answer": "及笄",
+          "placeholder": "填2字"
+        },
+        {
+          "label": "爸爸今年 40 岁，步入（　）之年",
+          "kind": "text",
+          "answer": "不惑",
+          "placeholder": "填2字"
+        },
+        {
+          "label": "爷爷今年 60 岁，刚过（　）之年",
+          "kind": "text",
+          "answer": "花甲",
+          "placeholder": "填2字"
+        },
+        {
+          "label": "太奶奶今年 100 岁，已至（　）之年",
+          "kind": "text",
+          "answer": "期颐",
+          "placeholder": "填2字"
+        }
+      ],
+      "hint": "对应岁数：15 岁、40 岁、60 岁、100 岁！",
+      "explanation": "语文园地六年龄代称实际运用：及笄（女子 15 岁）、不惑（40 岁）、花甲（60 岁）、期颐（100 岁）。",
+      "tags": [
+        "日积月累",
+        "年龄代称"
+      ],
+      "unitId": "u6_thinking"
+    },
+    {
+      "id": "g5b_chn_u6_16",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "medium",
+      "type": "true_false",
+      "minThinkSec": 3,
+      "passageId": "g5b_cn_p_mao",
+      "passageTitle": "课内文言文精读：《自相矛盾》（《韩非子·难一》）",
+      "passage": "楚人有鬻盾与矛者，誉之曰：“吾盾之坚，物莫能陷也。”又誉其矛曰：“吾矛之利，于物无不陷也。”或曰：“以子之矛陷子之盾，何如？”其人弗能应也。夫不可陷之盾与无不陷之矛，不可同世而立。",
+      "prompt": "根据选文判断对错：“吾盾之坚”和“以子之矛”中的两个“之”字用法相同，都作结构助词“的”理解。",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "正确",
+      "hint": "翻译成“我的盾的坚固”和“用您的矛”，看看两个“之”都像什么字？",
+      "explanation": "正确！这两个“之”均相当于现代汉语助词“的”（“誉之曰”中的“之”则是代词，指代他的盾）。",
+      "tags": [
+        "文言虚词",
+        "自相矛盾"
+      ],
+      "unitId": "u6_thinking"
+    },
+    {
+      "id": "g5b_chn_u6_17",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 4.5,
+      "passageId": "g5b_cn_p_mao",
+      "passageTitle": "课内文言文精读：《自相矛盾》（《韩非子·难一》）",
+      "passage": "楚人有鬻盾与矛者，誉之曰：“吾盾之坚，物莫能陷也。”又誉其矛曰：“吾矛之利，于物无不陷也。”或曰：“以子之矛陷子之盾，何如？”其人弗能应也。夫不可陷之盾与无不陷之矛，不可同世而立。",
+      "prompt": "下列《自相矛盾》句子的朗读停顿划分，最准确的一项是（ ）。",
+      "options": [
+        "夫不/可陷之盾/与无不陷之矛，不可同世/而立。",
+        "夫/不可陷之盾/与无不陷之矛，不可/同世而立。",
+        "夫不可陷之盾与/无不陷之矛，不/可同世而立。",
+        "夫不可/陷之盾与无/不陷之矛，不可同/世而立。"
+      ],
+      "answer": "夫/不可陷之盾/与无不陷之矛，不可/同世而立。",
+      "hint": "“夫”是句首发语词，应在其后停顿；主语分成“不可陷之盾”和“无不陷之矛”两项！",
+      "explanation": "正确停顿为“夫/不可陷之盾/与无不陷之矛，不可/同世而立。”按发语词与词义结构断开，意思清晰。",
+      "tags": [
+        "朗读停顿",
+        "自相矛盾"
+      ],
+      "unitId": "u6_thinking"
+    },
+    {
+      "id": "g5b_chn_u6_07",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "difficulty": "hard",
+      "type": "choice",
+      "minThinkSec": 4.5,
+      "passageId": "g5b_cn_p_mao",
+      "passageTitle": "课内文言文精读：《自相矛盾》（《韩非子·难一》）",
+      "passage": "楚人有鬻盾与矛者，誉之曰：“吾盾之坚，物莫能陷也。”又誉其矛曰：“吾矛之利，于物无不陷也。”或曰：“以子之矛陷子之盾，何如？”其人弗能应也。夫不可陷之盾与无不陷之矛，不可同世而立。",
+      "prompt": "对“夫不可陷之盾与无不陷之矛，不可同世而立”含义理解最准确的一项是（ ）。",
+      "options": [
+        "坚固盾和锋利矛放在一起卖，人们不知道先买哪个好",
+        "刺不破的盾与什么都能刺破的矛，不能同时存于世上",
+        "卖武器的人没有把盾和矛分开放，违反了楚国的规矩",
+        "世界上根本造不出坚固的盾，也造不出锋利的铁长矛"
+      ],
+      "answer": "刺不破的盾与什么都能刺破的矛，不能同时存于世上",
+      "hint": "“不可陷之盾”是刺不破的盾，“无不陷之矛”是什么都能刺破的矛！",
+      "explanation": "“夫”（fú）是句首发语词；这句话的意思是：什么都不能刺破的盾和什么都能刺破的矛，不可能同时存在于这个世界上。",
+      "tags": [
+        "文言理解",
+        "自相矛盾"
+      ],
+      "enabled": true,
+      "unitId": "u6_thinking"
+    },
+    {
+      "id": "g5b_chn_u6_08",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "difficulty": "hard",
+      "type": "true_false",
+      "minThinkSec": 3.5,
+      "passageId": "g5b_cn_p_mao",
+      "passageTitle": "课内文言文精读：《自相矛盾》（《韩非子·难一》）",
+      "passage": "楚人有鬻盾与矛者，誉之曰：“吾盾之坚，物莫能陷也。”又誉其矛曰：“吾矛之利，于物无不陷也。”或曰：“以子之矛陷子之盾，何如？”其人弗能应也。夫不可陷之盾与无不陷之矛，不可同世而立。",
+      "prompt": "判断对错：“其人弗能应也”中的“应”意思是“答应、同意”。",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "错误",
+      "hint": "别人向他提出了一个无法自圆其说的问题，他不能怎么样呢？",
+      "explanation": "错误！“应”（yìng）在这里是“回答、应答”的意思。“其人弗能应也”指那个人一句话也回答不上来。",
+      "tags": [
+        "文言实词",
+        "自相矛盾"
+      ],
+      "enabled": true,
+      "unitId": "u6_thinking"
+    },
+    {
+      "id": "g5b_chn_u6_18",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "hard",
+      "type": "order_tokens",
+      "minThinkSec": 5,
+      "prompt": "按事情发展的先后顺序，排列课文《跳水》的四个关键情节。",
+      "tokens": [
+        "水手们逗猴子，猴子越发放肆",
+        "猴子摘走帽子，爬上桅杆顶端",
+        "孩子气极去追，走上最高横木",
+        "船长果断举枪，逼孩子跳海得救"
+      ],
+      "orderMode": "sequence",
+      "hint": "事情由轻松转为危急再转为安全：逗猴 → 抢帽 → 涉险 → 跳海！",
+      "explanation": "《跳水》情节环环相扣、步步紧逼：猴子放肆摘帽 → 孩子涉险走上横木 → 船长临危果断命令跳海救下孩子。",
+      "tags": [
+        "课文理解",
+        "情节排序"
+      ],
+      "unitId": "u6_thinking"
+    },
+    {
+      "id": "g5b_chn_u6_19",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "hard",
+      "type": "fill_text",
+      "minThinkSec": 4,
+      "prompt": "《田忌赛马》中，仔细观察齐威王和田忌马匹脚力后献计调换出场顺序的谋士是__________（填 2 个字，注意“膑”字月字旁）。",
+      "answer": "孙膑",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "text",
+      "hint": "齐国大将田忌的门客，战国时期著名军事家（也是《孙子兵法》作者孙武的后代）！",
+      "explanation": "孙膑善于细致观察与分析全局，通过调换上、中、下等马出场顺序帮田忌转败为胜。注意“膑”不要写成“宾”。",
+      "tags": [
+        "课文人物",
+        "易错字"
+      ],
+      "unitId": "u6_thinking"
+    },
+    {
+      "id": "g5b_chn_u6_20",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "hard",
+      "type": "multi_choice",
+      "minThinkSec": 4.5,
+      "passageId": "g5b_cn_p_mao",
+      "passageTitle": "课内文言文精读：《自相矛盾》（《韩非子·难一》）",
+      "passage": "楚人有鬻盾与矛者，誉之曰：“吾盾之坚，物莫能陷也。”又誉其矛曰：“吾矛之利，于物无不陷也。”或曰：“以子之矛陷子之盾，何如？”其人弗能应也。夫不可陷之盾与无不陷之矛，不可同世而立。",
+      "prompt": "下列对《自相矛盾》寓意的理解，正确的有哪些？（选出全部正确项）",
+      "options": [
+        "说话做事应当实事求是、不夸大",
+        "观点和说法之间不能互相抵触",
+        "遇到自夸时要善于用逻辑去反问",
+        "做买卖必须吹牛才能把货物卖掉"
+      ],
+      "answers": [
+        "说话做事应当实事求是、不夸大",
+        "观点和说法之间不能互相抵触",
+        "遇到自夸时要善于用逻辑去反问"
+      ],
+      "hint": "楚人夸耀自己的武器最终陷入尴尬，显然不是在提倡吹牛！",
+      "explanation": "《自相矛盾》告诉人们说话做事要实事求是、前后一致；面对矛盾的观点，也可以像旁观者那样用逻辑推理加以反问。",
+      "tags": [
+        "文言寓意",
+        "自相矛盾"
+      ],
+      "unitId": "u6_thinking"
+    },
+    {
+      "id": "g5b_chn_u6_21",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "hard",
+      "type": "true_false",
+      "minThinkSec": 3.5,
+      "prompt": "判断对错：“这场比赛能否取得胜利，关键在于队员们平时认真刻苦训练。”这句话没有语病。",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "错误",
+      "hint": "检查前半句“能否”包含几种结果，后半句“平时认真刻苦训练”又对应几种结果？",
+      "explanation": "错误！这是“两面对一面”的搭配不当病句。应删去“能否”，或在“平时”后加上“是否”。",
+      "tags": [
+        "病句修改",
+        "搭配不当"
+      ],
+      "unitId": "u6_thinking"
+    },
+    {
+      "id": "g5b_chn_u7_01",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "prompt": "日积月累默写：绿遍山原白满川，__________________。（宋·翁卷《乡村四月》）",
+      "answer": "子规声里雨如烟",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "text",
+      "hint": "语文园地七日积月累！“子规”是指杜鹃鸟，细雨像烟雾一样轻柔！",
+      "explanation": "宋代翁卷《乡村四月》：“绿遍山原白满川，子规声里雨如烟。乡村四月闲人少，才了蚕桑又插田。”",
+      "tags": [
+        "日积月累",
+        "古诗默写"
+      ],
+      "enabled": true,
+      "unitId": "u7_world"
+    },
+    {
+      "id": "g5b_chn_u7_02",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "difficulty": "easy",
+      "type": "true_false",
+      "minThinkSec": 2.5,
+      "prompt": "判断对错：《威尼斯的小艇》的作者是美国作家马克·吐温，小艇是威尼斯的主要交通工具，等于大街上的汽车。",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "正确",
+      "hint": "回想课文开头第一段对威尼斯这座水上城市的介绍！",
+      "explanation": "正确！《威尼斯的小艇》是美国著名作家马克·吐温的作品，展现了威尼斯独特的水城风情。",
+      "tags": [
+        "文学常识",
+        "课文理解"
+      ],
+      "enabled": true,
+      "unitId": "u7_world"
+    },
+    {
+      "id": "g5b_chn_u7_03",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "difficulty": "easy",
+      "type": "order_tokens",
+      "minThinkSec": 3.5,
+      "prompt": "看拼音选字块拼词（《威尼斯的小艇》重点词语，注意干扰字）：cāo zòng zì rú",
+      "tokens": [
+        "操",
+        "纵",
+        "自",
+        "如"
+      ],
+      "distractors": [
+        "躁",
+        "从"
+      ],
+      "orderMode": "spell_chars",
+      "hint": "形容船夫驾驶小艇非常熟练，“操”是提手旁，“纵”是绞丝旁！",
+      "explanation": "正确写法：操纵自如（排除干扰字“躁”“从”）。",
+      "tags": [
+        "看拼音写词语",
+        "拼字"
+      ],
+      "enabled": true,
+      "unitId": "u7_world"
+    },
+    {
+      "id": "g5b_chn_u7_09",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "prompt": "《威尼斯的小艇》运用比喻写小艇外形：“船头和船艄向上翘起，像挂在天边的__________”（填 2 个字）。",
+      "answer": "新月",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "text",
+      "hint": "两头翘起、弯弯的，晚上高悬在天空的月亮形状！",
+      "explanation": "原文：“船头和船艄向上翘起，像挂在天边的新月，行动轻快灵活，仿佛田沟里的水蛇。”生动写出了小艇的秀美灵巧。",
+      "tags": [
+        "课文积累",
+        "比喻句"
+      ],
+      "unitId": "u7_world"
+    },
+    {
+      "id": "g5b_chn_u7_10",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "easy",
+      "type": "fill_number",
+      "minThinkSec": 3,
+      "passageId": "g5b_cn_p_pyr",
+      "passageTitle": "信息提取卡片：胡夫金字塔档案（据《不可思议的金字塔》整理）",
+      "passage": "胡夫金字塔建于约公元前2600年，位于埃及尼罗河西岸。它原高约146米，塔基原边长约230米，塔身由约230万块石头砌成，平均每块石头重约2.5吨。",
+      "prompt": "根据胡夫金字塔档案，塔身大约由多少“万块”石头砌成？（直接填阿拉伯数字）",
+      "answer": "230",
+      "tolerance": 0.001,
+      "unit": "万块",
+      "hint": "仔细找档案里“塔身由约……万块石头砌成”这一句！",
+      "explanation": "据胡夫金字塔档案，塔身由约 230 万块石头砌成，平均每块重约 2.5 吨，令人叹为观止。",
+      "tags": [
+        "非连续性文本",
+        "信息提取"
+      ],
+      "unitId": "u7_world"
+    },
+    {
+      "id": "g5b_chn_u7_11",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "easy",
+      "type": "true_false",
+      "minThinkSec": 2.5,
+      "prompt": "判断对错：《牧场之国》的作者是捷克作家卡雷尔·恰佩克，文章描绘了荷兰牧场白天的辽阔生机与夜晚的祥和宁静。",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "正确",
+      "hint": "回忆牛群、骏马、绵羊的白天生活，以及傍晚奶牛挤奶后牧场沉睡的夜晚！",
+      "explanation": "正确！课文展现了荷兰牧场自由和谐、动静相宜的异域风情。",
+      "tags": [
+        "文学常识",
+        "课文理解"
+      ],
+      "unitId": "u7_world"
+    },
+    {
+      "id": "g5b_chn_u7_12",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "easy",
+      "type": "order_tokens",
+      "minThinkSec": 3.5,
+      "prompt": "看拼音选字块拼词（《牧场之国》重点词语，注意干扰字）：liáo kuò wú yín",
+      "tokens": [
+        "辽",
+        "阔",
+        "无",
+        "垠"
+      ],
+      "distractors": [
+        "疗",
+        "狠"
+      ],
+      "orderMode": "spell_chars",
+      "hint": "形容草原非常宽广、一眼望不到边，“垠”是土字旁！",
+      "explanation": "正确写法：辽阔无垠（排除干扰字“疗”“狠”）。",
+      "tags": [
+        "看拼音写词语",
+        "拼字"
+      ],
+      "unitId": "u7_world"
+    },
+    {
+      "id": "g5b_chn_u7_04",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 4,
+      "prompt": "日积月累默写：乡村四月闲人少，__________________。（宋·翁卷《乡村四月》）",
+      "answer": "才了蚕桑又插田",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "text",
+      "hint": "刚刚忙完采桑养蚕，又开始插秧种田啦！注意“才了”的“了”读 liǎo。",
+      "explanation": "宋代翁卷《乡村四月》后两句：“乡村四月闲人少，才了蚕桑又插田。”生动描绘了江南初夏农忙景象。",
+      "tags": [
+        "日积月累",
+        "古诗默写"
+      ],
+      "enabled": true,
+      "unitId": "u7_world"
+    },
+    {
+      "id": "g5b_chn_u7_05",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "difficulty": "medium",
+      "type": "multi_blank",
+      "minThinkSec": 4.5,
+      "passageId": "g5b_cn_p_pyr",
+      "passageTitle": "信息提取卡片：胡夫金字塔档案（据《不可思议的金字塔》整理）",
+      "passage": "胡夫金字塔建于约公元前2600年，位于埃及尼罗河西岸。它原高约146米，塔基原边长约230米，塔身由约230万块石头砌成，平均每块石头重约2.5吨。",
+      "prompt": "根据资料卡提取数据并填空（直接填阿拉伯数字）。",
+      "blanks": [
+        {
+          "label": "原高约",
+          "kind": "number",
+          "answer": "146",
+          "tolerance": 0.001,
+          "unit": "米",
+          "placeholder": "输入数字"
+        },
+        {
+          "label": "塔基原边长约",
+          "kind": "number",
+          "answer": "230",
+          "tolerance": 0.001,
+          "unit": "米",
+          "placeholder": "输入数字"
+        },
+        {
+          "label": "平均每块石头重约",
+          "kind": "number",
+          "answer": "2.5",
+          "tolerance": 0.001,
+          "unit": "吨",
+          "placeholder": "输入数字"
+        }
+      ],
+      "hint": "对照卡片逐项找出对应的三个具体数值！",
+      "explanation": "据档案信息，胡夫金字塔原高约 146 米，塔基原边长约 230 米，平均每块石头重约 2.5 吨。",
+      "tags": [
+        "非连续性文本",
+        "信息提取"
+      ],
+      "enabled": true,
+      "unitId": "u7_world"
+    },
+    {
+      "id": "g5b_chn_u7_06",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "difficulty": "medium",
+      "type": "multi_choice",
+      "minThinkSec": 4.5,
+      "prompt": "下列关于《威尼斯的小艇》中动态描写与静态描写的判断，正确的有哪些？（选出全部正确项）",
+      "options": [
+        "“小艇总能平稳穿过极窄地方”属于动态描写",
+        "“古老的威尼斯沉沉地入睡了”属于静态描写",
+        "“船夫操纵小艇向左拐向右拐”属于静态描写",
+        "“小艇长二三十英尺又窄又深”属于动态描写"
+      ],
+      "answers": [
+        "“小艇总能平稳穿过极窄地方”属于动态描写",
+        "“古老的威尼斯沉沉地入睡了”属于静态描写"
+      ],
+      "hint": "看句子是在写小艇静止的外形/城市入睡，还是在写小艇穿行转弯的动作！",
+      "explanation": "“总能平稳穿过极窄地方”是动态描写，“古老的威尼斯沉沉地入睡了”是静态描写；另外两项说反了：“向左拐向右拐”是动态描写，“长二三十英尺又窄又深”是静态描写。",
+      "tags": [
+        "动静结合",
+        "描写方法"
+      ],
+      "enabled": true,
+      "unitId": "u7_world"
+    },
+    {
+      "id": "g5b_chn_u7_13",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 4,
+      "passageId": "g5b_cn_p_wns",
+      "passageTitle": "课内精读：《威尼斯的小艇》（节选）",
+      "passage": "船夫的驾驶技术特别好。行船的速度极快，来往船只很多，他操纵自如，毫不手忙脚乱。不管怎么拥挤，他总能左拐右拐地挤过去。遇到极窄的地方，他总能平稳地穿过，而且速度非常快，还能急转弯。两边的建筑飞一般地倒退，我们的眼睛忙极了，不知看哪一处好。",
+      "prompt": "选文中“两边的建筑飞一般地倒退”是从哪个角度表现小艇速度极快的？（ ）",
+      "options": [
+        "船夫口头自夸",
+        "建筑真的会动",
+        "夜晚水面静止",
+        "乘客视觉感受"
+      ],
+      "answer": "乘客视觉感受",
+      "hint": "坐在高速行驶的车或船上往外看，会觉得窗外景物往后“飞”！",
+      "explanation": "通过乘客的视觉感受（建筑飞一般倒退）和“眼睛忙极了”，间接写出了小艇行进速度极快、景色目不暇接。",
+      "tags": [
+        "课内阅读",
+        "写作手法"
+      ],
+      "unitId": "u7_world"
+    },
+    {
+      "id": "g5b_chn_u7_14",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "medium",
+      "type": "multi_blank",
+      "minThinkSec": 4.5,
+      "ignorePunctuation": true,
+      "inputMode": "text",
+      "prompt": "理解第七单元日积月累《乡村四月》中的关键词语（每空填 2 个字）。",
+      "blanks": [
+        {
+          "label": "“白满川”的“川”指",
+          "kind": "text",
+          "answer": "平地",
+          "accept": [
+            "河流",
+            "原野",
+            "平原"
+          ],
+          "placeholder": "填2字"
+        },
+        {
+          "label": "“子规声里雨如烟”的“子规”是指____鸟",
+          "kind": "text",
+          "answer": "杜鹃",
+          "placeholder": "填2字",
+          "accept": [
+            "布谷",
+            "布谷鸟"
+          ]
+        },
+        {
+          "label": "“才了蚕桑”的“了”意思是",
+          "kind": "text",
+          "answer": "结束",
+          "accept": [
+            "完结",
+            "完成",
+            "完毕",
+            "办完"
+          ],
+          "placeholder": "填2字"
+        }
+      ],
+      "hint": "“川”不是大船，“子规”是一种春末夏初啼叫的鸟，“才了”的“了”读 liǎo！",
+      "explanation": "《乡村四月》重点注释：川指平地、原野；子规指杜鹃鸟；才了指刚刚结束。",
+      "tags": [
+        "古诗字义",
+        "日积月累"
+      ],
+      "unitId": "u7_world"
+    },
+    {
+      "id": "g5b_chn_u7_15",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "medium",
+      "type": "true_false",
+      "minThinkSec": 3,
+      "passageId": "g5b_cn_p_wns",
+      "passageTitle": "课内精读：《威尼斯的小艇》（节选）",
+      "passage": "船夫的驾驶技术特别好。行船的速度极快，来往船只很多，他操纵自如，毫不手忙脚乱。不管怎么拥挤，他总能左拐右拐地挤过去。遇到极窄的地方，他总能平稳地穿过，而且速度非常快，还能急转弯。两边的建筑飞一般地倒退，我们的眼睛忙极了，不知看哪一处好。",
+      "prompt": "根据选文判断对错：这段话采用“分—总”结构，先分述各种行船情况，最后才点明“船夫的驾驶技术特别好”的中心句。",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "错误",
+      "hint": "看看“船夫的驾驶技术特别好”出现在这段话的第几句？",
+      "explanation": "错误！第一句就总写“船夫的驾驶技术特别好”，后面再从不同情况分述，是典型的“总—分”结构。",
+      "tags": [
+        "课内阅读",
+        "段落结构"
+      ],
+      "unitId": "u7_world"
+    },
+    {
+      "id": "g5b_chn_u7_16",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "medium",
+      "type": "multi_choice",
+      "minThinkSec": 4,
+      "prompt": "下列第七单元词语中，书写和括号内加点字读音完全正确的有哪些？（选出全部正确项）",
+      "options": [
+        "辽阔无垠（yín）",
+        "纵横交错（zòng）",
+        "极目远眺（tiào）",
+        "手忙脚乱（zhuàn）"
+      ],
+      "answers": [
+        "辽阔无垠（yín）",
+        "纵横交错（zòng）",
+        "极目远眺（tiào）"
+      ],
+      "hint": "仔细读一读“手忙脚乱”的“乱”字声母！",
+      "explanation": "“辽阔无垠（yín）”“纵横交错（zòng）”“极目远眺（tiào）”均正确；“手忙脚乱”的“乱”读 luàn，不读 zhuàn。",
+      "tags": [
+        "易错字音",
+        "词语积累"
+      ],
+      "unitId": "u7_world"
+    },
+    {
+      "id": "g5b_chn_u7_17",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 4,
+      "accept": [
+        "《不可思议的金字塔》"
+      ],
+      "prompt": "课文《金字塔》由两篇风格不同的短文组成：一篇是散文《金字塔夕照》（穆青），另一篇是非连续性文本《__________________》。",
+      "answer": "不可思议的金字塔",
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "text",
+      "hint": "形容金字塔宏伟壮观得令人难以想象！",
+      "explanation": "两篇短文从不同角度介绍金字塔：《金字塔夕照》侧重抒情描绘，《不可思议的金字塔》侧重图文数据与思考探究。",
+      "tags": [
+        "文学常识",
+        "非连续性文本"
+      ],
+      "unitId": "u7_world"
+    },
+    {
+      "id": "g5b_chn_u7_07",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "difficulty": "hard",
+      "type": "choice",
+      "minThinkSec": 4,
+      "prompt": "课文《牧场之国》中多次出现“这就是真正的荷兰”，对此理解最准确的一项是（ ）。",
+      "options": [
+        "强调荷兰除了牧场之外再没有别的景色",
+        "说明作者曾经去过很多虚假的仿制牧场",
+        "提醒游客在荷兰游玩时不要轻易走错路",
+        "赞美荷兰牧场自由安详宁静的独特之美"
+      ],
+      "answer": "赞美荷兰牧场自由安详宁静的独特之美",
+      "hint": "反复咏叹不是提醒或比较真假，而是抒发对荷兰风光深深的喜爱！",
+      "explanation": "捷克作家卡雷尔·恰佩克反复写“这就是真正的荷兰”，既是全文的结构线索，也表达了对荷兰牧场宁静悠闲之美的赞叹。",
+      "tags": [
+        "课文理解",
+        "牧场之国"
+      ],
+      "enabled": true,
+      "unitId": "u7_world"
+    },
+    {
+      "id": "g5b_chn_u7_08",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "difficulty": "hard",
+      "type": "true_false",
+      "minThinkSec": 3.5,
+      "passageId": "g5b_cn_p_pyr",
+      "passageTitle": "信息提取卡片：胡夫金字塔档案（据《不可思议的金字塔》整理）",
+      "passage": "胡夫金字塔建于约公元前2600年，位于埃及尼罗河西岸。它原高约146米，塔基原边长约230米，塔身由约230万块石头砌成，平均每块石头重约2.5吨。",
+      "prompt": "判断对错：档案中“平均每块石头重约 2.5 吨”主要运用了“列数字”的说明方法，使金字塔的宏伟更具说服力。",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "正确",
+      "hint": "句中有没有出现具体准确的重量数值？",
+      "explanation": "正确！用“约 2.5 吨”等具体数据说明石块之重，是典型的列数字说明方法，科学直观。",
+      "tags": [
+        "说明方法",
+        "非连续性文本"
+      ],
+      "enabled": true,
+      "unitId": "u7_world"
+    },
+    {
+      "id": "g5b_chn_u7_18",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "hard",
+      "type": "choice",
+      "minThinkSec": 4.5,
+      "prompt": "“极目远眺，四周全是碧绿的丝绒般的草原和黑白两色的花牛。”这句话运用的修辞手法和表达效果是（ ）。",
+      "options": [
+        "拟人，突出草原夜晚寂静",
+        "比喻，展现草原柔软碧绿",
+        "排比，说明花牛数量不多",
+        "夸张，写出草原地势险峻"
+      ],
+      "answer": "比喻，展现草原柔软碧绿",
+      "hint": "注意“丝绒般的草原”把草原比作了什么？",
+      "explanation": "把草原比作“碧绿的丝绒”，既写出了草原翠绿的色泽，也写出了柔软细腻的质感。",
+      "tags": [
+        "修辞手法",
+        "牧场之国"
+      ],
+      "unitId": "u7_world"
+    },
+    {
+      "id": "g5b_chn_u7_19",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "hard",
+      "type": "order_tokens",
+      "minThinkSec": 5,
+      "prompt": "按马克·吐温《威尼斯的小艇》课文描写的先后顺序，排列以下四个生活画面。",
+      "tokens": [
+        "商人夹着大包货物沿河做生意",
+        "青年妇女在小艇里高声谈笑",
+        "孩子由保姆伴着去郊外呼吸空气",
+        "半夜戏院散场古老威尼斯沉睡"
+      ],
+      "orderMode": "sequence",
+      "hint": "回想课文顺序：先写白天各色人等乘船（商人 → 青年妇女 → 孩子与保姆），最后写半夜散场与城市沉睡！",
+      "explanation": "课文通过动态的白天和静谧的夜晚对比，凸显小艇与威尼斯市民生活密不可分。",
+      "tags": [
+        "课文理解",
+        "动静结合"
+      ],
+      "unitId": "u7_world"
+    },
+    {
+      "id": "g5b_chn_u7_20",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "hard",
+      "type": "multi_choice",
+      "minThinkSec": 4.5,
+      "prompt": "下列对宋代翁卷《乡村四月》的赏析，正确的有哪些？（选出全部正确项）",
+      "options": [
+        "描绘了江南初夏的农村风光",
+        "前两句写景，后两句写农忙",
+        "体现农民辛勤忙碌而不清闲",
+        "抒发诗人厌倦乡村劳作之情"
+      ],
+      "answers": [
+        "描绘了江南初夏的农村风光",
+        "前两句写景，后两句写农忙",
+        "体现农民辛勤忙碌而不清闲"
+      ],
+      "hint": "诗中“才了蚕桑又插田”是赞美勤劳，还是表示厌倦？",
+      "explanation": "《乡村四月》色彩明丽、动静结合，前两句绘绿原白川与雨如烟，后两句写农忙不闲，流露对乡村生活与劳动人民的赞美。",
+      "tags": [
+        "古诗赏析",
+        "日积月累"
+      ],
+      "unitId": "u7_world"
+    },
+    {
+      "id": "g5b_chn_u7_21",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "hard",
+      "type": "true_false",
+      "minThinkSec": 3,
+      "passageId": "g5b_cn_p_pyr",
+      "passageTitle": "信息提取卡片：胡夫金字塔档案（据《不可思议的金字塔》整理）",
+      "passage": "胡夫金字塔建于约公元前2600年，位于埃及尼罗河西岸。它原高约146米，塔基原边长约230米，塔身由约230万块石头砌成，平均每块石头重约2.5吨。",
+      "prompt": "根据胡夫金字塔档案判断对错：胡夫金字塔建于约公元前 2600 年，位于埃及尼罗河东岸。",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "错误",
+      "hint": "回看档案第一句：尼罗河东岸还是西岸？",
+      "explanation": "错误！档案明确说明胡夫金字塔位于埃及尼罗河西岸（而非东岸）。",
+      "tags": [
+        "非连续性文本",
+        "细节判断"
+      ],
+      "unitId": "u7_world"
+    },
+    {
+      "id": "g5b_chn_u8_01",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "difficulty": "easy",
+      "type": "multi_blank",
+      "minThinkSec": 5,
+      "ignorePunctuation": true,
+      "inputMode": "text",
+      "passageId": "g5b_cn_p_yang",
+      "passageTitle": "课内文言文精读：《杨氏之子》（《世说新语·言语》）",
+      "passage": "梁国杨氏子九岁，甚聪惠。孔君平诣其父，父不在，乃呼儿出。为设果，果有杨梅。孔指以示儿曰：“此是君家果。”儿应声答曰：“未闻孔雀是夫子家禽。”",
+      "prompt": "结合短文，解释《杨氏之子》中的下列加点文言字词。",
+      "blanks": [
+        {
+          "label": "甚聪惠（“惠”同哪个字，填 1 字）",
+          "kind": "text",
+          "answer": "慧",
+          "placeholder": "填1字"
+        },
+        {
+          "label": "孔君平诣其父（诣，填 2 字）",
+          "kind": "text",
+          "answer": "拜访",
+          "accept": [
+            "拜见"
+          ],
+          "placeholder": "填2字"
+        },
+        {
+          "label": "乃呼儿出（乃，填 1—2 字）",
+          "kind": "text",
+          "answer": "就",
+          "accept": [
+            "于是",
+            "便"
+          ],
+          "placeholder": "填1-2字"
+        },
+        {
+          "label": "孔指以示儿曰（曰，填 1 字）",
+          "kind": "text",
+          "answer": "说",
+          "placeholder": "填1字"
+        }
+      ],
+      "hint": "“惠”是通假字；“诣”（yì）指去见尊长；“乃”是连词；“曰”（yuē）最常见！",
+      "explanation": "惠：同“慧”；诣：拜访；乃：就、于是；曰：说。这四个字是《杨氏之子》最基础的文言字词。",
+      "tags": [
+        "文言实词",
+        "杨氏之子"
+      ],
+      "enabled": true,
+      "unitId": "u8_wit"
+    },
+    {
+      "id": "g5b_chn_u8_02",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "prompt": "日积月累默写：君子喻于义，__________________。（《论语》）",
+      "answer": "小人喻于利",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "text",
+      "hint": "君子看重道义，小人看重什么呢？",
+      "explanation": "《论语》：“君子喻于义，小人喻于利。”意思是君子懂得道义，小人只懂得利益。",
+      "tags": [
+        "日积月累",
+        "名言默写"
+      ],
+      "enabled": true,
+      "unitId": "u8_wit"
+    },
+    {
+      "id": "g5b_chn_u8_03",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "difficulty": "easy",
+      "type": "true_false",
+      "minThinkSec": 3,
+      "passageId": "g5b_cn_p_yang",
+      "passageTitle": "课内文言文精读：《杨氏之子》（《世说新语·言语》）",
+      "passage": "梁国杨氏子九岁，甚聪惠。孔君平诣其父，父不在，乃呼儿出。为设果，果有杨梅。孔指以示儿曰：“此是君家果。”儿应声答曰：“未闻孔雀是夫子家禽。”",
+      "prompt": "判断对错：“未闻孔雀是夫子家禽”里的“家禽”与现代汉语意思相同，指鸡、鸭、鹅等家养鸟类。",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "错误",
+      "hint": "注意文言文的朗读停顿：未闻/孔雀/是夫子家/禽！",
+      "explanation": "错误！在古汉语中“家”和“禽”要分开理解，“禽”（qín）指鸟类，整句意思是“没听说孔雀是您家的鸟”。",
+      "tags": [
+        "古今异义",
+        "杨氏之子"
+      ],
+      "enabled": true,
+      "unitId": "u8_wit"
+    },
+    {
+      "id": "g5b_chn_u8_09",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "easy",
+      "type": "fill_number",
+      "minThinkSec": 2.5,
+      "passageId": "g5b_cn_p_yang",
+      "passageTitle": "课内文言文精读：《杨氏之子》（《世说新语·言语》）",
+      "passage": "梁国杨氏子九岁，甚聪惠。孔君平诣其父，父不在，乃呼儿出。为设果，果有杨梅。孔指以示儿曰：“此是君家果。”儿应声答曰：“未闻孔雀是夫子家禽。”",
+      "prompt": "根据《杨氏之子》原文，梁国杨氏子今年几岁？（直接填阿拉伯数字）",
+      "answer": "9",
+      "tolerance": 0.001,
+      "unit": "岁",
+      "hint": "读第一句：“梁国杨氏子九岁，甚聪惠。”",
+      "explanation": "原文开头交代“梁国杨氏子九岁”，突出了他小小年纪却聪慧过人。",
+      "tags": [
+        "文言阅读",
+        "杨氏之子"
+      ],
+      "unitId": "u8_wit"
+    },
+    {
+      "id": "g5b_chn_u8_10",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "accept": [
+        "《世说新语》",
+        "世说新语·言语"
+      ],
+      "prompt": "《杨氏之子》选自南朝宋刘义庆组织编写的志人小说集《__________》（填 4 个字）。",
+      "answer": "世说新语",
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "text",
+      "hint": "记录汉末至东晋士大夫言谈轶事的著名典籍，共 4 个字！",
+      "explanation": "《杨氏之子》选自《世说新语·言语》，该书语言精练隽永，许多成语典故源于此书。",
+      "tags": [
+        "文学常识",
+        "杨氏之子"
+      ],
+      "unitId": "u8_wit"
+    },
+    {
+      "id": "g5b_chn_u8_11",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "difficulty": "easy",
+      "type": "true_false",
+      "minThinkSec": 3,
+      "prompt": "判断对错：《童年的发现》的作者是法国作家法布尔，课文结尾作者安慰自己说“世界上的重大发现，有时还会给人带来被驱逐和被迫害的风险”。",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "错误",
+      "hint": "检查课文作者对不对——写《昆虫记》的是法布尔，《童年的发现》是谁写的？",
+      "explanation": "错误！《童年的发现》的作者是俄国作家费奥多罗夫，并非法布尔；结尾那句幽默自嘲的话确实出自本课。",
+      "tags": [
+        "文学常识",
+        "童年的发现"
+      ],
+      "enabled": true,
+      "unitId": "u8_wit"
+    },
+    {
+      "id": "g5b_chn_u8_12",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "easy",
+      "type": "order_tokens",
+      "minThinkSec": 3.5,
+      "prompt": "看拼音选字块拼词（《手指》描写无名指与小指的成语，注意干扰字）：yǎng zūn chǔ yōu",
+      "tokens": [
+        "养",
+        "尊",
+        "处",
+        "优"
+      ],
+      "distractors": [
+        "遵",
+        "忧"
+      ],
+      "orderMode": "spell_chars",
+      "hint": "形容生活在尊贵优裕的环境中，“尊”不是“遵”，“优”不是“忧”！",
+      "explanation": "正确写法：养尊处优（排除干扰字“遵”“忧”）。",
+      "tags": [
+        "看拼音写词语",
+        "拼字"
+      ],
+      "unitId": "u8_wit"
+    },
+    {
+      "id": "g5b_chn_u8_04",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "difficulty": "medium",
+      "type": "multi_blank",
+      "minThinkSec": 5.5,
+      "ignorePunctuation": true,
+      "inputMode": "text",
+      "prompt": "补全第八单元语文园地“日积月累”中的四句名言（不必填标点）。",
+      "blanks": [
+        {
+          "label": "君子坦荡荡，__________。（《论语》）",
+          "kind": "text",
+          "answer": "小人长戚戚",
+          "placeholder": "输入下句"
+        },
+        {
+          "label": "__________，仁之端也。（《孟子》）",
+          "kind": "text",
+          "answer": "恻隐之心",
+          "placeholder": "输入上句"
+        },
+        {
+          "label": "多行不义，__________。（《左传》）",
+          "kind": "text",
+          "answer": "必自毙",
+          "placeholder": "输入下句"
+        },
+        {
+          "label": "人有耻，__________。（《朱子语类》）",
+          "kind": "text",
+          "answer": "则能有所不为",
+          "placeholder": "输入下句"
+        }
+      ],
+      "hint": "注意易错字：“长戚戚”的“戚”，“恻隐”都是竖心旁，“必自毙”的“毙”！",
+      "explanation": "第八单元日积月累完整名言：君子坦荡荡，小人长戚戚（《论语》）；恻隐之心，仁之端也（《孟子》）；多行不义，必自毙（《左传》）；人有耻，则能有所不为（《朱子语类》）。",
+      "tags": [
+        "日积月累",
+        "名言默写"
+      ],
+      "enabled": true,
+      "unitId": "u8_wit"
+    },
+    {
+      "id": "g5b_chn_u8_05",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "difficulty": "medium",
+      "type": "multi_choice",
+      "minThinkSec": 4.5,
+      "prompt": "下列关于课文《手指》和《童年的发现》的说法，正确的有哪些？（选出全部正确项）",
+      "options": [
+        "《手指》的作者是丰子恺，语言风趣幽默",
+        "《手指》说明五指团结一致才能发挥力量",
+        "《童年的发现》中作者发现了胚胎发育规律",
+        "《手指》赞美大拇指最强，其余四指无用"
+      ],
+      "answers": [
+        "《手指》的作者是丰子恺，语言风趣幽默",
+        "《手指》说明五指团结一致才能发挥力量",
+        "《童年的发现》中作者发现了胚胎发育规律"
+      ],
+      "hint": "五根手指各有长处也各有短处，谁也离不开谁！",
+      "explanation": "丰子恺《手指》用拟人幽默的语言阐明“团结就是力量”，五指各有长短、各有所能；《童年的发现》讲述了作者童年自主发现胚胎发育规律的趣事。",
+      "tags": [
+        "课文理解",
+        "风趣与智慧"
+      ],
+      "enabled": true,
+      "unitId": "u8_wit"
+    },
+    {
+      "id": "g5b_chn_u8_06",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "difficulty": "medium",
+      "type": "order_tokens",
+      "minThinkSec": 5,
+      "prompt": "按事情发展的先后顺序，排列《童年的发现》中“我”发现胚胎发育规律的经过。",
+      "tokens": [
+        "梦见自己飞翔，产生强烈好奇",
+        "去问老师梦里飞行是怎么回事",
+        "老师解答后仍不断追问人来源",
+        "自主推想得出胚胎发育的规律"
+      ],
+      "orderMode": "sequence",
+      "hint": "从最初的梦境引发疑问，再到请教老师、继续追问，最后自己推想出答案！",
+      "explanation": "《童年的发现》清晰展示了科学探究过程：发现问题（梦中飞行）→ 请教老师 → 深入追问 → 独立推想得出规律。",
+      "tags": [
+        "课文理解",
+        "情节排序"
+      ],
+      "enabled": true,
+      "unitId": "u8_wit"
+    },
+    {
+      "id": "g5b_chn_u8_13",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 4,
+      "passageId": "g5b_cn_p_sz",
+      "passageTitle": "课内精读：《手指》（节选）",
+      "passage": "大拇指在五指中，形状实在算不上美。身体矮而胖，头大而肥，构造简单，比人家少一个关节。但在五指中，却是最肯吃苦的。……手指的全体，同人群的全体一样，五根手指如果能一致团结，成为一个拳头，那就根根有用，根根有力量，不再有什么强弱、美丑之分了。",
+      "prompt": "丰子恺《手指》选文主要运用了什么写作手法来阐明“团结就是力量”的道理？（ ）",
+      "options": [
+        "借物喻理",
+        "借古讽今",
+        "前后对比",
+        "心理独白"
+      ],
+      "answer": "借物喻理",
+      "hint": "借助五根手指的特点和关系，来比喻说明做人处世的道理！",
+      "explanation": "文章把五根手指比作社会中的人群，用拟人和风趣的语言阐明“团结一致力量大”的道理，属于典型的“借物喻理”。",
+      "tags": [
+        "课内阅读",
+        "写作手法"
+      ],
+      "unitId": "u8_wit"
+    },
+    {
+      "id": "g5b_chn_u8_14",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "medium",
+      "type": "true_false",
+      "minThinkSec": 3,
+      "passageId": "g5b_cn_p_sz",
+      "passageTitle": "课内精读：《手指》（节选）",
+      "passage": "大拇指在五指中，形状实在算不上美。身体矮而胖，头大而肥，构造简单，比人家少一个关节。但在五指中，却是最肯吃苦的。……手指的全体，同人群的全体一样，五根手指如果能一致团结，成为一个拳头，那就根根有用，根根有力量，不再有什么强弱、美丑之分了。",
+      "prompt": "根据选文判断对错：丰子恺写大拇指“形状实在算不上美”，却又赞扬它“最肯吃苦”，体现了全面看待事物的辩证眼光。",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "正确",
+      "hint": "看句子里的转折词“但”——既说了不足，又充分肯定了优点！",
+      "explanation": "正确！作者客观幽默地写出每根手指的优缺点，说明人各有所长也各有所短，应当取长补短、团结协作。",
+      "tags": [
+        "课内阅读",
+        "手指"
+      ],
+      "unitId": "u8_wit"
+    },
+    {
+      "id": "g5b_chn_u8_15",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "medium",
+      "type": "multi_blank",
+      "minThinkSec": 4.5,
+      "ignorePunctuation": true,
+      "inputMode": "text",
+      "prompt": "写出第八单元“日积月累”四句名言各自对应的出处典籍名（不需写书名号）。",
+      "blanks": [
+        {
+          "label": "君子喻于义，小人喻于利",
+          "kind": "text",
+          "answer": "论语",
+          "accept": [
+            "《论语》"
+          ],
+          "placeholder": "输入书名"
+        },
+        {
+          "label": "恻隐之心，仁之端也",
+          "kind": "text",
+          "answer": "孟子",
+          "accept": [
+            "《孟子》"
+          ],
+          "placeholder": "输入书名"
+        },
+        {
+          "label": "多行不义，必自毙",
+          "kind": "text",
+          "answer": "左传",
+          "accept": [
+            "《左传》"
+          ],
+          "placeholder": "输入书名"
+        },
+        {
+          "label": "人有耻，则能有所不为",
+          "kind": "text",
+          "answer": "朱子语类",
+          "accept": [
+            "《朱子语类》"
+          ],
+          "placeholder": "输入书名"
+        }
+      ],
+      "hint": "按顺序记忆：论语、孟子、左传、朱子语类！",
+      "explanation": "这四部典籍的出处是五下第八单元语文园地必背考点，常以连线或填空形式考查。",
+      "tags": [
+        "日积月累",
+        "典籍出处"
+      ],
+      "unitId": "u8_wit"
+    },
+    {
+      "id": "g5b_chn_u8_16",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 4,
+      "passageId": "g5b_cn_p_yang",
+      "passageTitle": "课内文言文精读：《杨氏之子》（《世说新语·言语》）",
+      "passage": "梁国杨氏子九岁，甚聪惠。孔君平诣其父，父不在，乃呼儿出。为设果，果有杨梅。孔指以示儿曰：“此是君家果。”儿应声答曰：“未闻孔雀是夫子家禽。”",
+      "prompt": "朗读《杨氏之子》“未闻孔雀是夫子家禽。”时，节奏停顿最准确的一项是（ ）。",
+      "options": [
+        "未闻孔雀/是夫子/家禽。",
+        "未闻/孔雀/是夫子家/禽。",
+        "未/闻孔雀是/夫子家/禽。",
+        "未闻孔/雀是夫/子家禽。"
+      ],
+      "answer": "未闻/孔雀/是夫子家/禽。",
+      "hint": "关键在于“家”和“禽”不能连读，否则就变成鸡鸭鹅啦！",
+      "explanation": "正确读法是“未闻/孔雀/是夫子家/禽”，突出“夫子家的鸟”，与上句“君家果”形成工整巧对。",
+      "tags": [
+        "朗读停顿",
+        "杨氏之子"
+      ],
+      "unitId": "u8_wit"
+    },
+    {
+      "id": "g5b_chn_u8_17",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "medium",
+      "type": "multi_choice",
+      "minThinkSec": 4.5,
+      "prompt": "下列对第八单元名言含义的理解，正确的有哪些？（选出全部正确项）",
+      "options": [
+        "“君子坦荡荡”指心胸开阔坦诚",
+        "“小人长戚戚”指小人常常忧愁",
+        "“多行不义”指坏事做多自取灭亡",
+        "“人有耻则能有所不为”指什么都敢做"
+      ],
+      "answers": [
+        "“君子坦荡荡”指心胸开阔坦诚",
+        "“小人长戚戚”指小人常常忧愁",
+        "“多行不义”指坏事做多自取灭亡"
+      ],
+      "hint": "“有所不为”是什么意思？是有所顾忌、不做坏事，还是什么都敢做？",
+      "explanation": "“君子坦荡荡”“小人长戚戚”“多行不义”解释均准确；“人有耻，则能有所不为”指人如果懂得羞耻，就知道哪些坏事坚决不能做。",
+      "tags": [
+        "日积月累",
+        "名言理解"
+      ],
+      "unitId": "u8_wit"
+    },
+    {
+      "id": "g5b_chn_u8_07",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "difficulty": "hard",
+      "type": "choice",
+      "minThinkSec": 4.5,
+      "passageId": "g5b_cn_p_yang",
+      "passageTitle": "课内文言文精读：《杨氏之子》（《世说新语·言语》）",
+      "passage": "梁国杨氏子九岁，甚聪惠。孔君平诣其父，父不在，乃呼儿出。为设果，果有杨梅。孔指以示儿曰：“此是君家果。”儿应声答曰：“未闻孔雀是夫子家禽。”",
+      "prompt": "“未闻孔雀是夫子家禽。”杨氏子的这句回答最妙在哪里？（ ）",
+      "options": [
+        "用姓氏反驳，又以“未闻”显礼貌",
+        "当场发怒，直接反击对方太无礼",
+        "故意岔开话题，夸赞孔雀羽毛美丽",
+        "借机炫耀自己博览群书、认识孔雀"
+      ],
+      "answer": "用姓氏反驳，又以“未闻”显礼貌",
+      "hint": "孔君平拿“杨”姓开玩笑，孩子既回敬了“孔”姓，说话语气又很委婉！",
+      "explanation": "杨氏子借“孔雀”回应“杨梅”，针锋相对又巧妙风趣；加上“未闻”二字，语气委婉客气，既机智又不失礼貌。",
+      "tags": [
+        "文言理解",
+        "语言艺术"
+      ],
+      "enabled": true,
+      "unitId": "u8_wit"
+    },
+    {
+      "id": "g5b_chn_u8_08",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "difficulty": "hard",
+      "type": "choice",
+      "minThinkSec": 4.5,
+      "passageId": "g5b_cn_p_yang",
+      "passageTitle": "课内文言文精读：《杨氏之子》（《世说新语·言语》）",
+      "passage": "梁国杨氏子九岁，甚聪惠。孔君平诣其父，父不在，乃呼儿出。为设果，果有杨梅。孔指以示儿曰：“此是君家果。”儿应声答曰：“未闻孔雀是夫子家禽。”",
+      "prompt": "下列对《杨氏之子》中词语的理解，完全正确的一项是（ ）。",
+      "options": [
+        "“未闻”是指还没闻到水果香味",
+        "“夫子”是指杨氏子自己的父亲",
+        "“为设果”是指孔君平摆出水果",
+        "“示儿曰”的“示”指给别人看"
+      ],
+      "answer": "“示儿曰”的“示”指给别人看",
+      "hint": "结合动作“孔指以示儿”来判断谁给谁看、谁摆水果、谁是夫子！",
+      "explanation": "“示”意思是“给……看”；“未闻”指没有听说；“夫子”是尊称孔君平；“为设果”是指杨氏子替孔君平摆出水果。",
+      "tags": [
+        "文言实词",
+        "杨氏之子"
+      ],
+      "enabled": true,
+      "unitId": "u8_wit"
+    },
+    {
+      "id": "g5b_chn_u8_18",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "hard",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "passageId": "g5b_cn_p_yang",
+      "passageTitle": "课内文言文精读：《杨氏之子》（《世说新语·言语》）",
+      "passage": "梁国杨氏子九岁，甚聪惠。孔君平诣其父，父不在，乃呼儿出。为设果，果有杨梅。孔指以示儿曰：“此是君家果。”儿应声答曰：“未闻孔雀是夫子家禽。”",
+      "prompt": "根据原文填空：孔君平与杨氏子对话时，是看到果盘里有__________（填 2 个字）才联想到杨氏姓氏的。",
+      "answer": "杨梅",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "text",
+      "hint": "读原文：“为设果，果有……”",
+      "explanation": "孔君平看见果盘中有“杨梅”，谐音借姓打趣“此是君家果”；杨氏子立刻联想到“孔雀”巧妙回敬。",
+      "tags": [
+        "文言细节",
+        "杨氏之子"
+      ],
+      "unitId": "u8_wit"
+    },
+    {
+      "id": "g5b_chn_u8_19",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "hard",
+      "type": "choice",
+      "minThinkSec": 4.5,
+      "prompt": "下列生活情境中，最适合用“恻隐之心，仁之端也”来赞美或阐释的一项是（ ）。",
+      "options": [
+        "小红细心救助路边翅膀受伤的小鸟",
+        "小明考试得第一后骄傲自满不肯听劝",
+        "小刚借了同学橡皮迟迟不肯还回来",
+        "小亮为了多玩游戏撒谎说作业做完"
+      ],
+      "answer": "小红细心救助路边翅膀受伤的小鸟",
+      "hint": "“恻隐之心”是指看到别人或弱小生命受苦时生出的同情怜悯之心！",
+      "explanation": "小红看到受伤小鸟产生同情并及时救助，正体现了“恻隐之心，仁之端也”（同情心是仁爱的开端）。",
+      "tags": [
+        "日积月累",
+        "生活应用"
+      ],
+      "unitId": "u8_wit"
+    },
+    {
+      "id": "g5b_chn_u8_20",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "hard",
+      "type": "order_tokens",
+      "minThinkSec": 5,
+      "passageId": "g5b_cn_p_yang",
+      "passageTitle": "课内文言文精读：《杨氏之子》（《世说新语·言语》）",
+      "passage": "梁国杨氏子九岁，甚聪惠。孔君平诣其父，父不在，乃呼儿出。为设果，果有杨梅。孔指以示儿曰：“此是君家果。”儿应声答曰：“未闻孔雀是夫子家禽。”",
+      "prompt": "按《杨氏之子》故事情节发展顺序排列下列四句话。",
+      "tokens": [
+        "孔君平拜访杨氏子父亲不在家",
+        "杨氏子出来并替客人端上水果",
+        "孔指杨梅戏称这是杨家的水果",
+        "杨氏子巧借孔雀礼貌机智回应"
+      ],
+      "orderMode": "sequence",
+      "hint": "按起因（来访不遇）→ 招待 → 打趣 → 妙答排列！",
+      "explanation": "短文不足六十字，起承转合极其精练：来访不遇 → 设果招待 → 指果打趣 → 应声妙答。",
+      "tags": [
+        "文言理解",
+        "情节排序"
+      ],
+      "unitId": "u8_wit"
+    },
+    {
+      "id": "g5b_chn_u8_21",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "chinese",
+      "enabled": true,
+      "difficulty": "hard",
+      "type": "true_false",
+      "minThinkSec": 3,
+      "prompt": "判断对错：“在《手指》这篇课文里，丰子恺幽默地介绍了五根手指各自不同的姿态和性格。”这句话没有语病。",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "正确",
+      "hint": "检查主语（丰子恺）、谓语（介绍）、宾语（姿态和性格）搭配是否得当！",
+      "explanation": "正确！句子结构完整，用词恰当，没有语病。",
+      "tags": [
+        "病句辨析",
+        "综合运用"
+      ],
+      "unitId": "u8_wit"
+    }
+  ]
+}

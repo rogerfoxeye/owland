@@ -145,7 +145,7 @@ func TestAuthRegisterLoginMeLogoutAndAutoPromote(t *testing.T) {
 	if meResp.EffectiveGrade != "g5" || meResp.RegisteredGrade != "g5" || meResp.GradeAnchorYear != 2026 || meResp.NextPromoteAt != "2027-09-01" {
 		t.Fatalf("unexpected me grade info: %+v", meResp)
 	}
-	if len(meResp.Grades) < 3 || len(meResp.Subjects) != 3 {
+	if len(meResp.Grades) < 3 || len(meResp.Subjects) < 3 {
 		t.Fatalf("expected grades and subjects in /api/auth/me, got grades=%d subjects=%d", len(meResp.Grades), len(meResp.Subjects))
 	}
 
@@ -194,5 +194,70 @@ func TestAuthRegisterLoginMeLogoutAndAutoPromote(t *testing.T) {
 	mux.ServeHTTP(recAfterLogout, reqMeBearer)
 	if recAfterLogout.Code != http.StatusUnauthorized {
 		t.Fatalf("expected 401 after logout, got %d", recAfterLogout.Code)
+	}
+}
+
+func TestUpdateGradeTermAndUnitProgress(t *testing.T) {
+	svc, _, mux, _ := setupAuthTest(t)
+
+	reg, err := svc.Register(context.Background(), RegisterRequest{
+		Username: "term_pilot",
+		Password: "password123",
+		Grade:    "g5",
+		Term:     "b",
+	}, "test")
+	if err != nil {
+		t.Fatalf("register with term=b: %v", err)
+	}
+	if reg.User.RegisteredTerm != "b" || reg.GradeInfo.EffectiveTerm != "b" {
+		t.Fatalf("expected term=b after register, got user=%+v gradeInfo=%+v", reg.User, reg.GradeInfo)
+	}
+
+	// 非法学期应返回 400
+	badBody, _ := json.Marshal(map[string]any{"grade": "g5", "term": "x"})
+	reqBad := httptest.NewRequest(http.MethodPatch, "/api/auth/grade", bytes.NewReader(badBody))
+	reqBad.Header.Set("Authorization", "Bearer "+reg.Token)
+	recBad := httptest.NewRecorder()
+	mux.ServeHTTP(recBad, reqBad)
+	if recBad.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 for invalid term, got %d: %s", recBad.Code, recBad.Body.String())
+	}
+
+	// 更新数学单元进度到第 1 单元
+	patchBody, _ := json.Marshal(map[string]any{
+		"grade":        "g5",
+		"term":         "a",
+		"unitProgress": map[string]int{"g5_a:math": 1, "g5_a:english": 2},
+	})
+	reqPatch := httptest.NewRequest(http.MethodPatch, "/api/auth/grade", bytes.NewReader(patchBody))
+	reqPatch.Header.Set("Authorization", "Bearer "+reg.Token)
+	recPatch := httptest.NewRecorder()
+	mux.ServeHTTP(recPatch, reqPatch)
+	if recPatch.Code != http.StatusOK {
+		t.Fatalf("expected 200 on PATCH /api/auth/grade, got %d: %s", recPatch.Code, recPatch.Body.String())
+	}
+	var me MeResponse
+	if err := json.Unmarshal(recPatch.Body.Bytes(), &me); err != nil {
+		t.Fatalf("decode me: %v", err)
+	}
+	if me.EffectiveTerm != "a" || me.UnitProgress["g5_a:math"] != 1 || me.UnitProgress["g5_a:english"] != 2 {
+		t.Fatalf("unexpected updated term/unitProgress: %+v", me)
+	}
+	// 传 0 移除单科上限，且不影响另一科
+	clearBody, _ := json.Marshal(map[string]any{
+		"grade":        "g5",
+		"unitProgress": map[string]int{"g5_a:math": 0},
+	})
+	reqClear := httptest.NewRequest(http.MethodPatch, "/api/auth/grade", bytes.NewReader(clearBody))
+	reqClear.Header.Set("Authorization", "Bearer "+reg.Token)
+	recClear := httptest.NewRecorder()
+	mux.ServeHTTP(recClear, reqClear)
+	if recClear.Code != http.StatusOK {
+		t.Fatalf("expected 200 clearing math cap, got %d", recClear.Code)
+	}
+	var meCleared MeResponse
+	_ = json.Unmarshal(recClear.Body.Bytes(), &meCleared)
+	if meCleared.EffectiveTerm != "a" || meCleared.UnitProgress["g5_a:math"] != 0 || meCleared.UnitProgress["g5_a:english"] != 2 {
+		t.Fatalf("expected math cleared and english preserved, got %+v", meCleared)
 	}
 }

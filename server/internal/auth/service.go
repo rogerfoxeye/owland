@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"regexp"
@@ -29,15 +30,65 @@ var (
 var usernameRegexp = regexp.MustCompile(`^[a-zA-Z0-9_-]{3,24}$`)
 
 type User struct {
-	ID               int64  `json:"id"`
-	Username         string `json:"username"`
-	DisplayName      string `json:"displayName"`
-	RegisteredGrade  string `json:"registeredGrade"`
-	Region           string `json:"region"`
-	GradeAnchorYear  int    `json:"gradeAnchorYear"`
-	AutoPromoteGrade bool   `json:"autoPromoteGrade"`
-	CreatedAt        int64  `json:"createdAt"`
-	LastLoginAt      int64  `json:"lastLoginAt"`
+	ID               int64          `json:"id"`
+	Username         string         `json:"username"`
+	DisplayName      string         `json:"displayName"`
+	RegisteredGrade  string         `json:"registeredGrade"`
+	RegisteredTerm   string         `json:"registeredTerm"`
+	UnitProgress     map[string]int `json:"unitProgress,omitempty"`
+	Region           string         `json:"region"`
+	GradeAnchorYear  int            `json:"gradeAnchorYear"`
+	AutoPromoteGrade bool           `json:"autoPromoteGrade"`
+	CreatedAt        int64          `json:"createdAt"`
+	LastLoginAt      int64          `json:"lastLoginAt"`
+}
+
+func parseUnitProgressJSON(raw string) map[string]int {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" || trimmed == "{}" {
+		return map[string]int{}
+	}
+	var out map[string]int
+	if err := json.Unmarshal([]byte(trimmed), &out); err != nil || out == nil {
+		return map[string]int{}
+	}
+	clean := make(map[string]int, len(out))
+	for k, v := range out {
+		kk := strings.TrimSpace(k)
+		if kk != "" && v > 0 && v <= 100 {
+			clean[kk] = v
+		}
+	}
+	return clean
+}
+
+func sanitizeUnitProgressUpdate(base, patch map[string]int) map[string]int {
+	out := make(map[string]int, len(base)+len(patch))
+	for k, v := range base {
+		if v > 0 && v <= 100 {
+			out[k] = v
+		}
+	}
+	for k, v := range patch {
+		kk := strings.TrimSpace(k)
+		if kk == "" || len(kk) > 64 {
+			continue
+		}
+		if v <= 0 {
+			delete(out, kk)
+			continue
+		}
+		if v > 100 {
+			v = 100
+		}
+		if len(out) >= 64 {
+			if _, exists := out[kk]; !exists {
+				continue
+			}
+		}
+		out[kk] = v
+	}
+	return out
 }
 
 type Wallet struct {
@@ -66,6 +117,7 @@ type RegisterRequest struct {
 	Password         string `json:"password"`
 	DisplayName      string `json:"displayName"`
 	Grade            string `json:"grade"`
+	Term             string `json:"term"`
 	Region           string `json:"region"`
 	AutoPromoteGrade *bool  `json:"autoPromoteGrade"`
 }
@@ -76,9 +128,11 @@ type LoginRequest struct {
 }
 
 type UpdateGradeRequest struct {
-	Grade            string `json:"grade"`
-	Region           string `json:"region"`
-	AutoPromoteGrade *bool  `json:"autoPromoteGrade"`
+	Grade            string         `json:"grade"`
+	Term             string         `json:"term"`
+	UnitProgress     map[string]int `json:"unitProgress"`
+	Region           string         `json:"region"`
+	AutoPromoteGrade *bool          `json:"autoPromoteGrade"`
 }
 
 type AuthResult struct {
@@ -94,6 +148,9 @@ type MeResponse struct {
 	User             User                 `json:"user"`
 	EffectiveGrade   string               `json:"effectiveGrade"`
 	RegisteredGrade  string               `json:"registeredGrade"`
+	EffectiveTerm    string               `json:"effectiveTerm"`
+	RegisteredTerm   string               `json:"registeredTerm"`
+	UnitProgress     map[string]int       `json:"unitProgress"`
 	GradeAnchorYear  int                  `json:"gradeAnchorYear"`
 	AutoPromoteGrade bool                 `json:"autoPromoteGrade"`
 	PromotedCount    int                  `json:"promotedCount"`
@@ -176,6 +233,14 @@ func (s *Service) Register(ctx context.Context, req RegisterRequest, userAgent s
 		return nil, fmt.Errorf("%w: %s", ErrInvalidGrade, gradeID)
 	}
 
+	termID := strings.ToLower(strings.TrimSpace(req.Term))
+	if termID == "" {
+		termID = catalog.NormalizeTerm(snap.QuizBank.DefaultTerm)
+	}
+	if !catalog.IsValidTerm(termID) {
+		return nil, fmt.Errorf("%w: 学期必须为 a（上学期）或 b（下学期）", ErrInvalidInput)
+	}
+
 	region := strings.TrimSpace(req.Region)
 	if region == "" {
 		region = gradeDef.Region
@@ -222,9 +287,9 @@ func (s *Service) Register(ctx context.Context, req RegisterRequest, userAgent s
 	defer func() { _ = tx.Rollback() }()
 
 	res, err := tx.ExecContext(ctx, `
-		INSERT INTO users (username, display_name, password_hash, grade, region, grade_anchor_year, auto_promote_grade, created_at, updated_at, last_login_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-	`, username, displayName, string(pwHash), gradeDef.ID, region, anchorYear, autoPromoteInt, nowMs, nowMs, nowMs)
+		INSERT INTO users (username, display_name, password_hash, grade, term, unit_progress_json, region, grade_anchor_year, auto_promote_grade, created_at, updated_at, last_login_at)
+		VALUES (?, ?, ?, ?, ?, '{}', ?, ?, ?, ?, ?, ?)
+	`, username, displayName, string(pwHash), gradeDef.ID, termID, region, anchorYear, autoPromoteInt, nowMs, nowMs, nowMs)
 	if err != nil {
 		if isUniqueConstraintErr(err) {
 			return nil, ErrUsernameTaken
@@ -305,6 +370,8 @@ func (s *Service) Register(ctx context.Context, req RegisterRequest, userAgent s
 		Username:         username,
 		DisplayName:      displayName,
 		RegisteredGrade:  gradeDef.ID,
+		RegisteredTerm:   termID,
+		UnitProgress:     map[string]int{},
 		Region:           region,
 		GradeAnchorYear:  anchorYear,
 		AutoPromoteGrade: autoPromote,
@@ -313,6 +380,7 @@ func (s *Service) Register(ctx context.Context, req RegisterRequest, userAgent s
 	}
 	gradeInfo := catalog.ResolveEffectiveGrade(catalog.GradeAnchorInput{
 		RegisteredGrade:  user.RegisteredGrade,
+		RegisteredTerm:   user.RegisteredTerm,
 		GradeAnchorYear:  user.GradeAnchorYear,
 		AutoPromoteGrade: user.AutoPromoteGrade,
 	}, nowMs, snap.QuizBank)
@@ -354,13 +422,14 @@ func (s *Service) Login(ctx context.Context, req LoginRequest, userAgent string)
 	var u User
 	var pwHash string
 	var autoInt int
+	var unitProgJSON string
 	err := s.sqlDB.QueryRowContext(ctx, `
-		SELECT id, username, display_name, password_hash, grade, region, grade_anchor_year, auto_promote_grade, created_at, last_login_at
+		SELECT id, username, display_name, password_hash, grade, term, unit_progress_json, region, grade_anchor_year, auto_promote_grade, created_at, last_login_at
 		FROM users
 		WHERE username = ?
 	`, username).Scan(
 		&u.ID, &u.Username, &u.DisplayName, &pwHash,
-		&u.RegisteredGrade, &u.Region, &u.GradeAnchorYear, &autoInt,
+		&u.RegisteredGrade, &u.RegisteredTerm, &unitProgJSON, &u.Region, &u.GradeAnchorYear, &autoInt,
 		&u.CreatedAt, &u.LastLoginAt,
 	)
 	if err == sql.ErrNoRows {
@@ -369,6 +438,8 @@ func (s *Service) Login(ctx context.Context, req LoginRequest, userAgent string)
 	if err != nil {
 		return nil, fmt.Errorf("query user: %w", err)
 	}
+	u.RegisteredTerm = catalog.NormalizeTerm(u.RegisteredTerm)
+	u.UnitProgress = parseUnitProgressJSON(unitProgJSON)
 	u.AutoPromoteGrade = autoInt == 1
 
 	if err := bcrypt.CompareHashAndPassword([]byte(pwHash), []byte(req.Password)); err != nil {
@@ -410,6 +481,7 @@ func (s *Service) Login(ctx context.Context, req LoginRequest, userAgent string)
 	snap := s.catalog.Snapshot()
 	gradeInfo := catalog.ResolveEffectiveGrade(catalog.GradeAnchorInput{
 		RegisteredGrade:  u.RegisteredGrade,
+		RegisteredTerm:   u.RegisteredTerm,
 		GradeAnchorYear:  u.GradeAnchorYear,
 		AutoPromoteGrade: u.AutoPromoteGrade,
 	}, nowMs, snap.QuizBank)
@@ -446,14 +518,15 @@ func (s *Service) Authenticate(ctx context.Context, rawToken string) (*User, err
 
 	var u User
 	var autoInt int
+	var unitProgJSON string
 	var expiresAt int64
 	err := s.sqlDB.QueryRowContext(ctx, `
-		SELECT u.id, u.username, u.display_name, u.grade, u.region, u.grade_anchor_year, u.auto_promote_grade, u.created_at, u.last_login_at, s.expires_at
+		SELECT u.id, u.username, u.display_name, u.grade, u.term, u.unit_progress_json, u.region, u.grade_anchor_year, u.auto_promote_grade, u.created_at, u.last_login_at, s.expires_at
 		FROM sessions s
 		INNER JOIN users u ON u.id = s.user_id
 		WHERE s.token_hash = ?
 	`, tokenHash).Scan(
-		&u.ID, &u.Username, &u.DisplayName, &u.RegisteredGrade, &u.Region,
+		&u.ID, &u.Username, &u.DisplayName, &u.RegisteredGrade, &u.RegisteredTerm, &unitProgJSON, &u.Region,
 		&u.GradeAnchorYear, &autoInt, &u.CreatedAt, &u.LastLoginAt, &expiresAt,
 	)
 	if err == sql.ErrNoRows {
@@ -466,20 +539,50 @@ func (s *Service) Authenticate(ctx context.Context, rawToken string) (*User, err
 		_, _ = s.sqlDB.ExecContext(ctx, `DELETE FROM sessions WHERE token_hash = ?`, tokenHash)
 		return nil, ErrUnauthorized
 	}
+	u.RegisteredTerm = catalog.NormalizeTerm(u.RegisteredTerm)
+	u.UnitProgress = parseUnitProgressJSON(unitProgJSON)
 	u.AutoPromoteGrade = autoInt == 1
 
 	_, _ = s.sqlDB.ExecContext(ctx, `UPDATE sessions SET last_seen_at = ? WHERE token_hash = ?`, nowMs, tokenHash)
 	return &u, nil
 }
 
-// UpdateGrade 手动调整玩家年级/地区/自动升年级开关，同时将 grade_anchor_year 重置为当前学年。
+// UpdateGrade 手动调整玩家年级/学期/单元进度/地区/自动升年级开关，同时将 grade_anchor_year 重置为当前学年。
 func (s *Service) UpdateGrade(ctx context.Context, userID int64, req UpdateGradeRequest) (*User, error) {
 	snap := s.catalog.Snapshot()
+	var curGrade, curTerm, curUnitJSON string
+	if err := s.sqlDB.QueryRowContext(ctx, `
+		SELECT grade, term, unit_progress_json FROM users WHERE id = ?
+	`, userID).Scan(&curGrade, &curTerm, &curUnitJSON); err != nil {
+		return nil, fmt.Errorf("load current grade: %w", err)
+	}
+
 	gradeID := strings.TrimSpace(req.Grade)
+	if gradeID == "" {
+		gradeID = curGrade
+	}
 	gradeDef, ok := snap.EnabledGrade(gradeID)
 	if !ok {
 		return nil, fmt.Errorf("%w: %s", ErrInvalidGrade, gradeID)
 	}
+
+	termID := strings.ToLower(strings.TrimSpace(req.Term))
+	if termID == "" {
+		termID = catalog.NormalizeTerm(curTerm)
+	}
+	if !catalog.IsValidTerm(termID) {
+		return nil, fmt.Errorf("%w: 学期必须为 a（上学期）或 b（下学期）", ErrInvalidInput)
+	}
+
+	nextProg := parseUnitProgressJSON(curUnitJSON)
+	if req.UnitProgress != nil {
+		nextProg = sanitizeUnitProgressUpdate(nextProg, req.UnitProgress)
+	}
+	nextProgBytes, err := json.Marshal(nextProg)
+	if err != nil {
+		return nil, fmt.Errorf("marshal unit_progress_json: %w", err)
+	}
+
 	region := strings.TrimSpace(req.Region)
 	if region == "" {
 		region = gradeDef.Region
@@ -498,31 +601,34 @@ func (s *Service) UpdateGrade(ctx context.Context, userID int64, req UpdateGrade
 			autoInt = 1
 		}
 		if _, err := s.sqlDB.ExecContext(ctx, `
-			UPDATE users SET grade = ?, region = ?, grade_anchor_year = ?, auto_promote_grade = ?, updated_at = ?
+			UPDATE users SET grade = ?, term = ?, unit_progress_json = ?, region = ?, grade_anchor_year = ?, auto_promote_grade = ?, updated_at = ?
 			WHERE id = ?
-		`, gradeDef.ID, region, anchorYear, autoInt, nowMs, userID); err != nil {
+		`, gradeDef.ID, termID, string(nextProgBytes), region, anchorYear, autoInt, nowMs, userID); err != nil {
 			return nil, fmt.Errorf("update user grade: %w", err)
 		}
 	} else {
 		if _, err := s.sqlDB.ExecContext(ctx, `
-			UPDATE users SET grade = ?, region = ?, grade_anchor_year = ?, updated_at = ?
+			UPDATE users SET grade = ?, term = ?, unit_progress_json = ?, region = ?, grade_anchor_year = ?, updated_at = ?
 			WHERE id = ?
-		`, gradeDef.ID, region, anchorYear, nowMs, userID); err != nil {
+		`, gradeDef.ID, termID, string(nextProgBytes), region, anchorYear, nowMs, userID); err != nil {
 			return nil, fmt.Errorf("update user grade: %w", err)
 		}
 	}
 
 	var u User
 	var autoInt int
+	var unitProgJSON string
 	if err := s.sqlDB.QueryRowContext(ctx, `
-		SELECT id, username, display_name, grade, region, grade_anchor_year, auto_promote_grade, created_at, last_login_at
+		SELECT id, username, display_name, grade, term, unit_progress_json, region, grade_anchor_year, auto_promote_grade, created_at, last_login_at
 		FROM users WHERE id = ?
 	`, userID).Scan(
-		&u.ID, &u.Username, &u.DisplayName, &u.RegisteredGrade, &u.Region,
+		&u.ID, &u.Username, &u.DisplayName, &u.RegisteredGrade, &u.RegisteredTerm, &unitProgJSON, &u.Region,
 		&u.GradeAnchorYear, &autoInt, &u.CreatedAt, &u.LastLoginAt,
 	); err != nil {
 		return nil, fmt.Errorf("reload updated user: %w", err)
 	}
+	u.RegisteredTerm = catalog.NormalizeTerm(u.RegisteredTerm)
+	u.UnitProgress = parseUnitProgressJSON(unitProgJSON)
 	u.AutoPromoteGrade = autoInt == 1
 	return &u, nil
 }
@@ -537,14 +643,22 @@ func (s *Service) BuildMeResponse(ctx context.Context, u *User) (*MeResponse, er
 	nowMs := s.Now().UnixMilli()
 	gradeInfo := catalog.ResolveEffectiveGrade(catalog.GradeAnchorInput{
 		RegisteredGrade:  u.RegisteredGrade,
+		RegisteredTerm:   u.RegisteredTerm,
 		GradeAnchorYear:  u.GradeAnchorYear,
 		AutoPromoteGrade: u.AutoPromoteGrade,
 	}, nowMs, snap.QuizBank)
+	unitProg := u.UnitProgress
+	if unitProg == nil {
+		unitProg = map[string]int{}
+	}
 
 	return &MeResponse{
 		User:             *u,
 		EffectiveGrade:   gradeInfo.EffectiveGrade,
 		RegisteredGrade:  gradeInfo.RegisteredGrade,
+		EffectiveTerm:    gradeInfo.EffectiveTerm,
+		RegisteredTerm:   gradeInfo.RegisteredTerm,
+		UnitProgress:     unitProg,
 		GradeAnchorYear:  gradeInfo.GradeAnchorYear,
 		AutoPromoteGrade: gradeInfo.AutoPromoteGrade,
 		PromotedCount:    gradeInfo.PromotedCount,

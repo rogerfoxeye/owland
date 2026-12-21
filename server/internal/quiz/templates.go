@@ -7,6 +7,8 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"owland/server/internal/catalog"
 )
@@ -16,6 +18,9 @@ type RenderedQuestion struct {
 	Prompt         string
 	Explanation    string
 	ExpectedAnswer string
+	Accept         []string
+	Hint           string
+	WordID         string
 	Options        []string
 	ShuffledOrder  []int
 	CorrectIndex   int
@@ -106,8 +111,21 @@ func cloneFigure(fig *catalog.QuizFigure) *catalog.QuizFigure {
 		v := *fig.ShowFractionLbl
 		cp.ShowFractionLbl = &v
 	}
+	if fig.OpenTop != nil {
+		v := *fig.OpenTop
+		cp.OpenTop = &v
+	}
 	if fig.Points != nil {
 		cp.Points = append([][2]int(nil), fig.Points...)
+	}
+	if fig.Categories != nil {
+		cp.Categories = append([]string(nil), fig.Categories...)
+	}
+	if fig.SeriesA != nil {
+		cp.SeriesA = append([]float64(nil), fig.SeriesA...)
+	}
+	if fig.SeriesB != nil {
+		cp.SeriesB = append([]float64(nil), fig.SeriesB...)
 	}
 	return &cp
 }
@@ -415,6 +433,477 @@ var coprimePairs = [][2]int{
 	{3, 5},
 	{4, 5},
 	{3, 7},
+}
+
+var grade5FracPairs = [][2]int{
+	{2, 3}, {2, 5}, {3, 4}, {3, 5}, {3, 8}, {4, 5}, {4, 6}, {5, 6},
+	{3, 6}, {4, 8}, {6, 8}, {5, 10}, {4, 10}, {6, 9}, {3, 7}, {2, 7},
+}
+
+var fracMulDivDens = []int{2, 3, 4, 5, 6, 7, 8, 9, 10}
+var fracIntMulDens = []int{2, 3, 4, 5, 6, 7, 8, 9, 10, 12}
+
+func gcdInt(a, b int) int {
+	if a < 0 {
+		a = -a
+	}
+	if b < 0 {
+		b = -b
+	}
+	for b != 0 {
+		a, b = b, a%b
+	}
+	if a == 0 {
+		return 1
+	}
+	return a
+}
+
+func lcmInt(a, b int) int {
+	if a == 0 || b == 0 {
+		return 0
+	}
+	return (a / gcdInt(a, b)) * b
+}
+
+func reduceFraction(num, den int) (int, int) {
+	if den == 0 {
+		return 0, 1
+	}
+	if den < 0 {
+		num = -num
+		den = -den
+	}
+	g := gcdInt(num, den)
+	return num / g, den / g
+}
+
+func formatReducedFraction(num, den int) string {
+	rn, rd := reduceFraction(num, den)
+	if rd == 1 {
+		return strconv.Itoa(rn)
+	}
+	return fmt.Sprintf("%d/%d", rn, rd)
+}
+
+func pickProperReducedFraction(dens []int) (int, int, error) {
+	idx, err := cryptoRandIntN(len(dens))
+	if err != nil {
+		return 0, 0, err
+	}
+	d := dens[idx]
+	a, err := cryptoRandRange(1, d-1)
+	if err != nil {
+		return 0, 0, err
+	}
+	ra, rd := reduceFraction(a, d)
+	return ra, rd, nil
+}
+
+func isASCIILettersLen(word string, minLen, maxLen int) bool {
+	if len(word) < minLen || len(word) > maxLen {
+		return false
+	}
+	for i := 0; i < len(word); i++ {
+		ch := word[i]
+		if !((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z')) {
+			return false
+		}
+	}
+	return true
+}
+
+func formatPhonetic(raw string) string {
+	p := strings.TrimSpace(raw)
+	if p == "" {
+		return ""
+	}
+	if strings.HasPrefix(p, "[") || strings.HasPrefix(p, "/") {
+		return p
+	}
+	return "[" + p + "]"
+}
+
+func formatVocabExplanation(w catalog.VocabWord) string {
+	head := w.Word
+	if ph := formatPhonetic(w.Phonetic); ph != "" {
+		head += " " + ph
+	}
+	out := head + " = " + w.Zh
+	if ex := strings.TrimSpace(w.Example); ex != "" {
+		if exZh := strings.TrimSpace(w.ExampleZh); exZh != "" {
+			out += fmt.Sprintf(" | 例句：%s (%s)", ex, exZh)
+		} else {
+			out += fmt.Sprintf(" | 例句：%s", ex)
+		}
+	}
+	return out
+}
+
+func buildMaskedWordHint(word string) string {
+	runes := []rune(word)
+	if len(runes) == 0 {
+		return ""
+	}
+	parts := make([]string, 0, len(runes))
+	firstLetterShown := false
+	for _, r := range runes {
+		if unicode.IsLetter(r) {
+			if !firstLetterShown {
+				parts = append(parts, string(r))
+				firstLetterShown = true
+			} else {
+				parts = append(parts, "_")
+			}
+		} else if unicode.IsSpace(r) {
+			parts = append(parts, "  ")
+		} else {
+			parts = append(parts, string(r))
+		}
+	}
+	return strings.Join(parts, " ")
+}
+
+func absInt(v int) int {
+	if v < 0 {
+		return -v
+	}
+	return v
+}
+
+func pickVocabDistractors(
+	target catalog.VocabWord,
+	unitPool []catalog.VocabWord,
+	globalPool []catalog.VocabWord,
+	count int,
+	fieldFn func(catalog.VocabWord) string,
+) ([]catalog.VocabWord, error) {
+	targetVal := strings.ToLower(strings.TrimSpace(fieldFn(target)))
+	targetLen := utf8.RuneCountInString(strings.TrimSpace(fieldFn(target)))
+	targetPOS := strings.ToLower(strings.TrimSpace(target.POS))
+
+	seenVal := map[string]bool{targetVal: true}
+	usedID := map[string]bool{target.ID: true}
+
+	tiers := [][]catalog.VocabWord{
+		{}, {}, {}, {}, {},
+	}
+	classify := func(pool []catalog.VocabWord, inUnit bool) {
+		for _, w := range pool {
+			if usedID[w.ID] {
+				continue
+			}
+			val := strings.ToLower(strings.TrimSpace(fieldFn(w)))
+			if val == "" || seenVal[val] {
+				continue
+			}
+			samePOS := targetPOS != "" && strings.ToLower(strings.TrimSpace(w.POS)) == targetPOS
+			nearLen := absInt(utf8.RuneCountInString(strings.TrimSpace(fieldFn(w)))-targetLen) <= 3
+			switch {
+			case inUnit && samePOS && nearLen:
+				tiers[0] = append(tiers[0], w)
+			case inUnit && samePOS:
+				tiers[1] = append(tiers[1], w)
+			case inUnit:
+				tiers[2] = append(tiers[2], w)
+			case samePOS && nearLen:
+				tiers[3] = append(tiers[3], w)
+			default:
+				tiers[4] = append(tiers[4], w)
+			}
+		}
+	}
+	classify(unitPool, true)
+	classify(globalPool, false)
+
+	chosen := make([]catalog.VocabWord, 0, count)
+	for _, tier := range tiers {
+		if len(chosen) >= count {
+			break
+		}
+		if len(tier) == 0 {
+			continue
+		}
+		order, err := shuffleIndices(len(tier))
+		if err != nil {
+			return nil, err
+		}
+		for _, idx := range order {
+			if len(chosen) >= count {
+				break
+			}
+			w := tier[idx]
+			val := strings.ToLower(strings.TrimSpace(fieldFn(w)))
+			if usedID[w.ID] || seenVal[val] {
+				continue
+			}
+			usedID[w.ID] = true
+			seenVal[val] = true
+			chosen = append(chosen, w)
+		}
+	}
+	return chosen, nil
+}
+
+// RenderVocabQuestion 基于 1000 词词库渲染 vocab_* 动态题目（保留防泄密与智能干扰项策略）。
+func RenderVocabQuestion(q catalog.QuizQuestion, snap *catalog.Snapshot, targetWord *catalog.VocabWord) (*RenderedQuestion, error) {
+	if snap == nil || snap.Vocab == nil || len(snap.Vocab.Words) == 0 {
+		return nil, fmt.Errorf("vocab catalog is empty")
+	}
+	if q.Template == nil {
+		return nil, fmt.Errorf("vocab question %q missing template", q.ID)
+	}
+	unitOrder := q.Template.Params["unitOrder"]
+	if unitOrder <= 0 {
+		unitOrder = q.UnitOrder
+	}
+	unitPool := snap.VocabByUnit[unitOrder]
+	if len(unitPool) == 0 {
+		unitPool = snap.Vocab.Words
+	}
+	globalPool := snap.Vocab.Words
+
+	var target catalog.VocabWord
+	if targetWord != nil {
+		target = *targetWord
+	} else {
+		pickPool := unitPool
+		if q.Template.Kind == "vocab_spell_order" {
+			filtered := make([]catalog.VocabWord, 0, len(unitPool))
+			for _, w := range unitPool {
+				if isASCIILettersLen(w.Word, 3, 12) {
+					filtered = append(filtered, w)
+				}
+			}
+			if len(filtered) == 0 {
+				for _, w := range globalPool {
+					if isASCIILettersLen(w.Word, 3, 12) {
+						filtered = append(filtered, w)
+					}
+				}
+			}
+			if len(filtered) > 0 {
+				pickPool = filtered
+			}
+		}
+		idx, err := cryptoRandIntN(len(pickPool))
+		if err != nil {
+			return nil, err
+		}
+		target = pickPool[idx]
+	}
+
+	ph := formatPhonetic(target.Phonetic)
+	richExp := formatVocabExplanation(target)
+	expVars := map[string]string{
+		"word":      target.Word,
+		"phonetic":  ph,
+		"pos":       target.POS,
+		"zh":        target.Zh,
+		"example":   target.Example,
+		"exampleZh": target.ExampleZh,
+	}
+	explanation := richExp
+	if tplExp := strings.TrimSpace(q.Template.ExplanationTemplate); tplExp != "" {
+		if renderedExp := strings.TrimSpace(replacePlaceholders(tplExp, expVars)); renderedExp != "" && !strings.Contains(renderedExp, "{") {
+			explanation = renderedExp
+		}
+	}
+
+	switch q.Template.Kind {
+	case "vocab_en_to_zh":
+		dists, err := pickVocabDistractors(target, unitPool, globalPool, 3, func(w catalog.VocabWord) string { return w.Zh })
+		if err != nil {
+			return nil, err
+		}
+		opts := make([]string, 0, 1+len(dists))
+		opts = append(opts, target.Zh)
+		for _, d := range dists {
+			opts = append(opts, d.Zh)
+		}
+		order, err := shuffleIndices(len(opts))
+		if err != nil {
+			return nil, err
+		}
+		shuffled := make([]string, len(opts))
+		correctIdx := -1
+		for ni, oi := range order {
+			shuffled[ni] = opts[oi]
+			if oi == 0 {
+				correctIdx = ni
+			}
+		}
+		promptVars := map[string]string{
+			"word":     target.Word,
+			"phonetic": ph,
+			"pos":      target.POS,
+		}
+		promptTpl := strings.TrimSpace(q.Template.PromptTemplate)
+		if promptTpl == "" {
+			promptTpl = "单词 “{word}” {phonetic} {pos} 的中文意思是？"
+		}
+		prompt := strings.Join(strings.Fields(replacePlaceholders(promptTpl, promptVars)), " ")
+		return &RenderedQuestion{
+			Prompt:         prompt,
+			Explanation:    explanation,
+			ExpectedAnswer: target.Zh,
+			WordID:         target.ID,
+			Options:        shuffled,
+			ShuffledOrder:  order,
+			CorrectIndex:   correctIdx,
+		}, nil
+
+	case "vocab_zh_to_en":
+		dists, err := pickVocabDistractors(target, unitPool, globalPool, 3, func(w catalog.VocabWord) string { return w.Word })
+		if err != nil {
+			return nil, err
+		}
+		opts := make([]string, 0, 1+len(dists))
+		opts = append(opts, target.Word)
+		for _, d := range dists {
+			opts = append(opts, d.Word)
+		}
+		order, err := shuffleIndices(len(opts))
+		if err != nil {
+			return nil, err
+		}
+		shuffled := make([]string, len(opts))
+		correctIdx := -1
+		for ni, oi := range order {
+			shuffled[ni] = opts[oi]
+			if oi == 0 {
+				correctIdx = ni
+			}
+		}
+		promptVars := map[string]string{
+			"zh":  target.Zh,
+			"pos": target.POS,
+		}
+		promptTpl := strings.TrimSpace(q.Template.PromptTemplate)
+		if promptTpl == "" {
+			promptTpl = "中文 “{zh}” {pos} 对应的英语单词是？"
+		}
+		prompt := strings.Join(strings.Fields(replacePlaceholders(promptTpl, promptVars)), " ")
+		return &RenderedQuestion{
+			Prompt:         prompt,
+			Explanation:    explanation,
+			ExpectedAnswer: target.Word,
+			WordID:         target.ID,
+			Options:        shuffled,
+			ShuffledOrder:  order,
+			CorrectIndex:   correctIdx,
+		}, nil
+
+	case "vocab_spell_order":
+		if !isASCIILettersLen(target.Word, 3, 12) {
+			return nil, fmt.Errorf("word %q (%s) is not suitable for vocab_spell_order", target.ID, target.Word)
+		}
+		isProper := unicode.IsUpper(rune(target.Word[0]))
+		wordSeq := target.Word
+		if !isProper {
+			wordSeq = strings.ToLower(wordSeq)
+		}
+		expected := make([]string, 0, len(wordSeq))
+		usedLower := make(map[rune]bool, len(wordSeq))
+		for _, r := range wordSeq {
+			expected = append(expected, string(r))
+			usedLower[unicode.ToLower(r)] = true
+		}
+		candidates := make([]string, 0, 26)
+		for _, r := range "aeiournstlcmdpbghfwk" {
+			if !usedLower[r] {
+				candidates = append(candidates, string(r))
+			}
+		}
+		if len(candidates) < 2 {
+			for r := 'a'; r <= 'z'; r++ {
+				if !usedLower[r] {
+					candidates = append(candidates, string(r))
+				}
+			}
+		}
+		if len(candidates) < 2 {
+			candidates = []string{"q", "z"}
+		}
+		cOrder, err := shuffleIndices(len(candidates))
+		if err != nil {
+			return nil, err
+		}
+		pool := make([]string, 0, len(expected)+2)
+		pool = append(pool, expected...)
+		pool = append(pool, candidates[cOrder[0]], candidates[cOrder[1]])
+
+		var order []int
+		var shuffled []string
+		for attempt := 0; attempt < 6; attempt++ {
+			order, err = shuffleIndices(len(pool))
+			if err != nil {
+				return nil, err
+			}
+			shuffled = make([]string, len(pool))
+			for i, oi := range order {
+				shuffled[i] = pool[oi]
+			}
+			if !slicesEqualStrings(shuffled, expected) {
+				break
+			}
+		}
+		promptVars := map[string]string{
+			"zh":  target.Zh,
+			"pos": target.POS,
+		}
+		promptTpl := strings.TrimSpace(q.Template.PromptTemplate)
+		if promptTpl == "" {
+			promptTpl = "根据中文意思拼出英语单词：{zh} {pos}"
+		}
+		prompt := strings.Join(strings.Fields(replacePlaceholders(promptTpl, promptVars)), " ")
+		return &RenderedQuestion{
+			Prompt:         prompt,
+			Explanation:    explanation,
+			ExpectedAnswer: target.Word,
+			WordID:         target.ID,
+			Options:        []string{},
+			ShuffledOrder:  order,
+			CorrectIndex:   -1,
+			Tokens:         shuffled,
+			ExpectedTokens: expected,
+		}, nil
+
+	case "vocab_spell_en":
+		mask := buildMaskedWordHint(target.Word)
+		promptVars := map[string]string{
+			"zh":   target.Zh,
+			"pos":  target.POS,
+			"mask": mask,
+			"hint": mask,
+		}
+		promptTpl := strings.TrimSpace(q.Template.PromptTemplate)
+		if promptTpl == "" {
+			promptTpl = "请拼写对应的英语单词：{zh} {pos}（提示：{mask}）"
+		} else if !strings.Contains(promptTpl, "{mask}") && !strings.Contains(promptTpl, "{hint}") {
+			promptTpl += "（提示：{mask}）"
+		}
+		prompt := strings.Join(strings.Fields(replacePlaceholders(promptTpl, promptVars)), " ")
+		accept := make([]string, 0, 2)
+		lower := strings.ToLower(strings.TrimSpace(target.Word))
+		if lower != "" && lower != target.Word {
+			accept = append(accept, lower)
+		}
+		return &RenderedQuestion{
+			Prompt:         prompt,
+			Explanation:    explanation,
+			ExpectedAnswer: target.Word,
+			Accept:         accept,
+			Hint:           "拼写提示：" + mask,
+			WordID:         target.ID,
+			Options:        []string{},
+			ShuffledOrder:  []int{},
+			CorrectIndex:   -1,
+		}, nil
+
+	default:
+		return nil, fmt.Errorf("unsupported vocab template kind: %q", q.Template.Kind)
+	}
 }
 
 func renderMathTemplate(q *catalog.QuizQuestion) (*RenderedQuestion, error) {
@@ -850,6 +1339,334 @@ func renderMathTemplate(q *catalog.QuizQuestion) (*RenderedQuestion, error) {
 		ansStr = strconv.Itoa(ans)
 		vars["total"] = strconv.Itoa(total)
 		vars["pct"] = strconv.Itoa(pct)
+		vars["ans"] = ansStr
+
+	case "fraction_add_sub":
+		opMode := p["opMode"]
+		isSub := opMode == 2
+		if opMode == 0 {
+			r, err := cryptoRandIntN(2)
+			if err != nil {
+				return nil, err
+			}
+			isSub = r == 1
+		}
+		var a, d1, b, d2, lcm, na, nb int
+		for tries := 0; tries < 32; tries++ {
+			pi, err := cryptoRandIntN(len(grade5FracPairs))
+			if err != nil {
+				return nil, err
+			}
+			pair := grade5FracPairs[pi]
+			d1, d2 = pair[0], pair[1]
+			swapD, err := cryptoRandIntN(2)
+			if err != nil {
+				return nil, err
+			}
+			if swapD == 1 {
+				d1, d2 = d2, d1
+			}
+			a, err = cryptoRandRange(1, d1-1)
+			if err != nil {
+				return nil, err
+			}
+			b, err = cryptoRandRange(1, d2-1)
+			if err != nil {
+				return nil, err
+			}
+			lcm = lcmInt(d1, d2)
+			na = a * (lcm / d1)
+			nb = b * (lcm / d2)
+			if !isSub || na != nb {
+				break
+			}
+		}
+		if isSub && na == nb {
+			a, d1, b, d2 = 2, 3, 1, 2
+			lcm = 6
+			na, nb = 4, 3
+		}
+		if isSub && na < nb {
+			a, b = b, a
+			d1, d2 = d2, d1
+			na, nb = nb, na
+		}
+		op := "+"
+		rawNum := na + nb
+		if isSub {
+			op = "−"
+			rawNum = na - nb
+		}
+		ansStr = formatReducedFraction(rawNum, lcm)
+		vars["a"] = strconv.Itoa(a)
+		vars["d1"] = strconv.Itoa(d1)
+		vars["b"] = strconv.Itoa(b)
+		vars["d2"] = strconv.Itoa(d2)
+		vars["op"] = op
+		vars["lcm"] = strconv.Itoa(lcm)
+		vars["na"] = strconv.Itoa(na)
+		vars["nb"] = strconv.Itoa(nb)
+		vars["rawNum"] = strconv.Itoa(rawNum)
+		vars["ans"] = ansStr
+
+	case "fraction_mul":
+		mode := p["mode"]
+		var a, d1, b, d2, n int
+		if mode == 1 {
+			var err error
+			n, err = cryptoRandRange(2, 9)
+			if err != nil {
+				return nil, err
+			}
+			a, d1, err = pickProperReducedFraction(fracIntMulDens)
+			if err != nil {
+				return nil, err
+			}
+			b, d2 = 1, 1
+			ansStr = formatReducedFraction(n*a, d1)
+		} else {
+			var err error
+			a, d1, err = pickProperReducedFraction(fracMulDivDens)
+			if err != nil {
+				return nil, err
+			}
+			b, d2, err = pickProperReducedFraction(fracMulDivDens)
+			if err != nil {
+				return nil, err
+			}
+			n = 1
+			ansStr = formatReducedFraction(a*b, d1*d2)
+		}
+		vars["a"] = strconv.Itoa(a)
+		vars["d1"] = strconv.Itoa(d1)
+		vars["b"] = strconv.Itoa(b)
+		vars["d2"] = strconv.Itoa(d2)
+		vars["n"] = strconv.Itoa(n)
+		vars["ans"] = ansStr
+
+	case "fraction_div":
+		mode := p["mode"]
+		var a, d1, b, d2, n int
+		switch mode {
+		case 1:
+			var err error
+			a, d1, err = pickProperReducedFraction(fracMulDivDens)
+			if err != nil {
+				return nil, err
+			}
+			b, d2, err = pickProperReducedFraction(fracMulDivDens)
+			if err != nil {
+				return nil, err
+			}
+			n = 1
+			ansStr = formatReducedFraction(a*d2, d1*b)
+		case 2:
+			var err error
+			n, err = cryptoRandRange(2, 9)
+			if err != nil {
+				return nil, err
+			}
+			a, d1, err = pickProperReducedFraction(fracMulDivDens)
+			if err != nil {
+				return nil, err
+			}
+			b, d2 = 1, 1
+			ansStr = formatReducedFraction(n*d1, a)
+		default:
+			var err error
+			a, d1, err = pickProperReducedFraction(fracMulDivDens)
+			if err != nil {
+				return nil, err
+			}
+			n, err = cryptoRandRange(2, 6)
+			if err != nil {
+				return nil, err
+			}
+			b, d2 = 1, 1
+			ansStr = formatReducedFraction(a, d1*n)
+		}
+		vars["a"] = strconv.Itoa(a)
+		vars["d1"] = strconv.Itoa(d1)
+		vars["b"] = strconv.Itoa(b)
+		vars["d2"] = strconv.Itoa(d2)
+		vars["n"] = strconv.Itoa(n)
+		vars["ans"] = ansStr
+
+	case "cuboid_surface_area":
+		minLen, maxLen := p["minLen"], p["maxLen"]
+		if minLen <= 0 {
+			minLen = 2
+		}
+		if maxLen < minLen {
+			maxLen = 10
+		}
+		openTop := p["openTop"] == 1
+		var l, w, h int
+		for tries := 0; tries < 6; tries++ {
+			var err error
+			l, err = cryptoRandRange(minLen, maxLen)
+			if err != nil {
+				return nil, err
+			}
+			w, err = cryptoRandRange(minLen, maxLen)
+			if err != nil {
+				return nil, err
+			}
+			h, err = cryptoRandRange(minLen, maxLen)
+			if err != nil {
+				return nil, err
+			}
+			if maxLen == minLen || !(l == w && w == h) {
+				break
+			}
+		}
+		if l < w {
+			l, w = w, l
+		}
+		lw := l * w
+		lh := l * h
+		wh := w * h
+		ans := 2 * (lw + lh + wh)
+		if openTop {
+			ans = lw + 2*lh + 2*wh
+		}
+		ansStr = strconv.Itoa(ans)
+		vars["l"] = strconv.Itoa(l)
+		vars["w"] = strconv.Itoa(w)
+		vars["h"] = strconv.Itoa(h)
+		vars["lw"] = strconv.Itoa(lw)
+		vars["lh"] = strconv.Itoa(lh)
+		vars["wh"] = strconv.Itoa(wh)
+		vars["ans"] = ansStr
+		if fig != nil && fig.Kind == "cuboid" {
+			fig.Length = float64(l)
+			fig.Width = float64(w)
+			fig.Height = float64(h)
+			fig.OpenTop = boolPtr(openTop)
+			if strings.TrimSpace(fig.Unit) == "" {
+				fig.Unit = linUnit
+			}
+		} else {
+			fig = &catalog.QuizFigure{
+				Kind:    "cuboid",
+				Length:  float64(l),
+				Width:   float64(w),
+				Height:  float64(h),
+				OpenTop: boolPtr(openTop),
+				Unit:    linUnit,
+			}
+		}
+
+	case "cuboid_volume":
+		minLen, maxLen := p["minLen"], p["maxLen"]
+		if minLen <= 0 {
+			minLen = 2
+		}
+		if maxLen < minLen {
+			maxLen = 10
+		}
+		l, err := cryptoRandRange(minLen, maxLen)
+		if err != nil {
+			return nil, err
+		}
+		w, err := cryptoRandRange(minLen, maxLen)
+		if err != nil {
+			return nil, err
+		}
+		h, err := cryptoRandRange(minLen, maxLen)
+		if err != nil {
+			return nil, err
+		}
+		if l < w {
+			l, w = w, l
+		}
+		baseArea := l * w
+		ans := baseArea * h
+		ansStr = strconv.Itoa(ans)
+		vars["l"] = strconv.Itoa(l)
+		vars["w"] = strconv.Itoa(w)
+		vars["h"] = strconv.Itoa(h)
+		vars["baseArea"] = strconv.Itoa(baseArea)
+		vars["ans"] = ansStr
+		if fig != nil && fig.Kind == "cuboid" {
+			fig.Length = float64(l)
+			fig.Width = float64(w)
+			fig.Height = float64(h)
+			if fig.OpenTop == nil {
+				fig.OpenTop = boolPtr(false)
+			}
+			if strings.TrimSpace(fig.Unit) == "" {
+				fig.Unit = linUnit
+			}
+		} else {
+			fig = &catalog.QuizFigure{
+				Kind:    "cuboid",
+				Length:  float64(l),
+				Width:   float64(w),
+				Height:  float64(h),
+				OpenTop: boolPtr(false),
+				Unit:    linUnit,
+			}
+		}
+
+	case "ax_plus_bx_eq":
+		aMin, aMax := p["aMin"], p["aMax"]
+		bMin, bMax := p["bMin"], p["bMax"]
+		xMin, xMax := p["xMin"], p["xMax"]
+		isSub := p["sub"] == 1
+		var a, b int
+		if isSub {
+			found := false
+			for tries := 0; tries < 40; tries++ {
+				var err error
+				a, err = cryptoRandRange(aMin, aMax)
+				if err != nil {
+					return nil, err
+				}
+				b, err = cryptoRandRange(bMin, bMax)
+				if err != nil {
+					return nil, err
+				}
+				if a > b {
+					found = true
+					break
+				}
+			}
+			if !found {
+				a = aMax
+				b = bMin
+				if a <= b {
+					a = b + 1
+				}
+			}
+		} else {
+			var err error
+			a, err = cryptoRandRange(aMin, aMax)
+			if err != nil {
+				return nil, err
+			}
+			b, err = cryptoRandRange(bMin, bMax)
+			if err != nil {
+				return nil, err
+			}
+		}
+		x, err := cryptoRandRange(xMin, xMax)
+		if err != nil {
+			return nil, err
+		}
+		op := "+"
+		coef := a + b
+		if isSub {
+			op = "−"
+			coef = a - b
+		}
+		rhs := coef * x
+		ansStr = strconv.Itoa(x)
+		vars["a"] = strconv.Itoa(a)
+		vars["b"] = strconv.Itoa(b)
+		vars["op"] = op
+		vars["coef"] = strconv.Itoa(coef)
+		vars["rhs"] = strconv.Itoa(rhs)
 		vars["ans"] = ansStr
 
 	default:

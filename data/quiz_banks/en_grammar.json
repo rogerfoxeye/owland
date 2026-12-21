@@ -1,0 +1,4990 @@
+{
+  "schemaVersion": "7.1.0",
+  "bankId": "en_grammar",
+  "label": "小学英语语法专项",
+  "region": "shenzhen",
+  "grade": "all",
+  "term": "all",
+  "subject": "english_grammar",
+  "textbookNote": "2022 新课标小学二级语法 10 大专项递进训练",
+  "units": [
+    {
+      "id": "gr1_nouns",
+      "order": 1,
+      "label": "名词单复数、不可数名词与所有格"
+    },
+    {
+      "id": "gr2_articles_numerals",
+      "order": 2,
+      "label": "冠词与数词（基数/序数）"
+    },
+    {
+      "id": "gr3_pronouns",
+      "order": 3,
+      "label": "人称、物主与指示代词"
+    },
+    {
+      "id": "gr4_prepositions",
+      "order": 4,
+      "label": "时间、方位与常用介词"
+    },
+    {
+      "id": "gr5_adj_adv",
+      "order": 5,
+      "label": "形容词、副词与比较级"
+    },
+    {
+      "id": "gr6_present_simple",
+      "order": 6,
+      "label": "一般现在时（be 与实义动词三单）"
+    },
+    {
+      "id": "gr7_present_cont",
+      "order": 7,
+      "label": "现在进行时（be + V-ing）"
+    },
+    {
+      "id": "gr8_past_simple",
+      "order": 8,
+      "label": "一般过去时（规则与不规则动词）"
+    },
+    {
+      "id": "gr9_future_simple",
+      "order": 9,
+      "label": "一般将来时（will 与 be going to）"
+    },
+    {
+      "id": "gr10_modals_sentences",
+      "order": 10,
+      "label": "情态动词、there be 与句型转换"
+    }
+  ],
+  "questions": [
+    {
+      "id": "en_gr_u01_01",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3,
+      "prompt": "用括号内名词的复数形式填空：There are three ______ (bus) waiting at the stop.",
+      "answer": "buses",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "以 s、x、ch、sh 结尾的名词变复数，词尾要加 es 哦！",
+      "explanation": "bus 以 s 结尾，变复数规则是在词尾加 es，写作 buses。",
+      "tags": [
+        "名词复数",
+        "规则变化"
+      ],
+      "enabled": true,
+      "unitId": "gr1_nouns"
+    },
+    {
+      "id": "en_gr_u01_02",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "easy",
+      "type": "multi_choice",
+      "minThinkSec": 3.5,
+      "prompt": "下面哪些是不可数名词？（选出全部正确项）",
+      "options": [
+        "water",
+        "milk",
+        "apple",
+        "bread"
+      ],
+      "answers": [
+        "water",
+        "milk",
+        "bread"
+      ],
+      "hint": "想一想哪些东西不能直接一个一个数，也不能在词尾加 s。",
+      "explanation": "water（水）、milk（牛奶）、bread（面包）以及 rice、juice 都是不可数名词，不能直接加 s；apple 是可数名词，复数是 apples。",
+      "tags": [
+        "不可数名词",
+        "名词分类"
+      ],
+      "enabled": true,
+      "unitId": "gr1_nouns"
+    },
+    {
+      "id": "en_gr_u01_03",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "easy",
+      "type": "true_false",
+      "minThinkSec": 2.5,
+      "prompt": "判断句子语法对错：There are five sheeps on Uncle Li's farm.",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "错误",
+      "hint": "“绵羊”sheep 变复数时，需要加 s 吗？",
+      "explanation": "错误！sheep 单复数同形，不能加 s，应改为 five sheep。fish 表示鱼肉（食物）时是不可数名词，数活鱼的数量时单复数同形（如 two fish）。",
+      "tags": [
+        "不规则复数",
+        "单复数同形"
+      ],
+      "enabled": true,
+      "unitId": "gr1_nouns"
+    },
+    {
+      "id": "en_gr_u01_09",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3,
+      "prompt": "用括号内名词的复数形式填空：Mum bought four red ______ (tomato) in the market.",
+      "answer": "tomatoes",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "tomato 属于少数需要加 es 的高频 -o 结尾名词（记好：tomato、potato、hero）！",
+      "explanation": "英语中只有少数高频 -o 结尾名词变复数加 es，常见如 tomatoes、potatoes、heroes；大多数其他 -o 结尾名词（缩写词、外来词、音乐术语及部分动物名，如 zoos、photos、pianos、radios、kangaroos）直接加 s。",
+      "tags": [
+        "名词复数",
+        "-o结尾"
+      ],
+      "enabled": true,
+      "unitId": "gr1_nouns"
+    },
+    {
+      "id": "en_gr_u01_10",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "easy",
+      "type": "true_false",
+      "minThinkSec": 3,
+      "prompt": "判断句子语法对错：I had a bread and two milks for breakfast this morning.",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "错误",
+      "hint": "bread 和 milk 都是不可数名词，能直接加 a 或在词尾加 s 吗？",
+      "explanation": "错误！不可数名词前不能直接加 a/an，也不能在词尾加 s。应改为 some bread（或 a piece of bread）和 two glasses of milk。",
+      "tags": [
+        "不可数名词",
+        "量词搭配"
+      ],
+      "enabled": true,
+      "unitId": "gr1_nouns"
+    },
+    {
+      "id": "en_gr_u01_04",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "prompt": "用括号内名词的复数形式填空：Look! I can see two pink ______ (butterfly) near the flowers.",
+      "answer": "butterflies",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "butterfly 以“辅音字母 + y”结尾，变复数时 y 要怎么变？",
+      "explanation": "以“辅音字母 + y”结尾的名词变复数，要把 y 改成 i 再加 es，所以 butterfly 变成 butterflies。",
+      "tags": [
+        "名词复数",
+        "规则变化"
+      ],
+      "enabled": true,
+      "unitId": "gr1_nouns"
+    },
+    {
+      "id": "en_gr_u01_05",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "prompt": "用括号内名词的复数形式填空：In autumn, many yellow ______ (leaf) fall down from the trees.",
+      "answer": "leaves",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "以 f 或 fe 结尾的常见名词（如 leaf、knife），变复数常改 f/fe 为 ves。",
+      "explanation": "leaf 的复数形式需把 f 变为 v 再加 es，即 leaves。",
+      "tags": [
+        "名词复数",
+        "拼写规则"
+      ],
+      "enabled": true,
+      "unitId": "gr1_nouns"
+    },
+    {
+      "id": "en_gr_u01_06",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "multi_choice",
+      "minThinkSec": 4,
+      "prompt": "下列哪些名词的复数形式是不规则变化（不直接加 s 或 es）？（选出全部正确项）",
+      "options": [
+        "mouse",
+        "tooth",
+        "foot",
+        "peach"
+      ],
+      "answers": [
+        "mouse",
+        "tooth",
+        "foot"
+      ],
+      "hint": "试着分别说出它们“很多个”时的英文单词吧！",
+      "explanation": "mouse → mice、tooth → teeth、foot → feet 都是不规则复数（还有 child → children、man → men、woman → women）；peach 是规则变化，复数为 peaches。",
+      "tags": [
+        "不规则复数",
+        "名词分类"
+      ],
+      "enabled": true,
+      "unitId": "gr1_nouns"
+    },
+    {
+      "id": "en_gr_u01_11",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "prompt": "用括号内名词的复数形式填空：There are two big ______ (zoo) in our city.",
+      "answer": "zoos",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "zoo 不属于 tomato / potato / hero 这几个加 es 的高频词，直接加 s 即可！",
+      "explanation": "zoo → zoos。大多数以 o 结尾的名词（如缩写词、外来词、音乐术语及部分动物名：zoos、photos、pianos、radios、kangaroos）变复数直接加 s；只有少数高频词加 es（tomatoes、potatoes、heroes）。",
+      "tags": [
+        "名词复数",
+        "-o结尾"
+      ],
+      "enabled": true,
+      "unitId": "gr1_nouns"
+    },
+    {
+      "id": "en_gr_u01_12",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "prompt": "用括号内名词的复数形式填空：Two kind ______ (woman) helped the little boy find his way.",
+      "answer": "women",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "woman 的复数是内部元音变化，可不是 womans 哦！",
+      "explanation": "woman 的复数是 women（读作 /ˈwɪmɪn/），man 的复数是 men。",
+      "tags": [
+        "不规则复数"
+      ],
+      "enabled": true,
+      "unitId": "gr1_nouns"
+    },
+    {
+      "id": "en_gr_u01_13",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 3.5,
+      "prompt": "Look! There are three ______ of rice on the table.",
+      "options": [
+        "bowls",
+        "bread",
+        "glass",
+        "slice"
+      ],
+      "answer": "bowls",
+      "hint": "不可数名词 rice 表达数量时用“数词 + 容器复数 + of + 不可数名词”。",
+      "explanation": "three 后面的量词/容器名词必须用复数，且“三碗米饭”用 three bowls of rice。",
+      "tags": [
+        "不可数名词",
+        "量词搭配"
+      ],
+      "enabled": true,
+      "unitId": "gr1_nouns"
+    },
+    {
+      "id": "en_gr_u01_14",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 3.5,
+      "prompt": "We don't have ______ juice left in the fridge.",
+      "options": [
+        "many",
+        "much",
+        "lots",
+        "few"
+      ],
+      "answer": "much",
+      "hint": "juice 是不可数名词，修饰不可数名词“很多”该用 many 还是 much？",
+      "explanation": "much 修饰不可数名词（如 much juice/water）；many 和 few 修饰可数名词复数；lots 必须与 of 连用（lots of）。",
+      "tags": [
+        "不可数名词",
+        "many/much"
+      ],
+      "enabled": true,
+      "unitId": "gr1_nouns"
+    },
+    {
+      "id": "en_gr_u01_15",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "true_false",
+      "minThinkSec": 3,
+      "prompt": "判断句子语法对错：Look at those colorful fish swimming in the clean pond!",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "正确",
+      "hint": "回忆一下：表示鱼的数量时，fish 的复数形式是什么？",
+      "explanation": "正确！fish 表示鱼的数量时单复数同形，those colorful fish 表示“那些五颜六色的鱼”。",
+      "tags": [
+        "不规则复数",
+        "单复数同形"
+      ],
+      "enabled": true,
+      "unitId": "gr1_nouns"
+    },
+    {
+      "id": "en_gr_u01_07",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "hard",
+      "type": "choice",
+      "minThinkSec": 4,
+      "prompt": "September 10th is ______ Day in China.",
+      "options": [
+        "Teachers'",
+        "Teacher's",
+        "Teachers",
+        "Teacher"
+      ],
+      "answer": "Teachers'",
+      "hint": "教师节是所有老师的节日，以 s 结尾的复数名词怎么变所有格？",
+      "explanation": "单数名词所有格加 's（如 Tom's book）；以 s 结尾的复数名词所有格只在词尾加撇号 '（如 Teachers' Day）。",
+      "tags": [
+        "名词所有格"
+      ],
+      "enabled": true,
+      "unitId": "gr1_nouns"
+    },
+    {
+      "id": "en_gr_u01_08",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "hard",
+      "type": "order_tokens",
+      "minThinkSec": 5,
+      "prompt": "连词成句（这些是孩子们的新鞋子）：按正确语序点选单词（句末标点已省略，注意有多余干扰词！）。",
+      "tokens": [
+        "These",
+        "are",
+        "the",
+        "children's",
+        "new",
+        "shoes"
+      ],
+      "distractors": [
+        "childrens'"
+      ],
+      "orderMode": "sentence",
+      "hint": "children 是不规则复数，词尾不以 s 结尾，所以所有格要直接加 's！",
+      "explanation": "正确句子：These are the children's new shoes.（不以 s 结尾的复数名词如 children/men/women，所有格直接加 's，所以干扰词 childrens' 是错的。）",
+      "tags": [
+        "连词成句",
+        "名词所有格"
+      ],
+      "enabled": true,
+      "unitId": "gr1_nouns"
+    },
+    {
+      "id": "en_gr_u01_16",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "hard",
+      "type": "multi_choice",
+      "minThinkSec": 4,
+      "prompt": "下面哪些名词变复数时直接加 s？（选出全部正确项）",
+      "options": [
+        "monkey",
+        "photo",
+        "piano",
+        "knife"
+      ],
+      "answers": [
+        "monkey",
+        "photo",
+        "piano"
+      ],
+      "hint": "检查词尾：元音字母 + y 直接加 s；f/fe 结尾怎么变？",
+      "explanation": "monkey（元音 e + y）→ monkeys，photo → photos，piano → pianos；knife 需改 fe 为 ves，变为 knives。",
+      "tags": [
+        "名词复数",
+        "拼写规则"
+      ],
+      "enabled": true,
+      "unitId": "gr1_nouns"
+    },
+    {
+      "id": "en_gr_u01_17",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "hard",
+      "type": "order_tokens",
+      "minThinkSec": 5,
+      "prompt": "连词成句（这是露西和莉莉共用的卧室）：按正确语序点选单词（句末标点已省略，注意有多余干扰词！）。",
+      "tokens": [
+        "This",
+        "is",
+        "Lucy",
+        "and",
+        "Lily's",
+        "bedroom"
+      ],
+      "distractors": [
+        "Lucy's"
+      ],
+      "orderMode": "sentence",
+      "hint": "两人“共同拥有”同一样东西时，只需要在后一个人的名字后面加 's！",
+      "explanation": "正确句子：This is Lucy and Lily's bedroom.（共同拥有单数物品用 A and B's；各自拥有用 A's and B's + 复数名词。）",
+      "tags": [
+        "连词成句",
+        "名词所有格"
+      ],
+      "enabled": true,
+      "unitId": "gr1_nouns"
+    },
+    {
+      "id": "en_gr_u01_18",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "hard",
+      "type": "fill_text",
+      "minThinkSec": 4,
+      "prompt": "用括号内名词的适当形式填空：All the ______ (man) doctors in this hospital are very busy today.",
+      "answer": "men",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "当 man / woman 修饰后面的复数名词时，它们自己也要跟着变成复数哦！",
+      "explanation": "man / woman 作定语修饰复数名词时，前后两个名词都要变为复数，如 men doctors、women teachers。",
+      "tags": [
+        "不规则复数",
+        "复合名词"
+      ],
+      "enabled": true,
+      "unitId": "gr1_nouns"
+    },
+    {
+      "id": "en_gr_u01_19",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "hard",
+      "type": "true_false",
+      "minThinkSec": 3.5,
+      "prompt": "判断句子语法对错：The good news makes everyone in our class happy.",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "正确",
+      "hint": "news 虽然末尾有字母 s，但它是不可数名词还是可数复数？",
+      "explanation": "正确！news（消息/新闻）是不可数名词，作主语时谓语动词要用第三人称单数形式 makes（类似还有 homework、weather）。",
+      "tags": [
+        "不可数名词",
+        "主谓一致"
+      ],
+      "enabled": true,
+      "unitId": "gr1_nouns"
+    },
+    {
+      "id": "en_gr_u02_01",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3,
+      "prompt": "用适当的冠词（a / an / the）填空：We waited for ______ hour at the school gate.",
+      "answer": "an",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "看单词开头的“发音”而不是字母！hour 里的字母 h 不发音哦。",
+      "explanation": "hour 读作 /ˈaʊə/，开头是元音音素，所以前面要用 an（an hour 表示“一个小时”）。",
+      "tags": [
+        "冠词",
+        "a/an辨析"
+      ],
+      "enabled": true,
+      "unitId": "gr2_articles_numerals"
+    },
+    {
+      "id": "en_gr_u02_02",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "easy",
+      "type": "choice",
+      "minThinkSec": 3,
+      "prompt": "A dictionary is ______ useful tool for us.",
+      "options": [
+        "a",
+        "an",
+        "the",
+        "one"
+      ],
+      "answer": "a",
+      "hint": "读一读 useful 的开头音素：是元音还是辅音 /j/？",
+      "explanation": "虽然 useful 以字母 u 开头，但它的读音是 /ˈjuːsfl/，开头是辅音音素 /j/，因此前面用 a。",
+      "tags": [
+        "冠词",
+        "a/an辨析"
+      ],
+      "enabled": true,
+      "unitId": "gr2_articles_numerals"
+    },
+    {
+      "id": "en_gr_u02_03",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "easy",
+      "type": "true_false",
+      "minThinkSec": 2.5,
+      "prompt": "判断句子语法对错：We can see sun in the sky on a clear morning.",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "错误",
+      "hint": "太阳、月亮、地球都是世界上独一无二的事物，前面要加什么词？",
+      "explanation": "错误！世界上独一无二的事物（如 the sun、the moon、the earth）前面必须加定冠词 the，应改为 see the sun。",
+      "tags": [
+        "定冠词the",
+        "独一无二事物"
+      ],
+      "enabled": true,
+      "unitId": "gr2_articles_numerals"
+    },
+    {
+      "id": "en_gr_u02_10",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3,
+      "prompt": "用适当的冠词（a / an / the）填空：I saw a cute dog in the street. ______ dog followed me home.",
+      "answer": "the",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "第一次提到某物用 a/an，第二次再次提到同一个事物用什么冠词？",
+      "explanation": "上文已经提到过 a cute dog，再次特指这只狗时必须用定冠词 the。",
+      "tags": [
+        "定冠词the",
+        "特指用法"
+      ],
+      "enabled": true,
+      "unitId": "gr2_articles_numerals"
+    },
+    {
+      "id": "en_gr_u02_11",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "easy",
+      "type": "true_false",
+      "minThinkSec": 2.5,
+      "prompt": "判断句子语法对错：We usually have breakfast at seven o'clock.",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "正确",
+      "hint": "三餐名词（breakfast / lunch / dinner）前面通常需要加冠词 the 吗？",
+      "explanation": "正确！三餐名词前一般不加冠词（have breakfast/lunch/dinner）；只有在有形容词修饰时可加 a/an（如 have a big breakfast）。",
+      "tags": [
+        "零冠词",
+        "固定搭配"
+      ],
+      "enabled": true,
+      "unitId": "gr2_articles_numerals"
+    },
+    {
+      "id": "en_gr_u02_04",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 3,
+      "prompt": "用括号内基数词的序数词形式填空：May is the ______ (five) month of the year.",
+      "answer": "fifth",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "five 变序数词时，要把 ve 改成 f 再加 th！",
+      "explanation": "“第五”的拼写是 fifth，注意不要写成 fiveth。口诀提醒：五、十二 ve 变 f 再加 th（fifth、twelfth）。",
+      "tags": [
+        "序数词",
+        "拼写规则"
+      ],
+      "enabled": true,
+      "unitId": "gr2_articles_numerals"
+    },
+    {
+      "id": "en_gr_u02_05",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "prompt": "用括号内基数词的序数词形式填空：Our classroom is on the ______ (nine) floor.",
+      "answer": "ninth",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "nine 变序数词时，先去掉末尾的字母 e 再加 th！",
+      "explanation": "“第九”的正确拼写是 ninth（去 e 加 th），千万不要写成 nineth。",
+      "tags": [
+        "序数词",
+        "拼写规则"
+      ],
+      "enabled": true,
+      "unitId": "gr2_articles_numerals"
+    },
+    {
+      "id": "en_gr_u02_06",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "multi_choice",
+      "minThinkSec": 4,
+      "prompt": "下列哪些单词前面应该用不定冠词 an？（选出全部正确项）",
+      "options": [
+        "orange",
+        "hour",
+        "umbrella",
+        "uniform"
+      ],
+      "answers": [
+        "orange",
+        "hour",
+        "umbrella"
+      ],
+      "hint": "看“发音”不看“字母”，读一读哪一个开头是辅音 /j/？",
+      "explanation": "orange、hour、umbrella 都以元音音素开头，用 an；uniform 读作 /ˈjuːnɪfɔːm/，开头是辅音音素 /j/，用 a。",
+      "tags": [
+        "冠词",
+        "a/an辨析"
+      ],
+      "enabled": true,
+      "unitId": "gr2_articles_numerals"
+    },
+    {
+      "id": "en_gr_u02_07",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "true_false",
+      "minThinkSec": 3.5,
+      "prompt": "判断句子语法对错：My sister plays the violin well, and my brother plays basketball after school.",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "正确",
+      "hint": "想一想：西洋乐器前面加不加 the？球类运动前面加不加 the？",
+      "explanation": "正确！西洋乐器前要加 the（play the violin），球类运动前不加冠词（play basketball）。",
+      "tags": [
+        "定冠词the",
+        "零冠词"
+      ],
+      "enabled": true,
+      "unitId": "gr2_articles_numerals"
+    },
+    {
+      "id": "en_gr_u02_12",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 3.5,
+      "prompt": "Jack is ______ honest boy, so everyone trusts him.",
+      "options": [
+        "a",
+        "the",
+        "an",
+        "one"
+      ],
+      "answer": "an",
+      "hint": "仔细听 honest 的读音：开头的字母 h 发音吗？",
+      "explanation": "honest 读作 /ˈɒnɪst/，字母 h 不发音，开头是元音音素，因此前面用 an（类似还有 an hour）。",
+      "tags": [
+        "冠词",
+        "a/an辨析"
+      ],
+      "enabled": true,
+      "unitId": "gr2_articles_numerals"
+    },
+    {
+      "id": "en_gr_u02_13",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "prompt": "用英文单词写出括号内的基数词：There are ______ (40) desks in our new classroom.",
+      "answer": "forty",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "小心拼写陷阱！40 的英文里可没有字母 u 哦！",
+      "explanation": "“四十”的正确拼写是 forty（没有 u），千万不要写成 fourty。对比：four（4）、fourteen（14）、forty（40）。",
+      "tags": [
+        "基数词",
+        "拼写规则"
+      ],
+      "enabled": true,
+      "unitId": "gr2_articles_numerals"
+    },
+    {
+      "id": "en_gr_u02_14",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "prompt": "用括号内基数词的序数词形式填空：August is the ______ (eight) month of the year.",
+      "answer": "eighth",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "eight 末尾已经有字母 t 了，变序数词还需再加一个 t 吗？",
+      "explanation": "eight 变序数词只需直接加 h，写作 eighth，切记不要多写一个 t 变成 eightth。",
+      "tags": [
+        "序数词",
+        "拼写规则"
+      ],
+      "enabled": true,
+      "unitId": "gr2_articles_numerals"
+    },
+    {
+      "id": "en_gr_u02_15",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "multi_choice",
+      "minThinkSec": 4,
+      "prompt": "下列哪些短语的空格处通常“不填”冠词（零冠词）？（选出全部正确项）",
+      "options": [
+        "play ______ chess",
+        "have ______ lunch",
+        "learn ______ Chinese",
+        "play ______ piano"
+      ],
+      "answers": [
+        "play ______ chess",
+        "have ______ lunch",
+        "learn ______ Chinese"
+      ],
+      "hint": "记住：棋类、球类、三餐、语言学科前不加冠词；西洋乐器前要加 the！",
+      "explanation": "play chess（棋类）、have lunch（三餐）、learn Chinese（语言）都不用冠词；西洋乐器必须加 the（play the piano）。",
+      "tags": [
+        "零冠词",
+        "定冠词the"
+      ],
+      "enabled": true,
+      "unitId": "gr2_articles_numerals"
+    },
+    {
+      "id": "en_gr_u02_08",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "hard",
+      "type": "fill_text",
+      "minThinkSec": 4,
+      "prompt": "用括号内基数词的序数词形式填空：Today is my sister's ______ (twenty) birthday. She is twenty years old now.",
+      "answer": "twentieth",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "整十基数词变序数词，要把词尾的 y 改成 ie 再加 th！",
+      "explanation": "twenty 变序数词要改 y 为 ie 再加 th，写作 twentieth。常见特殊序数词还有 first、second、third、fifth、ninth、twelfth。",
+      "tags": [
+        "序数词",
+        "整十变化"
+      ],
+      "enabled": true,
+      "unitId": "gr2_articles_numerals"
+    },
+    {
+      "id": "en_gr_u02_09",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "hard",
+      "type": "order_tokens",
+      "minThinkSec": 5,
+      "prompt": "连词成句（我的生日在五月十二日）：按正确语序点选单词（句末标点已省略，注意有多余干扰词！）。",
+      "tokens": [
+        "My",
+        "birthday",
+        "is",
+        "on",
+        "the",
+        "twelfth",
+        "of",
+        "May"
+      ],
+      "distractors": [
+        "twelve"
+      ],
+      "orderMode": "sentence",
+      "hint": "表达“五月十二日”用 the + 序数词 + of + 月份！",
+      "explanation": "正确句子：My birthday is on the twelfth of May.（日期要用序数词 twelfth 且前面常加 the，干扰词 twelve 是基数词。）",
+      "tags": [
+        "连词成句",
+        "日期与序数词"
+      ],
+      "enabled": true,
+      "unitId": "gr2_articles_numerals"
+    },
+    {
+      "id": "en_gr_u02_16",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "hard",
+      "type": "order_tokens",
+      "minThinkSec": 5,
+      "prompt": "连词成句（公园里有成百上千朵花）：按正确语序点选单词（句末标点已省略，注意有多余干扰词！）。",
+      "tokens": [
+        "There",
+        "are",
+        "hundreds",
+        "of",
+        "flowers",
+        "in",
+        "the",
+        "park"
+      ],
+      "distractors": [
+        "hundred"
+      ],
+      "orderMode": "sentence",
+      "hint": "表示模糊数量“成百上千”时，hundred 必须加 s 并搭配 of 哦！",
+      "explanation": "正确句子：There are hundreds of flowers in the park.（具体数字后 hundred 不加 s，如 three hundred；模糊数量用 hundreds of。）",
+      "tags": [
+        "连词成句",
+        "数词用法"
+      ],
+      "enabled": true,
+      "unitId": "gr2_articles_numerals"
+    },
+    {
+      "id": "en_gr_u02_17",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "hard",
+      "type": "true_false",
+      "minThinkSec": 3.5,
+      "prompt": "判断句子语法对错：There are three hundreds students in Grade Five.",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "错误",
+      "hint": "hundred 前面有具体数字 three 时，还能在词尾加 s 吗？",
+      "explanation": "错误！基数词 + hundred 表示具体数目时，hundred 用单数形式，不加 s，应改为 three hundred students。",
+      "tags": [
+        "基数词",
+        "hundred用法"
+      ],
+      "enabled": true,
+      "unitId": "gr2_articles_numerals"
+    },
+    {
+      "id": "en_gr_u02_18",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "hard",
+      "type": "choice",
+      "minThinkSec": 4,
+      "prompt": "Her brother studies at ______ university in Shenzhen.",
+      "options": [
+        "an",
+        "two",
+        "any",
+        "a"
+      ],
+      "answer": "a",
+      "hint": "读出 university 的第一个音素，是元音还是辅音 /j/？",
+      "explanation": "university 读作 /ˌjuːnɪˈvɜːsəti/，开头是辅音音素 /j/，所以前面用 a（类似还有 a useful book、a uniform）。",
+      "tags": [
+        "冠词",
+        "a/an辨析"
+      ],
+      "enabled": true,
+      "unitId": "gr2_articles_numerals"
+    },
+    {
+      "id": "en_gr_u02_19",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "hard",
+      "type": "true_false",
+      "minThinkSec": 3.5,
+      "prompt": "判断句子语法对错：Today is my first day at the new school.",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "正确",
+      "hint": "序数词 first 前面已经有了形容词性物主代词 my，还需要加 the 吗？",
+      "explanation": "正确！序数词前通常加 the，但当序数词前已有 my / his / Lily's 等限定词时，绝不能再加 the（不能说 my the first day）。",
+      "tags": [
+        "序数词",
+        "零冠词"
+      ],
+      "enabled": true,
+      "unitId": "gr2_articles_numerals"
+    },
+    {
+      "id": "en_gr_u03_01",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "easy",
+      "type": "choice",
+      "minThinkSec": 3,
+      "prompt": "Mr Li is our maths teacher. We all like ______ very much.",
+      "options": [
+        "him",
+        "he",
+        "his",
+        "she"
+      ],
+      "answer": "him",
+      "hint": "空格放在动词 like 后面作宾语，要用人称代词的宾格形式！",
+      "explanation": "动词和介词后面要接宾格代词（me / him / her / us / them），Mr Li 是男性，所以选 him。",
+      "tags": [
+        "人称代词",
+        "主格与宾格"
+      ],
+      "enabled": true,
+      "unitId": "gr3_pronouns"
+    },
+    {
+      "id": "en_gr_u03_02",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3,
+      "prompt": "从括号内选出正确的词填空：Do you have ______ (some / any) English storybooks in your bag?",
+      "answer": "any",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "这是一般疑问句，用来询问“有没有……”，该用 some 还是 any？",
+      "explanation": "some 常用于肯定句，any 常用于否定句和一般疑问句。表示客气请求或邀请（如 Would you like some water?）时例外，仍用 some。",
+      "tags": [
+        "不定代词",
+        "some/any"
+      ],
+      "enabled": true,
+      "unitId": "gr3_pronouns"
+    },
+    {
+      "id": "en_gr_u03_03",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "easy",
+      "type": "true_false",
+      "minThinkSec": 2.5,
+      "prompt": "判断句子语法对错：This are my new pencils on the desk.",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "错误",
+      "hint": "看看后面的动词 are 和名词复数 pencils，指示代词要搭配单数还是复数？",
+      "explanation": "错误！this / that 表示单数，搭配 is；these / those 表示复数，搭配 are。应改为 These are my new pencils on the desk.",
+      "tags": [
+        "指示代词",
+        "主谓一致"
+      ],
+      "enabled": true,
+      "unitId": "gr3_pronouns"
+    },
+    {
+      "id": "en_gr_u03_09",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3,
+      "prompt": "用括号内代词的适当形式填空：Come and play basketball with ______ (I) after school!",
+      "answer": "me",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "空格在介词 with 后面，要用人称代词的宾格形式！",
+      "explanation": "介词 with 后面接宾格代词，I 的宾格是 me（with me 和我一起）。",
+      "tags": [
+        "人称代词",
+        "主格与宾格"
+      ],
+      "enabled": true,
+      "unitId": "gr3_pronouns"
+    },
+    {
+      "id": "en_gr_u03_10",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3,
+      "prompt": "用括号内代词的适当形式填空：Lucy and Ben are classmates. ______ (them) often go home together.",
+      "answer": "they",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "空格在句首作主语，要用人称代词的主格形式哦！",
+      "explanation": "主语位置必须使用主格代词，them 的主格是 they（注意句首首字母习惯大写）。",
+      "tags": [
+        "人称代词",
+        "主格与宾格"
+      ],
+      "enabled": true,
+      "unitId": "gr3_pronouns"
+    },
+    {
+      "id": "en_gr_u03_04",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "prompt": "用括号内代词的适当形式填空：This pink umbrella is not my umbrella. It is ______ (she).",
+      "answer": "hers",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "空格后面没有名词了，需要用表示“她的（雨伞）”的名词性物主代词！",
+      "explanation": "名词性物主代词 = 形容词性物主代词 + 名词，这里相当于 her umbrella，所以填 hers（常见还有 mine / yours / theirs / ours）。",
+      "tags": [
+        "物主代词",
+        "名词性物主代词"
+      ],
+      "enabled": true,
+      "unitId": "gr3_pronouns"
+    },
+    {
+      "id": "en_gr_u03_05",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 3.5,
+      "prompt": "Look at the birds high in the sky! ______ are flying south.",
+      "options": [
+        "This",
+        "That",
+        "These",
+        "Those"
+      ],
+      "answer": "Those",
+      "hint": "高高飞在天空中的鸟儿既“多只（复数）”又“很远”，用哪个指示代词？",
+      "explanation": "birds 是复数且 high in the sky 表示距离较远，所以用表示远指复数的 Those（近指复数用 These）。",
+      "tags": [
+        "指示代词"
+      ],
+      "enabled": true,
+      "unitId": "gr3_pronouns"
+    },
+    {
+      "id": "en_gr_u03_06",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "multi_choice",
+      "minThinkSec": 4,
+      "prompt": "下面哪些是“名词性物主代词”（后面不能再直接跟名词）？（选出全部正确项）",
+      "options": [
+        "mine",
+        "yours",
+        "theirs",
+        "their"
+      ],
+      "answers": [
+        "mine",
+        "yours",
+        "theirs"
+      ],
+      "hint": "试着把它们放在“This book is ______.”后面，看哪一个读不通！",
+      "explanation": "mine、yours、theirs 都是名词性物主代词，可以单独使用；their 是形容词性物主代词，后面必须加名词（如 their book）。",
+      "tags": [
+        "物主代词",
+        "词性辨析"
+      ],
+      "enabled": true,
+      "unitId": "gr3_pronouns"
+    },
+    {
+      "id": "en_gr_u03_11",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "true_false",
+      "minThinkSec": 3,
+      "prompt": "判断句子语法对错：Look at the cat! It's tail is long and soft.",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "错误",
+      "hint": "仔细看撇号：It's 是什么意思？表示“它的”该怎么写？",
+      "explanation": "错误！It's 是 It is 的缩写；表示“它的”形容词性物主代词写作 its（没有撇号），应改为 Its tail is long and soft。",
+      "tags": [
+        "物主代词",
+        "it's/its辨析"
+      ],
+      "enabled": true,
+      "unitId": "gr3_pronouns"
+    },
+    {
+      "id": "en_gr_u03_12",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 3.5,
+      "prompt": "That red bike is not yours. It is ______.",
+      "options": [
+        "ours",
+        "their",
+        "them",
+        "our"
+      ],
+      "answer": "ours",
+      "hint": "空格后面没有名词了，需要能单独使用的“名词性物主代词”！",
+      "explanation": "ours 相当于 our bike（名词性物主代词）；our 和 their 后面必须接名词；them 是宾格代词，不符合“是……的”语义。",
+      "tags": [
+        "物主代词",
+        "名词性物主代词"
+      ],
+      "enabled": true,
+      "unitId": "gr3_pronouns"
+    },
+    {
+      "id": "en_gr_u03_13",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "prompt": "用括号内代词的反身代词填空：Help ______ (you) to some fresh fruit, Tom!",
+      "answer": "yourself",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "固定表达 Help yourself to... 表示“请随便吃……”，这里对象是 Tom 一个人。",
+      "explanation": "对单数对象说“请自便”用 yourself；如果是对多个人（如 children）说，则用复数反身代词 yourselves。",
+      "tags": [
+        "反身代词",
+        "固定搭配"
+      ],
+      "enabled": true,
+      "unitId": "gr3_pronouns"
+    },
+    {
+      "id": "en_gr_u03_14",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "true_false",
+      "minThinkSec": 3,
+      "prompt": "判断句子语法对错：There isn't any water in the glass now.",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "正确",
+      "hint": "这是一个否定句（isn't），后面用 any 搭配不可数名词 water 对不对？",
+      "explanation": "正确！否定句中表示“一些/任何”通常用 any，且 water 不可数所以搭配 isn't。",
+      "tags": [
+        "不定代词",
+        "some/any"
+      ],
+      "enabled": true,
+      "unitId": "gr3_pronouns"
+    },
+    {
+      "id": "en_gr_u03_15",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "multi_choice",
+      "minThinkSec": 4,
+      "prompt": "下面哪些是“人称代词宾格”，可以放在动词或介词后面？（选出全部正确项）",
+      "options": [
+        "me",
+        "us",
+        "him",
+        "they"
+      ],
+      "answers": [
+        "me",
+        "us",
+        "him"
+      ],
+      "hint": "试着把它们放进“Look at ______.”里，看哪个说不通！",
+      "explanation": "me（我）、us（我们）、him（他）都是宾格；they 是主格，它的宾格是 them。",
+      "tags": [
+        "人称代词",
+        "主格与宾格"
+      ],
+      "enabled": true,
+      "unitId": "gr3_pronouns"
+    },
+    {
+      "id": "en_gr_u03_07",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "hard",
+      "type": "order_tokens",
+      "minThinkSec": 5,
+      "prompt": "连词成句（我们的教室比他们的大得多）：按正确语序点选单词（句末标点已省略，注意有多余干扰词！）。",
+      "tokens": [
+        "Our",
+        "classroom",
+        "is",
+        "much",
+        "bigger",
+        "than",
+        "theirs"
+      ],
+      "distractors": [
+        "their"
+      ],
+      "orderMode": "sentence",
+      "hint": "句末没有名词，表示“他们的教室”要用名词性物主代词！",
+      "explanation": "正确句子：Our classroom is much bigger than theirs.（前面 Our 后跟名词 classroom，句末 theirs 相当于 their classroom。）",
+      "tags": [
+        "连词成句",
+        "物主代词"
+      ],
+      "enabled": true,
+      "unitId": "gr3_pronouns"
+    },
+    {
+      "id": "en_gr_u03_08",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "hard",
+      "type": "true_false",
+      "minThinkSec": 3.5,
+      "prompt": "判断句子语法对错：Would you like some juice with your lunch?",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "正确",
+      "hint": "这是一个礼貌地招待别人的问句，希望对方说“好的”，该用 some 还是 any？",
+      "explanation": "正确！在表示邀请、建议或客气请求的问句（Would you like...? / Can I have...?）中，常用 some 而不用 any。",
+      "tags": [
+        "some/any",
+        "特殊用法"
+      ],
+      "enabled": true,
+      "unitId": "gr3_pronouns"
+    },
+    {
+      "id": "en_gr_u03_16",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "hard",
+      "type": "order_tokens",
+      "minThinkSec": 5,
+      "prompt": "连词成句（出门前请把它穿上）：按正确语序点选单词（句末标点已省略，注意有多余干扰词！）。",
+      "tokens": [
+        "Please",
+        "put",
+        "it",
+        "on",
+        "before",
+        "going",
+        "out"
+      ],
+      "distractors": [
+        "its"
+      ],
+      "orderMode": "sentence",
+      "hint": "代词 it 放在动词 + 副词短语（put on）作宾语时，要夹在中间哦！",
+      "explanation": "正确句子：Please put it on before going out.（类似短语还有 pick them up、turn it off，人称代词宾格必须放中间。）",
+      "tags": [
+        "连词成句",
+        "代词位置"
+      ],
+      "enabled": true,
+      "unitId": "gr3_pronouns"
+    },
+    {
+      "id": "en_gr_u03_17",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "hard",
+      "type": "choice",
+      "minThinkSec": 4,
+      "prompt": "I have two sisters. ______ of them like drawing.",
+      "options": [
+        "All",
+        "Both",
+        "One",
+        "Every"
+      ],
+      "answer": "Both",
+      "hint": "two sisters 表示“两个”，英语中表示“两者都”用哪个词？",
+      "explanation": "Both 用于“两者都”，谓语动词用复数 like；All 用于三者及以上；One 作主语谓语应用单数 likes；Every 不能接 of。",
+      "tags": [
+        "不定代词",
+        "both/all"
+      ],
+      "enabled": true,
+      "unitId": "gr3_pronouns"
+    },
+    {
+      "id": "en_gr_u03_18",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "hard",
+      "type": "true_false",
+      "minThinkSec": 3.5,
+      "prompt": "判断句子语法对错：He gave the tickets to Sally and I.",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "错误",
+      "hint": "介词 to 后面的宾语有两个人（Sally 和“我”），“我”该用主格还是宾格？",
+      "explanation": "错误！介词 to 后面接宾语，并列人称代词也必须用宾格形式，应改为 to Sally and me。",
+      "tags": [
+        "人称代词",
+        "主格与宾格"
+      ],
+      "enabled": true,
+      "unitId": "gr3_pronouns"
+    },
+    {
+      "id": "en_gr_u03_19",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "hard",
+      "type": "fill_text",
+      "minThinkSec": 4,
+      "prompt": "从括号内选择正确的词填空：I have ______ (anything / something) interesting to tell you.",
+      "answer": "something",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "这是一个肯定句，想表达“一些有趣的事情”，用 something 还是 anything？",
+      "explanation": "something 常用于肯定句，anything 常用于否定句和疑问句；且形容词（interesting）要放在复合不定代词的后面。",
+      "tags": [
+        "不定代词",
+        "语序规则"
+      ],
+      "enabled": true,
+      "unitId": "gr3_pronouns"
+    },
+    {
+      "id": "en_gr_u04_01",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3,
+      "prompt": "从括号内选择正确的介词填空：The library opens ______ (in / on / at) half past eight in the morning.",
+      "answer": "at",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "具体到某一个时刻（几点几分）前面要用哪个时间介词？",
+      "explanation": "具体时刻前用 at（如 at half past eight、at seven o'clock）；某一天用 on；月份、年份、季节和泛指早中晚用 in。",
+      "tags": [
+        "时间介词",
+        "in/on/at"
+      ],
+      "enabled": true,
+      "unitId": "gr4_prepositions"
+    },
+    {
+      "id": "en_gr_u04_02",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "easy",
+      "type": "choice",
+      "minThinkSec": 3,
+      "prompt": "My home is near the school, so I always go to school ______ foot.",
+      "options": [
+        "by",
+        "on",
+        "in",
+        "at"
+      ],
+      "answer": "on",
+      "hint": "注意！“坐公交/坐地铁”用 by bus / by underground，“步行”是固定搭配哦！",
+      "explanation": "乘坐交通工具常用 by + 交通工具（如 by bus、by bike），但“步行”是固定搭配 on foot。",
+      "tags": [
+        "交通介词",
+        "固定搭配"
+      ],
+      "enabled": true,
+      "unitId": "gr4_prepositions"
+    },
+    {
+      "id": "en_gr_u04_03",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "easy",
+      "type": "true_false",
+      "minThinkSec": 2.5,
+      "prompt": "判断句子语法对错：Children's Day is on June.",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "错误",
+      "hint": "这里只有月份 June，没有具体到几号！",
+      "explanation": "错误！月份前用 in（in June），具体到某一天才用 on（on June 1st）。",
+      "tags": [
+        "时间介词",
+        "in/on/at"
+      ],
+      "enabled": true,
+      "unitId": "gr4_prepositions"
+    },
+    {
+      "id": "en_gr_u04_10",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3,
+      "prompt": "从括号内选择正确的介词填空：It often snows heavily ______ (in / on / at) winter in Harbin.",
+      "answer": "in",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "季节（spring / summer / autumn / winter）前面要用哪个时间介词？",
+      "explanation": "月份、年份、季节等较长的时间段前面用介词 in（如 in winter、in 2026）。",
+      "tags": [
+        "时间介词",
+        "in/on/at"
+      ],
+      "enabled": true,
+      "unitId": "gr4_prepositions"
+    },
+    {
+      "id": "en_gr_u04_11",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "easy",
+      "type": "true_false",
+      "minThinkSec": 3,
+      "prompt": "判断句子语法对错：The stars shine brightly in the sky at night.",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "正确",
+      "hint": "回想固定搭配：早中晚用 in，那“在夜里”和“在正午”用什么介词？",
+      "explanation": "正确！“在正午”用 at noon，“在夜晚”用 at night（而 in the morning/afternoon/evening 用 in）。",
+      "tags": [
+        "时间介词",
+        "固定搭配"
+      ],
+      "enabled": true,
+      "unitId": "gr4_prepositions"
+    },
+    {
+      "id": "en_gr_u04_04",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "multi_choice",
+      "minThinkSec": 4,
+      "prompt": "下列哪些时间表达前面应该用介词 on？（选出全部正确项）",
+      "options": [
+        "Monday morning",
+        "June 1st",
+        "September",
+        "National Day"
+      ],
+      "answers": [
+        "Monday morning",
+        "June 1st",
+        "National Day"
+      ],
+      "hint": "记住口诀：具体某天（包括具体某天的早中晚和某一天节日）用 on，只有月份用 in！",
+      "explanation": "Monday morning（具体某天上午）、June 1st（具体日期）、National Day（国庆节当天）都用 on；September 是月份，要用 in September。",
+      "tags": [
+        "时间介词",
+        "in/on/at"
+      ],
+      "enabled": true,
+      "unitId": "gr4_prepositions"
+    },
+    {
+      "id": "en_gr_u04_05",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "prompt": "填 1 个表示方位的介词：In the photo, Sam is standing ______ his father and his mother.",
+      "answer": "between",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "注意后面搭配的 and！表示“在两者之间”用哪个介词？",
+      "explanation": "固定搭配 between A and B 表示“在 A 和 B 之间”。常见方位词还有 under（在下面）、behind（在后面）、next to（紧邻）、in front of（在前面）。",
+      "tags": [
+        "方位介词"
+      ],
+      "enabled": true,
+      "unitId": "gr4_prepositions"
+    },
+    {
+      "id": "en_gr_u04_06",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 3.5,
+      "prompt": "Thank you very much ______ helping me clean the classroom.",
+      "options": [
+        "with",
+        "from",
+        "for",
+        "into"
+      ],
+      "answer": "for",
+      "hint": "“因某事而感谢你”是固定搭配 Thank you for ...。",
+      "explanation": "Thank you for doing sth. 表示“感谢你做某事”，for 后跟名词或动词 -ing 形式。",
+      "tags": [
+        "常用介词",
+        "固定搭配"
+      ],
+      "enabled": true,
+      "unitId": "gr4_prepositions"
+    },
+    {
+      "id": "en_gr_u04_12",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 3.5,
+      "prompt": "Look! There are many sweet red apples ______ the tree.",
+      "options": [
+        "in",
+        "at",
+        "on",
+        "by"
+      ],
+      "answer": "on",
+      "hint": "苹果是“长在树上”本身的一部分，还是像小鸟一样“停在树枝间”？",
+      "explanation": "长在树上的果实、叶子用 on the tree；外来停留在树上的事物（如小鸟、风筝）用 in the tree。",
+      "tags": [
+        "方位介词",
+        "in/on辨析"
+      ],
+      "enabled": true,
+      "unitId": "gr4_prepositions"
+    },
+    {
+      "id": "en_gr_u04_13",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "prompt": "填 1 个英文单词补全方位短语：A tall boy is sitting in ______ of me, so I can't see the board.",
+      "answer": "front",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "他挡住了黑板，说明他坐在我的“前面”，对应短语 in ______ of。",
+      "explanation": "固定方位短语 in front of 表示“在……（外部）前面”，中间填 front。",
+      "tags": [
+        "方位介词",
+        "固定搭配"
+      ],
+      "enabled": true,
+      "unitId": "gr4_prepositions"
+    },
+    {
+      "id": "en_gr_u04_14",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 4,
+      "prompt": "从括号内选择正确的介词填空：Her father goes to work ______ (by / on / in) his own car every day.",
+      "answer": "in",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "注意 car 前面多了 his own 限定词！by car 中间不能加任何词哦。",
+      "explanation": "by + 交通工具中间不加冠词或物主代词（如 by car）；当有 a/the/his 等限定词时，小汽车/出租车用 in（in his own car）。",
+      "tags": [
+        "交通介词",
+        "by/in辨析"
+      ],
+      "enabled": true,
+      "unitId": "gr4_prepositions"
+    },
+    {
+      "id": "en_gr_u04_15",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "true_false",
+      "minThinkSec": 3.5,
+      "prompt": "判断句子语法对错：We will visit our grandparents on next Sunday.",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "错误",
+      "hint": "当星期或时间名词前面出现 next / last / this / every 时，还能再加 on 吗？",
+      "explanation": "错误！在 this / that / next / last / every + 时间名词前面，不再加介词 in / on / at，应直接说 next Sunday。",
+      "tags": [
+        "时间介词",
+        "零介词"
+      ],
+      "enabled": true,
+      "unitId": "gr4_prepositions"
+    },
+    {
+      "id": "en_gr_u04_07",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "hard",
+      "type": "order_tokens",
+      "minThinkSec": 5,
+      "prompt": "连词成句（我的学校后面有一个大公园）：按正确语序点选单词（句末标点已省略，注意有多余干扰词！）。",
+      "tokens": [
+        "There",
+        "is",
+        "a",
+        "big",
+        "park",
+        "behind",
+        "my",
+        "school"
+      ],
+      "distractors": [
+        "between"
+      ],
+      "orderMode": "sentence",
+      "hint": "behind 后面可以直接跟一个地点，between 必须搭配“A and B”哦！",
+      "explanation": "正确句子：There is a big park behind my school.（干扰词 between 需要两个对象，不能只接 my school。）",
+      "tags": [
+        "连词成句",
+        "方位介词"
+      ],
+      "enabled": true,
+      "unitId": "gr4_prepositions"
+    },
+    {
+      "id": "en_gr_u04_08",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "hard",
+      "type": "fill_text",
+      "minThinkSec": 4,
+      "prompt": "从括号内选择正确的介词填空：Please write your name ______ (with / in / to) a blue pen.",
+      "answer": "with",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "表示“使用某种具体工具（一支蓝笔）”要用哪个介词？",
+      "explanation": "使用具体的工具做某事用 with（如 with a pen、with chopsticks）。to 多表示方向或对象（如 write to me）。",
+      "tags": [
+        "常用介词",
+        "with用法"
+      ],
+      "enabled": true,
+      "unitId": "gr4_prepositions"
+    },
+    {
+      "id": "en_gr_u04_09",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "hard",
+      "type": "true_false",
+      "minThinkSec": 3.5,
+      "prompt": "判断句子语法对错：Lucy lives in Shenzhen, and her brother is waiting at the bus stop.",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "正确",
+      "hint": "大城市（Shenzhen）前面用 in，小地点/点状位置（the bus stop）前面用 at。",
+      "explanation": "正确！表示地点时，in 用于较大的范围（国家、城市等），at 用于较小的具体地点（车站、门口等）。",
+      "tags": [
+        "地点介词",
+        "in/on/at"
+      ],
+      "enabled": true,
+      "unitId": "gr4_prepositions"
+    },
+    {
+      "id": "en_gr_u04_16",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "hard",
+      "type": "multi_choice",
+      "minThinkSec": 4,
+      "prompt": "下列哪些时间表达前面应该用介词 at？（选出全部正确项）",
+      "options": [
+        "6:30 p.m.",
+        "noon",
+        "midnight",
+        "December"
+      ],
+      "answers": [
+        "6:30 p.m.",
+        "noon",
+        "midnight"
+      ],
+      "hint": "记住：具体时刻和正午/午夜点状时间用 at，月份用 in！",
+      "explanation": "at 6:30 p.m.（具体时刻）、at noon（正午）、at midnight（午夜）都用 at；December 是月份，要用 in December。",
+      "tags": [
+        "时间介词",
+        "in/on/at"
+      ],
+      "enabled": true,
+      "unitId": "gr4_prepositions"
+    },
+    {
+      "id": "en_gr_u04_17",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "hard",
+      "type": "order_tokens",
+      "minThinkSec": 5,
+      "prompt": "连词成句（他擅长踢足球）：按正确语序点选单词（句末标点已省略，注意有多余干扰词！）。",
+      "tokens": [
+        "He",
+        "is",
+        "good",
+        "at",
+        "playing",
+        "football"
+      ],
+      "distractors": [
+        "play"
+      ],
+      "orderMode": "sentence",
+      "hint": "介词 at 后面接动词时，必须使用动名词（-ing）形式！",
+      "explanation": "正确句子：He is good at playing football.（固定短语 be good at + 名词/V-ing，表示“擅长做某事”。）",
+      "tags": [
+        "连词成句",
+        "固定搭配"
+      ],
+      "enabled": true,
+      "unitId": "gr4_prepositions"
+    },
+    {
+      "id": "en_gr_u04_18",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "hard",
+      "type": "choice",
+      "minThinkSec": 3.5,
+      "prompt": "Can you say this sentence ______ English, please?",
+      "options": [
+        "with",
+        "from",
+        "into",
+        "in"
+      ],
+      "answer": "in",
+      "hint": "表示“用某种语言说/写”，要搭配哪个介词呢？",
+      "explanation": "表达“用某种语言”固定用介词 in（如 in English、in Chinese）；with 多用于具体工具（with a pen）。",
+      "tags": [
+        "常用介词",
+        "固定搭配"
+      ],
+      "enabled": true,
+      "unitId": "gr4_prepositions"
+    },
+    {
+      "id": "en_gr_u04_19",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "hard",
+      "type": "true_false",
+      "minThinkSec": 3,
+      "prompt": "判断句子语法对错：Hurry up, or we will be late for the morning class.",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "正确",
+      "hint": "检查一下固定短语“做某事迟到”后面搭配的介词是不是 for？",
+      "explanation": "正确！be late for + 名词 表示“……迟到”，如 be late for school / class。",
+      "tags": [
+        "常用介词",
+        "固定搭配"
+      ],
+      "enabled": true,
+      "unitId": "gr4_prepositions"
+    },
+    {
+      "id": "en_gr_u05_01",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3,
+      "prompt": "用括号内形容词的适当形式填空：My father is ______ (tall) than my mother.",
+      "answer": "taller",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "看到句中的 than（比），说明要用形容词比较级！",
+      "explanation": "than 是比较级的标志词，单音节词 tall 的比较级直接加 er，变为 taller。",
+      "tags": [
+        "比较级",
+        "规则变化"
+      ],
+      "enabled": true,
+      "unitId": "gr5_adj_adv"
+    },
+    {
+      "id": "en_gr_u05_02",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "easy",
+      "type": "true_false",
+      "minThinkSec": 3,
+      "prompt": "判断句子语法对错：The snail moves very slowly along the leaf.",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "正确",
+      "hint": "看看 slowly 修饰的是名词还是动词 moves？",
+      "explanation": "正确！副词 slowly（慢慢地）用来修饰实义动词 moves（移动）。形容词 slow 才用来修饰名词（如 a slow snail）。",
+      "tags": [
+        "形容词与副词"
+      ],
+      "enabled": true,
+      "unitId": "gr5_adj_adv"
+    },
+    {
+      "id": "en_gr_u05_03",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "easy",
+      "type": "choice",
+      "minThinkSec": 3.5,
+      "prompt": "Tom sings ______ than Jack in the music class.",
+      "options": [
+        "better",
+        "gooder",
+        "well",
+        "good"
+      ],
+      "answer": "better",
+      "hint": "句中有 than，good 和 well 的比较级是不规则变化哦！",
+      "explanation": "good 和 well 的比较级都是 better，最高级都是 best（good-better-best / well-better-best）。",
+      "tags": [
+        "比较级",
+        "不规则变化"
+      ],
+      "enabled": true,
+      "unitId": "gr5_adj_adv"
+    },
+    {
+      "id": "en_gr_u05_09",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3,
+      "prompt": "用括号内词语的副词形式填空：The children are reading books ______ (quiet) in the library.",
+      "answer": "quietly",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "空格用来修饰动作 reading，一般形容词变副词怎么加词尾？",
+      "explanation": "大多数形容词直接加 ly 变为副词（quiet → quietly，修饰动词 reading 表示“安静地读书”）。",
+      "tags": [
+        "形容词与副词",
+        "拼写规则"
+      ],
+      "enabled": true,
+      "unitId": "gr5_adj_adv"
+    },
+    {
+      "id": "en_gr_u05_10",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "easy",
+      "type": "true_false",
+      "minThinkSec": 3,
+      "prompt": "判断句子语法对错：The cheetah runs very fastly across the grass.",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "错误",
+      "hint": "fast 变副词需要加 ly 吗？回想一下英语里有没有 fastly 这个词！",
+      "explanation": "错误！fast 本身既可以作形容词也可以作副词，英语中不存在 fastly，应改为 runs very fast。",
+      "tags": [
+        "形容词与副词",
+        "易错词"
+      ],
+      "enabled": true,
+      "unitId": "gr5_adj_adv"
+    },
+    {
+      "id": "en_gr_u05_04",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "prompt": "用括号内形容词的适当形式填空：This winter coat is ______ (big) than that blue jacket.",
+      "answer": "bigger",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "重读闭音节词（辅-元-辅结尾）变比较级，要先双写末尾字母！",
+      "explanation": "big 是“辅音 + 元音 + 辅音”结尾的重读闭音节形容词，比较级要先双写 g 再加 er，写作 bigger。",
+      "tags": [
+        "比较级",
+        "双写规则"
+      ],
+      "enabled": true,
+      "unitId": "gr5_adj_adv"
+    },
+    {
+      "id": "en_gr_u05_05",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "multi_choice",
+      "minThinkSec": 4,
+      "prompt": "下列哪些形容词变比较级时，需要先双写末尾辅音字母再加 er？（选出全部正确项）",
+      "options": [
+        "thin",
+        "hot",
+        "big",
+        "cold"
+      ],
+      "answers": [
+        "thin",
+        "hot",
+        "big"
+      ],
+      "hint": "找末尾是“单个元音字母 + 单个辅音字母”的词！",
+      "explanation": "thin → thinner、hot → hotter、big → bigger 都需要双写末尾辅音字母再加 er；cold 末尾是两个辅音字母 ld，直接加 er（colder）。",
+      "tags": [
+        "比较级",
+        "双写规则"
+      ],
+      "enabled": true,
+      "unitId": "gr5_adj_adv"
+    },
+    {
+      "id": "en_gr_u05_06",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "prompt": "用括号内形容词的适当形式填空：Lesson Five is ______ (easy) than Lesson Four.",
+      "answer": "easier",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "easy 以“辅音字母 + y”结尾，变比较级时 y 要怎么变？",
+      "explanation": "以“辅音字母 + y”结尾的形容词变比较级，改 y 为 i 再加 er，所以 easy 变为 easier（最高级 easiest）。",
+      "tags": [
+        "比较级",
+        "y变ier"
+      ],
+      "enabled": true,
+      "unitId": "gr5_adj_adv"
+    },
+    {
+      "id": "en_gr_u05_11",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "prompt": "用括号内词语的副词形式填空：The kids smiled ______ (happy) when they saw the giant panda.",
+      "answer": "happily",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "happy 以“辅音字母 + y”结尾，变副词时 y 要怎么变化？",
+      "explanation": "以“辅音字母 + y”结尾的形容词变副词时，改 y 为 i 再加 ly，所以 happy → happily。",
+      "tags": [
+        "形容词与副词",
+        "拼写规则"
+      ],
+      "enabled": true,
+      "unitId": "gr5_adj_adv"
+    },
+    {
+      "id": "en_gr_u05_12",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 3.5,
+      "prompt": "This box is as ______ as that one.",
+      "options": [
+        "heavy",
+        "heavier",
+        "lighter",
+        "biggest"
+      ],
+      "answer": "heavy",
+      "hint": "固定结构 as ... as（和……一样）中间必须用形容词的什么形式？",
+      "explanation": "as + 形容词/副词原级 + as 表示“和……一样……”，中间不能用比较级或最高级，所以选 heavy。",
+      "tags": [
+        "原级比较",
+        "固定搭配"
+      ],
+      "enabled": true,
+      "unitId": "gr5_adj_adv"
+    },
+    {
+      "id": "en_gr_u05_13",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "prompt": "用括号内形容词的适当形式填空：The giraffe is the ______ (tall) animal on land.",
+      "answer": "tallest",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "前面有 the，范围是 on land（陆地上所有动物中），要用最高级！",
+      "explanation": "表示三者及以上之中“最……”用最高级，the + tall + est = the tallest。",
+      "tags": [
+        "最高级",
+        "规则变化"
+      ],
+      "enabled": true,
+      "unitId": "gr5_adj_adv"
+    },
+    {
+      "id": "en_gr_u05_14",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "true_false",
+      "minThinkSec": 3.5,
+      "prompt": "判断句子语法对错：My cousin is much taller than me this year.",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "正确",
+      "hint": "修饰比较级 taller 表示“高得多”，前面用 much 对不对？",
+      "explanation": "正确！much / a little / even 可以用来修饰比较级（如 much taller）；切记不能用 more 或 very 修饰单音节比较级（不能说 more taller 或 very taller）。",
+      "tags": [
+        "比较级",
+        "程度副词"
+      ],
+      "enabled": true,
+      "unitId": "gr5_adj_adv"
+    },
+    {
+      "id": "en_gr_u05_15",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "multi_choice",
+      "minThinkSec": 4,
+      "prompt": "下面哪些词既可以作形容词，也可以作副词（词形不变）？（选出全部正确项）",
+      "options": [
+        "fast",
+        "hard",
+        "late",
+        "kind"
+      ],
+      "answers": [
+        "fast",
+        "hard",
+        "late"
+      ],
+      "hint": "想一想哪个词想表达“友善地”时，必须要在词尾加 ly？",
+      "explanation": "fast、hard、late 都同形兼具形容词和副词词性（run fast / work hard / get up late）；kind 只能作形容词，副词是 kindly。",
+      "tags": [
+        "形容词与副词",
+        "词性辨析"
+      ],
+      "enabled": true,
+      "unitId": "gr5_adj_adv"
+    },
+    {
+      "id": "en_gr_u05_07",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "hard",
+      "type": "order_tokens",
+      "minThinkSec": 5,
+      "prompt": "连词成句（飞机比自行车贵）：按正确语序点选单词（句末标点已省略，注意有多余干扰词！）。",
+      "tokens": [
+        "Planes",
+        "are",
+        "more",
+        "expensive",
+        "than",
+        "bikes"
+      ],
+      "distractors": [
+        "expensiver"
+      ],
+      "orderMode": "sentence",
+      "hint": "expensive 是多音节词，比较级要在前面加 more 还是在词尾加 er？",
+      "explanation": "正确句子：Planes are more expensive than bikes.（多音节和部分双音节词变比较级在前面加 more，最高级加 most，所以干扰词 expensiver 不存在。）",
+      "tags": [
+        "连词成句",
+        "多音节比较级"
+      ],
+      "enabled": true,
+      "unitId": "gr5_adj_adv"
+    },
+    {
+      "id": "en_gr_u05_08",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "hard",
+      "type": "choice",
+      "minThinkSec": 4.5,
+      "prompt": "Yesterday's weather was the ______ of the whole week. It rained heavily all day.",
+      "options": [
+        "worse",
+        "badder",
+        "worst",
+        "least"
+      ],
+      "answer": "worst",
+      "hint": "前面有 the，后面是范围 of the whole week，说明要用最高级哦！",
+      "explanation": "of the whole week 提示三者及以上比较，要用最高级；bad 的不规则变化是 bad → worse → worst。同理：many/much → more → most。",
+      "tags": [
+        "最高级",
+        "不规则变化"
+      ],
+      "enabled": true,
+      "unitId": "gr5_adj_adv"
+    },
+    {
+      "id": "en_gr_u05_16",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "hard",
+      "type": "order_tokens",
+      "minThinkSec": 5,
+      "prompt": "连词成句（他跑得比我快得多）：按正确语序点选单词（句末标点已省略，注意有多余干扰词！）。",
+      "tokens": [
+        "He",
+        "runs",
+        "much",
+        "faster",
+        "than",
+        "me"
+      ],
+      "distractors": [
+        "very"
+      ],
+      "orderMode": "sentence",
+      "hint": "用来修饰比较级 faster（表示“快得多”）的是 much 而不是 very！",
+      "explanation": "正确句子：He runs much faster than me.（very 修饰原级，much / a little 修饰比较级。）",
+      "tags": [
+        "连词成句",
+        "比较级"
+      ],
+      "enabled": true,
+      "unitId": "gr5_adj_adv"
+    },
+    {
+      "id": "en_gr_u05_17",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "hard",
+      "type": "choice",
+      "minThinkSec": 4,
+      "prompt": "Tim has the ______ books in our class. He loves reading.",
+      "options": [
+        "more",
+        "most",
+        "many",
+        "much"
+      ],
+      "answer": "most",
+      "hint": "the + 最高级 + 范围（in our class）！many 的最高级是什么？",
+      "explanation": "many/much 的不规则变化是 many/much → more → most，在全班范围内比较要用最高级 the most。",
+      "tags": [
+        "最高级",
+        "不规则变化"
+      ],
+      "enabled": true,
+      "unitId": "gr5_adj_adv"
+    },
+    {
+      "id": "en_gr_u05_18",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "hard",
+      "type": "true_false",
+      "minThinkSec": 4,
+      "prompt": "判断句子语法对错：This storybook is very interesting, and I am interested in it.",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "正确",
+      "hint": "检查 -ing 和 -ed 形容词的用法：修饰物（storybook）和修饰人（I）分别用哪个？",
+      "explanation": "正确！以 -ing 结尾的形容词（interesting）常修饰事物“有趣的 / 令人感兴趣的”；以 -ed 结尾（interested）常形容人的感受“感到有趣的”，固定搭配 be interested in。",
+      "tags": [
+        "形容词辨析",
+        "-ing/-ed"
+      ],
+      "enabled": true,
+      "unitId": "gr5_adj_adv"
+    },
+    {
+      "id": "en_gr_u05_19",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "hard",
+      "type": "fill_text",
+      "minThinkSec": 4,
+      "prompt": "用括号内词语的副词形式填空：Amy plays the piano very ______ (good).",
+      "answer": "well",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "good 是形容词，修饰动词 plays（弹得好）需要用它的副词形式哦！",
+      "explanation": "good 的副词形式是 well（plays the piano very well）；good 用来修饰名词（a good pianist）。",
+      "tags": [
+        "形容词与副词",
+        "good/well辨析"
+      ],
+      "enabled": true,
+      "unitId": "gr5_adj_adv"
+    },
+    {
+      "id": "en_gr_u06_01",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "easy",
+      "type": "choice",
+      "minThinkSec": 3,
+      "prompt": "My parents and I ______ always happy on weekends.",
+      "options": [
+        "is",
+        "are",
+        "am",
+        "isn't"
+      ],
+      "answer": "are",
+      "hint": "主语是 My parents and I（我和爸妈），一共好几个人，是复数哦！",
+      "explanation": "My parents and I 表示复数概念“我们”，一般现在时 be 动词要用 are（不能只盯着离空格最近的 I 去选 am！）。",
+      "tags": [
+        "一般现在时",
+        "be动词"
+      ],
+      "enabled": true,
+      "unitId": "gr6_present_simple"
+    },
+    {
+      "id": "en_gr_u06_02",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3,
+      "prompt": "用括号内动词的适当形式填空：Ben always ______ (study) English after dinner.",
+      "answer": "studies",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "always 提示一般现在时，主语 Ben 是三单，study 以“辅音字母 + y”结尾。",
+      "explanation": "一般现在时第三人称单数主语后，以“辅音字母 + y”结尾的动词需改 y 为 i 再加 es，所以 study 变为 studies。",
+      "tags": [
+        "一般现在时",
+        "第三人称单数"
+      ],
+      "enabled": true,
+      "unitId": "gr6_present_simple"
+    },
+    {
+      "id": "en_gr_u06_03",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "easy",
+      "type": "true_false",
+      "minThinkSec": 3,
+      "prompt": "判断句子语法对错：Are you often read comic books in the evening?",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "错误",
+      "hint": "句子里已经有实义动词 read 了，还能直接用 Are 开头提问吗？",
+      "explanation": "错误！一般现在时含实义动词（read）的疑问句要请助动词 do/does 帮忙，主语是 you，应改为 Do you often read comic books...。",
+      "tags": [
+        "一般现在时",
+        "助动词"
+      ],
+      "enabled": true,
+      "unitId": "gr6_present_simple"
+    },
+    {
+      "id": "en_gr_u06_09",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "prompt": "用括号内词语的正确形式填空（可填缩写或完整形式）：They ______ (not like) spicy food.",
+      "answer": "don't like",
+      "accept": [
+        "do not like"
+      ],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "主语 They 是复数，一般现在时的否定句要请哪个助动词来帮忙？",
+      "explanation": "非第三人称单数主语（I/we/you/they/复数）在一般现在时的否定句中用 don't / do not + 动词原形。",
+      "tags": [
+        "一般现在时",
+        "否定句"
+      ],
+      "enabled": true,
+      "unitId": "gr6_present_simple"
+    },
+    {
+      "id": "en_gr_u06_10",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3,
+      "prompt": "用适当的 be 动词（am / is / are）填空：The milk on the table ______ fresh and warm.",
+      "answer": "is",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "找出真正的中心主语 The milk，它是可数还是不可数名词？",
+      "explanation": "中心主语 milk 是不可数名词，看作单数第三人称，一般现在时 be 动词用 is。",
+      "tags": [
+        "一般现在时",
+        "be动词"
+      ],
+      "enabled": true,
+      "unitId": "gr6_present_simple"
+    },
+    {
+      "id": "en_gr_u06_04",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 4,
+      "prompt": "用括号内词语的正确形式填空（可填缩写或完整形式）：Kitty ______ (not have) a music lesson on Fridays.",
+      "answer": "doesn't have",
+      "accept": [
+        "does not have"
+      ],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "主语 Kitty 是第三人称单数，否定要请哪个助动词来帮忙？后面动词要还原吗？",
+      "explanation": "三单主语在一般现在时的否定句中用 doesn't / does not + 动词原形，所以填 doesn't have（非三单主语用 don't / do not + 动词原形）。",
+      "tags": [
+        "一般现在时",
+        "否定句"
+      ],
+      "enabled": true,
+      "unitId": "gr6_present_simple"
+    },
+    {
+      "id": "en_gr_u06_05",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "multi_choice",
+      "minThinkSec": 4,
+      "prompt": "下列哪些动词变第三人称单数时，词尾需要加 es？（选出全部正确项）",
+      "options": [
+        "watch",
+        "wash",
+        "go",
+        "play"
+      ],
+      "answers": [
+        "watch",
+        "wash",
+        "go"
+      ],
+      "hint": "以 ch、sh、s、x、o 结尾的动词三单常加 es；“元音字母 + y”结尾呢？",
+      "explanation": "watch → watches、wash → washes、go → goes 都要加 es；play 以“元音字母 + y”结尾，直接加 s 变为 plays。",
+      "tags": [
+        "第三人称单数",
+        "拼写规则"
+      ],
+      "enabled": true,
+      "unitId": "gr6_present_simple"
+    },
+    {
+      "id": "en_gr_u06_06",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "prompt": "用括号内动词的适当形式填空：Tom usually ______ (have) noodles for breakfast.",
+      "answer": "has",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "have 的第三人称单数是特殊变形，可不是 haves 哦！",
+      "explanation": "usually 提示一般现在时，主语 Tom 为第三人称单数，have 的三单形式是 has。",
+      "tags": [
+        "一般现在时",
+        "第三人称单数"
+      ],
+      "enabled": true,
+      "unitId": "gr6_present_simple"
+    },
+    {
+      "id": "en_gr_u06_11",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "true_false",
+      "minThinkSec": 3,
+      "prompt": "判断句子语法对错：My mother likes cooking nice meals for our family.",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "正确",
+      "hint": "likes 后面接动词时可以用动名词（-ing）吗？主语 My mother 的三单形式对吗？",
+      "explanation": "正确！主语 My mother 是三单用 likes，且 like doing sth.（喜欢做某事）是非常标准的用法。",
+      "tags": [
+        "一般现在时",
+        "固定搭配"
+      ],
+      "enabled": true,
+      "unitId": "gr6_present_simple"
+    },
+    {
+      "id": "en_gr_u06_12",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 3.5,
+      "prompt": "— Does your aunt work in a hospital?\n— Yes, she ______.",
+      "options": [
+        "hasn't",
+        "isn't",
+        "does",
+        "don't"
+      ],
+      "answer": "does",
+      "hint": "一般疑问句用什么助动词提问，简略回答就用什么呼应，注意 Yes 是肯定回答！",
+      "explanation": "Does 引导的一般疑问句，肯定简略回答是 Yes, 主语 + does.，否定简略回答是 No, 主语 + doesn't.。",
+      "tags": [
+        "一般现在时",
+        "简略回答"
+      ],
+      "enabled": true,
+      "unitId": "gr6_present_simple"
+    },
+    {
+      "id": "en_gr_u06_13",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "prompt": "用括号内动词的适当形式填空：Mr Zhang ______ (teach) us science every Tuesday.",
+      "answer": "teaches",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "主语 Mr Zhang 是三单，teach 以 ch 结尾，词尾要加什么？",
+      "explanation": "以 ch、sh、s、x、o 结尾的动词变第三人称单数时加 es，teach → teaches。",
+      "tags": [
+        "第三人称单数",
+        "拼写规则"
+      ],
+      "enabled": true,
+      "unitId": "gr6_present_simple"
+    },
+    {
+      "id": "en_gr_u06_14",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "multi_choice",
+      "minThinkSec": 4,
+      "prompt": "下列哪些时间表达常用于“一般现在时”？（选出全部正确项）",
+      "options": [
+        "every day",
+        "on Sundays",
+        "sometimes",
+        "right now"
+      ],
+      "answers": [
+        "every day",
+        "on Sundays",
+        "sometimes"
+      ],
+      "hint": "找出表示“平时习惯、经常发生”的词，排除表示“此刻正在”的！",
+      "explanation": "every day、on Sundays、sometimes 都常用于一般现在时；right now（就在此时）是现在进行时标志词。",
+      "tags": [
+        "一般现在时",
+        "时态标志词"
+      ],
+      "enabled": true,
+      "unitId": "gr6_present_simple"
+    },
+    {
+      "id": "en_gr_u06_15",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "true_false",
+      "minThinkSec": 3,
+      "prompt": "判断句子语法对错：The earth go around the sun.",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "错误",
+      "hint": "客观真理要用一般现在时，检查主语 The earth 是单数还是复数！",
+      "explanation": "错误！地球只有一个，是第三人称单数，客观真理用一般现在时，go 应变为 goes。",
+      "tags": [
+        "一般现在时",
+        "客观真理"
+      ],
+      "enabled": true,
+      "unitId": "gr6_present_simple"
+    },
+    {
+      "id": "en_gr_u06_07",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "hard",
+      "type": "order_tokens",
+      "minThinkSec": 5,
+      "prompt": "连词成句（他冬天从不吃冰淇淋）：按正确语序点选单词（句末标点已省略，注意有多余干扰词！）。",
+      "tokens": [
+        "He",
+        "never",
+        "eats",
+        "ice",
+        "cream",
+        "in",
+        "winter"
+      ],
+      "distractors": [
+        "eat"
+      ],
+      "orderMode": "sentence",
+      "hint": "频度副词（always/usually/often/sometimes/never）放在实义动词前面，且 He 后面动词用三单！",
+      "explanation": "正确句子：He never eats ice cream in winter.（频度副词放在 be 动词之后、实义动词之前；主语 He 是三单，所以选 eats 而非 eat。）",
+      "tags": [
+        "连词成句",
+        "频度副词"
+      ],
+      "enabled": true,
+      "unitId": "gr6_present_simple"
+    },
+    {
+      "id": "en_gr_u06_08",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "hard",
+      "type": "true_false",
+      "minThinkSec": 3.5,
+      "prompt": "判断句子语法对错：Does Peter like playing table tennis with his classmates?",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "正确",
+      "hint": "助动词 Does 已经承担了“第三人称单数”的任务，后面的动词 like 该用什么形式？",
+      "explanation": "正确！在一般现在时的疑问句中，助动词 Does 后面动词必须用原形 like，不能再加 s 变成 likes。",
+      "tags": [
+        "一般现在时",
+        "动词原形"
+      ],
+      "enabled": true,
+      "unitId": "gr6_present_simple"
+    },
+    {
+      "id": "en_gr_u06_16",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "hard",
+      "type": "order_tokens",
+      "minThinkSec": 5,
+      "prompt": "连词成句（她总是对她的同学们很友善）：按正确语序点选单词（句末标点已省略，注意有多余干扰词！）。",
+      "tokens": [
+        "She",
+        "is",
+        "always",
+        "kind",
+        "to",
+        "her",
+        "classmates"
+      ],
+      "distractors": [
+        "are"
+      ],
+      "orderMode": "sentence",
+      "hint": "记住频度副词位置口诀：“be 后实前”，也就是放在 be 动词后面！",
+      "explanation": "正确句子：She is always kind to her classmates.（频度副词 always 放在 be 动词 is 后面；主语 She 用 is 而非 are。）",
+      "tags": [
+        "连词成句",
+        "频度副词"
+      ],
+      "enabled": true,
+      "unitId": "gr6_present_simple"
+    },
+    {
+      "id": "en_gr_u06_17",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "hard",
+      "type": "choice",
+      "minThinkSec": 4,
+      "prompt": "Everyone in our class ______ reading storybooks.",
+      "options": [
+        "like",
+        "liking",
+        "are liking",
+        "likes"
+      ],
+      "answer": "likes",
+      "hint": "复合不定代词 everyone 作主语时，看作单数还是复数？",
+      "explanation": "everyone / everybody / someone 作主语时，谓语动词一律用第三人称单数形式，所以选 likes。",
+      "tags": [
+        "一般现在时",
+        "主谓一致"
+      ],
+      "enabled": true,
+      "unitId": "gr6_present_simple"
+    },
+    {
+      "id": "en_gr_u06_18",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "hard",
+      "type": "true_false",
+      "minThinkSec": 3.5,
+      "prompt": "判断句子语法对错：Tom doesn't goes to school by bike on rainy days.",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "错误",
+      "hint": "否定助动词 doesn't 已经体现第三人称单数了，后面的 goes 要变成什么？",
+      "explanation": "错误！doesn't 后面必须接动词原形，应改为 Tom doesn't go to school by bike on rainy days。",
+      "tags": [
+        "一般现在时",
+        "动词原形"
+      ],
+      "enabled": true,
+      "unitId": "gr6_present_simple"
+    },
+    {
+      "id": "en_gr_u06_19",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "hard",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "prompt": "用括号内动词的适当形式填空：A bird ______ (fly) across the blue sky every morning.",
+      "answer": "flies",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "主语 A bird 是三单，fly 以“辅音字母 + y”结尾，变三单要改 y 为 i 再加 es！",
+      "explanation": "every morning 提示一般现在时，主语 A bird 是单数，fly 变为 flies。",
+      "tags": [
+        "第三人称单数",
+        "拼写规则"
+      ],
+      "enabled": true,
+      "unitId": "gr6_present_simple"
+    },
+    {
+      "id": "en_gr_u07_01",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3,
+      "prompt": "用括号内动词的适当形式填空：Look! Amy is ______ (write) a birthday card to her mum.",
+      "answer": "writing",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "Look! 提示现在进行时，write 以不发音的 e 结尾，加 ing 前要先去掉 e！",
+      "explanation": "以不发音的 e 结尾的动词变现在分词时，先去 e 再加 ing，如 write → writing、make → making。",
+      "tags": [
+        "现在进行时",
+        "拼写规则"
+      ],
+      "enabled": true,
+      "unitId": "gr7_present_cont"
+    },
+    {
+      "id": "en_gr_u07_02",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "easy",
+      "type": "true_false",
+      "minThinkSec": 3,
+      "prompt": "判断句子语法对错：Look! The children flying kites on the beach now.",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "错误",
+      "hint": "仔细看结构：现在进行时必须包含哪两个部分？这里少了一个小单词哦！",
+      "explanation": "错误！现在进行时基本结构是“主语 + be（am/is/are）+ V-ing”（否定用 isn't / aren't / am not）。应改为 The children are flying kites...。",
+      "tags": [
+        "现在进行时",
+        "句子结构"
+      ],
+      "enabled": true,
+      "unitId": "gr7_present_cont"
+    },
+    {
+      "id": "en_gr_u07_03",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "easy",
+      "type": "multi_choice",
+      "minThinkSec": 4,
+      "prompt": "下列哪些动词变现在分词（-ing）时，需要双写末尾辅音字母再加 ing？（选出全部正确项）",
+      "options": [
+        "swim",
+        "run",
+        "shop",
+        "read"
+      ],
+      "answers": [
+        "swim",
+        "run",
+        "shop"
+      ],
+      "hint": "找末尾是“辅音 + 单元音 + 单辅音”的重读闭音节动词！",
+      "explanation": "swim → swimming、run → running、shop → shopping 都要双写末尾辅音字母再加 ing；read 含两个元音字母 ea，直接加 ing（reading）。",
+      "tags": [
+        "现在进行时",
+        "双写规则"
+      ],
+      "enabled": true,
+      "unitId": "gr7_present_cont"
+    },
+    {
+      "id": "en_gr_u07_09",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "prompt": "用括号内动词的现在进行时形式填空（包含 be 动词，可填缩写或完整形式）：I ______ (make) a paper plane right now.",
+      "answer": "am making",
+      "accept": [
+        "'m making"
+      ],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "主语 I 搭配 am，make 以不发音的 e 结尾，先去 e 再加 ing！",
+      "explanation": "right now 提示现在进行时，I 搭配 am，make → making，所以填 am making（或 'm making）。",
+      "tags": [
+        "现在进行时",
+        "句子结构"
+      ],
+      "enabled": true,
+      "unitId": "gr7_present_cont"
+    },
+    {
+      "id": "en_gr_u07_10",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "prompt": "用括号内动词的现在进行时形式填空（包含 be 动词）：Listen! Two birds ______ (sing) in the tree.",
+      "answer": "are singing",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "Listen! 提示动作正在发生，主语 Two birds 是复数，be 动词用哪个？",
+      "explanation": "Two birds 是复数，现在进行时用 are + V-ing，所以填 are singing。",
+      "tags": [
+        "现在进行时",
+        "主谓一致"
+      ],
+      "enabled": true,
+      "unitId": "gr7_present_cont"
+    },
+    {
+      "id": "en_gr_u07_04",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "prompt": "用括号内动词的适当形式填空：The tired puppy is ______ (lie) on the warm sofa now.",
+      "answer": "lying",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "lie 以 ie 结尾，变 -ing 时要把 ie 改成 y 再加 ing！",
+      "explanation": "少数以 ie 结尾的动词变现在分词时，改 ie 为 y 再加 ing，如 lie → lying（躺）、die → dying。",
+      "tags": [
+        "现在进行时",
+        "特殊变化"
+      ],
+      "enabled": true,
+      "unitId": "gr7_present_cont"
+    },
+    {
+      "id": "en_gr_u07_05",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 3.5,
+      "prompt": "Quiet, please! My baby brother ______ in the bedroom.",
+      "options": [
+        "does sleep",
+        "was sleeping",
+        "will sleep",
+        "is sleeping"
+      ],
+      "answer": "is sleeping",
+      "hint": "Quiet, please!（请安静！）说明小弟弟“此时此刻”正在睡觉。",
+      "explanation": "和 Look!、Listen!、now 一样，Quiet, please! 提示动作正在发生，要用现在进行时 is sleeping。",
+      "tags": [
+        "现在进行时",
+        "时态标志词"
+      ],
+      "enabled": true,
+      "unitId": "gr7_present_cont"
+    },
+    {
+      "id": "en_gr_u07_06",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 4,
+      "prompt": "用括号内动词的适当形式填空：Look! Ben is reading now, but he usually ______ (play) football at four.",
+      "answer": "plays",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "别被前面的 Look! 骗啦！后半句有标志词 usually，表示平时的习惯！",
+      "explanation": "前半句 now 用现在进行时；后半句 usually 表示经常性习惯，要用一般现在时，主语 he 是三单，所以填 plays。",
+      "tags": [
+        "时态辨析",
+        "现在进行时"
+      ],
+      "enabled": true,
+      "unitId": "gr7_present_cont"
+    },
+    {
+      "id": "en_gr_u07_11",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "true_false",
+      "minThinkSec": 3.5,
+      "prompt": "判断句子语法对错：I am liking ice cream very much every day.",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "错误",
+      "hint": "like 表示长期的“喜好”状态，而且句尾还有 every day，能用进行时吗？",
+      "explanation": "错误！like、love、know、want 等表示情感或状态的动词一般不用于现在进行时，应改为 I like ice cream very much。",
+      "tags": [
+        "现在进行时",
+        "状态动词"
+      ],
+      "enabled": true,
+      "unitId": "gr7_present_cont"
+    },
+    {
+      "id": "en_gr_u07_12",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 3.5,
+      "prompt": "The babies ______ crying now. They are laughing!",
+      "options": [
+        "aren't",
+        "isn't",
+        "don't",
+        "doesn't"
+      ],
+      "answer": "aren't",
+      "hint": "后面有 crying 和 now，说明是现在进行时，主语 babies 是复数！",
+      "explanation": "现在进行时的否定句直接在 be 动词后加 not，主语 The babies 为复数，用 aren't。",
+      "tags": [
+        "现在进行时",
+        "否定句"
+      ],
+      "enabled": true,
+      "unitId": "gr7_present_cont"
+    },
+    {
+      "id": "en_gr_u07_13",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "prompt": "用括号内动词的适当形式填空：The family is ______ (have) a picnic on the grass right now.",
+      "answer": "having",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "have 以不发音的 e 结尾，变 -ing 时要先去掉 e 再加 ing！",
+      "explanation": "right now 提示现在进行时，have 去 e 加 ing 变为 having（类似 make → making、write → writing）。",
+      "tags": [
+        "现在进行时",
+        "拼写规则"
+      ],
+      "enabled": true,
+      "unitId": "gr7_present_cont"
+    },
+    {
+      "id": "en_gr_u07_14",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "true_false",
+      "minThinkSec": 3.5,
+      "prompt": "判断句子语法对错：Look! Many people are waiting at the underground station.",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "正确",
+      "hint": "people 表示“人们”，它本身是单数概念还是复数概念？",
+      "explanation": "正确！people 是集合名词，表示“人们”，作主语时谓语动词用复数，所以用 are waiting。",
+      "tags": [
+        "现在进行时",
+        "主谓一致"
+      ],
+      "enabled": true,
+      "unitId": "gr7_present_cont"
+    },
+    {
+      "id": "en_gr_u07_15",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "multi_choice",
+      "minThinkSec": 4,
+      "prompt": "下列哪些动词变现在分词（-ing）时，需要去掉末尾不发音的 e 再加 ing？（选出全部正确项）",
+      "options": [
+        "make",
+        "dance",
+        "come",
+        "play"
+      ],
+      "answers": [
+        "make",
+        "dance",
+        "come"
+      ],
+      "hint": "检查词尾是否是不发音的字母 e！",
+      "explanation": "make → making、dance → dancing、come → coming 都需去 e 加 ing；play 直接加 ing（playing）。",
+      "tags": [
+        "现在进行时",
+        "拼写规则"
+      ],
+      "enabled": true,
+      "unitId": "gr7_present_cont"
+    },
+    {
+      "id": "en_gr_u07_07",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "hard",
+      "type": "order_tokens",
+      "minThinkSec": 5,
+      "prompt": "连词成句（你姐姐现在正在擦书桌吗？）：按正确语序点选单词（句末标点已省略，注意有多余干扰词！）。",
+      "tokens": [
+        "Is",
+        "your",
+        "sister",
+        "cleaning",
+        "her",
+        "desk",
+        "now"
+      ],
+      "distractors": [
+        "Does"
+      ],
+      "orderMode": "sentence",
+      "hint": "现在进行时的一般疑问句要把 be 动词（Am/Is/Are）提前到句首！",
+      "explanation": "正确句子：Is your sister cleaning her desk now?（句中有 cleaning 和 now，只能用 be 动词 Is 提前，不能用干扰词 Does。）",
+      "tags": [
+        "连词成句",
+        "现在进行时"
+      ],
+      "enabled": true,
+      "unitId": "gr7_present_cont"
+    },
+    {
+      "id": "en_gr_u07_08",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "hard",
+      "type": "true_false",
+      "minThinkSec": 4,
+      "prompt": "判断句子语法对错：My grandpa usually drinks tea after lunch, and he is drinking tea now.",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "正确",
+      "hint": "分清两个分句的时间标志：usually 和 now 分别对应什么时态？",
+      "explanation": "正确！前半句 usually 表示平时习惯，用一般现在时 drinks；后半句 now 表示此刻正在进行，用现在进行时 is drinking。",
+      "tags": [
+        "时态辨析",
+        "一般现在时"
+      ],
+      "enabled": true,
+      "unitId": "gr7_present_cont"
+    },
+    {
+      "id": "en_gr_u07_16",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "hard",
+      "type": "order_tokens",
+      "minThinkSec": 5,
+      "prompt": "连词成句（那些男孩正在那里做什么？）：按正确语序点选单词（句末标点已省略，注意有多余干扰词！）。",
+      "tokens": [
+        "What",
+        "are",
+        "the",
+        "boys",
+        "doing",
+        "there"
+      ],
+      "distractors": [
+        "do"
+      ],
+      "orderMode": "sentence",
+      "hint": "现在进行时特殊疑问句结构：What + am/is/are + 主语 + V-ing？",
+      "explanation": "正确句子：What are the boys doing there?（干扰词 do 不能搭配 be 动词构成现在进行时。）",
+      "tags": [
+        "连词成句",
+        "现在进行时"
+      ],
+      "enabled": true,
+      "unitId": "gr7_present_cont"
+    },
+    {
+      "id": "en_gr_u07_17",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "hard",
+      "type": "choice",
+      "minThinkSec": 4,
+      "prompt": "— Are you doing your homework now?\n— Yes, ______.",
+      "options": [
+        "I'm",
+        "I am",
+        "you are",
+        "I do"
+      ],
+      "answer": "I am",
+      "hint": "注意！肯定简略回答末尾能不能把主语和 am 缩写成 I'm？",
+      "explanation": "Are you...? 回答“是的，我是”只能用完整形式 Yes, I am.，肯定简略回答绝不能缩写成 Yes, I'm.。",
+      "tags": [
+        "现在进行时",
+        "简略回答"
+      ],
+      "enabled": true,
+      "unitId": "gr7_present_cont"
+    },
+    {
+      "id": "en_gr_u07_18",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "hard",
+      "type": "true_false",
+      "minThinkSec": 3.5,
+      "prompt": "判断句子语法对错：My sister doesn't playing the piano right now.",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "错误",
+      "hint": "现在进行时的否定句应该在 be 动词后加 not，能请 doesn't 帮忙吗？",
+      "explanation": "错误！现在进行时否定句用 am/is/are + not + V-ing，应改为 My sister isn't playing the piano right now。",
+      "tags": [
+        "现在进行时",
+        "否定句"
+      ],
+      "enabled": true,
+      "unitId": "gr7_present_cont"
+    },
+    {
+      "id": "en_gr_u07_19",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "hard",
+      "type": "fill_text",
+      "minThinkSec": 4,
+      "prompt": "用括号内动词的适当形式填空：Where is Jack? He is ______ (sit) next to the window.",
+      "answer": "sitting",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "sit 是“辅音 + 单元音 + 单辅音”结尾的重读闭音节，先双写 t 再加 ing！",
+      "explanation": "Where is Jack? 询问此刻位置与动作，sit 双写 t 加 ing 变为 sitting。",
+      "tags": [
+        "现在进行时",
+        "双写规则"
+      ],
+      "enabled": true,
+      "unitId": "gr7_present_cont"
+    },
+    {
+      "id": "en_gr_u08_01",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3,
+      "prompt": "用括号内动词的适当形式填空：The weather ______ (be) cold and windy yesterday.",
+      "answer": "was",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "yesterday 是昨天（一般过去时），weather 是不可数名词，搭配 was 还是 were？",
+      "explanation": "yesterday 提示一般过去时，不可数名词 weather 看作单数，be 动词过去式用 was（复数主语用 were）。",
+      "tags": [
+        "一般过去时",
+        "be动词"
+      ],
+      "enabled": true,
+      "unitId": "gr8_past_simple"
+    },
+    {
+      "id": "en_gr_u08_02",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "prompt": "用括号内动词的适当形式填空：The bus ______ (stop) in front of the museum five minutes ago.",
+      "answer": "stopped",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "five minutes ago 是过去时间，stop 变过去式要先双写末尾字母 p！",
+      "explanation": "ago 是一般过去时标志词，重读闭音节动词 stop 变过去式需双写 p 再加 ed，即 stopped。规则动词还有 played、lived、studied。",
+      "tags": [
+        "一般过去时",
+        "规则变化"
+      ],
+      "enabled": true,
+      "unitId": "gr8_past_simple"
+    },
+    {
+      "id": "en_gr_u08_09",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3,
+      "prompt": "用括号内动词的适当形式填空：We ______ (be) very tired after the long hike last Saturday.",
+      "answer": "were",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "last Saturday 提示一般过去时，主语 We 是复数，be 动词过去式用 was 还是 were？",
+      "explanation": "复数主语（we / you / they）在一般过去时中搭配 be 动词过去式 were。",
+      "tags": [
+        "一般过去时",
+        "be动词"
+      ],
+      "enabled": true,
+      "unitId": "gr8_past_simple"
+    },
+    {
+      "id": "en_gr_u08_10",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3,
+      "prompt": "用括号内动词的适当形式填空：I ______ (eat) two fresh mangoes for lunch yesterday.",
+      "answer": "ate",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "yesterday 是一般过去时标志，eat 的不规则过去式通常读作 /eɪt/（和数字 eight 读音相近/相同，部分英音也可读作 /et/）！",
+      "explanation": "eat 的不规则过去式是 ate（现代英语中常读作 /eɪt/，部分英音读作 /et/）。",
+      "tags": [
+        "一般过去时",
+        "不规则动词"
+      ],
+      "enabled": true,
+      "unitId": "gr8_past_simple"
+    },
+    {
+      "id": "en_gr_u08_03",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "multi_choice",
+      "minThinkSec": 4,
+      "prompt": "下面哪些动词的过去式是不规则变化（不是加 ed 或 d）？（选出全部正确项）",
+      "options": [
+        "drink",
+        "buy",
+        "build",
+        "live"
+      ],
+      "answers": [
+        "drink",
+        "buy",
+        "build"
+      ],
+      "hint": "试着分别说出它们昨天做过时的英文单词！",
+      "explanation": "drink → drank、buy → bought、build → built 都是不规则变化；live 以不发音的 e 结尾，直接加 d 变为 lived。",
+      "tags": [
+        "一般过去时",
+        "不规则动词"
+      ],
+      "enabled": true,
+      "unitId": "gr8_past_simple"
+    },
+    {
+      "id": "en_gr_u08_04",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "prompt": "用括号内动词的适当形式填空：My dad ______ (buy) a new kite for me last week.",
+      "answer": "bought",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "last week 是一般过去时标志，buy 的不规则过去式以 b- 开头、-ught 结尾！",
+      "explanation": "buy 的不规则过去式是 bought。其他高频不规则动词：go-went、see-saw、eat-ate、do-did、have-had、get-got、take-took。",
+      "tags": [
+        "一般过去时",
+        "不规则动词"
+      ],
+      "enabled": true,
+      "unitId": "gr8_past_simple"
+    },
+    {
+      "id": "en_gr_u08_05",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "true_false",
+      "minThinkSec": 3.5,
+      "prompt": "判断句子语法对错：Jack didn't ate breakfast this morning because he got up late.",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "错误",
+      "hint": "否定助动词 didn't 已经表明“过去”了，后面的 ate 应该变回什么？",
+      "explanation": "错误！在一般过去时的否定句中，didn't（did not）后面必须接动词原形，应改为 Jack didn't eat breakfast...。",
+      "tags": [
+        "一般过去时",
+        "否定句"
+      ],
+      "enabled": true,
+      "unitId": "gr8_past_simple"
+    },
+    {
+      "id": "en_gr_u08_11",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "true_false",
+      "minThinkSec": 3,
+      "prompt": "判断句子语法对错：Were you in Shenzhen during the summer holiday?",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "正确",
+      "hint": "句中没有实义动词，提问过去“是否在深圳”用 Were 提前正确吗？",
+      "explanation": "正确！be 动词过去式构成一般疑问句直接将 Was/Were 提前，主语是 you 所以用 Were。",
+      "tags": [
+        "一般过去时",
+        "be动词"
+      ],
+      "enabled": true,
+      "unitId": "gr8_past_simple"
+    },
+    {
+      "id": "en_gr_u08_12",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "prompt": "用括号内动词的适当形式填空：Mum ______ (carry) the heavy bag up the stairs a moment ago.",
+      "answer": "carried",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "a moment ago 是过去时间，carry 以“辅音字母 + y”结尾，变过去式要改 y 为 i 再加 ed！",
+      "explanation": "以“辅音字母 + y”结尾的规则动词变过去式需变 y 为 i 加 ed，如 carry → carried、study → studied。",
+      "tags": [
+        "一般过去时",
+        "规则变化"
+      ],
+      "enabled": true,
+      "unitId": "gr8_past_simple"
+    },
+    {
+      "id": "en_gr_u08_13",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 3.5,
+      "prompt": "— What ______ you do last weekend?\n— I visited the museum.",
+      "options": [
+        "do",
+        "were",
+        "did",
+        "are"
+      ],
+      "answer": "did",
+      "hint": "时间词 last weekend 和答句 visited 都表明是过去时，且句中有实义动词 do！",
+      "explanation": "含实义动词的一般过去时特殊疑问句需借用助动词 did（What did you do...?）。",
+      "tags": [
+        "一般过去时",
+        "助动词"
+      ],
+      "enabled": true,
+      "unitId": "gr8_past_simple"
+    },
+    {
+      "id": "en_gr_u08_14",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 4,
+      "prompt": "用 be 动词的否定过去式填空（可填缩写或完整形式）：The film ______ (not be) boring yesterday.",
+      "answer": "wasn't",
+      "accept": [
+        "was not"
+      ],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "yesterday 是过去时，主语 The film 是单数，be 动词否定过去式是什么？",
+      "explanation": "单数主语过去时否定用 wasn't（was not），复数用 weren't（were not）；不能误用 didn't be。",
+      "tags": [
+        "一般过去时",
+        "否定句"
+      ],
+      "enabled": true,
+      "unitId": "gr8_past_simple"
+    },
+    {
+      "id": "en_gr_u08_15",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "multi_choice",
+      "minThinkSec": 4,
+      "prompt": "下面哪些动词的过去式是不规则变化？（选出全部正确项）",
+      "options": [
+        "write",
+        "teach",
+        "catch",
+        "visit"
+      ],
+      "answers": [
+        "write",
+        "teach",
+        "catch"
+      ],
+      "hint": "分别想一想它们加 ed 还是变了拼写！",
+      "explanation": "write → wrote、teach → taught、catch → caught 都是不规则变化；visit 是规则变化，直接加 ed（visited）。",
+      "tags": [
+        "一般过去时",
+        "不规则动词"
+      ],
+      "enabled": true,
+      "unitId": "gr8_past_simple"
+    },
+    {
+      "id": "en_gr_u08_06",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "hard",
+      "type": "choice",
+      "minThinkSec": 4,
+      "prompt": "Last night, Sally ______ an interesting comic book before bed.",
+      "options": [
+        "reads",
+        "readed",
+        "read",
+        "reading"
+      ],
+      "answer": "read",
+      "hint": "Last night 表示昨晚，小心 read 的不规则过去式拼写陷阱！",
+      "explanation": "read 的过去式拼写不变，仍然写作 read，但读音从 /riːd/ 变为 /red/（千万不要误加 ed 写成 readed）。",
+      "tags": [
+        "一般过去时",
+        "不规则动词"
+      ],
+      "enabled": true,
+      "unitId": "gr8_past_simple"
+    },
+    {
+      "id": "en_gr_u08_07",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "hard",
+      "type": "order_tokens",
+      "minThinkSec": 5,
+      "prompt": "连词成句（他们上周日去了哪里？）：按正确语序点选单词（句末标点已省略，注意有多余干扰词！）。",
+      "tokens": [
+        "Where",
+        "did",
+        "they",
+        "go",
+        "last",
+        "Sunday"
+      ],
+      "distractors": [
+        "went"
+      ],
+      "orderMode": "sentence",
+      "hint": "特殊疑问句里有过去助动词 did，后面的实义动词要用原形！",
+      "explanation": "正确句子：Where did they go last Sunday?（助动词 did 后面接动词原形 go，所以干扰词 went 是错误的。）",
+      "tags": [
+        "连词成句",
+        "一般过去时"
+      ],
+      "enabled": true,
+      "unitId": "gr8_past_simple"
+    },
+    {
+      "id": "en_gr_u08_08",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "hard",
+      "type": "multi_choice",
+      "minThinkSec": 5,
+      "prompt": "下列哪些句子在一般过去时中语法完全正确？（选出全部正确项）",
+      "options": [
+        "She came home at six yesterday.",
+        "We took many photos last week.",
+        "He studyed English last night.",
+        "Did you saw the panda yesterday?"
+      ],
+      "answers": [
+        "She came home at six yesterday.",
+        "We took many photos last week."
+      ],
+      "hint": "逐句检查动词过去式拼写（study 变过去式？）以及 Did 后面的动词形式！",
+      "explanation": "come → came、take → took 都正确。第三句 study 应改 y 为 i 加 ed（studied）；第四句 Did 后动词应还原为 see。",
+      "tags": [
+        "一般过去时",
+        "语法改错"
+      ],
+      "enabled": true,
+      "unitId": "gr8_past_simple"
+    },
+    {
+      "id": "en_gr_u08_16",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "hard",
+      "type": "order_tokens",
+      "minThinkSec": 5,
+      "prompt": "连词成句（三天前他给我写了一封信）：按正确语序点选单词（句末标点已省略，注意有多余干扰词！）。",
+      "tokens": [
+        "He",
+        "wrote",
+        "me",
+        "a",
+        "letter",
+        "three",
+        "days",
+        "ago"
+      ],
+      "distractors": [
+        "before"
+      ],
+      "orderMode": "sentence",
+      "hint": "在一般过去时中，表示“距今……之前”（如“三天前”）要用 ago 而不是 before！",
+      "explanation": "正确句子：He wrote me a letter three days ago.（在一般过去时中，表示“距今……之前”要用 ago，如 three days ago。）",
+      "tags": [
+        "连词成句",
+        "ago用法"
+      ],
+      "enabled": true,
+      "unitId": "gr8_past_simple"
+    },
+    {
+      "id": "en_gr_u08_17",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "hard",
+      "type": "choice",
+      "minThinkSec": 4,
+      "prompt": "— Did Lily clean her room yesterday?\n— No, she ______.",
+      "options": [
+        "wasn't",
+        "doesn't",
+        "isn't",
+        "didn't"
+      ],
+      "answer": "didn't",
+      "hint": "Did 开头的一般疑问句，否定简略回答也要用对应的过去助动词！",
+      "explanation": "Did 提问的一般过去时疑问句，否定简略回答是 No, 主语 + didn't.，肯定回答是 Yes, 主语 + did.。",
+      "tags": [
+        "一般过去时",
+        "简略回答"
+      ],
+      "enabled": true,
+      "unitId": "gr8_past_simple"
+    },
+    {
+      "id": "en_gr_u08_18",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "hard",
+      "type": "true_false",
+      "minThinkSec": 3.5,
+      "prompt": "判断句子语法对错：Did you stayed at home last rainy night?",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "错误",
+      "hint": "句首已经有过去助动词 Did 了，后面的实义动词 stayed 还需要加 ed 吗？",
+      "explanation": "错误！Did 已经标示出过去时态，后面的实义动词必须还原为原形，应改为 Did you stay at home last rainy night?",
+      "tags": [
+        "一般过去时",
+        "动词原形"
+      ],
+      "enabled": true,
+      "unitId": "gr8_past_simple"
+    },
+    {
+      "id": "en_gr_u08_19",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "hard",
+      "type": "true_false",
+      "minThinkSec": 4,
+      "prompt": "判断句子语法对错：Alice usually walks to school, but she took a bus yesterday.",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "正确",
+      "hint": "分清两半句：usually 对应什么时态？yesterday 又对应什么时态？",
+      "explanation": "正确！前半句 usually 表示日常习惯用一般现在时 walks；后半句 yesterday 表示过去某一天，用 take 的过去式 took。",
+      "tags": [
+        "时态辨析",
+        "一般过去时"
+      ],
+      "enabled": true,
+      "unitId": "gr8_past_simple"
+    },
+    {
+      "id": "en_gr_u09_01",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3,
+      "prompt": "用括号内动词的适当形式填空：It will ______ (be) sunny and warm tomorrow.",
+      "answer": "be",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "情态/助动词 will 后面必须接动词原形！",
+      "explanation": "tomorrow 提示一般将来时，will 后面接动词原形，所以括号里的 be 保持原形 be。",
+      "tags": [
+        "一般将来时",
+        "will用法"
+      ],
+      "enabled": true,
+      "unitId": "gr9_future_simple"
+    },
+    {
+      "id": "en_gr_u09_02",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "easy",
+      "type": "true_false",
+      "minThinkSec": 3,
+      "prompt": "判断句子语法对错：Sarah is going to visiting her grandparents next Sunday.",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "错误",
+      "hint": "注意 be going to 后面接动词的什么形式？",
+      "explanation": "错误！be going to 表示打算做某事，后面必须接动词原形，应改为 Sarah is going to visit her grandparents next Sunday.",
+      "tags": [
+        "一般将来时",
+        "be going to"
+      ],
+      "enabled": true,
+      "unitId": "gr9_future_simple"
+    },
+    {
+      "id": "en_gr_u09_09",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3,
+      "prompt": "用适当的 be 动词（am / is / are）填空：We ______ going to plant trees this Sunday.",
+      "answer": "are",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "看主语 We，be going to 里的 be 动词要跟主语保持一致！",
+      "explanation": "We 是复数，所以用 are going to（I → am，he/she/it/单数 → is，we/you/they/复数 → are）。",
+      "tags": [
+        "一般将来时",
+        "be going to"
+      ],
+      "enabled": true,
+      "unitId": "gr9_future_simple"
+    },
+    {
+      "id": "en_gr_u09_10",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3,
+      "prompt": "用括号内动词的适当形式填空：There will ______ (be) a new library near our school next year.",
+      "answer": "be",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "there be 句型的将来时是 There will be，will 后面接动词原形！",
+      "explanation": "表示“将会有……”只能用 There will be（或 There is/are going to be），切记不能写成 There will have。",
+      "tags": [
+        "一般将来时",
+        "there be句型"
+      ],
+      "enabled": true,
+      "unitId": "gr9_future_simple"
+    },
+    {
+      "id": "en_gr_u09_03",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 4,
+      "prompt": "用 will 的否定形式完成填空（可填缩写或完整形式）：Don't worry. I ______ (not be) late for the party tomorrow.",
+      "answer": "won't be",
+      "accept": [
+        "will not be"
+      ],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "will not 的缩写可不是 willn't，而是以 w- 开头的特殊缩写哦！",
+      "explanation": "will not 的缩写形式是 won't，后面接动词原形 be，所以填 won't be（或 will not be）。",
+      "tags": [
+        "一般将来时",
+        "否定句"
+      ],
+      "enabled": true,
+      "unitId": "gr9_future_simple"
+    },
+    {
+      "id": "en_gr_u09_04",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 4,
+      "prompt": "— Will there be a robot in every home in the future?\n— Yes, ______.",
+      "options": [
+        "there will",
+        "there won't",
+        "they aren't",
+        "it will be"
+      ],
+      "answer": "there will",
+      "hint": "用什么句型提问，简略回答就呼应什么词；注意前面是 Yes（肯定）！",
+      "explanation": "Will there be...? 的肯定简略回答是 Yes, there will.，否定简略回答是 No, there won't.。",
+      "tags": [
+        "一般将来时",
+        "简略回答"
+      ],
+      "enabled": true,
+      "unitId": "gr9_future_simple"
+    },
+    {
+      "id": "en_gr_u09_05",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "order_tokens",
+      "minThinkSec": 5,
+      "prompt": "连词成句（你打算买一份礼物吗？）：按正确语序点选单词（句末标点已省略，注意有多余干扰词！）。",
+      "tokens": [
+        "Are",
+        "you",
+        "going",
+        "to",
+        "buy",
+        "a",
+        "gift"
+      ],
+      "distractors": [
+        "will"
+      ],
+      "orderMode": "sentence",
+      "hint": "be going to 的一般疑问句是把 be 动词（Am/Is/Are）放到句首！",
+      "explanation": "正确句子：Are you going to buy a gift?（will 不能和 be going to 混用在同一句结构里。）",
+      "tags": [
+        "连词成句",
+        "be going to"
+      ],
+      "enabled": true,
+      "unitId": "gr9_future_simple"
+    },
+    {
+      "id": "en_gr_u09_11",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "true_false",
+      "minThinkSec": 3.5,
+      "prompt": "判断句子语法对错：There will have a big football match tomorrow afternoon.",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "错误",
+      "hint": "想想经典易错题：there be 句型的将来时应该用 There will be 还是 There will have？",
+      "explanation": "错误！英语中绝不能将 there be 与 have 混用，应改为 There will be a big football match tomorrow afternoon。",
+      "tags": [
+        "一般将来时",
+        "there be句型"
+      ],
+      "enabled": true,
+      "unitId": "gr9_future_simple"
+    },
+    {
+      "id": "en_gr_u09_12",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 3.5,
+      "prompt": "Dad is in Beijing now. He will come back ______ two days.",
+      "options": [
+        "in",
+        "at",
+        "on",
+        "of"
+      ],
+      "answer": "in",
+      "hint": "在一般将来时中，“两天之后”应该用哪个介词 + 一段时间？",
+      "explanation": "“in + 一段时间”常用于一般将来时，表示“……之后”（如 in two days 两天后）；区别于过去时的 two days ago（两天前）。",
+      "tags": [
+        "一般将来时",
+        "时间介词"
+      ],
+      "enabled": true,
+      "unitId": "gr9_future_simple"
+    },
+    {
+      "id": "en_gr_u09_13",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 4,
+      "prompt": "用 be going to 的否定形式填空（可填缩写或完整形式）：Tim ______ (not watch) TV tonight. He has much homework.",
+      "answer": "isn't going to watch",
+      "accept": [
+        "is not going to watch"
+      ],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "主语 Tim 是单数，在 is 后面加 not，再接 going to + 动词原形 watch！",
+      "explanation": "be going to 的否定形式是在 be 动词后加 not，单数 Tim 用 isn't going to watch（或 is not going to watch）。",
+      "tags": [
+        "一般将来时",
+        "否定句"
+      ],
+      "enabled": true,
+      "unitId": "gr9_future_simple"
+    },
+    {
+      "id": "en_gr_u09_14",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "true_false",
+      "minThinkSec": 3.5,
+      "prompt": "判断句子语法对错：We are going to the science museum this Saturday.",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "正确",
+      "hint": "be going to 后面可以直接跟地点名词表示“打算去某地”吗？",
+      "explanation": "正确！“be going to + 地点”本身就表示“将要/打算去某地”（如 going to the park），不需要重复写成 going to go to the park。",
+      "tags": [
+        "一般将来时",
+        "be going to"
+      ],
+      "enabled": true,
+      "unitId": "gr9_future_simple"
+    },
+    {
+      "id": "en_gr_u09_15",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "multi_choice",
+      "minThinkSec": 4.5,
+      "prompt": "下列哪些句子在一般将来时中语法完全正确？（选出全部正确项）",
+      "options": [
+        "She will visit us soon.",
+        "He will be happy tomorrow.",
+        "Amy wills call me tonight.",
+        "We are going to swimming."
+      ],
+      "answers": [
+        "She will visit us soon.",
+        "He will be happy tomorrow."
+      ],
+      "hint": "注意检查 will 有没有三单变化，以及 going to 后面是不是动词原形！",
+      "explanation": "前两句正确；will 没有第三人称单数形式（不能写 wills）；be going to 后必须接动词原形 swim，不能接 swimming。",
+      "tags": [
+        "一般将来时",
+        "语法改错"
+      ],
+      "enabled": true,
+      "unitId": "gr9_future_simple"
+    },
+    {
+      "id": "en_gr_u09_06",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "hard",
+      "type": "multi_choice",
+      "minThinkSec": 4,
+      "prompt": "下列哪些时间状语通常用于“一般将来时”？（选出全部正确项）",
+      "options": [
+        "tomorrow",
+        "next Sunday",
+        "in the future",
+        "two days ago"
+      ],
+      "answers": [
+        "tomorrow",
+        "next Sunday",
+        "in the future"
+      ],
+      "hint": "找表示“还没发生、在未来”的时间词，排除表示“已经过去”的！",
+      "explanation": "tomorrow（明天）、next Sunday（下周日）、in the future（在将来）都是一般将来时标志词；two days ago（两天前）是一般过去时标志词。",
+      "tags": [
+        "一般将来时",
+        "时态标志词"
+      ],
+      "enabled": true,
+      "unitId": "gr9_future_simple"
+    },
+    {
+      "id": "en_gr_u09_07",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "hard",
+      "type": "choice",
+      "minThinkSec": 4,
+      "prompt": "— ______ you go camping with us tomorrow?\n— Yes, I will.",
+      "options": [
+        "Does",
+        "Will",
+        "Were",
+        "Did"
+      ],
+      "answer": "Will",
+      "hint": "同时看两个线索：时间词 tomorrow 和回答 Yes, I will.！",
+      "explanation": "tomorrow 表示明天（一般将来时），且答句是 Yes, I will.，问句必须用 Will 引导。",
+      "tags": [
+        "时态辨析",
+        "一般将来时"
+      ],
+      "enabled": true,
+      "unitId": "gr9_future_simple"
+    },
+    {
+      "id": "en_gr_u09_08",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "hard",
+      "type": "true_false",
+      "minThinkSec": 3.5,
+      "prompt": "判断句子语法对错：Is your brother going to play chess with us tonight?",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "正确",
+      "hint": "检查三点：主语和 Is 是否匹配？going to 后是不是动词原形？tonight 能否用将来时？",
+      "explanation": "正确！your brother 是单数，疑问句将 Is 提前；going to 后接动词原形 play；tonight（今晚）常用于表达即将发生的计划。",
+      "tags": [
+        "一般将来时",
+        "be going to"
+      ],
+      "enabled": true,
+      "unitId": "gr9_future_simple"
+    },
+    {
+      "id": "en_gr_u09_16",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "hard",
+      "type": "order_tokens",
+      "minThinkSec": 5,
+      "prompt": "连词成句（他们下周日要去哪里？）：按正确语序点选单词（句末标点已省略，注意有多余干扰词！）。",
+      "tokens": [
+        "Where",
+        "will",
+        "they",
+        "go",
+        "next",
+        "Sunday"
+      ],
+      "distractors": [
+        "going"
+      ],
+      "orderMode": "sentence",
+      "hint": "will 引导的特殊疑问句结构：疑问词 + will + 主语 + 动词原形 + 将来时间！",
+      "explanation": "正确句子：Where will they go next Sunday?（will 和 going 不能混用在同一结构里。）",
+      "tags": [
+        "连词成句",
+        "一般将来时"
+      ],
+      "enabled": true,
+      "unitId": "gr9_future_simple"
+    },
+    {
+      "id": "en_gr_u09_17",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "hard",
+      "type": "choice",
+      "minThinkSec": 4,
+      "prompt": "Yesterday Jack stayed at home, and tomorrow he ______ the zoo.",
+      "options": [
+        "did visit",
+        "will visit",
+        "was visiting",
+        "has visited"
+      ],
+      "answer": "will visit",
+      "hint": "后半句的时间标志词是 tomorrow（明天），要用一般将来时！",
+      "explanation": "tomorrow 提示动作尚未发生，用一般将来时 will visit（或 is going to visit）；对比前半句 yesterday 用了过去式 stayed。",
+      "tags": [
+        "时态辨析",
+        "一般将来时"
+      ],
+      "enabled": true,
+      "unitId": "gr9_future_simple"
+    },
+    {
+      "id": "en_gr_u09_18",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "hard",
+      "type": "true_false",
+      "minThinkSec": 3.5,
+      "prompt": "判断句子语法对错：There are going to be two sports meetings next term.",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "正确",
+      "hint": "根据就近原则，紧跟 be 动词的是复数 two sports meetings，搭配 are going to be 对不对？",
+      "explanation": "正确！there be 将来时的 be going to 结构同样遵循就近原则，后面是复数 two sports meetings，所以用 There are going to be。",
+      "tags": [
+        "一般将来时",
+        "there be句型"
+      ],
+      "enabled": true,
+      "unitId": "gr9_future_simple"
+    },
+    {
+      "id": "en_gr_u09_19",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "hard",
+      "type": "fill_text",
+      "minThinkSec": 4.5,
+      "prompt": "用一般将来时填空（可用 will 或 be going to 结构）：I read books yesterday, and I ______ (write) a diary tonight.",
+      "answer": "will write",
+      "accept": [
+        "am going to write",
+        "'m going to write",
+        "'ll write"
+      ],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "注意区分 yesterday（过去）和 tonight（今晚/将来），选用一般将来时结构！",
+      "explanation": "tonight 表示即将发生的计划或意愿，可用 will write 或 am going to write（缩写 'll write / 'm going to write 均可）。",
+      "tags": [
+        "时态辨析",
+        "一般将来时"
+      ],
+      "enabled": true,
+      "unitId": "gr9_future_simple"
+    },
+    {
+      "id": "en_gr_u10_01",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3,
+      "prompt": "用括号内动词的适当形式填空：You should ______ (drink) more warm water when you have a cold.",
+      "answer": "drink",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "情态动词 can / must / should / may 后面都接动词的什么形式？",
+      "explanation": "情态动词（can、must、should、may 等）没有人称和数的变化，后面必须接动词原形，所以填 drink。",
+      "tags": [
+        "情态动词",
+        "动词原形"
+      ],
+      "enabled": true,
+      "unitId": "gr10_modals_sentences"
+    },
+    {
+      "id": "en_gr_u10_02",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "easy",
+      "type": "true_false",
+      "minThinkSec": 3,
+      "prompt": "判断句子语法对错：There are a book and two pens on the desk.",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "错误",
+      "hint": "记住 there be 句型的“就近原则”！紧挨着 be 动词的词是单数还是复数？",
+      "explanation": "错误！there be 句型遵循就近原则，紧跟 be 动词的是单数 a book，因此应该改为 There is a book and two pens on the desk.",
+      "tags": [
+        "there be句型",
+        "就近原则"
+      ],
+      "enabled": true,
+      "unitId": "gr10_modals_sentences"
+    },
+    {
+      "id": "en_gr_u10_10",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3,
+      "prompt": "用情态动词 can 的否定形式填空（可填缩写或完整形式）：A fish ______ (can not) walk on land.",
+      "answer": "can't",
+      "accept": [
+        "cannot",
+        "can not"
+      ],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "情态动词 can 变否定可以直接加 not，缩写写作 can't！",
+      "explanation": "can 的否定形式是 can't / cannot（can not），后面接动词原形 walk。",
+      "tags": [
+        "情态动词",
+        "否定句"
+      ],
+      "enabled": true,
+      "unitId": "gr10_modals_sentences"
+    },
+    {
+      "id": "en_gr_u10_11",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "easy",
+      "type": "true_false",
+      "minThinkSec": 3,
+      "prompt": "判断句子语法对错：There have two cute rabbits in the garden.",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "错误",
+      "hint": "表达“某地有某物”要用 there be 句型，能写成 there have 吗？",
+      "explanation": "错误！表示存在“某处有某物”只能用 there be（复数用 There are），不能与 have 混用，应改为 There are two cute rabbits in the garden。",
+      "tags": [
+        "there be句型",
+        "易错句型"
+      ],
+      "enabled": true,
+      "unitId": "gr10_modals_sentences"
+    },
+    {
+      "id": "en_gr_u10_03",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 4,
+      "prompt": "用括号内 be 动词的正确形式填空：There ______ (be) two trees and a small house here five years ago.",
+      "answer": "were",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "先看时间词 five years ago（过去时），再按就近原则看紧跟空格的 two trees！",
+      "explanation": "five years ago 提示过去时，there be 用 was 或 were；紧跟空格的是复数 two trees，按就近原则填 were。",
+      "tags": [
+        "there be句型",
+        "一般过去时"
+      ],
+      "enabled": true,
+      "unitId": "gr10_modals_sentences"
+    },
+    {
+      "id": "en_gr_u10_04",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 3.5,
+      "prompt": "— ______ coat is this?\n— It is Lily's.",
+      "options": [
+        "Where",
+        "Whose",
+        "Which",
+        "What"
+      ],
+      "answer": "Whose",
+      "hint": "答句回答的是 Lily's（莉莉的），提问物品归属应该用哪个疑问词？",
+      "explanation": "Whose 问“谁的”（归属）；对比常见疑问词：who（谁）、what（什么）、where（哪里）、when（何时）、which（哪一个）、why（为什么）。",
+      "tags": [
+        "特殊疑问词"
+      ],
+      "enabled": true,
+      "unitId": "gr10_modals_sentences"
+    },
+    {
+      "id": "en_gr_u10_05",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "prompt": "填 1 个英文单词补全特殊疑问词组：— How ______ milk is there in the bottle?\n— Only a little.",
+      "answer": "much",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "milk 是不可数名词，询问不可数名词的数量用 How many 还是 How much？",
+      "explanation": "How much 用来询问不可数名词的数量或价格；How many 用来询问可数名词复数的数量。",
+      "tags": [
+        "特殊疑问词",
+        "how much/many"
+      ],
+      "enabled": true,
+      "unitId": "gr10_modals_sentences"
+    },
+    {
+      "id": "en_gr_u10_06",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "order_tokens",
+      "minThinkSec": 4.5,
+      "prompt": "连词成句（不要在学校图书馆里跑）：按正确语序点选单词（句末标点已省略，注意有多余干扰词！）。",
+      "tokens": [
+        "Don't",
+        "run",
+        "in",
+        "the",
+        "school",
+        "library"
+      ],
+      "distractors": [
+        "Not"
+      ],
+      "orderMode": "sentence",
+      "hint": "否定祈使句表示“不要做某事”，句首必须用 Don't + 动词原形！",
+      "explanation": "正确句子：Don't run in the school library.（否定祈使句由 Don't 开头接动词原形，不能只用干扰词 Not。）",
+      "tags": [
+        "连词成句",
+        "祈使句"
+      ],
+      "enabled": true,
+      "unitId": "gr10_modals_sentences"
+    },
+    {
+      "id": "en_gr_u10_12",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 3,
+      "prompt": "填 1 个英文单词补全特殊疑问词组：— How ______ apples are there in the basket?\n— Five.",
+      "answer": "many",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "apples 是可数名词复数，询问可数名词数量用 How many 还是 How much？",
+      "explanation": "How many + 可数名词复数（apples）；How much + 不可数名词（如 milk / water）。",
+      "tags": [
+        "特殊疑问词",
+        "how much/many"
+      ],
+      "enabled": true,
+      "unitId": "gr10_modals_sentences"
+    },
+    {
+      "id": "en_gr_u10_13",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 3.5,
+      "prompt": "— ______ do you visit your grandparents?\n— Once a week.",
+      "options": [
+        "How old",
+        "What time",
+        "How often",
+        "Which one"
+      ],
+      "answer": "How often",
+      "hint": "答句 Once a week（每周一次）表示“频率”，要用哪个疑问词组提问？",
+      "explanation": "How often 用来询问动作发生的频率（回答常用 once a week、twice a day 等）；How long 问时间长度或物体长度。",
+      "tags": [
+        "特殊疑问词",
+        "how often"
+      ],
+      "enabled": true,
+      "unitId": "gr10_modals_sentences"
+    },
+    {
+      "id": "en_gr_u10_14",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "prompt": "用情态动词 must 的否定形式填空（可填缩写或完整形式）：You ______ (must not) cross the street when the light is red.",
+      "answer": "mustn't",
+      "accept": [
+        "must not"
+      ],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "红灯停，表示“严禁、不准”用 must 的否定形式 mustn't！",
+      "explanation": "mustn't（must not）表示“禁止、绝不允许”，语气很强，后面接动词原形 cross。",
+      "tags": [
+        "情态动词",
+        "must用法"
+      ],
+      "enabled": true,
+      "unitId": "gr10_modals_sentences"
+    },
+    {
+      "id": "en_gr_u10_15",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "medium",
+      "type": "true_false",
+      "minThinkSec": 3.5,
+      "prompt": "判断句子语法对错：What a fine weather we have today!",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "错误",
+      "hint": "仔细看名词 weather：它是可数名词还是不可数名词？前面能加 a 吗？",
+      "explanation": "错误！weather 是不可数名词，前面不能加 a/an，应改为 What fine weather we have today!（对比可数名词单数：What a fine day!）。",
+      "tags": [
+        "感叹句",
+        "不可数名词"
+      ],
+      "enabled": true,
+      "unitId": "gr10_modals_sentences"
+    },
+    {
+      "id": "en_gr_u10_07",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "hard",
+      "type": "choice",
+      "minThinkSec": 4,
+      "prompt": "______ a lovely panda it is!",
+      "options": [
+        "How",
+        "When",
+        "Who",
+        "What"
+      ],
+      "answer": "What",
+      "hint": "感叹句中心词是名词短语 a lovely panda，该用 What 还是 How？",
+      "explanation": "感叹句口诀：What + (a/an) + 形容词 + 名词 (+ 主语 + 谓语)! 所以选 What。若中心词只是形容词/副词，则用 How（如 How lovely the panda is!）。",
+      "tags": [
+        "感叹句"
+      ],
+      "enabled": true,
+      "unitId": "gr10_modals_sentences"
+    },
+    {
+      "id": "en_gr_u10_08",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "hard",
+      "type": "multi_choice",
+      "minThinkSec": 5,
+      "prompt": "下列哪些句子语法完全正确？（选出全部正确项）",
+      "options": [
+        "May I come in?",
+        "We mustn't play with fire.",
+        "She can swims very fast.",
+        "How long is the Yellow River?"
+      ],
+      "answers": [
+        "May I come in?",
+        "We mustn't play with fire.",
+        "How long is the Yellow River?"
+      ],
+      "hint": "逐句检查情态动词后面的动词形式，以及提问长度用什么疑问词组！",
+      "explanation": "May I come in?（请求许可）、mustn't play（禁止做某事）、How long（询问长度或时长）都正确；情态动词 can 后必须接动词原形 swim，不能用 swims。",
+      "tags": [
+        "情态动词",
+        "综合语法"
+      ],
+      "enabled": true,
+      "unitId": "gr10_modals_sentences"
+    },
+    {
+      "id": "en_gr_u10_09",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "hard",
+      "type": "true_false",
+      "minThinkSec": 3.5,
+      "prompt": "判断句子语法对错：How fast the rabbit runs!",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "正确",
+      "hint": "看看紧跟 How 后面的中心词是副词 fast 还是名词短语？",
+      "explanation": "正确！感叹句结构 How + 形容词/副词 + 主语 + 谓语!，这里 fast 是副词修饰动词 runs，用 How 引导非常正确。",
+      "tags": [
+        "感叹句"
+      ],
+      "enabled": true,
+      "unitId": "gr10_modals_sentences"
+    },
+    {
+      "id": "en_gr_u10_16",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "hard",
+      "type": "multi_choice",
+      "minThinkSec": 4.5,
+      "prompt": "下面哪些特殊疑问词与回答的搭配完全正确？（选出全部正确项）",
+      "options": [
+        "Why? — Because it is fun.",
+        "When? — At nine o'clock.",
+        "Who? — Behind the door.",
+        "Where? — Under the tree."
+      ],
+      "answers": [
+        "Why? — Because it is fun.",
+        "When? — At nine o'clock.",
+        "Where? — Under the tree."
+      ],
+      "hint": "想一想 Who 问的是“人”还是“地点”？",
+      "explanation": "Why 问原因用 Because 回答；When 问时间；Where 问地点；Who 问“谁”（人），不能用地点 Behind the door 回答。",
+      "tags": [
+        "特殊疑问词",
+        "情景问答"
+      ],
+      "enabled": true,
+      "unitId": "gr10_modals_sentences"
+    },
+    {
+      "id": "en_gr_u10_17",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "hard",
+      "type": "order_tokens",
+      "minThinkSec": 4.5,
+      "prompt": "连词成句（让我们一起去放风筝吧）：按正确语序点选单词（句末标点已省略，注意有多余干扰词！）。",
+      "tokens": [
+        "Let's",
+        "fly",
+        "a",
+        "kite",
+        "together"
+      ],
+      "distractors": [
+        "flying"
+      ],
+      "orderMode": "sentence",
+      "hint": "祈使句 Let's（让我们）后面必须接动词原形哦！",
+      "explanation": "正确句子：Let's fly a kite together.（Let's 是 Let us 的缩写，固定结构为 Let's + 动词原形。）",
+      "tags": [
+        "连词成句",
+        "祈使句"
+      ],
+      "enabled": true,
+      "unitId": "gr10_modals_sentences"
+    },
+    {
+      "id": "en_gr_u10_18",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "hard",
+      "type": "choice",
+      "minThinkSec": 4.5,
+      "prompt": "— Must I finish this painting right now?\n— No, you ______. You can do it tomorrow.",
+      "options": [
+        "mustn't",
+        "cannot",
+        "won't",
+        "needn't"
+      ],
+      "answer": "needn't",
+      "hint": "后一句说“你可以明天再做”，说明是“不必”，可不是“严禁”哦！",
+      "explanation": "Must I...? 的否定回答常用 No, you needn't.（不必）或 No, you don't have to.；切记不能用 mustn't（禁止）。",
+      "tags": [
+        "情态动词",
+        "简略回答"
+      ],
+      "enabled": true,
+      "unitId": "gr10_modals_sentences"
+    },
+    {
+      "id": "en_gr_u10_19",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "english_grammar",
+      "difficulty": "hard",
+      "type": "true_false",
+      "minThinkSec": 3.5,
+      "prompt": "判断句子语法对错：Please be quiet when the baby is sleeping.",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "正确",
+      "hint": "祈使句里形容词 quiet 前面需要加上动词原形 be 吗？",
+      "explanation": "正确！祈使句必须以动词原形开头，形容词作表语时要补上 be 动词原形（如 Be quiet! / Be careful!）。",
+      "tags": [
+        "祈使句",
+        "句子结构"
+      ],
+      "enabled": true,
+      "unitId": "gr10_modals_sentences"
+    }
+  ]
+}

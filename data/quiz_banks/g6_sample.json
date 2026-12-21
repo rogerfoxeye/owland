@@ -1,0 +1,258 @@
+{
+  "schemaVersion": "7.1.0",
+  "bankId": "g6_sample",
+  "label": "六年级示例题库",
+  "region": "shenzhen",
+  "grade": "g6",
+  "term": "all",
+  "subject": "all",
+  "textbookNote": "深圳六年级（北师大版数学 · 深圳牛津英语 · 统编版语文）示例题库",
+  "units": [
+    {
+      "id": "u1_sample",
+      "order": 1,
+      "label": "基础示例单元"
+    }
+  ],
+  "questions": [
+    {
+      "id": "g6_math_t01",
+      "region": "shenzhen",
+      "grade": "g6",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 4.5,
+      "prompt": "六年级一班有 50 名同学，今天的出勤率是 96%，今天到校多少名同学？（直接填数字）",
+      "answer": "48",
+      "tolerance": 0.001,
+      "unit": "名",
+      "hint": "到校人数 = 总人数 × 出勤率！",
+      "explanation": "50 × 96% = 50 × 0.96 = 48（名）。",
+      "tags": [
+        "示例题",
+        "百分数应用",
+        "动态模板"
+      ],
+      "enabled": true,
+      "template": {
+        "kind": "percent_of_int",
+        "promptTemplate": "六年级共有 {total} 名同学参加研学，今天的出勤率是 {pct}%，今天实际参加的有多少名同学？（直接填数字）",
+        "explanationTemplate": "实际人数 = 总人数 × 出勤率 = {total} × {pct}% = {ans}（名）。百分数掌握得很扎实！",
+        "params": {
+          "totalStepMin": 1,
+          "totalStepMax": 4,
+          "pctHalfMin": 40,
+          "pctHalfMax": 49
+        }
+      },
+      "unitId": "u1_sample"
+    },
+    {
+      "id": "g6_math_f01",
+      "region": "shenzhen",
+      "grade": "g6",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 4.5,
+      "prompt": "如图，一块长 16 cm、宽 10 cm 的矩形钢板切去一个底 8 cm、高 5 cm 的三角形，剩余面积是多少 cm²？",
+      "answer": "140",
+      "tolerance": 0.001,
+      "unit": "cm²",
+      "hint": "用长方形面积减去切去的三角形面积！",
+      "explanation": "16 × 10 − 8 × 5 ÷ 2 = 160 − 20 = 140（cm²）。",
+      "tags": [
+        "示例题",
+        "阴影面积",
+        "几何"
+      ],
+      "figure": {
+        "kind": "shaded_rect_triangle",
+        "width": 16,
+        "height": 10,
+        "cutBase": 8,
+        "cutHeight": 5,
+        "unit": "cm"
+      },
+      "enabled": true,
+      "unitId": "u1_sample"
+    },
+    {
+      "id": "g6_math_f02",
+      "region": "shenzhen",
+      "grade": "g6",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 4,
+      "prompt": "六年级圆形花坛半径 r = 5 m，取 π ≈ 3.14，求它的周长 C = 2πr 是多少 m？（直接填小数）",
+      "answer": "31.4",
+      "tolerance": 0.01,
+      "unit": "m",
+      "hint": "代入圆周长公式 C = 2 × π × r！",
+      "explanation": "C = 2πr ≈ 2 × 3.14 × 5 = 31.4（m）。",
+      "tags": [
+        "示例题",
+        "圆的周长"
+      ],
+      "enabled": true,
+      "unitId": "u1_sample"
+    },
+    {
+      "id": "g6_math_mb01",
+      "region": "shenzhen",
+      "grade": "g6",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "multi_blank",
+      "minThinkSec": 4.5,
+      "prompt": "如图，一个长方形游泳池长 20 米、宽 10 米，请分别填写它的占地面积与绕泳池走一圈的周长。",
+      "blanks": [
+        {
+          "label": "面积",
+          "kind": "number",
+          "answer": "200",
+          "tolerance": 0.001,
+          "unit": "m²",
+          "placeholder": "填数字"
+        },
+        {
+          "label": "周长",
+          "kind": "number",
+          "answer": "60",
+          "tolerance": 0.001,
+          "unit": "m",
+          "placeholder": "填数字"
+        }
+      ],
+      "hint": "面积 = 长 × 宽，周长 = (长 + 宽) × 2。",
+      "explanation": "面积 = 20 × 10 = 200（平方米），周长 = (20 + 10) × 2 = 60（米）。",
+      "tags": [
+        "示例题",
+        "面积与周长",
+        "动态模板"
+      ],
+      "figure": {
+        "kind": "rect",
+        "width": 20,
+        "height": 10,
+        "unit": "m"
+      },
+      "enabled": true,
+      "template": {
+        "kind": "rect_area_perimeter",
+        "promptTemplate": "一个长方形场地长 {length} m、宽 {width} m，请分别填写它的面积与周长。",
+        "explanationTemplate": "面积 = {length} × {width} = {area}（m²），周长 = ({length} + {width}) × 2 = {perimeter}（m）。",
+        "params": {
+          "lengthMin": 12,
+          "lengthMax": 24,
+          "widthMin": 6,
+          "widthMax": 12
+        }
+      },
+      "unitId": "u1_sample"
+    },
+    {
+      "id": "g6_eng_01",
+      "region": "shenzhen",
+      "grade": "g6",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 4.5,
+      "prompt": "Shenzhen has changed a lot ______ the past ten years.",
+      "options": [
+        "in",
+        "at",
+        "on",
+        "to"
+      ],
+      "answer": "in",
+      "hint": "“在过去的十年里”常用介词短语 ______ the past ten years。",
+      "explanation": "in the past ... years 是固定搭配，表示“在过去的……年里”。",
+      "tags": [
+        "示例题",
+        "时间介词"
+      ],
+      "enabled": true,
+      "unitId": "u1_sample"
+    },
+    {
+      "id": "g6_eng_ot01",
+      "region": "shenzhen",
+      "grade": "g6",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "order_tokens",
+      "minThinkSec": 4.5,
+      "prompt": "连词成句：按正确语序点选单词（句末标点已省略）。",
+      "tokens": [
+        "We",
+        "should",
+        "stop",
+        "cutting",
+        "down",
+        "trees"
+      ],
+      "orderMode": "sentence",
+      "hint": "stop doing sth. 表示“停止做某事”！",
+      "explanation": "正确句子：We should stop cutting down trees.",
+      "tags": [
+        "示例题",
+        "连词成句",
+        "环保"
+      ],
+      "enabled": true,
+      "unitId": "u1_sample"
+    },
+    {
+      "id": "g6_chn_01",
+      "region": "shenzhen",
+      "grade": "g6",
+      "subject": "chinese",
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 4.5,
+      "prompt": "苏轼名句“黑云翻墨未遮山，白雨跳珠乱入船”描写的是什么季节的天气变化？",
+      "options": [
+        "夏季骤雨",
+        "春季细雨",
+        "秋季落霜",
+        "冬季大雪"
+      ],
+      "answer": "夏季骤雨",
+      "hint": "乌云像打翻的墨汁，大雨点像珍珠一样跳进船里，这像哪个季节的阵雨呢？",
+      "explanation": "出自北宋苏轼《六月二十七日望湖楼醉书》，生动刻画了盛夏西湖突如其来的急雨奇观。",
+      "tags": [
+        "示例题",
+        "古诗理解"
+      ],
+      "enabled": true,
+      "unitId": "u1_sample"
+    },
+    {
+      "id": "g6_chn_ft01",
+      "region": "shenzhen",
+      "grade": "g6",
+      "subject": "chinese",
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 4,
+      "prompt": "古诗名句默写：粉骨碎身浑不怕，__________________。（于谦《石灰吟》）",
+      "answer": "要留清白在人间",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "text",
+      "hint": "写出诗人借石灰表达坚守高尚节操的名句！",
+      "explanation": "明代于谦《石灰吟》：“粉骨碎身浑不怕，要留清白在人间。”",
+      "tags": [
+        "示例题",
+        "古诗默写"
+      ],
+      "enabled": true,
+      "unitId": "u1_sample"
+    }
+  ]
+}

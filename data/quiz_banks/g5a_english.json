@@ -1,0 +1,1144 @@
+{
+  "schemaVersion": "7.1.0",
+  "bankId": "g5a_english",
+  "label": "五年级上 · 英语",
+  "region": "shenzhen",
+  "grade": "g5",
+  "term": "a",
+  "subject": "english",
+  "textbookNote": "沪教牛津版（深圳）5A 模块单元题库",
+  "units": [
+    {
+      "id": "m1_getting_to_know",
+      "order": 1,
+      "label": "M1 生日·上学·梦想"
+    },
+    {
+      "id": "m2_relationships",
+      "order": 2,
+      "label": "M2 家庭·朋友·生活"
+    },
+    {
+      "id": "m3_out_and_about",
+      "order": 3,
+      "label": "M3 海滩·郊游·问路"
+    },
+    {
+      "id": "m4_natural_world",
+      "order": 4,
+      "label": "M4 风·水·火"
+    },
+    {
+      "id": "m5_review_ext",
+      "order": 5,
+      "label": "综合语法拓展"
+    }
+  ],
+  "questions": [
+    {
+      "id": "g5_eng_l01",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "easy",
+      "type": "listen_choice",
+      "minThinkSec": 3,
+      "prompt": "听录音，选择正确的答案：What does Tom want to be in the future?",
+      "audioUrl": "./audio/voice/listen/listen_g5_en_01.mp3",
+      "audioText": "Hi, I am Tom. I like model planes very much. In the future, I want to be a pilot and fly a plane in the sky.",
+      "transcript": "Hi, I am Tom. I like model planes very much. In the future, I want to be a pilot and fly a plane in the sky.",
+      "options": [
+        "A pilot",
+        "A cook",
+        "A doctor",
+        "A taxi driver"
+      ],
+      "answer": "A pilot",
+      "hint": "注意听关键职业词和动作 fly a plane！",
+      "explanation": "录音中说 I want to be a pilot and fly a plane in the sky，所以 Tom 想成为飞行员。",
+      "tags": [
+        "听力理解",
+        "未来职业"
+      ],
+      "enabled": true,
+      "unitId": "m1_getting_to_know"
+    },
+    {
+      "id": "g5_eng_l02",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "easy",
+      "type": "listen_choice",
+      "minThinkSec": 3,
+      "prompt": "听录音，选择正确的答案：How does Alice come to school?",
+      "audioUrl": "./audio/voice/listen/listen_g5_en_02.mp3",
+      "audioText": "Alice lives far from her school. She does not walk to school. She comes to school by underground every morning.",
+      "transcript": "Alice lives far from her school. She does not walk to school. She comes to school by underground every morning.",
+      "options": [
+        "By underground",
+        "On foot",
+        "By bike",
+        "By bus"
+      ],
+      "answer": "By underground",
+      "hint": "留意否定词 does not walk 和后面的交通方式。",
+      "explanation": "录音提到 She comes to school by underground every morning，所以是坐地铁上学。",
+      "tags": [
+        "听力理解",
+        "交通方式"
+      ],
+      "enabled": true,
+      "unitId": "m1_getting_to_know"
+    },
+    {
+      "id": "g5_eng_l03",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "easy",
+      "type": "listen_choice",
+      "minThinkSec": 3,
+      "prompt": "听录音，选择正确的答案：When is Kitty's birthday party?",
+      "audioUrl": "./audio/voice/listen/listen_g5_en_03.mp3",
+      "audioText": "Hello, friends! Please come to my birthday party. It is on the twelfth of October, and it starts at half past two in the afternoon.",
+      "transcript": "Hello, friends! Please come to my birthday party. It is on the twelfth of October, and it starts at half past two in the afternoon.",
+      "options": [
+        "October 12th, at 2:30 p.m.",
+        "October 20th, at 2:30 p.m.",
+        "October 12th, at 3:30 p.m.",
+        "November 12th, at 2:30 p.m."
+      ],
+      "answer": "October 12th, at 2:30 p.m.",
+      "hint": "听清序数词 twelfth 和时刻 half past two！",
+      "explanation": "the twelfth of October 是 10 月 12 日，half past two in the afternoon 是下午 2:30。",
+      "tags": [
+        "听力理解",
+        "日期与时间"
+      ],
+      "enabled": true,
+      "unitId": "m1_getting_to_know"
+    },
+    {
+      "id": "g5_eng_ft01",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3,
+      "prompt": "用括号内动词的适当形式填空：My sister ______ (go) to school by bus every morning.",
+      "answer": "goes",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "every morning 是一般现在时标志，主语 My sister 是第三人称单数哦！",
+      "explanation": "go 的第三人称单数形式是在词尾加 es，变为 goes。",
+      "tags": [
+        "一般现在时",
+        "词形转换"
+      ],
+      "enabled": true,
+      "unitId": "m1_getting_to_know"
+    },
+    {
+      "id": "g5_eng_ft03",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3,
+      "prompt": "用括号内动词的适当形式填空：Mr Wang ______ (live) near the underground station.",
+      "answer": "lives",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "主语 Mr Wang 是第三人称单数，live 以 e 结尾，直接加 s。",
+      "explanation": "一般现在时中第三人称单数主语 Mr Wang 后动词用 lives。",
+      "tags": [
+        "一般现在时",
+        "词形转换"
+      ],
+      "enabled": true,
+      "unitId": "m1_getting_to_know"
+    },
+    {
+      "id": "g5_eng_ft04",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3,
+      "prompt": "根据中文提示写出月份单词：Teachers' Day is in ______ (九月).",
+      "answer": "September",
+      "accept": [
+        "september"
+      ],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "首字母大写，以 Sep- 开头、-ber 结尾！",
+      "explanation": "九月的英语单词是 September（月份名词首字母要大写）。",
+      "tags": [
+        "月份拼写"
+      ],
+      "enabled": true,
+      "unitId": "m1_getting_to_know"
+    },
+    {
+      "id": "g5_eng_ft05",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "prompt": "根据中文提示写出序数词：December is the ______ (第十二) month of the year.",
+      "answer": "twelfth",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "twelve 变序数词要改 ve 为 f，再加 th！",
+      "explanation": "“第十二”的英文拼写是 twelfth，注意不要写成 twelveth。",
+      "tags": [
+        "序数词",
+        "拼写"
+      ],
+      "enabled": true,
+      "unitId": "m1_getting_to_know"
+    },
+    {
+      "id": "g5_eng_o01",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "easy",
+      "type": "order_tokens",
+      "minThinkSec": 4,
+      "prompt": "连词成句：按正确语序点选单词（句末标点已省略）。",
+      "tokens": [
+        "I",
+        "want",
+        "to",
+        "be",
+        "a",
+        "pilot"
+      ],
+      "orderMode": "sentence",
+      "hint": "“我想成为一名飞行员”常用句型 I want to be a ...。",
+      "explanation": "正确句子：I want to be a pilot.",
+      "tags": [
+        "连词成句",
+        "未来职业"
+      ],
+      "enabled": true,
+      "unitId": "m1_getting_to_know"
+    },
+    {
+      "id": "g5_eng_o02",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "easy",
+      "type": "order_tokens",
+      "minThinkSec": 4,
+      "prompt": "连词成句：按正确语序点选单词（句末标点已省略，注意有多余干扰词！）。",
+      "tokens": [
+        "How",
+        "do",
+        "you",
+        "come",
+        "to",
+        "school"
+      ],
+      "distractors": [
+        "does"
+      ],
+      "orderMode": "sentence",
+      "hint": "主语是 you，疑问句要请助动词 do 来帮忙！",
+      "explanation": "正确句子：How do you come to school?（干扰词 does 用于第三人称单数主语）。",
+      "tags": [
+        "连词成句",
+        "交通方式"
+      ],
+      "enabled": true,
+      "unitId": "m1_getting_to_know"
+    },
+    {
+      "id": "g5_eng_o03",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "order_tokens",
+      "minThinkSec": 4.5,
+      "prompt": "连词成句：按正确语序点选单词（句末标点已省略，注意有多余干扰词！）。",
+      "tokens": [
+        "My",
+        "birthday",
+        "is",
+        "on",
+        "September",
+        "fifth"
+      ],
+      "distractors": [
+        "in"
+      ],
+      "orderMode": "sentence",
+      "hint": "具体到某一天（September fifth）前面要用介词 on！",
+      "explanation": "正确句子：My birthday is on September fifth.（干扰词 in 用于月份，不用于具体日期）。",
+      "tags": [
+        "连词成句",
+        "日期介词"
+      ],
+      "enabled": true,
+      "unitId": "m1_getting_to_know"
+    },
+    {
+      "id": "g5_eng_tf02",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "true_false",
+      "minThinkSec": 3,
+      "prompt": "判断句子语法对错：She don't like playing chess with her grandpa.",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "错误",
+      "hint": "主语 She 是第三人称单数，一般现在时的否定助动词该用什么？",
+      "explanation": "错误！第三人称单数主语 She 否定要用 doesn't，应改为 She doesn't like playing chess...。",
+      "tags": [
+        "一般现在时",
+        "语法判断"
+      ],
+      "enabled": true,
+      "unitId": "m1_getting_to_know"
+    },
+    {
+      "id": "g5_eng_mc01",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "easy",
+      "type": "multi_choice",
+      "minThinkSec": 3.5,
+      "prompt": "下面哪些单词表示“职业”？（选出全部正确项）",
+      "options": [
+        "pilot",
+        "cook",
+        "kitchen",
+        "nurse"
+      ],
+      "answers": [
+        "pilot",
+        "cook",
+        "nurse"
+      ],
+      "hint": "有一个单词表示的是家里做饭的房间，不是职业哦！",
+      "explanation": "pilot（飞行员）、cook（厨师）、nurse（护士）都是职业；kitchen（厨房）是房间。",
+      "tags": [
+        "词汇分类",
+        "职业"
+      ],
+      "enabled": true,
+      "unitId": "m1_getting_to_know"
+    },
+    {
+      "id": "g5_eng_03",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "easy",
+      "type": "choice",
+      "minThinkSec": 2.5,
+      "prompt": "We usually have our English class ______ Monday morning.",
+      "options": [
+        "on",
+        "in",
+        "at",
+        "to"
+      ],
+      "answer": "on",
+      "hint": "具体某一天的上午、下午或晚上，要用表示“在某一天”的介词。",
+      "explanation": "泛指上午用 in the morning，但具体到星期一上午（Monday morning）时，介词要用 on。",
+      "tags": [
+        "时间介词"
+      ],
+      "enabled": true,
+      "unitId": "m1_getting_to_know"
+    },
+    {
+      "id": "g5_eng_09",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 4.5,
+      "prompt": "______ your brother like reading science books?",
+      "options": [
+        "Does",
+        "Do",
+        "Is",
+        "Are"
+      ],
+      "answer": "Does",
+      "hint": "句子里有实义动词 like，主语 your brother 是单数第三人称，应该请哪个助动词来帮忙？",
+      "explanation": "一般现在时对实义动词 like 提问要用助动词 do/does，主语 your brother 为第三人称单数，所以选 Does。",
+      "tags": [
+        "一般疑问句",
+        "助动词"
+      ],
+      "enabled": true,
+      "unitId": "m1_getting_to_know"
+    },
+    {
+      "id": "g5_eng_l04",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "easy",
+      "type": "listen_choice",
+      "minThinkSec": 3,
+      "prompt": "听录音，选择正确的答案：What does Ben usually do with his grandpa on Sundays?",
+      "audioUrl": "./audio/voice/listen/listen_g5_en_04.mp3",
+      "audioText": "My grandpa lives in Shenzhen too. On Sundays, I always visit him. We usually play chess together after lunch.",
+      "transcript": "My grandpa lives in Shenzhen too. On Sundays, I always visit him. We usually play chess together after lunch.",
+      "options": [
+        "Play chess",
+        "Go fishing",
+        "Watch a film",
+        "Bake a cake"
+      ],
+      "answer": "Play chess",
+      "hint": "抓住活动短语 play ... after lunch。",
+      "explanation": "录音说 We usually play chess together after lunch，所以他们经常下棋。",
+      "tags": [
+        "听力理解",
+        "祖父母与家庭"
+      ],
+      "enabled": true,
+      "unitId": "m2_relationships"
+    },
+    {
+      "id": "g5_eng_l05",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "listen_choice",
+      "minThinkSec": 3.5,
+      "prompt": "听录音，选择正确的答案：Which hobby do Lily and Mary both like?",
+      "audioUrl": "./audio/voice/listen/listen_g5_en_05.mp3",
+      "audioText": "Lily and Mary are good friends. Lily likes swimming, and Mary likes drawing. They both like reading English storybooks in the library.",
+      "transcript": "Lily and Mary are good friends. Lily likes swimming, and Mary likes drawing. They both like reading English storybooks in the library.",
+      "options": [
+        "Reading storybooks",
+        "Swimming",
+        "Drawing",
+        "Playing football"
+      ],
+      "answer": "Reading storybooks",
+      "hint": "both 表示“两者都”，听清 They both like 后面的内容！",
+      "explanation": "Lily 喜欢游泳，Mary 喜欢画画，她们共同的爱好（both like）是 reading English storybooks。",
+      "tags": [
+        "听力理解",
+        "好朋友"
+      ],
+      "enabled": true,
+      "unitId": "m2_relationships"
+    },
+    {
+      "id": "g5_eng_l06",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "listen_choice",
+      "minThinkSec": 3.5,
+      "prompt": "听录音，选择正确的答案：Where is Sam right now?",
+      "audioUrl": "./audio/voice/listen/listen_g5_en_06.mp3",
+      "audioText": "Mum is cooking dinner in the kitchen. Dad is watching TV in the living room. Sam is doing his homework in his bedroom.",
+      "transcript": "Mum is cooking dinner in the kitchen. Dad is watching TV in the living room. Sam is doing his homework in his bedroom.",
+      "options": [
+        "In his bedroom",
+        "In the kitchen",
+        "In the living room",
+        "In the bathroom"
+      ],
+      "answer": "In his bedroom",
+      "hint": "注意分清 Mum、Dad 和 Sam 各自所在的房间。",
+      "explanation": "录音中说 Sam is doing his homework in his bedroom，所以 Sam 在卧室里。",
+      "tags": [
+        "听力理解",
+        "房间与日常"
+      ],
+      "enabled": true,
+      "unitId": "m2_relationships"
+    },
+    {
+      "id": "g5_eng_ft02",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3,
+      "prompt": "用括号内动词的适当形式填空：Look! The dog is ______ (run) quickly in the park.",
+      "answer": "running",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "重读闭音节动词 run 变现在分词时，要先双写末尾字母 n！",
+      "explanation": "Look! 提示现在进行时，run 的 -ing 形式需双写 n 再加 ing，即 running。",
+      "tags": [
+        "现在进行时",
+        "词形转换"
+      ],
+      "enabled": true,
+      "unitId": "m2_relationships"
+    },
+    {
+      "id": "g5_eng_ft06",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "prompt": "用括号内名词的复数形式填空：Many ______ (child) are flying kites on the grass.",
+      "answer": "children",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "child 的复数是不规则变化，不能直接加 s 哦！",
+      "explanation": "child 的复数形式是 children。",
+      "tags": [
+        "名词复数",
+        "拼写"
+      ],
+      "enabled": true,
+      "unitId": "m2_relationships"
+    },
+    {
+      "id": "g5_eng_tf01",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "easy",
+      "type": "true_false",
+      "minThinkSec": 2.5,
+      "prompt": "判断句子语法对错：There is some milk and two apples on the table.",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "正确",
+      "hint": "there be 句型遵循“就近原则”，紧跟 be 动词的是不可数名词 milk。",
+      "explanation": "正确！milk 是不可数名词，按就近原则用 is。",
+      "tags": [
+        "there be句型",
+        "语法判断"
+      ],
+      "enabled": true,
+      "unitId": "m2_relationships"
+    },
+    {
+      "id": "g5_eng_l07",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "listen_choice",
+      "minThinkSec": 3.5,
+      "prompt": "听录音，选择正确的答案：How can you get to the post office?",
+      "audioUrl": "./audio/voice/listen/listen_g5_en_07.mp3",
+      "audioText": "To get to the post office, walk straight along Green Street. Then turn left at the hospital. You will see it on your right.",
+      "transcript": "To get to the post office, walk straight along Green Street. Then turn left at the hospital. You will see it on your right.",
+      "options": [
+        "Walk straight, then turn left at the hospital",
+        "Walk straight, then turn right at the hospital",
+        "Turn left first, then cross the bridge",
+        "Take a bus to the toy shop"
+      ],
+      "answer": "Walk straight, then turn left at the hospital",
+      "hint": "注意转弯方向是 turn left 还是 turn right！",
+      "explanation": "录音清晰指路：walk straight along Green Street. Then turn left at the hospital.",
+      "tags": [
+        "听力理解",
+        "问路指路"
+      ],
+      "enabled": true,
+      "unitId": "m3_out_and_about"
+    },
+    {
+      "id": "g5_eng_l08",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "listen_choice",
+      "minThinkSec": 3.5,
+      "prompt": "听录音，选择正确的答案：What are the children doing on the beach?",
+      "audioUrl": "./audio/voice/listen/listen_g5_en_08.mp3",
+      "audioText": "Today is a sunny Saturday. The Brown family is at the beach in Dameisha. Dad is enjoying the sunshine, and the children are collecting shells.",
+      "transcript": "Today is a sunny Saturday. The Brown family is at the beach in Dameisha. Dad is enjoying the sunshine, and the children are collecting shells.",
+      "options": [
+        "Collecting shells",
+        "Flying kites",
+        "Making a snowman",
+        "Climbing a hill"
+      ],
+      "answer": "Collecting shells",
+      "hint": "留意 the children are 后面的动词短语。",
+      "explanation": "录音说 the children are collecting shells，孩子们正在大梅沙海滩捡贝壳。",
+      "tags": [
+        "听力理解",
+        "海滩野餐"
+      ],
+      "enabled": true,
+      "unitId": "m3_out_and_about"
+    },
+    {
+      "id": "g5_eng_l12",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "listen_choice",
+      "minThinkSec": 3.5,
+      "prompt": "听录音，选择正确的答案：Where will Jack's family go this Sunday?",
+      "audioUrl": "./audio/voice/listen/listen_g5_en_12.mp3",
+      "audioText": "This Sunday, the weather will be cool and cloudy. Jack and his parents are going to climb Lianhuashan Park and fly a kite on the grass.",
+      "transcript": "This Sunday, the weather will be cool and cloudy. Jack and his parents are going to climb Lianhuashan Park and fly a kite on the grass.",
+      "options": [
+        "Lianhuashan Park",
+        "The science museum",
+        "The swimming pool",
+        "The airport"
+      ],
+      "answer": "Lianhuashan Park",
+      "hint": "注意听深圳著名公园的名字！",
+      "explanation": "录音提到 are going to climb Lianhuashan Park and fly a kite（去莲花山公园）。",
+      "tags": [
+        "听力理解",
+        "周末计划"
+      ],
+      "enabled": true,
+      "unitId": "m3_out_and_about"
+    },
+    {
+      "id": "g5_eng_o05",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "order_tokens",
+      "minThinkSec": 4.5,
+      "prompt": "连词成句：按正确语序点选单词（句末标点已省略，注意有多余干扰词！）。",
+      "tokens": [
+        "Turn",
+        "left",
+        "at",
+        "the",
+        "second",
+        "crossing"
+      ],
+      "distractors": [
+        "in"
+      ],
+      "orderMode": "sentence",
+      "hint": "在某个路口用固定搭配 at the ... crossing！",
+      "explanation": "正确句子：Turn left at the second crossing.",
+      "tags": [
+        "连词成句",
+        "问路指路"
+      ],
+      "enabled": true,
+      "unitId": "m3_out_and_about"
+    },
+    {
+      "id": "g5_eng_r1_01",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "easy",
+      "type": "true_false",
+      "minThinkSec": 3.5,
+      "passageId": "g5_en_p1",
+      "passageTitle": "Reading A: A Sunny Saturday in Shenzhen",
+      "passage": "Last Saturday was sunny and warm. Peter went to Shenzhen Bay Park with his parents. They went there by underground because it is fast and green. In the morning, Peter rode a bike along the sea and watched many white birds. At noon, they had a picnic with sandwiches and fresh apples. In the afternoon, they took lots of photos. They went back home happily at five o'clock.",
+      "prompt": "根据短文判断对错：Peter and his parents went to Shenzhen Bay Park by bus.",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "错误",
+      "hint": "回看短文第三句：They went there by ...。",
+      "explanation": "短文说 They went there by underground（坐地铁），不是 by bus，所以错误。",
+      "tags": [
+        "阅读理解",
+        "判断对错"
+      ],
+      "enabled": true,
+      "unitId": "m3_out_and_about"
+    },
+    {
+      "id": "g5_eng_r1_02",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "easy",
+      "type": "true_false",
+      "minThinkSec": 3.5,
+      "passageId": "g5_en_p1",
+      "passageTitle": "Reading A: A Sunny Saturday in Shenzhen",
+      "passage": "Last Saturday was sunny and warm. Peter went to Shenzhen Bay Park with his parents. They went there by underground because it is fast and green. In the morning, Peter rode a bike along the sea and watched many white birds. At noon, they had a picnic with sandwiches and fresh apples. In the afternoon, they took lots of photos. They went back home happily at five o'clock.",
+      "prompt": "根据短文判断对错：They had sandwiches and fresh apples for their picnic at noon.",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "正确",
+      "hint": "找短文里的 At noon 一句！",
+      "explanation": "原文：At noon, they had a picnic with sandwiches and fresh apples. 完全一致，所以正确。",
+      "tags": [
+        "阅读理解",
+        "判断对错"
+      ],
+      "enabled": true,
+      "unitId": "m3_out_and_about"
+    },
+    {
+      "id": "g5_eng_r1_03",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 4,
+      "passageId": "g5_en_p1",
+      "passageTitle": "Reading A: A Sunny Saturday in Shenzhen",
+      "passage": "Last Saturday was sunny and warm. Peter went to Shenzhen Bay Park with his parents. They went there by underground because it is fast and green. In the morning, Peter rode a bike along the sea and watched many white birds. At noon, they had a picnic with sandwiches and fresh apples. In the afternoon, they took lots of photos. They went back home happily at five o'clock.",
+      "prompt": "根据短文填空（填 1 个英文单词）：In the morning, Peter watched many ______ birds along the sea.",
+      "answer": "white",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "去短文第四句找 birds 前面的颜色词！",
+      "explanation": "原文：watched many white birds，所以填 white。",
+      "tags": [
+        "阅读理解",
+        "信息提取"
+      ],
+      "enabled": true,
+      "unitId": "m3_out_and_about"
+    },
+    {
+      "id": "g5_eng_r1_04",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 4,
+      "passageId": "g5_en_p1",
+      "passageTitle": "Reading A: A Sunny Saturday in Shenzhen",
+      "passage": "Last Saturday was sunny and warm. Peter went to Shenzhen Bay Park with his parents. They went there by underground because it is fast and green. In the morning, Peter rode a bike along the sea and watched many white birds. At noon, they had a picnic with sandwiches and fresh apples. In the afternoon, they took lots of photos. They went back home happily at five o'clock.",
+      "prompt": "根据短文选择：What time did Peter's family go back home?",
+      "options": [
+        "At 5:00 p.m.",
+        "At 12:00 a.m.",
+        "At 4:00 p.m.",
+        "At 6:30 p.m."
+      ],
+      "answer": "At 5:00 p.m.",
+      "hint": "看短文最后一句的时间词！",
+      "explanation": "原文最后一句：They went back home happily at five o'clock.（下午五点）。",
+      "tags": [
+        "阅读理解",
+        "细节题"
+      ],
+      "enabled": true,
+      "unitId": "m3_out_and_about"
+    },
+    {
+      "id": "g5_eng_l09",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "listen_choice",
+      "minThinkSec": 3.5,
+      "prompt": "听录音，选择正确的答案：How is the wind blowing?",
+      "audioUrl": "./audio/voice/listen/listen_g5_en_09.mp3",
+      "audioText": "Listen to the weather report. The wind is blowing gently today. The flowers are dancing softly, and the windmill is moving slowly.",
+      "transcript": "Listen to the weather report. The wind is blowing gently today. The flowers are dancing softly, and the windmill is moving slowly.",
+      "options": [
+        "Gently",
+        "Strongly",
+        "Quickly",
+        "Heavily"
+      ],
+      "answer": "Gently",
+      "hint": "听风车 moving slowly 的提示词！",
+      "explanation": "录音说 The wind is blowing gently today，风正轻轻地吹拂。",
+      "tags": [
+        "听力理解",
+        "风与天气"
+      ],
+      "enabled": true,
+      "unitId": "m4_natural_world"
+    },
+    {
+      "id": "g5_eng_l10",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "easy",
+      "type": "listen_choice",
+      "minThinkSec": 3,
+      "prompt": "听录音，选择正确的答案：What should we do when we brush our teeth?",
+      "audioUrl": "./audio/voice/listen/listen_g5_en_10.mp3",
+      "audioText": "Water is very useful and important. We must save water every day. When we brush our teeth, please turn off the tap.",
+      "transcript": "Water is very useful and important. We must save water every day. When we brush our teeth, please turn off the tap.",
+      "options": [
+        "Turn off the tap",
+        "Keep the tap running",
+        "Wash the car",
+        "Drink cold juice"
+      ],
+      "answer": "Turn off the tap",
+      "hint": "听到 save water 时，我们刷牙应该怎么对待水龙头？",
+      "explanation": "录音说 When we brush our teeth, please turn off the tap.（刷牙时请关掉水龙头）。",
+      "tags": [
+        "听力理解",
+        "节约用水"
+      ],
+      "enabled": true,
+      "unitId": "m4_natural_world"
+    },
+    {
+      "id": "g5_eng_l11",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "listen_choice",
+      "minThinkSec": 3.5,
+      "prompt": "听录音，选择正确的答案：What mustn't children do at home?",
+      "audioUrl": "./audio/voice/listen/listen_g5_en_11.mp3",
+      "audioText": "Fire can be very dangerous. To keep safe at home, children must not play with matches or play near fires.",
+      "transcript": "Fire can be very dangerous. To keep safe at home, children must not play with matches or play near fires.",
+      "options": [
+        "Play with matches",
+        "Read a picture book",
+        "Clean the bedroom",
+        "Listen to music"
+      ],
+      "answer": "Play with matches",
+      "hint": "听清 must not 后面的危险行为！",
+      "explanation": "matches 是火柴，录音说 children must not play with matches or play near fires。",
+      "tags": [
+        "听力理解",
+        "火灾安全"
+      ],
+      "enabled": true,
+      "unitId": "m4_natural_world"
+    },
+    {
+      "id": "g5_eng_o04",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "order_tokens",
+      "minThinkSec": 4.5,
+      "prompt": "连词成句：按正确语序点选单词（句末标点已省略）。",
+      "tokens": [
+        "We",
+        "must",
+        "not",
+        "play",
+        "with",
+        "matches"
+      ],
+      "orderMode": "sentence",
+      "hint": "“我们不能玩火柴”：must not 后接动词原形 play。",
+      "explanation": "正确句子：We must not play with matches.",
+      "tags": [
+        "连词成句",
+        "火灾安全"
+      ],
+      "enabled": true,
+      "unitId": "m4_natural_world"
+    },
+    {
+      "id": "g5_eng_o06",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "hard",
+      "type": "order_tokens",
+      "minThinkSec": 5,
+      "prompt": "连词成句：按正确语序点选单词（句末标点已省略）。",
+      "tokens": [
+        "The",
+        "wind",
+        "is",
+        "blowing",
+        "gently",
+        "outside"
+      ],
+      "orderMode": "sentence",
+      "hint": "现在进行时结构：主语 + is + blowing + 副词 + 地点！",
+      "explanation": "正确句子：The wind is blowing gently outside.",
+      "tags": [
+        "连词成句",
+        "现在进行时"
+      ],
+      "enabled": true,
+      "unitId": "m4_natural_world"
+    },
+    {
+      "id": "g5_eng_r2_01",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "easy",
+      "type": "true_false",
+      "minThinkSec": 3.5,
+      "passageId": "g5_en_p2",
+      "passageTitle": "Reading B: Fire Safety Tips",
+      "passage": "Fire is useful, but it is also dangerous. Here are four important rules to keep us safe. First, children must not play with matches or lighters. Second, if there is a fire, call 119 quickly for help. Third, cover your mouth and nose with a wet towel when there is thick smoke. Fourth, never use the lift; always walk down the stairs to leave the building.",
+      "prompt": "根据短文判断对错：We should take the lift quickly when there is a fire in the building.",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "错误",
+      "hint": "看短文第四条规则（Fourth...）！",
+      "explanation": "原文明确提醒 never use the lift; always walk down the stairs，不能乘电梯，所以错误。",
+      "tags": [
+        "阅读理解",
+        "安全常识"
+      ],
+      "enabled": true,
+      "unitId": "m4_natural_world"
+    },
+    {
+      "id": "g5_eng_r2_02",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "easy",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "passageId": "g5_en_p2",
+      "passageTitle": "Reading B: Fire Safety Tips",
+      "passage": "Fire is useful, but it is also dangerous. Here are four important rules to keep us safe. First, children must not play with matches or lighters. Second, if there is a fire, call 119 quickly for help. Third, cover your mouth and nose with a wet towel when there is thick smoke. Fourth, never use the lift; always walk down the stairs to leave the building.",
+      "prompt": "根据短文填空：If there is a fire, we should call ______ quickly for help.（填电话号码）",
+      "answer": "119",
+      "tolerance": 0.001,
+      "unit": "",
+      "hint": "找短文第二条规则里的火警电话！",
+      "explanation": "中国的火警电话是 119（原文：call 119 quickly for help）。",
+      "tags": [
+        "阅读理解",
+        "安全常识"
+      ],
+      "enabled": true,
+      "unitId": "m4_natural_world"
+    },
+    {
+      "id": "g5_eng_r2_03",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 4,
+      "passageId": "g5_en_p2",
+      "passageTitle": "Reading B: Fire Safety Tips",
+      "passage": "Fire is useful, but it is also dangerous. Here are four important rules to keep us safe. First, children must not play with matches or lighters. Second, if there is a fire, call 119 quickly for help. Third, cover your mouth and nose with a wet towel when there is thick smoke. Fourth, never use the lift; always walk down the stairs to leave the building.",
+      "prompt": "根据短文填空（填 1 个英文单词）：When there is thick smoke, cover your mouth and nose with a wet ______.",
+      "answer": "towel",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "去短文第三条规则里找 wet 后面的单词！",
+      "explanation": "原文：cover your mouth and nose with a wet towel（用湿毛巾捂住口鼻）。",
+      "tags": [
+        "阅读理解",
+        "信息提取"
+      ],
+      "enabled": true,
+      "unitId": "m4_natural_world"
+    },
+    {
+      "id": "g5_eng_r2_04",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "multi_choice",
+      "minThinkSec": 4.5,
+      "passageId": "g5_en_p2",
+      "passageTitle": "Reading B: Fire Safety Tips",
+      "passage": "Fire is useful, but it is also dangerous. Here are four important rules to keep us safe. First, children must not play with matches or lighters. Second, if there is a fire, call 119 quickly for help. Third, cover your mouth and nose with a wet towel when there is thick smoke. Fourth, never use the lift; always walk down the stairs to leave the building.",
+      "prompt": "根据短文，哪些做法符合消防安全规则？（选出全部正确项）",
+      "options": [
+        "Walk down the stairs",
+        "Call 119 for help",
+        "Play with lighters",
+        "Use the lift during a fire"
+      ],
+      "answers": [
+        "Walk down the stairs",
+        "Call 119 for help"
+      ],
+      "hint": "对照四条规则，选出文中倡导的安全行为！",
+      "explanation": "安全做法是拨打 119 和走楼梯逃生；玩打火机和火灾时乘电梯都是危险行为。",
+      "tags": [
+        "阅读理解",
+        "多选题"
+      ],
+      "enabled": true,
+      "unitId": "m4_natural_world"
+    },
+    {
+      "id": "g5_eng_mc02",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "multi_choice",
+      "minThinkSec": 4,
+      "prompt": "下列哪些做法能节约用水（save water）？（选出全部正确项）",
+      "options": [
+        "Turn off the tap after washing hands",
+        "Reuse water to clean the floor",
+        "Leave the tap running while brushing teeth",
+        "Take shorter showers"
+      ],
+      "answers": [
+        "Turn off the tap after washing hands",
+        "Reuse water to clean the floor",
+        "Take shorter showers"
+      ],
+      "hint": "把会让白白浪费水的选项排除掉！",
+      "explanation": "洗完手关水龙头、二次利用水擦地、缩短淋浴时间都能节水；刷牙时开着水龙头会浪费水。",
+      "tags": [
+        "节约用水",
+        "生活常识"
+      ],
+      "enabled": true,
+      "unitId": "m4_natural_world"
+    },
+    {
+      "id": "g5_eng_tf03",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "easy",
+      "type": "true_false",
+      "minThinkSec": 2.5,
+      "prompt": "判断常识对错：In China, Tree Planting Day is in March.",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "正确",
+      "hint": "植树节在 3 月 12 日，3 月的英文是 March！",
+      "explanation": "正确！中国植树节是 3 月 12 日，在 March（三月）。",
+      "tags": [
+        "节日与月份"
+      ],
+      "enabled": true,
+      "unitId": "m4_natural_world"
+    },
+    {
+      "id": "g5_eng_ft07",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "prompt": "用括号内动词的适当形式填空：Tom ______ (go) to the science museum with his parents yesterday.",
+      "answer": "went",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "句尾的 yesterday 表示昨天，go 的不规则过去式是什么？",
+      "explanation": "yesterday 是一般过去时的标志词，go 的过去式是 went。",
+      "tags": [
+        "一般过去时",
+        "不规则动词"
+      ],
+      "enabled": true,
+      "unitId": "m5_review_ext"
+    },
+    {
+      "id": "g5_eng_ft08",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "hard",
+      "type": "fill_text",
+      "minThinkSec": 4,
+      "prompt": "用括号内形容词的适当形式填空：An elephant is much ______ (heavy) than a rabbit.",
+      "answer": "heavier",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "than 提示用比较级，辅音字母 + y 结尾要变 y 为 i 再加 er！",
+      "explanation": "heavy 的比较级是 heavier。",
+      "tags": [
+        "比较级",
+        "词形转换"
+      ],
+      "enabled": true,
+      "unitId": "m5_review_ext"
+    },
+    {
+      "id": "g5_eng_11",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "hard",
+      "type": "choice",
+      "minThinkSec": 5,
+      "prompt": "Did you ______ your homework before dinner last night?",
+      "options": [
+        "finish",
+        "finished",
+        "finishes",
+        "finishing"
+      ],
+      "answer": "finish",
+      "hint": "助动词 Did 已经把“过去”的任务扛起来啦，后面的动词应该用什么形式？",
+      "explanation": "在一般过去时的疑问句中，助动词 Did 后面必须接动词原形，因此选 finish。",
+      "tags": [
+        "一般过去时",
+        "动词原形"
+      ],
+      "enabled": true,
+      "unitId": "m5_review_ext"
+    }
+  ]
+}

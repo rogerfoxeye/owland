@@ -133,7 +133,17 @@ async def main() -> int:
     args = parser.parse_args()
 
     bank = json.loads(BANK_PATH.read_text(encoding="utf-8"))
-    questions = bank.get("questions", [])
+    questions = list(bank.get("questions", []))
+    for bank_ref in bank.get("banks", []):
+        rel_file = str(bank_ref.get("file", "")).strip()
+        if not rel_file:
+            continue
+        sub_path = (BANK_PATH.parent / rel_file).resolve()
+        if BANK_PATH.parent.resolve() not in sub_path.parents:
+            raise ValueError(f"bank file escapes data/: {rel_file!r}")
+        if sub_path.exists():
+            sub_bank = json.loads(sub_path.read_text(encoding="utf-8"))
+            questions.extend(sub_bank.get("questions", []))
     items = [
         q
         for q in questions

@@ -46,9 +46,13 @@ func Load(dataDir string) (*Store, error) {
 	if err != nil {
 		return nil, fmt.Errorf("加载 progression.json 失败: %w", err)
 	}
-	qb, qbRaw, err := readJSON[QuizBankFile](filepath.Join(dataDir, "quiz_bank.json"))
+	qb, qbBlobs, err := loadMergedQuizBank(dataDir)
 	if err != nil {
 		return nil, fmt.Errorf("加载 quiz_bank.json 失败: %w", err)
+	}
+	vocab, vocabRaw, err := loadOptionalVocabFile(dataDir)
+	if err != nil {
+		return nil, err
 	}
 
 	if err := validateCoreCatalogs(mechas, skills, pools, prog); err != nil {
@@ -57,10 +61,16 @@ func Load(dataDir string) (*Store, error) {
 	if err := ValidateQuizBank(qb); err != nil {
 		return nil, err
 	}
+	if err := validateVocabDependency(qb, vocab); err != nil {
+		return nil, err
+	}
 
-	snap := buildSnapshot(mechas, skills, pools, prog, qb, [][]byte{
-		mechasRaw, skillsRaw, poolsRaw, progRaw, qbRaw,
-	})
+	allBlobs := [][]byte{mechasRaw, skillsRaw, poolsRaw, progRaw}
+	allBlobs = append(allBlobs, qbBlobs...)
+	if len(vocabRaw) > 0 {
+		allBlobs = append(allBlobs, vocabRaw)
+	}
+	snap := buildSnapshot(mechas, skills, pools, prog, qb, vocab, allBlobs)
 
 	return &Store{
 		dataDir: dataDir,
@@ -75,15 +85,21 @@ func (s *Store) Snapshot() *Snapshot {
 	return s.snap
 }
 
-// ReloadQuizBank 重新读取并强校验 data/quiz_bank.json；
+// ReloadQuizBank 重新读取并强校验 data/quiz_bank.json 及其引用的全部 data/quiz_banks/*.json；
 // 若校验失败则返回清晰中文错误，绝不污染线上正在服务的旧题库快照。
 func (s *Store) ReloadQuizBank() error {
-	qbPath := filepath.Join(s.dataDir, "quiz_bank.json")
-	qb, qbRaw, err := readJSON[QuizBankFile](qbPath)
+	qb, qbBlobs, err := loadMergedQuizBank(s.dataDir)
 	if err != nil {
 		return fmt.Errorf("热重载题库失败（JSON 读取错误）: %w", err)
 	}
 	if err := ValidateQuizBank(qb); err != nil {
+		return fmt.Errorf("热重载题库被拒绝（校验未通过，继续保留旧题库）: %w", err)
+	}
+	vocab, vocabRaw, err := loadOptionalVocabFile(s.dataDir)
+	if err != nil {
+		return fmt.Errorf("热重载词库失败（继续保留旧题库）: %w", err)
+	}
+	if err := validateVocabDependency(qb, vocab); err != nil {
 		return fmt.Errorf("热重载题库被拒绝（校验未通过，继续保留旧题库）: %w", err)
 	}
 
@@ -108,9 +124,12 @@ func (s *Store) ReloadQuizBank() error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	old := s.snap
-	s.snap = buildSnapshot(old.Mechas, old.Skills, old.GachaPools, old.Progression, qb, [][]byte{
-		mechasRaw, skillsRaw, poolsRaw, progRaw, qbRaw,
-	})
+	allBlobs := [][]byte{mechasRaw, skillsRaw, poolsRaw, progRaw}
+	allBlobs = append(allBlobs, qbBlobs...)
+	if len(vocabRaw) > 0 {
+		allBlobs = append(allBlobs, vocabRaw)
+	}
+	s.snap = buildSnapshot(old.Mechas, old.Skills, old.GachaPools, old.Progression, qb, vocab, allBlobs)
 	return nil
 }
 
@@ -157,13 +176,66 @@ func (s *Store) SyncPoolsToDB(ctx context.Context, sqlDB *sql.DB) error {
 func (s *Store) PublicPayload() PublicCatalog {
 	snap := s.Snapshot()
 	counts := make(map[string]int)
+	termCounts := make(map[string]int)
+	bankUnitCounts := make(map[string]map[string]int)
+	bankTotals := make(map[string]int)
 	totalEnabled := 0
 	for _, q := range snap.QuizBank.Questions {
-		if q.Enabled {
-			counts[q.Grade]++
-			totalEnabled++
+		if !q.Enabled {
+			continue
+		}
+		counts[q.Grade]++
+		totalEnabled++
+		if q.Grade != "all" {
+			qt := strings.ToLower(strings.TrimSpace(q.Term))
+			if qt == "a" || qt == "b" {
+				termCounts[q.Grade+":"+qt]++
+			} else {
+				termCounts[q.Grade+":a"]++
+				termCounts[q.Grade+":b"]++
+			}
+		}
+		if q.BankID != "" {
+			bankTotals[q.BankID]++
+			if q.UnitID != "" {
+				if bankUnitCounts[q.BankID] == nil {
+					bankUnitCounts[q.BankID] = make(map[string]int)
+				}
+				bankUnitCounts[q.BankID][q.UnitID]++
+			}
 		}
 	}
+
+	bankSummaries := make([]PublicQuizBankSummary, 0, len(snap.QuizBank.Banks))
+	for _, b := range snap.QuizBank.Banks {
+		units := make([]PublicQuizUnitSummary, 0, len(b.Units))
+		for _, u := range b.Units {
+			uc := 0
+			if m := bankUnitCounts[b.ID]; m != nil {
+				uc = m[u.ID]
+			}
+			units = append(units, PublicQuizUnitSummary{
+				ID:            u.ID,
+				Order:         u.Order,
+				Label:         u.Label,
+				QuestionCount: uc,
+			})
+		}
+		sort.Slice(units, func(i, j int) bool { return units[i].Order < units[j].Order })
+		bankSummaries = append(bankSummaries, PublicQuizBankSummary{
+			ID:            b.ID,
+			Label:         b.Label,
+			Grade:         b.Grade,
+			Term:          b.Term,
+			Subject:       b.Subject,
+			TextbookNote:  b.TextbookNote,
+			QuestionCount: bankTotals[b.ID],
+			Enabled:       b.Enabled,
+			Units:         units,
+		})
+	}
+
+	defTerm := NormalizeTerm(snap.QuizBank.DefaultTerm)
 	return PublicCatalog{
 		SchemaVersion: snap.Mechas.SchemaVersion,
 		CatalogHash:   snap.CatalogHash,
@@ -174,10 +246,13 @@ func (s *Store) PublicPayload() PublicCatalog {
 		QuizMeta: PublicQuizMetadata{
 			DefaultRegion:  snap.QuizBank.DefaultRegion,
 			DefaultGrade:   snap.QuizBank.DefaultGrade,
+			DefaultTerm:    defTerm,
 			AcademicYear:   snap.QuizBank.AcademicYear,
 			Grades:         snap.QuizBank.Grades,
 			Subjects:       snap.QuizBank.Subjects,
+			Banks:          bankSummaries,
 			QuestionCounts: counts,
+			TermCounts:     termCounts,
 			TotalEnabled:   totalEnabled,
 		},
 	}
@@ -204,12 +279,306 @@ func readJSON[T any](path string) (*T, []byte, error) {
 	return &out, raw, nil
 }
 
+func resolveSafeDataSubpath(dataDir, rel string) (string, error) {
+	clean := strings.TrimSpace(rel)
+	if clean == "" {
+		return "", fmt.Errorf("题库包 file 路径不能为空")
+	}
+	if strings.ContainsRune(clean, 0) || strings.Contains(clean, `\`) || filepath.IsAbs(clean) || strings.HasPrefix(clean, "/") {
+		return "", fmt.Errorf("题库包 file=%q 必须是 dataDir 内的相对路径", rel)
+	}
+	absBase, err := filepath.Abs(dataDir)
+	if err != nil {
+		return "", err
+	}
+	absTarget, err := filepath.Abs(filepath.Join(absBase, filepath.FromSlash(clean)))
+	if err != nil {
+		return "", err
+	}
+	relCheck, err := filepath.Rel(absBase, absTarget)
+	if err != nil || relCheck == "." || relCheck == ".." || strings.HasPrefix(relCheck, ".."+string(filepath.Separator)) {
+		return "", fmt.Errorf("题库包 file=%q 禁止越出 data 目录", rel)
+	}
+	return absTarget, nil
+}
+
+// loadMergedQuizBank 读取 quiz_bank.json，若存在 banks[] 清单则安全加载并合并各分册题库文件（保留单文件兼容）。
+func loadMergedQuizBank(dataDir string) (*QuizBankFile, [][]byte, error) {
+	manifestPath := filepath.Join(dataDir, "quiz_bank.json")
+	qb, qbRaw, err := readJSON[QuizBankFile](manifestPath)
+	if err != nil {
+		return nil, nil, err
+	}
+	blobs := [][]byte{qbRaw}
+	if len(qb.Banks) == 0 {
+		return qb, blobs, nil
+	}
+
+	seenBankIDs := make(map[string]bool, len(qb.Banks))
+	mergedQuestions := append([]QuizQuestion(nil), qb.Questions...)
+	for i := range qb.Banks {
+		ref := &qb.Banks[i]
+		ref.ID = strings.TrimSpace(ref.ID)
+		if ref.ID == "" {
+			return nil, nil, fmt.Errorf("banks[%d] 缺少 id", i)
+		}
+		if seenBankIDs[ref.ID] {
+			return nil, nil, fmt.Errorf("quiz_bank.json 存在重复题库包 ID: %q", ref.ID)
+		}
+		seenBankIDs[ref.ID] = true
+
+		bankPath, err := resolveSafeDataSubpath(dataDir, ref.File)
+		if err != nil {
+			return nil, nil, err
+		}
+		pack, packRaw, err := readJSON[QuizBankPackFile](bankPath)
+		if err != nil {
+			return nil, nil, fmt.Errorf("读取分册题库 %q (%s) 失败: %w", ref.ID, ref.File, err)
+		}
+		blobs = append(blobs, packRaw)
+
+		if ref.Grade == "" {
+			ref.Grade = pack.Grade
+		}
+		if ref.Term == "" {
+			ref.Term = pack.Term
+		}
+		ref.Term = strings.ToLower(strings.TrimSpace(ref.Term))
+		if ref.Term == "" {
+			ref.Term = "all"
+		}
+		if ref.Term != "a" && ref.Term != "b" && ref.Term != "all" {
+			return nil, nil, fmt.Errorf("题库包 %q 的 term=%q 非法（仅支持 a/b/all）", ref.ID, ref.Term)
+		}
+		if ref.Subject == "" {
+			ref.Subject = pack.Subject
+		}
+		if ref.Subject == "" {
+			ref.Subject = "all"
+		}
+		if ref.Region == "" {
+			ref.Region = pack.Region
+		}
+		if ref.Region == "" {
+			ref.Region = qb.DefaultRegion
+		}
+		if ref.TextbookNote == "" {
+			ref.TextbookNote = pack.TextbookNote
+		}
+		if ref.Label == "" {
+			ref.Label = pack.Label
+		}
+
+		// 校验单元清单（ID 唯一、order > 0 且唯一）
+		unitByID := make(map[string]QuizUnitDef, len(pack.Units))
+		unitOrderSeen := make(map[int]bool, len(pack.Units))
+		for _, u := range pack.Units {
+			uid := strings.TrimSpace(u.ID)
+			if uid == "" || strings.TrimSpace(u.Label) == "" {
+				return nil, nil, fmt.Errorf("题库包 %q 存在空单元 ID 或名称", ref.ID)
+			}
+			if u.Order <= 0 {
+				return nil, nil, fmt.Errorf("题库包 %q 单元 %q 的 order=%d 必须 > 0", ref.ID, uid, u.Order)
+			}
+			if _, dup := unitByID[uid]; dup {
+				return nil, nil, fmt.Errorf("题库包 %q 存在重复单元 ID: %q", ref.ID, uid)
+			}
+			if unitOrderSeen[u.Order] {
+				return nil, nil, fmt.Errorf("题库包 %q 存在重复单元序号 order=%d", ref.ID, u.Order)
+			}
+			unitByID[uid] = u
+			unitOrderSeen[u.Order] = true
+		}
+		ref.Units = append([]QuizUnitDef(nil), pack.Units...)
+
+		for _, q := range pack.Questions {
+			q.BankID = ref.ID
+			if strings.TrimSpace(q.Region) == "" {
+				q.Region = ref.Region
+			}
+			if strings.TrimSpace(q.Grade) == "" {
+				q.Grade = ref.Grade
+			}
+			q.Term = strings.ToLower(strings.TrimSpace(q.Term))
+			if q.Term == "" {
+				q.Term = ref.Term
+			}
+			if q.Term != "a" && q.Term != "b" && q.Term != "all" {
+				return nil, nil, fmt.Errorf("题目 %q 的 term=%q 非法（仅支持 a/b/all）", q.ID, q.Term)
+			}
+			if strings.TrimSpace(q.Subject) == "" && ref.Subject != "all" {
+				q.Subject = ref.Subject
+			}
+			if strings.TrimSpace(q.UnitID) != "" {
+				if len(unitByID) > 0 {
+					uDef, ok := unitByID[q.UnitID]
+					if !ok {
+						return nil, nil, fmt.Errorf("题目 %q 引用了题库包 %q 中不存在的单元 %q", q.ID, ref.ID, q.UnitID)
+					}
+					q.UnitLabel = uDef.Label
+					q.UnitOrder = uDef.Order
+				}
+			}
+			if !ref.Enabled {
+				q.Enabled = false
+			}
+			mergedQuestions = append(mergedQuestions, q)
+		}
+	}
+	qb.Questions = mergedQuestions
+	return qb, blobs, nil
+}
+
+func loadOptionalVocabFile(dataDir string) (*VocabFile, []byte, error) {
+	path := filepath.Join(dataDir, "en_vocab_1000.json")
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return nil, nil, nil
+		}
+		return nil, nil, fmt.Errorf("加载 en_vocab_1000.json 失败: %w", err)
+	}
+	var vf VocabFile
+	if err := json.Unmarshal(raw, &vf); err != nil {
+		return nil, nil, fmt.Errorf("解析 en_vocab_1000.json 失败: %w", err)
+	}
+	if err := ValidateVocabFile(&vf); err != nil {
+		return nil, nil, fmt.Errorf("校验 en_vocab_1000.json 失败: %w", err)
+	}
+	return &vf, raw, nil
+}
+
+// ValidateVocabFile 严格校验 1000 词库：非空唯一 id、唯一小写 word、unitOrder >= 1、非空 zh、合法 unitId。
+func ValidateVocabFile(vf *VocabFile) error {
+	if vf == nil {
+		return fmt.Errorf("词库对象为空")
+	}
+	if len(vf.Units) == 0 {
+		return fmt.Errorf("词库 units 单元列表不能为空")
+	}
+	unitByID := make(map[string]VocabUnitDef, len(vf.Units))
+	unitOrderSeen := make(map[int]bool, len(vf.Units))
+	for i := range vf.Units {
+		vf.Units[i].ID = strings.TrimSpace(vf.Units[i].ID)
+		vf.Units[i].Label = strings.TrimSpace(vf.Units[i].Label)
+		u := vf.Units[i]
+		uid := u.ID
+		if uid == "" || u.Label == "" {
+			return fmt.Errorf("词库 units[%d] 缺少 id 或 label", i)
+		}
+		if u.Order < 1 {
+			return fmt.Errorf("词库单元 %q 的 order=%d 必须 >= 1", uid, u.Order)
+		}
+		if _, dup := unitByID[uid]; dup {
+			return fmt.Errorf("词库存在重复单元 ID: %q", uid)
+		}
+		if unitOrderSeen[u.Order] {
+			return fmt.Errorf("词库存在重复单元序号 order=%d", u.Order)
+		}
+		unitByID[uid] = u
+		unitOrderSeen[u.Order] = true
+	}
+	if len(vf.Words) < 4 {
+		return fmt.Errorf("词库 words 单词列表至少需要 4 个词条（用于生成 4 选 1 干扰项）")
+	}
+	seenIDs := make(map[string]bool, len(vf.Words))
+	seenWords := make(map[string]bool, len(vf.Words))
+	for i := range vf.Words {
+		w := &vf.Words[i]
+		w.ID = strings.TrimSpace(w.ID)
+		w.Word = strings.TrimSpace(w.Word)
+		w.Zh = strings.TrimSpace(w.Zh)
+		w.UnitID = strings.TrimSpace(w.UnitID)
+		id := w.ID
+		if id == "" {
+			return fmt.Errorf("词库 words[%d] 缺少 id", i)
+		}
+		if seenIDs[id] {
+			return fmt.Errorf("词库存在重复单词 ID: %q", id)
+		}
+		seenIDs[id] = true
+
+		wordClean := w.Word
+		if wordClean == "" {
+			return fmt.Errorf("词库单词 %q 缺少英文 word", id)
+		}
+		wordLower := strings.ToLower(wordClean)
+		if seenWords[wordLower] {
+			return fmt.Errorf("词库存在重复英文单词: %q (id=%q)", wordClean, id)
+		}
+		seenWords[wordLower] = true
+
+		if w.Zh == "" {
+			return fmt.Errorf("词库单词 %q (%s) 缺少中文释义 zh", id, wordClean)
+		}
+		uDef, ok := unitByID[w.UnitID]
+		if !ok {
+			return fmt.Errorf("词库单词 %q 引用了不存在的单元 unitId=%q", id, w.UnitID)
+		}
+		if w.UnitOrder < 1 {
+			return fmt.Errorf("词库单词 %q 的 unitOrder=%d 必须 >= 1", id, w.UnitOrder)
+		}
+		if w.UnitOrder != uDef.Order {
+			return fmt.Errorf("词库单词 %q 的 unitOrder=%d 与单元 %q 的 order=%d 不一致", id, w.UnitOrder, uDef.ID, uDef.Order)
+		}
+	}
+	return nil
+}
+
+func hasASCIISpellOrderWord(words []VocabWord) bool {
+	for _, w := range words {
+		if len(w.Word) < 3 || len(w.Word) > 12 {
+			continue
+		}
+		allASCII := true
+		for i := 0; i < len(w.Word); i++ {
+			ch := w.Word[i]
+			if !((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z')) {
+				allASCII = false
+				break
+			}
+		}
+		if allASCII {
+			return true
+		}
+	}
+	return false
+}
+
+func IsVocabTemplateKind(kind string) bool {
+	return vocabTemplateKinds[kind]
+}
+
+func validateVocabDependency(qb *QuizBankFile, vocab *VocabFile) error {
+	if qb == nil {
+		return nil
+	}
+	hasVocabTpl := false
+	hasSpellOrder := false
+	for _, q := range qb.Questions {
+		if q.Template != nil && vocabTemplateKinds[q.Template.Kind] {
+			hasVocabTpl = true
+			if q.Template.Kind == "vocab_spell_order" {
+				hasSpellOrder = true
+			}
+		}
+	}
+	if hasVocabTpl && (vocab == nil || len(vocab.Words) < 4) {
+		return fmt.Errorf("题库包含 vocab_* 词汇动态模板题目，但缺少有效词库文件 data/en_vocab_1000.json")
+	}
+	if hasSpellOrder && !hasASCIISpellOrderWord(vocab.Words) {
+		return fmt.Errorf("题库包含 vocab_spell_order 模板，但词库中没有任何长度 3~12 的纯英文字母单词")
+	}
+	return nil
+}
+
 func buildSnapshot(
 	mechas *MechasFile,
 	skills *SkillsFile,
 	pools *GachaPoolsFile,
 	prog *ProgressionFile,
 	qb *QuizBankFile,
+	vocab *VocabFile,
 	rawBlobs [][]byte,
 ) *Snapshot {
 	h := sha256.New()
@@ -235,6 +604,15 @@ func buildSnapshot(
 	for _, p := range pools.Pools {
 		poolByID[p.ID] = p
 	}
+	vocabByUnit := make(map[int][]VocabWord)
+	vocabByID := make(map[string]VocabWord)
+	if vocab != nil {
+		vocabByID = make(map[string]VocabWord, len(vocab.Words))
+		for _, w := range vocab.Words {
+			vocabByID[w.ID] = w
+			vocabByUnit[w.UnitOrder] = append(vocabByUnit[w.UnitOrder], w)
+		}
+	}
 
 	return &Snapshot{
 		CatalogHash: catalogHash,
@@ -243,10 +621,13 @@ func buildSnapshot(
 		GachaPools:  pools,
 		Progression: prog,
 		QuizBank:    qb,
+		Vocab:       vocab,
 		GradeByID:   gradeByID,
 		SubjectByID: subjectByID,
 		ChipByID:    chipByID,
 		PoolByID:    poolByID,
+		VocabByUnit: vocabByUnit,
+		VocabByID:   vocabByID,
 	}
 }
 
@@ -329,6 +710,23 @@ var allowedTemplateKinds = map[string]bool{
 	"gcd_lcm_pair":              true,
 	"div_remainder":             true,
 	"rect_area_perimeter":       true,
+	"fraction_add_sub":          true,
+	"fraction_mul":              true,
+	"fraction_div":              true,
+	"cuboid_surface_area":       true,
+	"cuboid_volume":             true,
+	"ax_plus_bx_eq":             true,
+	"vocab_en_to_zh":            true,
+	"vocab_zh_to_en":            true,
+	"vocab_spell_order":         true,
+	"vocab_spell_en":            true,
+}
+
+var vocabTemplateKinds = map[string]bool{
+	"vocab_en_to_zh":    true,
+	"vocab_zh_to_en":    true,
+	"vocab_spell_order": true,
+	"vocab_spell_en":    true,
 }
 
 var multiBlankTemplateKinds = map[string]bool{
@@ -347,6 +745,16 @@ var allowedFigureKinds = map[string]bool{
 	"grid_shape":           true,
 	"fraction_bar":         true,
 	"fraction_circle":      true,
+	"cuboid":               true,
+	"compass_direction":    true,
+	"double_bar_chart":     true,
+}
+
+var allowedQuadrants = map[string]bool{
+	"NE": true,
+	"NW": true,
+	"SE": true,
+	"SW": true,
 }
 
 var allowedTriangleVariants = map[string]bool{
@@ -467,8 +875,10 @@ func ValidateQuizBank(qb *QuizBankFile) error {
 		}
 		seenIDs[q.ID] = true
 
-		if _, ok := gradeSet[q.Grade]; !ok {
-			return fmt.Errorf("题目 %q 的年级 grade=%q 不存在于 grades 配置中", q.ID, q.Grade)
+		if q.Grade != "all" {
+			if _, ok := gradeSet[q.Grade]; !ok {
+				return fmt.Errorf("题目 %q 的年级 grade=%q 不存在于 grades 配置中", q.ID, q.Grade)
+			}
 		}
 		if _, ok := subjectSet[q.Subject]; !ok {
 			return fmt.Errorf("题目 %q 的学科 subject=%q 不存在于 subjects 配置中", q.ID, q.Subject)
@@ -489,10 +899,13 @@ func ValidateQuizBank(qb *QuizBankFile) error {
 			return fmt.Errorf("题目 %q 的最小思考时间 minThinkSec=%.2f 超出合法范围 [0, 60]", q.ID, q.MinThinkSec)
 		}
 
+		isVocabTpl := q.Template != nil && vocabTemplateKinds[q.Template.Kind]
 		switch q.Type {
 		case "choice":
-			if err := validateSingleChoiceOptions(q.ID, "选择题", q.Options, q.Answer); err != nil {
-				return err
+			if !isVocabTpl || len(q.Options) > 0 || strings.TrimSpace(q.Answer) != "" {
+				if err := validateSingleChoiceOptions(q.ID, "选择题", q.Options, q.Answer); err != nil {
+					return err
+				}
 			}
 		case "true_false":
 			if len(q.Options) == 0 {
@@ -585,7 +998,7 @@ func ValidateQuizBank(qb *QuizBankFile) error {
 				}
 			}
 		case "fill_text":
-			if strings.TrimSpace(q.Answer) == "" {
+			if !isVocabTpl && strings.TrimSpace(q.Answer) == "" {
 				return fmt.Errorf("文本填空题 %q 缺少标准答案 answer", q.ID)
 			}
 			for _, acc := range q.Accept {
@@ -597,7 +1010,7 @@ func ValidateQuizBank(qb *QuizBankFile) error {
 				return fmt.Errorf("文本填空题 %q 的 inputMode=%q 非法（仅支持 number/text/en/math）", q.ID, q.InputMode)
 			}
 		case "order_tokens":
-			if len(q.Tokens) < 2 {
+			if !isVocabTpl && len(q.Tokens) < 2 {
 				return fmt.Errorf("排序题 %q 的 tokens 至少需要 2 个片段", q.ID)
 			}
 			for ti, tok := range q.Tokens {
@@ -700,10 +1113,11 @@ func validateQuizFigure(qid string, fig *QuizFigure, hasTemplate bool) error {
 		return fmt.Errorf("题目 %q 的图示 figure.kind=%q 非法", qid, fig.Kind)
 	}
 	for name, v := range map[string]float64{
-		"width": fig.Width, "height": fig.Height, "base": fig.Base,
+		"width": fig.Width, "height": fig.Height, "length": fig.Length, "base": fig.Base,
 		"top": fig.Top, "bottom": fig.Bottom, "slant": fig.Slant,
 		"w1": fig.W1, "h1": fig.H1, "w2": fig.W2, "h2": fig.H2,
 		"cutBase": fig.CutBase, "cutHeight": fig.CutHeight,
+		"angleDeg": fig.AngleDeg,
 	} {
 		if math.IsNaN(v) || math.IsInf(v, 0) || v < 0 {
 			return fmt.Errorf("题目 %q 的图示参数 figure.%s=%.2f 非法", qid, name, v)
@@ -760,6 +1174,39 @@ func validateQuizFigure(qid string, fig *QuizFigure, hasTemplate bool) error {
 		}
 		if fig.Num < 0 || fig.Num > fig.Den {
 			return fmt.Errorf("题目 %q 的分数图示 num=%d 须在 [0, %d] 范围内", qid, fig.Num, fig.Den)
+		}
+	case "cuboid":
+		if !hasTemplate && (fig.Length <= 0 || fig.Width <= 0 || fig.Height <= 0) {
+			return fmt.Errorf("题目 %q 的 cuboid 图示须满足 length/width/height 均 > 0", qid)
+		}
+	case "compass_direction":
+		if fig.AngleDeg <= 0 || fig.AngleDeg >= 90 {
+			return fmt.Errorf("题目 %q 的 compass_direction 图示 angleDeg=%g 须在 (0, 90) 范围内", qid, fig.AngleDeg)
+		}
+		if !allowedQuadrants[strings.ToUpper(strings.TrimSpace(fig.Quadrant))] {
+			return fmt.Errorf("题目 %q 的 compass_direction 图示 quadrant=%q 非法（仅支持 NE/NW/SE/SW）", qid, fig.Quadrant)
+		}
+	case "double_bar_chart":
+		if len(fig.Categories) < 2 || len(fig.Categories) > 6 {
+			return fmt.Errorf("题目 %q 的 double_bar_chart 图示 categories 数量须在 2~6 之间（当前 %d）", qid, len(fig.Categories))
+		}
+		for i, c := range fig.Categories {
+			if strings.TrimSpace(c) == "" {
+				return fmt.Errorf("题目 %q 的 double_bar_chart categories[%d] 不能为空", qid, i)
+			}
+		}
+		if len(fig.SeriesA) != len(fig.Categories) || len(fig.SeriesB) != len(fig.Categories) {
+			return fmt.Errorf("题目 %q 的 double_bar_chart 数据序列长度须与 categories (%d) 一致（A=%d, B=%d）", qid, len(fig.Categories), len(fig.SeriesA), len(fig.SeriesB))
+		}
+		for i, v := range fig.SeriesA {
+			if math.IsNaN(v) || math.IsInf(v, 0) || v < 0 {
+				return fmt.Errorf("题目 %q 的 double_bar_chart seriesA[%d]=%g 非法", qid, i, v)
+			}
+		}
+		for i, v := range fig.SeriesB {
+			if math.IsNaN(v) || math.IsInf(v, 0) || v < 0 {
+				return fmt.Errorf("题目 %q 的 double_bar_chart seriesB[%d]=%g 非法", qid, i, v)
+			}
 		}
 	}
 	return nil
@@ -965,14 +1412,29 @@ func validateTemplate(qid, qtype string, tpl *QuizTemplate) error {
 	if !allowedTemplateKinds[tpl.Kind] {
 		return fmt.Errorf("题目 %q 使用了未注册的动态数学模板 kind=%q", qid, tpl.Kind)
 	}
-	if multiBlankTemplateKinds[tpl.Kind] {
+	switch {
+	case tpl.Kind == "vocab_en_to_zh" || tpl.Kind == "vocab_zh_to_en":
+		if qtype != "choice" {
+			return fmt.Errorf("题目 %q 的模板 %q 仅支持 choice 题型", qid, tpl.Kind)
+		}
+	case tpl.Kind == "vocab_spell_order":
+		if qtype != "order_tokens" {
+			return fmt.Errorf("题目 %q 的模板 %q 仅支持 order_tokens 题型", qid, tpl.Kind)
+		}
+	case tpl.Kind == "vocab_spell_en":
+		if qtype != "fill_text" {
+			return fmt.Errorf("题目 %q 的模板 %q 仅支持 fill_text 题型", qid, tpl.Kind)
+		}
+	case multiBlankTemplateKinds[tpl.Kind]:
 		if qtype != "multi_blank" {
 			return fmt.Errorf("题目 %q 的模板 %q 仅支持 multi_blank 题型", qid, tpl.Kind)
 		}
-	} else if qtype != "fill_number" {
-		return fmt.Errorf("题目 %q 仅 fill_number 题型支持动态参数模板 %q", qid, tpl.Kind)
+	default:
+		if qtype != "fill_number" {
+			return fmt.Errorf("题目 %q 仅 fill_number 题型支持动态参数模板 %q", qid, tpl.Kind)
+		}
 	}
-	if strings.TrimSpace(tpl.PromptTemplate) == "" || strings.TrimSpace(tpl.ExplanationTemplate) == "" {
+	if !vocabTemplateKinds[tpl.Kind] && (strings.TrimSpace(tpl.PromptTemplate) == "" || strings.TrimSpace(tpl.ExplanationTemplate) == "") {
 		return fmt.Errorf("题目 %q 动态模板缺少 promptTemplate 或 explanationTemplate", qid)
 	}
 	checkRange := func(minKey, maxKey string, minFloor, maxCeil int) error {
@@ -1090,6 +1552,55 @@ func validateTemplate(qid, qtype string, tpl *QuizTemplate) error {
 			return err
 		}
 		return checkRange("widthMin", "widthMax", 1, 200)
+	case "fraction_add_sub":
+		if mode, ok := tpl.Params["opMode"]; ok && (mode < 0 || mode > 2) {
+			return fmt.Errorf("题目 %q 模板 fraction_add_sub 参数 opMode=%d 非法（仅支持 0/1/2）", qid, mode)
+		}
+		return nil
+	case "fraction_mul":
+		if mode, ok := tpl.Params["mode"]; ok && (mode < 0 || mode > 1) {
+			return fmt.Errorf("题目 %q 模板 fraction_mul 参数 mode=%d 非法（仅支持 0/1）", qid, mode)
+		}
+		return nil
+	case "fraction_div":
+		if mode, ok := tpl.Params["mode"]; ok && (mode < 0 || mode > 2) {
+			return fmt.Errorf("题目 %q 模板 fraction_div 参数 mode=%d 非法（仅支持 0/1/2）", qid, mode)
+		}
+		return nil
+	case "cuboid_surface_area":
+		if err := checkRange("minLen", "maxLen", 1, 100); err != nil {
+			return err
+		}
+		if ot, ok := tpl.Params["openTop"]; ok && ot != 0 && ot != 1 {
+			return fmt.Errorf("题目 %q 模板 cuboid_surface_area 参数 openTop=%d 非法（仅支持 0/1）", qid, ot)
+		}
+		return nil
+	case "cuboid_volume":
+		return checkRange("minLen", "maxLen", 1, 100)
+	case "ax_plus_bx_eq":
+		if err := checkRange("aMin", "aMax", 1, 50); err != nil {
+			return err
+		}
+		if err := checkRange("bMin", "bMax", 1, 50); err != nil {
+			return err
+		}
+		if err := checkRange("xMin", "xMax", 1, 100); err != nil {
+			return err
+		}
+		if sub, ok := tpl.Params["sub"]; ok {
+			if sub != 0 && sub != 1 {
+				return fmt.Errorf("题目 %q 模板 ax_plus_bx_eq 参数 sub=%d 非法（仅支持 0/1）", qid, sub)
+			}
+			if sub == 1 && tpl.Params["aMax"] <= tpl.Params["bMin"] {
+				return fmt.Errorf("题目 %q 模板 ax_plus_bx_eq 在 sub=1 时须满足 aMax > bMin", qid)
+			}
+		}
+		return nil
+	case "vocab_en_to_zh", "vocab_zh_to_en", "vocab_spell_order", "vocab_spell_en":
+		if uo, ok := tpl.Params["unitOrder"]; ok && uo < 1 {
+			return fmt.Errorf("题目 %q 词汇模板 %q 参数 unitOrder=%d 必须 >= 1", qid, tpl.Kind, uo)
+		}
+		return nil
 	}
 	return nil
 }

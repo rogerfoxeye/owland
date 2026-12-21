@@ -443,8 +443,10 @@ export function renderQuizFigure(figure: QuizFigure): HTMLElement {
 
   const isCircle = figure.kind === 'fraction_circle';
   const isBar = figure.kind === 'fraction_bar';
-  const vw = isCircle ? 260 : isBar ? 380 : 380;
-  const vh = isCircle ? 168 : isBar ? 104 : 184;
+  const isChart = figure.kind === 'double_bar_chart';
+  const isCompass = figure.kind === 'compass_direction';
+  const vw = isCircle ? 260 : isBar ? 380 : isChart ? 420 : 380;
+  const vh = isCircle ? 168 : isBar ? 104 : isChart ? 210 : isCompass ? 204 : 184;
 
   const svg = svgEl('svg', {
     class: 'qw-figure-svg',
@@ -1075,6 +1077,405 @@ export function renderQuizFigure(figure: QuizFigure): HTMLElement {
       );
       if (figure.showFractionLbl === true) {
         drawDimLabel(g, cx, cy + r + 20, `${num} / ${den}`, '#fde68a', 'middle', 14);
+      }
+      drawFigureCaption(svg, vw, figure.label);
+      break;
+    }
+
+    case 'cuboid': {
+      const lVal = Math.max(1, figure.length ?? 6);
+      const wVal = Math.max(1, figure.width ?? 4);
+      const hVal = Math.max(1, figure.height ?? 3);
+      const openTop = figure.openTop === true;
+
+      // Clean oblique isometric projection scaled to fit viewport with room for dimension labels
+      const rawDx = wVal * 0.62;
+      const rawDy = wVal * 0.36;
+      const totalRawW = lVal + rawDx;
+      const totalRawH = hVal + rawDy;
+      const scale = Math.min(210 / totalRawW, 108 / totalRawH);
+      const pl = Math.max(82, lVal * scale);
+      const ph = Math.max(46, hVal * scale);
+      const dx = Math.max(28, Math.min(64, rawDx * scale));
+      const dy = Math.max(18, Math.min(40, rawDy * scale));
+
+      const x0 = (vw - (pl + dx)) / 2 - 6;
+      const yBottom = vh / 2 + (ph + dy) / 2 - 4;
+      const yTop = yBottom - ph;
+
+      // Front face corners: FLB, FRB, FRT, FLT
+      const flb: [number, number] = [x0, yBottom];
+      const frb: [number, number] = [x0 + pl, yBottom];
+      const frt: [number, number] = [x0 + pl, yTop];
+      const flt: [number, number] = [x0, yTop];
+      // Back face corners shifted by (+dx, -dy)
+      const blb: [number, number] = [x0 + dx, yBottom - dy];
+      const brb: [number, number] = [x0 + pl + dx, yBottom - dy];
+      const brt: [number, number] = [x0 + pl + dx, yTop - dy];
+      const blt: [number, number] = [x0 + dx, yTop - dy];
+      const pStr = (pts: [number, number][]) => pts.map(([px, py]) => `${px.toFixed(1)},${py.toFixed(1)}`).join(' ');
+
+      // Hidden back edges (dashed)
+      for (const [p1, p2] of [
+        [flb, blb],
+        [blb, brb],
+        [blb, blt],
+      ] as [[number, number], [number, number]][]) {
+        g.appendChild(
+          svgEl('line', {
+            x1: p1[0],
+            y1: p1[1],
+            x2: p2[0],
+            y2: p2[1],
+            stroke: 'rgba(148, 163, 184, 0.5)',
+            'stroke-width': 1.3,
+            'stroke-dasharray': '4 4',
+          }),
+        );
+      }
+
+      // Front face
+      g.appendChild(
+        svgEl('polygon', {
+          points: pStr([flb, frb, frt, flt]),
+          fill: 'rgba(56, 189, 248, 0.16)',
+          stroke: '#38bdf8',
+          'stroke-width': 2.2,
+          'stroke-linejoin': 'round',
+        }),
+      );
+      // Right face
+      g.appendChild(
+        svgEl('polygon', {
+          points: pStr([frb, brb, brt, frt]),
+          fill: 'rgba(14, 165, 233, 0.28)',
+          stroke: '#38bdf8',
+          'stroke-width': 2.2,
+          'stroke-linejoin': 'round',
+        }),
+      );
+      // Top face (dashed amber + "无盖" label when openTop === true)
+      g.appendChild(
+        svgEl('polygon', {
+          points: pStr([flt, frt, brt, blt]),
+          fill: openTop ? 'rgba(251, 191, 36, 0.08)' : 'rgba(125, 211, 252, 0.26)',
+          stroke: openTop ? '#fbbf24' : '#7dd3fc',
+          'stroke-width': openTop ? 1.8 : 2.1,
+          'stroke-dasharray': openTop ? '5 4' : 'none',
+          'stroke-linejoin': 'round',
+        }),
+      );
+      if (openTop) {
+        const tcx = (flt[0] + frt[0] + brt[0] + blt[0]) / 4;
+        const tcy = (flt[1] + frt[1] + brt[1] + blt[1]) / 4;
+        g.appendChild(
+          svgEl(
+            'text',
+            {
+              x: tcx,
+              y: tcy + 4,
+              fill: '#fde68a',
+              'font-size': 11.5,
+              'font-weight': 800,
+              'text-anchor': 'middle',
+            },
+            '无盖',
+          ),
+        );
+      }
+
+      // Dimension labels: 长 / 宽 / 高
+      drawDimLabel(g, (flb[0] + frb[0]) / 2, yBottom + 19, `长 ${fmtDim(figure.length, unit)}`, '#bae6fd', 'middle', 12);
+      drawDimLabel(
+        g,
+        (frb[0] + brb[0]) / 2 + 8,
+        (frb[1] + brb[1]) / 2 + 12,
+        `宽 ${fmtDim(figure.width, unit)}`,
+        '#7dd3fc',
+        'start',
+        11.5,
+      );
+      drawDimLabel(
+        g,
+        brt[0] + 10,
+        (brt[1] + brb[1]) / 2,
+        `高 ${fmtDim(figure.height, unit)}`,
+        '#fde68a',
+        'start',
+        12,
+      );
+      drawFigureCaption(svg, vw, figure.label);
+      break;
+    }
+
+    case 'compass_direction': {
+      const cx = vw / 2;
+      const cy = vh / 2 + 4;
+      const radius = 68;
+      const quad = (figure.quadrant || 'NE').toUpperCase();
+      const angleDeg = Math.max(1, Math.min(89, figure.angleDeg ?? 30));
+      const rad = (angleDeg * Math.PI) / 180;
+
+      // Outer subtle compass ring
+      g.appendChild(
+        svgEl('circle', {
+          cx,
+          cy,
+          r: radius,
+          fill: 'rgba(15, 23, 42, 0.55)',
+          stroke: 'rgba(148, 163, 184, 0.3)',
+          'stroke-width': 1.2,
+          'stroke-dasharray': '3 4',
+        }),
+      );
+
+      // Cardinal axes (E-W & N-S)
+      g.appendChild(
+        svgEl('line', { x1: cx - radius - 14, y1: cy, x2: cx + radius + 14, y2: cy, stroke: 'rgba(148, 163, 184, 0.65)', 'stroke-width': 1.4 }),
+      );
+      g.appendChild(
+        svgEl('line', { x1: cx, y1: cy - radius - 14, x2: cx, y2: cy + radius + 14, stroke: 'rgba(148, 163, 184, 0.65)', 'stroke-width': 1.4 }),
+      );
+      // North arrow tip
+      g.appendChild(
+        svgEl('polygon', {
+          points: `${cx},${cy - radius - 19} ${cx - 4.5},${cy - radius - 10} ${cx + 4.5},${cy - radius - 10}`,
+          fill: '#38bdf8',
+        }),
+      );
+      const cardLbls: [number, number, string, string][] = [
+        [cx, cy - radius - 22, '北 (N)', '#7dd3fc'],
+        [cx, cy + radius + 25, '南 (S)', '#cbd5e1'],
+        [cx + radius + 28, cy + 4, '东 (E)', '#cbd5e1'],
+        [cx - radius - 28, cy + 4, '西 (W)', '#cbd5e1'],
+      ];
+      for (const [lx, ly, txt, col] of cardLbls) {
+        g.appendChild(
+          svgEl('text', { x: lx, y: ly, fill: col, 'font-size': 11.5, 'font-weight': 800, 'text-anchor': 'middle' }, txt),
+        );
+      }
+
+      // Compute ray direction measured from North (NE/NW) or South (SE/SW)
+      const isNorth = quad === 'NE' || quad === 'NW';
+      const isEast = quad === 'NE' || quad === 'SE';
+      const dirX = (isEast ? 1 : -1) * Math.sin(rad);
+      const dirY = (isNorth ? -1 : 1) * Math.cos(rad);
+      const rayLen = radius - 6;
+      const tx = cx + dirX * rayLen;
+      const ty = cy + dirY * rayLen;
+
+      // Angle arc from vertical axis (North or South) to the ray
+      const arcR = 27;
+      const ax0 = cx;
+      const ay0 = cy + (isNorth ? -arcR : arcR);
+      const ax1 = cx + dirX * arcR;
+      const ay1 = cy + dirY * arcR;
+      const sweep = (isNorth && isEast) || (!isNorth && !isEast) ? 1 : 0;
+      g.appendChild(
+        svgEl('path', {
+          d: `M ${ax0.toFixed(1)} ${ay0.toFixed(1)} A ${arcR} ${arcR} 0 0 ${sweep} ${ax1.toFixed(1)} ${ay1.toFixed(1)}`,
+          fill: 'none',
+          stroke: '#fbbf24',
+          'stroke-width': 2,
+        }),
+      );
+      const midRad = rad / 2;
+      const lblR = arcR + 14;
+      const angLblX = cx + (isEast ? 1 : -1) * Math.sin(midRad) * lblR;
+      const angLblY = cy + (isNorth ? -1 : 1) * Math.cos(midRad) * lblR + 4;
+      g.appendChild(
+        svgEl('text', { x: angLblX, y: angLblY, fill: '#fde68a', 'font-size': 11, 'font-weight': 800, 'text-anchor': 'middle' }, `${fmtNum(angleDeg)}°`),
+      );
+
+      // Dashed direction ray
+      g.appendChild(
+        svgEl('line', {
+          x1: cx,
+          y1: cy,
+          x2: tx,
+          y2: ty,
+          stroke: '#38bdf8',
+          'stroke-width': 2.2,
+          'stroke-dasharray': '5 3',
+        }),
+      );
+
+      // Center origin node + fromLabel
+      g.appendChild(svgEl('circle', { cx, cy, r: 4.5, fill: '#f8fafc', stroke: '#38bdf8', 'stroke-width': 1.8 }));
+      if (figure.fromLabel) {
+        drawDimLabel(g, cx + (isEast ? -10 : 10), cy + (isNorth ? 18 : -10), figure.fromLabel, '#e2e8f0', isEast ? 'end' : 'start', 11.5);
+      }
+
+      // Destination pin + toLabel
+      g.appendChild(svgEl('circle', { cx: tx, cy: ty, r: 5.5, fill: '#fbbf24', stroke: '#0f172a', 'stroke-width': 1.5 }));
+      if (figure.toLabel) {
+        const toOffX = isEast ? 10 : -10;
+        const toOffY = isNorth ? -8 : 14;
+        drawDimLabel(g, tx + toOffX, ty + toOffY, figure.toLabel, '#fde68a', isEast ? 'start' : 'end', 11.5);
+      }
+
+      // Distance badge (top-left pill so it never overlaps ray)
+      if (figure.distanceLabel) {
+        const distW = Math.max(58, figure.distanceLabel.length * 8 + 18);
+        g.appendChild(
+          svgEl('rect', {
+            x: 10,
+            y: 10,
+            width: distW,
+            height: 22,
+            rx: 4,
+            fill: 'rgba(15, 23, 42, 0.92)',
+            stroke: 'rgba(56, 189, 248, 0.55)',
+            'stroke-width': 1,
+          }),
+        );
+        g.appendChild(
+          svgEl(
+            'text',
+            { x: 10 + distW / 2, y: 25, fill: '#bae6fd', 'font-size': 11, 'font-weight': 700, 'text-anchor': 'middle' },
+            figure.distanceLabel,
+          ),
+        );
+      }
+      drawFigureCaption(svg, vw, figure.label);
+      break;
+    }
+
+    case 'double_bar_chart': {
+      const cats = figure.categories ?? [];
+      const sA = figure.seriesA ?? [];
+      const sB = figure.seriesB ?? [];
+      const n = Math.max(1, cats.length);
+      const safeBarVal = (v: number | undefined): number =>
+        v !== undefined && Number.isFinite(v) && v >= 0 ? v : 0;
+      const finiteVals = [...sA, ...sB].map((v) => safeBarVal(v));
+      const rawMax = Math.max(1, ...finiteVals);
+      // Compute clean rounded Y max divisible by 4 ticks
+      const stepBase = Math.pow(10, Math.floor(Math.log10(rawMax / 4 || 1)));
+      const rawStep = rawMax / 4;
+      const niceStep =
+        rawStep <= stepBase
+          ? stepBase
+          : rawStep <= stepBase * 2
+          ? stepBase * 2
+          : rawStep <= stepBase * 5
+          ? stepBase * 5
+          : stepBase * 10;
+      const yMax = niceStep * 4;
+
+      const hasCaption = Boolean(figure.label && figure.label.trim());
+      const padL = 42;
+      const padR = 20;
+      const padT = hasCaption ? 52 : 36;
+      const padB = 34;
+      const plotW = vw - padL - padR;
+      const plotH = vh - padT - padB;
+      const baseY = padT + plotH;
+
+      // Legend positioned cleanly below top-right caption pill when caption is present
+      const legendY = hasCaption ? 30 : 12;
+      const nameA = figure.seriesAName || 'A组';
+      const nameB = figure.seriesBName || 'B组';
+      const legendItems: [number, string, string][] = [
+        [padL, '#38bdf8', nameA],
+        [padL + Math.max(70, Math.min(180, nameA.length * 13 + 32)), '#fbbf24', nameB],
+      ];
+      for (const [lx, color, name] of legendItems) {
+        g.appendChild(svgEl('rect', { x: lx, y: legendY, width: 11, height: 11, rx: 2, fill: color }));
+        g.appendChild(
+          svgEl('text', { x: lx + 16, y: legendY + 9, fill: '#e2e8f0', 'font-size': 11, 'font-weight': 700 }, name),
+        );
+      }
+
+      // Horizontal dashed gridlines & Y ticks
+      for (let t = 0; t <= 4; t++) {
+        const val = niceStep * t;
+        const gy = baseY - (val / yMax) * plotH;
+        g.appendChild(
+          svgEl('line', {
+            x1: padL,
+            y1: gy,
+            x2: padL + plotW,
+            y2: gy,
+            stroke: t === 0 ? 'rgba(226, 232, 240, 0.7)' : 'rgba(148, 163, 184, 0.28)',
+            'stroke-width': t === 0 ? 1.5 : 1,
+            'stroke-dasharray': t === 0 ? 'none' : '4 4',
+          }),
+        );
+        g.appendChild(
+          svgEl(
+            'text',
+            { x: padL - 6, y: gy + 4, fill: '#cbd5e1', 'font-size': 10.5, 'text-anchor': 'end', 'font-weight': 600 },
+            fmtNum(val),
+          ),
+        );
+      }
+
+      // Y-axis line
+      g.appendChild(
+        svgEl('line', { x1: padL, y1: padT, x2: padL, y2: baseY, stroke: 'rgba(226, 232, 240, 0.7)', 'stroke-width': 1.5 }),
+      );
+
+      // Paired bars
+      const groupW = plotW / n;
+      const barW = Math.min(26, Math.max(10, groupW * 0.3));
+      const barGap = 4;
+      for (let i = 0; i < n; i++) {
+        const cx = padL + groupW * i + groupW / 2;
+        const vA = safeBarVal(sA[i]);
+        const vB = safeBarVal(sB[i]);
+        const hA = (vA / yMax) * plotH;
+        const hB = (vB / yMax) * plotH;
+        const xA = cx - barW - barGap / 2;
+        const xB = cx + barGap / 2;
+
+        g.appendChild(
+          svgEl('rect', {
+            x: xA,
+            y: baseY - hA,
+            width: barW,
+            height: hA,
+            rx: 2,
+            fill: 'rgba(56, 189, 248, 0.85)',
+            stroke: '#7dd3fc',
+            'stroke-width': 1,
+          }),
+        );
+        g.appendChild(
+          svgEl(
+            'text',
+            { x: xA + barW / 2, y: baseY - hA - 4, fill: '#bae6fd', 'font-size': 10, 'font-weight': 700, 'text-anchor': 'middle' },
+            fmtNum(vA),
+          ),
+        );
+
+        g.appendChild(
+          svgEl('rect', {
+            x: xB,
+            y: baseY - hB,
+            width: barW,
+            height: hB,
+            rx: 2,
+            fill: 'rgba(251, 191, 36, 0.85)',
+            stroke: '#fde68a',
+            'stroke-width': 1,
+          }),
+        );
+        g.appendChild(
+          svgEl(
+            'text',
+            { x: xB + barW / 2, y: baseY - hB - 4, fill: '#fde68a', 'font-size': 10, 'font-weight': 700, 'text-anchor': 'middle' },
+            fmtNum(vB),
+          ),
+        );
+
+        g.appendChild(
+          svgEl(
+            'text',
+            { x: cx, y: baseY + 17, fill: '#e2e8f0', 'font-size': 11, 'font-weight': 700, 'text-anchor': 'middle' },
+            cats[i] ?? '',
+          ),
+        );
       }
       drawFigureCaption(svg, vw, figure.label);
       break;

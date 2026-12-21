@@ -33,6 +33,9 @@ type LobbyResponse struct {
 	User               auth.User               `json:"user"`
 	EffectiveGrade     string                  `json:"effectiveGrade"`
 	RegisteredGrade    string                  `json:"registeredGrade"`
+	EffectiveTerm      string                  `json:"effectiveTerm"`
+	RegisteredTerm     string                  `json:"registeredTerm"`
+	UnitProgress       map[string]int          `json:"unitProgress"`
 	GradeAnchorYear    int                     `json:"gradeAnchorYear"`
 	AutoPromoteGrade   bool                    `json:"autoPromoteGrade"`
 	PromotedCount      int                     `json:"promotedCount"`
@@ -94,12 +97,17 @@ func (h *LobbyHandler) handleLobby(w http.ResponseWriter, r *http.Request) {
 	snap := h.catalog.Snapshot()
 	nowMs := h.Now().UnixMilli()
 
-	// 1. 解析当前有效年级（含学年自动升年级逻辑）
+	// 1. 解析当前有效年级与学期（含学年自动升年级逻辑）
 	gradeInfo := catalog.ResolveEffectiveGrade(catalog.GradeAnchorInput{
 		RegisteredGrade:  user.RegisteredGrade,
+		RegisteredTerm:   user.RegisteredTerm,
 		GradeAnchorYear:  user.GradeAnchorYear,
 		AutoPromoteGrade: user.AutoPromoteGrade,
 	}, nowMs, snap.QuizBank)
+	unitProg := user.UnitProgress
+	if unitProg == nil {
+		unitProg = map[string]int{}
+	}
 
 	// 2. 拉取玩家钱包、全部机甲与当前出战机甲（含 100% 全属性面板）
 	bag, err := h.roster.GetBag(ctx, user.ID)
@@ -188,6 +196,9 @@ func (h *LobbyHandler) handleLobby(w http.ResponseWriter, r *http.Request) {
 		User:               *user,
 		EffectiveGrade:     gradeInfo.EffectiveGrade,
 		RegisteredGrade:    gradeInfo.RegisteredGrade,
+		EffectiveTerm:      gradeInfo.EffectiveTerm,
+		RegisteredTerm:     gradeInfo.RegisteredTerm,
+		UnitProgress:       unitProg,
 		GradeAnchorYear:    gradeInfo.GradeAnchorYear,
 		AutoPromoteGrade:   gradeInfo.AutoPromoteGrade,
 		PromotedCount:      gradeInfo.PromotedCount,

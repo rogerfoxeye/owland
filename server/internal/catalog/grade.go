@@ -9,8 +9,24 @@ import (
 // GradeAnchorInput 供 ResolveEffectiveGrade 使用的纯数据结构（避免包循环依赖）。
 type GradeAnchorInput struct {
 	RegisteredGrade  string
+	RegisteredTerm   string
 	GradeAnchorYear  int
 	AutoPromoteGrade bool
+}
+
+// NormalizeTerm 规范化学期标识（仅 "a"=上学期 或 "b"=下学期，缺省回退 "a"）。
+func NormalizeTerm(raw string) string {
+	switch raw {
+	case "b", "B", "lower", "spring", "2":
+		return "b"
+	default:
+		return "a"
+	}
+}
+
+// IsValidTerm 校验用户输入学期字段是否合法。
+func IsValidTerm(raw string) bool {
+	return raw == "a" || raw == "b"
 }
 
 // loadAcademicLocation 解析学年时区，默认 Asia/Shanghai（内嵌 tzdata 兼容零 CGO Windows）。
@@ -59,10 +75,17 @@ func ResolveEffectiveGrade(user GradeAnchorInput, nowMs int64, quizBank *QuizBan
 		regGrade = "g5"
 	}
 
+	regTerm := NormalizeTerm(user.RegisteredTerm)
+	if qb := quizBank; qb != nil && user.RegisteredTerm == "" && qb.DefaultTerm != "" {
+		regTerm = NormalizeTerm(qb.DefaultTerm)
+	}
+
 	if quizBank == nil {
 		return EffectiveGradeInfo{
 			EffectiveGrade:   regGrade,
 			RegisteredGrade:  regGrade,
+			EffectiveTerm:    regTerm,
+			RegisteredTerm:   regTerm,
 			GradeAnchorYear:  user.GradeAnchorYear,
 			AutoPromoteGrade: user.AutoPromoteGrade,
 			PromotedCount:    0,
@@ -132,9 +155,17 @@ func ResolveEffectiveGrade(user GradeAnchorInput, nowMs int64, quizBank *QuizBan
 		}
 	}
 
+	effTerm := regTerm
+	if promoted > 0 {
+		// 跨学年自动升年级后从新学年上学期开始，避免跳到未学内容
+		effTerm = "a"
+	}
+
 	return EffectiveGradeInfo{
 		EffectiveGrade:   effective,
 		RegisteredGrade:  regGrade,
+		EffectiveTerm:    effTerm,
+		RegisteredTerm:   regTerm,
 		GradeAnchorYear:  anchorYear,
 		AutoPromoteGrade: user.AutoPromoteGrade,
 		PromotedCount:    promoted,

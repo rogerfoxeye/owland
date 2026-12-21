@@ -1,0 +1,4244 @@
+{
+  "schemaVersion": "7.1.0",
+  "bankId": "g5b_english",
+  "label": "五年级下 · 英语",
+  "region": "shenzhen",
+  "grade": "g5",
+  "term": "b",
+  "subject": "english",
+  "textbookNote": "沪教牛津版（深圳三起）5B 全 4 模块 12 单元",
+  "units": [
+    {
+      "id": "m1_changes",
+      "order": 1,
+      "label": "M1 Changes and differences"
+    },
+    {
+      "id": "m2_work_play",
+      "order": 2,
+      "label": "M2 Work and play"
+    },
+    {
+      "id": "m3_things_we_do",
+      "order": 3,
+      "label": "M3 Things we do"
+    },
+    {
+      "id": "m4_things_we_enjoy",
+      "order": 4,
+      "label": "M4 Things we enjoy"
+    }
+  ],
+  "questions": [
+    {
+      "id": "g5_eng_l15",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "easy",
+      "type": "listen_choice",
+      "minThinkSec": 3.5,
+      "prompt": "听录音，选择正确的答案：Where are Ben's dirty socks?",
+      "audioUrl": "./audio/voice/listen/listen_g5_en_15.mp3",
+      "audioText": "Mum walks into Ben's bedroom. It is in a mess. There is a blue cap on the chair, and some dirty socks are under the bed. She asks Ben to tidy up his room before dinner.",
+      "transcript": "Mum walks into Ben's bedroom. It is in a mess. There is a blue cap on the chair, and some dirty socks are under the bed. She asks Ben to tidy up his room before dinner.",
+      "options": [
+        "On the chair",
+        "Under the bed",
+        "In the box",
+        "Behind the door"
+      ],
+      "answer": "Under the bed",
+      "hint": "听清 cap 和 dirty socks 分别在什么位置！",
+      "explanation": "录音中说 There is a blue cap on the chair, and some dirty socks are under the bed，所以袜子在床底下。",
+      "tags": [
+        "听力理解",
+        "U1 整理房间"
+      ],
+      "enabled": true,
+      "unitId": "m1_changes"
+    },
+    {
+      "id": "g5b_eng_m1_01",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3,
+      "prompt": "用适当的名词性物主代词填空：This is my new umbrella. It is ______.",
+      "answer": "mine",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "横线后面没有名词，要填表示“我的”的名词性物主代词哦！",
+      "explanation": "形容词性物主代词 my 对应的名词性物主代词是 mine，可以单独作表语。",
+      "tags": [
+        "物主代词",
+        "U1 整理房间"
+      ],
+      "enabled": true,
+      "unitId": "m1_changes"
+    },
+    {
+      "id": "g5b_eng_m1_02",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "easy",
+      "type": "choice",
+      "minThinkSec": 3,
+      "prompt": "— ______ crayons are these? — They are Jill's.",
+      "options": [
+        "Where",
+        "Which",
+        "Whose",
+        "What"
+      ],
+      "answer": "Whose",
+      "hint": "答语是 Jill's（吉尔的），问句是在问蜡笔“是谁的”。",
+      "explanation": "对物品归属提问要用疑问词 Whose，意思是“谁的”。",
+      "tags": [
+        "特殊疑问词",
+        "U1 整理房间"
+      ],
+      "enabled": true,
+      "unitId": "m1_changes"
+    },
+    {
+      "id": "g5b_eng_m1_05",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "prompt": "根据英文释义写出房间单词：It is a quiet room with many books and a desk. You can read and do homework there. It is a ______.",
+      "answer": "study",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "这个单词既可以作动词表示“学习”，也可以作名词表示“书房”。",
+      "explanation": "放满书和书桌、用来阅读和写作业的安静房间是书房，英文是 study。",
+      "tags": [
+        "房间词汇",
+        "U2 我们的新家"
+      ],
+      "enabled": true,
+      "unitId": "m1_changes"
+    },
+    {
+      "id": "g5b_eng_m1_03",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "multi_choice",
+      "minThinkSec": 4,
+      "prompt": "下面哪些词是名词性物主代词（可以单独使用，后面不用加名词）？（选出全部正确项）",
+      "options": [
+        "yours",
+        "our",
+        "theirs",
+        "hers"
+      ],
+      "answers": [
+        "yours",
+        "theirs",
+        "hers"
+      ],
+      "hint": "找出里面那个后面必须接名词的形容词性物主代词，把它排除掉！",
+      "explanation": "yours、theirs、hers 都是名词性物主代词；our 是形容词性物主代词，必须接名词（其名词性形式为 ours）。",
+      "tags": [
+        "物主代词",
+        "U1 整理房间"
+      ],
+      "enabled": true,
+      "unitId": "m1_changes"
+    },
+    {
+      "id": "g5b_eng_m1_04",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "order_tokens",
+      "minThinkSec": 4,
+      "prompt": "看中文拼单词：按正确顺序点选字母，拼出“雨伞”（注意有多余干扰字母！）。",
+      "tokens": [
+        "u",
+        "m",
+        "b",
+        "r",
+        "e",
+        "l",
+        "l",
+        "a"
+      ],
+      "distractors": [
+        "n",
+        "o"
+      ],
+      "orderMode": "spell_chars",
+      "hint": "读音分成 um-bre-lla，记得中间是双写字母 l！",
+      "explanation": "“雨伞”的正确拼写是 umbrella（排除干扰字母 n、o）。",
+      "tags": [
+        "单词拼写",
+        "U1 整理房间"
+      ],
+      "enabled": true,
+      "unitId": "m1_changes"
+    },
+    {
+      "id": "g5b_eng_m1_06",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "true_false",
+      "minThinkSec": 3.5,
+      "prompt": "判断问答句语法对错：— Why do you like the garden? — Because I can play there all day.",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "正确",
+      "hint": "检查 Why 提问是不是用 Because 回答，以及 can 后动词是否为原形。",
+      "explanation": "正确！Why 询问原因，用 Because 回答，情态动词 can 后接动词原形 play，all day 表示“整天”。",
+      "tags": [
+        "Why/Because句型",
+        "U2 我们的新家"
+      ],
+      "enabled": true,
+      "unitId": "m1_changes"
+    },
+    {
+      "id": "g5b_eng_m1_07",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "order_tokens",
+      "minThinkSec": 4.5,
+      "prompt": "连词成句：按正确语序点选单词（句末标点已省略，注意有多余干扰词！）。",
+      "tokens": [
+        "Why",
+        "do",
+        "you",
+        "like",
+        "our",
+        "new",
+        "home"
+      ],
+      "distractors": [
+        "does"
+      ],
+      "orderMode": "sentence",
+      "hint": "主语是 you，特殊疑问句中要用哪个助动词？",
+      "explanation": "正确句子：Why do you like our new home?（干扰词 does 用于第三人称单数主语）。",
+      "tags": [
+        "连词成句",
+        "U2 我们的新家"
+      ],
+      "enabled": true,
+      "unitId": "m1_changes"
+    },
+    {
+      "id": "g5b_eng_m1_08",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "prompt": "根据中文提示完成句子（填 1 个英文单词）：My grandparents like sitting in the bright ______ room (餐厅) to have lunch.",
+      "answer": "dining",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "“餐厅”是 dining room，由 dine 去 e 加 ing 构成，中间只有一个 n！",
+      "explanation": "“餐厅”是 dining room，注意不要误写成 dinning。",
+      "tags": [
+        "房间词汇",
+        "U2 我们的新家"
+      ],
+      "enabled": true,
+      "unitId": "m1_changes"
+    },
+    {
+      "id": "g5_eng_l16",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "listen_choice",
+      "minThinkSec": 4,
+      "prompt": "听录音，选择正确的答案：What will Bobby be like in fifteen years?",
+      "audioUrl": "./audio/voice/listen/listen_g5_en_16.mp3",
+      "audioText": "Hi, I am Bobby. Now I am weak in English, and I do not like doing exercise. In fifteen years, I will work hard and read English every day. I will also do more sport, so I will be tall and strong.",
+      "transcript": "Hi, I am Bobby. Now I am weak in English, and I do not like doing exercise. In fifteen years, I will work hard and read English every day. I will also do more sport, so I will be tall and strong.",
+      "options": [
+        "Short and thin",
+        "Kind and clever",
+        "Weak and tired",
+        "Tall and strong"
+      ],
+      "answer": "Tall and strong",
+      "hint": "听清最后一句 so I will be 后面的两个形容词！",
+      "explanation": "录音最后说 I will also do more sport, so I will be tall and strong，十五年后 Bobby 会又高又壮。",
+      "tags": [
+        "听力理解",
+        "U3 未来生活"
+      ],
+      "enabled": true,
+      "unitId": "m1_changes"
+    },
+    {
+      "id": "g5b_eng_m1_09",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 3.5,
+      "prompt": "In 15 years, Kitty ______ wear glasses because she takes good care of her eyes now.",
+      "options": [
+        "isn't",
+        "won't",
+        "don't",
+        "wasn't"
+      ],
+      "answer": "won't",
+      "hint": "In 15 years 表示“15 年后”，后面的动词是原形 wear，应该用一般将来时的否定形式。",
+      "explanation": "will not 的缩写是 won't，后接动词原形 wear，表示“将不会戴眼镜”。",
+      "tags": [
+        "一般将来时",
+        "U3 未来生活"
+      ],
+      "enabled": true,
+      "unitId": "m1_changes"
+    },
+    {
+      "id": "g5b_eng_m1_10",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "hard",
+      "type": "order_tokens",
+      "minThinkSec": 4.5,
+      "prompt": "连词成句：按正确语序点选单词（句末标点已省略，注意有多余干扰词！）。",
+      "tokens": [
+        "He",
+        "will",
+        "not",
+        "be",
+        "late",
+        "for",
+        "school"
+      ],
+      "distractors": [
+        "is"
+      ],
+      "orderMode": "sentence",
+      "hint": "一般将来时否定结构是 will not + 动词原形（此处用 be），“迟到”是 be late for...。",
+      "explanation": "正确句子：He will not be late for school.（干扰词 is 不与 will not 连用）。",
+      "tags": [
+        "连词成句",
+        "U3 未来生活"
+      ],
+      "enabled": true,
+      "unitId": "m1_changes"
+    },
+    {
+      "id": "g5b_eng_m1_11",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "hard",
+      "type": "fill_text",
+      "minThinkSec": 4,
+      "prompt": "根据中文和首字母提示补全形容词（填完整单词）：Peter is very h______ (勤奋的), so he is good at all subjects.",
+      "answer": "hard-working",
+      "accept": [
+        "hardworking",
+        "hard working"
+      ],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "这个复合形容词由 hard 和 working 用连字符组成！",
+      "explanation": "“勤奋的、努力工作的”英文是 hard-working，与前文 weak in 形成对比。",
+      "tags": [
+        "词汇拼写",
+        "U3 未来生活"
+      ],
+      "enabled": true,
+      "unitId": "m1_changes"
+    },
+    {
+      "id": "g5b_eng_m1_12",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "hard",
+      "type": "true_false",
+      "minThinkSec": 4,
+      "prompt": "判断句子语法对错：She will wears a pretty dress and goes to the party next week.",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "错误",
+      "hint": "will 后面无论主语是不是第三人称单数，动词都要变回什么形式？",
+      "explanation": "错误！情态/助动词 will 后必须接动词原形，应改为 She will wear a pretty dress and go to the party next week。",
+      "tags": [
+        "一般将来时",
+        "U3 未来生活"
+      ],
+      "enabled": true,
+      "unitId": "m1_changes"
+    },
+    {
+      "id": "g5_eng_l23",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "easy",
+      "type": "listen_choice",
+      "minThinkSec": 3.5,
+      "prompt": "听录音，选择正确的答案：Whose yellow umbrella is behind the door?",
+      "audioUrl": "./audio/voice/listen/listen_g5_en_23.mp3",
+      "audioText": "After the rain, the classroom is tidy again. Peter picks up a green cap and puts it on Sally's desk. It is hers. Then he finds a yellow umbrella behind the door. That umbrella is his.",
+      "transcript": "After the rain, the classroom is tidy again. Peter picks up a green cap and puts it on Sally's desk. It is hers. Then he finds a yellow umbrella behind the door. That umbrella is his.",
+      "options": [
+        "It is Sally's",
+        "It is Peter's",
+        "It is Bobby's",
+        "It is Kitty's"
+      ],
+      "answer": "It is Peter's",
+      "hint": "分清绿帽子（green cap）和黄雨伞（yellow umbrella）的主人！",
+      "explanation": "绿帽子是 Sally 的（It is hers），门后的黄雨伞是 Peter 的（That umbrella is his）。",
+      "tags": [
+        "听力理解",
+        "U1 整理房间"
+      ],
+      "enabled": true,
+      "unitId": "m1_changes"
+    },
+    {
+      "id": "g5b_eng_m1_13",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "easy",
+      "type": "true_false",
+      "minThinkSec": 3.5,
+      "passageId": "g5b_en_p4",
+      "passageTitle": "Reading D: Moving to Our New Home",
+      "passage": "It is Sunday morning, and the Chen family is moving into their new home in Futian. First, Tom tidies up his old bedroom. He puts his socks, a blue cap and six crayons into a big box. His sister Amy packs her toys and a pink umbrella into hers. Their new home is much bigger! It has a bright living room, a clean dining room, a quiet study and a small balcony with flowers. Dad likes the study best because he can work there all day. Mum likes the dining room because the whole family eats happily together there.",
+      "prompt": "根据短文判断对错：The Chen family is moving into a new home in Futian.",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "正确",
+      "hint": "看短文第一句末尾的深圳地名！",
+      "explanation": "正确！原文第一句说明 the Chen family is moving into their new home in Futian。",
+      "tags": [
+        "阅读理解",
+        "U2 我们的新家"
+      ],
+      "enabled": true,
+      "unitId": "m1_changes"
+    },
+    {
+      "id": "g5b_eng_m1_17",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "easy",
+      "type": "true_false",
+      "minThinkSec": 3.5,
+      "passageId": "g5b_en_p5",
+      "passageTitle": "Reading E: A Letter to Myself in 2040",
+      "passage": "Dear Future Me, Today I am eleven years old. I am a little weak in Maths and I sometimes forget to do exercise. In 2040, I will be twenty-five years old. I will be hard-working, so I will be good at Maths and English. I will also play basketball three times a week to stay healthy. I won't wear glasses because I will take good care of my eyes. I hope I will be a kind science teacher in Shenzhen! From, Leo",
+      "prompt": "根据短文判断对错：Leo is good at Maths right now.",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "错误",
+      "hint": "注意区分 Leo 现在（Today）和 2040 年的情况！",
+      "explanation": "错误！原文说 Today... I am a little weak in Maths，他现在数学有点薄弱，未来才会变好。",
+      "tags": [
+        "阅读理解",
+        "U3 未来生活"
+      ],
+      "enabled": true,
+      "unitId": "m1_changes"
+    },
+    {
+      "id": "g5b_eng_m1_20",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "easy",
+      "type": "choice",
+      "minThinkSec": 3,
+      "prompt": "语音辨析：选出划线部分（字母组合 ar）发音不同的单词。",
+      "options": [
+        "car",
+        "park",
+        "warm",
+        "star"
+      ],
+      "answer": "warm",
+      "hint": "读一读四个单词，看哪个单词里的 ar 发 /ɔː/ 而不是 /ɑː/！",
+      "explanation": "car、park、star 中的 ar 发 /ɑː/；warm 中的 ar 因前面有字母 w 而发 /ɔː/。",
+      "tags": [
+        "自然拼读",
+        "语音辨析"
+      ],
+      "enabled": true,
+      "unitId": "m1_changes"
+    },
+    {
+      "id": "g5b_eng_m1_23",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3,
+      "prompt": "用括号内代词的适当形式填空：This pink cap belongs to Alice. It is ______ (she).",
+      "answer": "hers",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "横线后面没有名词，要把 she 变成表示“她的”的名词性物主代词！",
+      "explanation": "she 对应的名词性物主代词是 hers，意为“她的（帽子）”。",
+      "tags": [
+        "词形转换",
+        "U1 整理房间"
+      ],
+      "enabled": true,
+      "unitId": "m1_changes"
+    },
+    {
+      "id": "g5b_eng_m1_24",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3,
+      "prompt": "用括号内代词的适当形式填空：These new crayons are for us. They are ______ (we).",
+      "answer": "ours",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "“我们的”单独使用时，在 our 后面加上字母 s！",
+      "explanation": "we 对应的名词性物主代词是 ours，单独作表语，后面不接名词。",
+      "tags": [
+        "词形转换",
+        "U1 整理房间"
+      ],
+      "enabled": true,
+      "unitId": "m1_changes"
+    },
+    {
+      "id": "g5b_eng_m1_25",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3,
+      "prompt": "用括号内代词的适当形式填空：That big house belongs to Tom and Ann. It is ______ (they).",
+      "answer": "theirs",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "“他们的”单独使用时，在 their 后面加上字母 s！",
+      "explanation": "they 对应的名词性物主代词是 theirs，意为“他们的（房子）”。",
+      "tags": [
+        "词形转换",
+        "U1 整理房间"
+      ],
+      "enabled": true,
+      "unitId": "m1_changes"
+    },
+    {
+      "id": "g5b_eng_m1_26",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3,
+      "prompt": "用括号内动词的适当形式填空：My uncle ______ (live) in a bright flat with two bedrooms.",
+      "answer": "lives",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "主语 My uncle 是第三人称单数，一般现在时动词词尾要加 s。",
+      "explanation": "一般现在时中第三人称单数主语后动词 live 变为 lives。",
+      "tags": [
+        "一般现在时",
+        "U2 我们的新家"
+      ],
+      "enabled": true,
+      "unitId": "m1_changes"
+    },
+    {
+      "id": "g5_eng_l24",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "listen_choice",
+      "minThinkSec": 4,
+      "prompt": "听录音，选择正确的答案：Why does Dad like the study in the new flat?",
+      "audioUrl": "./audio/voice/listen/listen_g5_en_24.mp3",
+      "audioText": "Our family moves into a new flat in Nanshan. Mum loves the living room because it is big and sunny. Dad loves the quiet study because he can read newspapers there every evening. My brother and I love the small garden.",
+      "transcript": "Our family moves into a new flat in Nanshan. Mum loves the living room because it is big and sunny. Dad loves the quiet study because he can read newspapers there every evening. My brother and I love the small garden.",
+      "options": [
+        "It is big and very sunny",
+        "It has lots of nice toys",
+        "It is right near the park",
+        "He can read there quietly"
+      ],
+      "answer": "He can read there quietly",
+      "hint": "听清 Dad loves the quiet study because 后面的原因！",
+      "explanation": "录音说 Dad loves the quiet study because he can read newspapers there every evening。",
+      "tags": [
+        "听力理解",
+        "U2 我们的新家"
+      ],
+      "enabled": true,
+      "unitId": "m1_changes"
+    },
+    {
+      "id": "g5b_eng_m1_14",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "passageId": "g5b_en_p4",
+      "passageTitle": "Reading D: Moving to Our New Home",
+      "passage": "It is Sunday morning, and the Chen family is moving into their new home in Futian. First, Tom tidies up his old bedroom. He puts his socks, a blue cap and six crayons into a big box. His sister Amy packs her toys and a pink umbrella into hers. Their new home is much bigger! It has a bright living room, a clean dining room, a quiet study and a small balcony with flowers. Dad likes the study best because he can work there all day. Mum likes the dining room because the whole family eats happily together there.",
+      "prompt": "根据短文填空（填 1 个英文单词）：Tom puts his socks, a blue cap and six ______ into a big box.",
+      "answer": "crayons",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "找到 six 后面的复数名词，记得加上词尾 s！",
+      "explanation": "原文：He puts his socks, a blue cap and six crayons into a big box。",
+      "tags": [
+        "阅读理解",
+        "U1 整理房间"
+      ],
+      "enabled": true,
+      "unitId": "m1_changes"
+    },
+    {
+      "id": "g5b_eng_m1_15",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "multi_choice",
+      "minThinkSec": 4,
+      "passageId": "g5b_en_p4",
+      "passageTitle": "Reading D: Moving to Our New Home",
+      "passage": "It is Sunday morning, and the Chen family is moving into their new home in Futian. First, Tom tidies up his old bedroom. He puts his socks, a blue cap and six crayons into a big box. His sister Amy packs her toys and a pink umbrella into hers. Their new home is much bigger! It has a bright living room, a clean dining room, a quiet study and a small balcony with flowers. Dad likes the study best because he can work there all day. Mum likes the dining room because the whole family eats happily together there.",
+      "prompt": "根据短文，Chen 一家的新家有哪些房间？（选出全部正确项）",
+      "options": [
+        "living room",
+        "swimming pool",
+        "dining room",
+        "study"
+      ],
+      "answers": [
+        "living room",
+        "dining room",
+        "study"
+      ],
+      "hint": "对照原文中 It has a... 那一句，排除没有提到的设施！",
+      "explanation": "新家有客厅（living room）、餐厅（dining room）、书房（study）和小阳台，没有游泳池。",
+      "tags": [
+        "阅读理解",
+        "U2 我们的新家"
+      ],
+      "enabled": true,
+      "unitId": "m1_changes"
+    },
+    {
+      "id": "g5b_eng_m1_18",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "passageId": "g5b_en_p5",
+      "passageTitle": "Reading E: A Letter to Myself in 2040",
+      "passage": "Dear Future Me, Today I am eleven years old. I am a little weak in Maths and I sometimes forget to do exercise. In 2040, I will be twenty-five years old. I will be hard-working, so I will be good at Maths and English. I will also play basketball three times a week to stay healthy. I won't wear glasses because I will take good care of my eyes. I hope I will be a kind science teacher in Shenzhen! From, Leo",
+      "prompt": "根据短文填空（填 1 个英文单词）：In 2040, Leo will play ______ three times a week to stay healthy.",
+      "answer": "basketball",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "去短文找 three times a week 前面的球类运动！",
+      "explanation": "原文：I will also play basketball three times a week to stay healthy。",
+      "tags": [
+        "阅读理解",
+        "U3 未来生活"
+      ],
+      "enabled": true,
+      "unitId": "m1_changes"
+    },
+    {
+      "id": "g5b_eng_m1_21",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 3,
+      "prompt": "语音辨析：选出划线部分（字母组合 oo）发音不同的单词。",
+      "options": [
+        "moon",
+        "food",
+        "book",
+        "pool"
+      ],
+      "answer": "book",
+      "hint": "注意分辨长音 /uː/ 和短音 /ʊ/！",
+      "explanation": "moon、food、pool 中的 oo 发长音 /uː/；book 中的 oo 发短音 /ʊ/。",
+      "tags": [
+        "自然拼读",
+        "语音辨析"
+      ],
+      "enabled": true,
+      "unitId": "m1_changes"
+    },
+    {
+      "id": "g5b_eng_m1_22",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 3.5,
+      "prompt": "语音辨析：选出划线部分（字母组合 ea）发音不同的单词。",
+      "options": [
+        "head",
+        "seat",
+        "clean",
+        "team"
+      ],
+      "answer": "head",
+      "hint": "听一听哪个单词里的 ea 发短音 /e/，其他三个都发 /iː/！",
+      "explanation": "seat、clean、team 中的 ea 发 /iː/；head 中的 ea 发 /e/。",
+      "tags": [
+        "自然拼读",
+        "语音辨析"
+      ],
+      "enabled": true,
+      "unitId": "m1_changes"
+    },
+    {
+      "id": "g5b_eng_m1_27",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "order_tokens",
+      "minThinkSec": 4,
+      "prompt": "看中文拼单词：按正确顺序点选字母，拼出“蜡笔”（注意有多余干扰字母！）。",
+      "tokens": [
+        "c",
+        "r",
+        "a",
+        "y",
+        "o",
+        "n"
+      ],
+      "distractors": [
+        "e",
+        "i"
+      ],
+      "orderMode": "spell_chars",
+      "hint": "拆成两个音节记：cra-yon！",
+      "explanation": "“蜡笔”的正确拼写是 crayon（排除干扰字母 e、i）。",
+      "tags": [
+        "单词拼写",
+        "U1 整理房间"
+      ],
+      "enabled": true,
+      "unitId": "m1_changes"
+    },
+    {
+      "id": "g5b_eng_m1_28",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "prompt": "用括号内名词的复数形式填空：Please put your dirty socks in those two ______ (box).",
+      "answer": "boxes",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "以 x 结尾的名词变复数，要在词尾加 es！",
+      "explanation": "box 以 x 结尾，复数形式为 boxes。",
+      "tags": [
+        "名词复数",
+        "U1 整理房间"
+      ],
+      "enabled": true,
+      "unitId": "m1_changes"
+    },
+    {
+      "id": "g5b_eng_m1_29",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 3.5,
+      "prompt": "情景交际：— Thank you for helping me tidy up the living room! — ______",
+      "options": [
+        "Here it is, Ben",
+        "You are welcome",
+        "Nice to see you",
+        "Good night, Mum"
+      ],
+      "answer": "You are welcome",
+      "hint": "别人向你表达感谢时，最礼貌的英文回应是什么？",
+      "explanation": "对方说 Thank you... 时，礼貌回答是 You are welcome（不客气）。",
+      "tags": [
+        "情景对话",
+        "U1 整理房间"
+      ],
+      "enabled": true,
+      "unitId": "m1_changes"
+    },
+    {
+      "id": "g5b_eng_m1_30",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "true_false",
+      "minThinkSec": 3.5,
+      "prompt": "判断句子语法对错：Whose socks is this? They are Billy's.",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "错误",
+      "hint": "socks 是复数名词，后面的 be 动词和指示代词该用单数还是复数？",
+      "explanation": "错误！socks 是复数，问句应改为 “Whose socks are these?”，与答语 They are Billy's 保持一致。",
+      "tags": [
+        "主谓一致",
+        "U1 整理房间"
+      ],
+      "enabled": true,
+      "unitId": "m1_changes"
+    },
+    {
+      "id": "g5b_eng_m1_31",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "order_tokens",
+      "minThinkSec": 4,
+      "prompt": "连词成句：按正确语序点选单词（句末标点已省略，注意有多余干扰词！）。",
+      "tokens": [
+        "These",
+        "blue",
+        "socks",
+        "are",
+        "mine"
+      ],
+      "distractors": [
+        "my"
+      ],
+      "orderMode": "sentence",
+      "hint": "句末没有名词，要用名词性物主代词 mine，不要用 my！",
+      "explanation": "正确句子：These blue socks are mine.（排除形容词性物主代词 my）。",
+      "tags": [
+        "连词成句",
+        "U1 整理房间"
+      ],
+      "enabled": true,
+      "unitId": "m1_changes"
+    },
+    {
+      "id": "g5b_eng_m1_32",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "multi_choice",
+      "minThinkSec": 3.5,
+      "prompt": "下面哪些词表示家里的房间或空间？（选出全部正确项）",
+      "options": [
+        "living room",
+        "study",
+        "crayon",
+        "kitchen"
+      ],
+      "answers": [
+        "living room",
+        "study",
+        "kitchen"
+      ],
+      "hint": "找出混在里面的文具单词并排除！",
+      "explanation": "living room（客厅）、study（书房）、kitchen（厨房）都是房间；crayon 是蜡笔。",
+      "tags": [
+        "词汇分类",
+        "U2 我们的新家"
+      ],
+      "enabled": true,
+      "unitId": "m1_changes"
+    },
+    {
+      "id": "g5_eng_l25",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "hard",
+      "type": "listen_choice",
+      "minThinkSec": 4.5,
+      "prompt": "听录音，选择正确的答案：Where will Alice live in twenty years?",
+      "audioUrl": "./audio/voice/listen/listen_g5_en_25.mp3",
+      "audioText": "In twenty years, Alice will be thirty years old. She will not live in a small flat; she will live in a house with a garden. She will be a doctor, and she will not be late for work because she will get up early.",
+      "transcript": "In twenty years, Alice will be thirty years old. She will not live in a small flat; she will live in a house with a garden. She will be a doctor, and she will not be late for work because she will get up early.",
+      "options": [
+        "A small quiet cottage",
+        "A flat near the beach",
+        "A house with a garden",
+        "A tall city apartment"
+      ],
+      "answer": "A house with a garden",
+      "hint": "注意否定句 She will not live in... 后面的肯定句！",
+      "explanation": "录音说 she will live in a house with a garden，二十年后 Alice 将住在带花园的房子里。",
+      "tags": [
+        "听力理解",
+        "U3 未来生活"
+      ],
+      "enabled": true,
+      "unitId": "m1_changes"
+    },
+    {
+      "id": "g5b_eng_m1_16",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "hard",
+      "type": "fill_text",
+      "minThinkSec": 4,
+      "passageId": "g5b_en_p4",
+      "passageTitle": "Reading D: Moving to Our New Home",
+      "passage": "It is Sunday morning, and the Chen family is moving into their new home in Futian. First, Tom tidies up his old bedroom. He puts his socks, a blue cap and six crayons into a big box. His sister Amy packs her toys and a pink umbrella into hers. Their new home is much bigger! It has a bright living room, a clean dining room, a quiet study and a small balcony with flowers. Dad likes the study best because he can work there all day. Mum likes the dining room because the whole family eats happily together there.",
+      "prompt": "根据短文填空（填 1 个英文单词）：Mum likes the dining room because the whole ______ eats happily together there.",
+      "answer": "family",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "看短文最后一句里 whole 后面的单词！",
+      "explanation": "原文最后一句：because the whole family eats happily together there，所以填 family。",
+      "tags": [
+        "阅读理解",
+        "U2 我们的新家"
+      ],
+      "enabled": true,
+      "unitId": "m1_changes"
+    },
+    {
+      "id": "g5b_eng_m1_19",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "hard",
+      "type": "choice",
+      "minThinkSec": 4,
+      "passageId": "g5b_en_p5",
+      "passageTitle": "Reading E: A Letter to Myself in 2040",
+      "passage": "Dear Future Me, Today I am eleven years old. I am a little weak in Maths and I sometimes forget to do exercise. In 2040, I will be twenty-five years old. I will be hard-working, so I will be good at Maths and English. I will also play basketball three times a week to stay healthy. I won't wear glasses because I will take good care of my eyes. I hope I will be a kind science teacher in Shenzhen! From, Leo",
+      "prompt": "根据短文选择：Why won't Leo wear glasses in 2040?",
+      "options": [
+        "He will stop reading all books",
+        "He will wear a hat every day",
+        "He will play games all night",
+        "He will take care of his eyes"
+      ],
+      "answer": "He will take care of his eyes",
+      "hint": "找到短文里的 won't wear glasses because...！",
+      "explanation": "原文：I won't wear glasses because I will take good care of my eyes。",
+      "tags": [
+        "阅读理解",
+        "U3 未来生活"
+      ],
+      "enabled": true,
+      "unitId": "m1_changes"
+    },
+    {
+      "id": "g5b_eng_m1_33",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "hard",
+      "type": "fill_text",
+      "minThinkSec": 4,
+      "prompt": "用括号内动词的适当形式填空：Look! Ben is ______ (tidy) up his messy bedroom right now.",
+      "answer": "tidying",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "tidy 变现在分词时，不要把 y 改成 i，直接加 ing！",
+      "explanation": "Look! 和 right now 提示现在进行时，tidy 的 -ing 形式是 tidying。",
+      "tags": [
+        "现在进行时",
+        "U1 整理房间"
+      ],
+      "enabled": true,
+      "unitId": "m1_changes"
+    },
+    {
+      "id": "g5b_eng_m1_34",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "hard",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "prompt": "填入恰当的介词：Tom is weak ______ Maths, but he is good at English.",
+      "answer": "in",
+      "accept": [
+        "at"
+      ],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "“在某方面薄弱”在沪教牛津教材中常用固定搭配 be weak ______...（与 good at 不同哦）！",
+      "explanation": "沪教牛津 5B 重点搭配为 be weak in（在……方面薄弱），相对 be good at（擅长……）；部分语境也接受 weak at，故已收录。",
+      "tags": [
+        "固定搭配",
+        "U3 未来生活"
+      ],
+      "enabled": true,
+      "unitId": "m1_changes"
+    },
+    {
+      "id": "g5b_eng_m1_35",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "hard",
+      "type": "order_tokens",
+      "minThinkSec": 4.5,
+      "prompt": "看中文拼单词：按正确顺序点选字母，拼出“锻炼、运动”（注意有多余干扰字母！）。",
+      "tokens": [
+        "e",
+        "x",
+        "e",
+        "r",
+        "c",
+        "i",
+        "s",
+        "e"
+      ],
+      "distractors": [
+        "a",
+        "o"
+      ],
+      "orderMode": "spell_chars",
+      "hint": "拆成 ex-er-cise，共有三个字母 e！",
+      "explanation": "“锻炼、运动”的正确拼写是 exercise（排除干扰字母 a、o）。",
+      "tags": [
+        "单词拼写",
+        "U3 未来生活"
+      ],
+      "enabled": true,
+      "unitId": "m1_changes"
+    },
+    {
+      "id": "g5_eng_l17",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "easy",
+      "type": "listen_choice",
+      "minThinkSec": 3.5,
+      "prompt": "听录音，选择正确的答案：What book does Alice buy in the bookshop?",
+      "audioUrl": "./audio/voice/listen/listen_g5_en_17.mp3",
+      "audioText": "Today is Book Day. Alice is in the bookshop with her dad. She does not buy a newspaper or a comic book. She buys a picture book about animals because she loves drawing.",
+      "transcript": "Today is Book Day. Alice is in the bookshop with her dad. She does not buy a newspaper or a comic book. She buys a picture book about animals because she loves drawing.",
+      "options": [
+        "A picture book",
+        "A comic book",
+        "A dictionary",
+        "A science book"
+      ],
+      "answer": "A picture book",
+      "hint": "听清否定句 does not buy 和肯定句 She buys 后面的书名！",
+      "explanation": "录音说 She buys a picture book about animals，所以 Alice 买了一本图画书。",
+      "tags": [
+        "听力理解",
+        "U4 阅读乐趣"
+      ],
+      "enabled": true,
+      "unitId": "m2_work_play"
+    },
+    {
+      "id": "g5b_eng_m2_01",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "prompt": "根据中文提示写出单词：If you don't know a new word, you can look it up in a ______ (字典).",
+      "answer": "dictionary",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "以 dic- 开头，-ary 结尾，一共 10 个字母！",
+      "explanation": "“字典、词典”的英文是 dictionary。",
+      "tags": [
+        "书刊词汇",
+        "U4 阅读乐趣"
+      ],
+      "enabled": true,
+      "unitId": "m2_work_play"
+    },
+    {
+      "id": "g5b_eng_m2_02",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "easy",
+      "type": "multi_choice",
+      "minThinkSec": 3.5,
+      "prompt": "下面哪些单词表示“书籍或报刊”？（选出全部正确项）",
+      "options": [
+        "storybook",
+        "umbrella",
+        "magazine",
+        "newspaper"
+      ],
+      "answers": [
+        "storybook",
+        "magazine",
+        "newspaper"
+      ],
+      "hint": "里面混进了一件下雨天用的物品，把它排除！",
+      "explanation": "storybook（故事书）、magazine（杂志）、newspaper（报纸）都是读物；umbrella 是雨伞。",
+      "tags": [
+        "词汇分类",
+        "U4 阅读乐趣"
+      ],
+      "enabled": true,
+      "unitId": "m2_work_play"
+    },
+    {
+      "id": "g5b_eng_m2_09",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "easy",
+      "type": "true_false",
+      "minThinkSec": 3.5,
+      "passageId": "g5b_en_p1",
+      "passageTitle": "Reading A: A Holiday Plan to Sanya",
+      "passage": "The summer holiday is coming. Mingming lives in Shenzhen, and his family is going to visit Sanya next week. They will fly there by plane on Monday morning. It only takes about one and a half hours. They will stay in a hotel near the beach for five days. On Tuesday, they are going to visit a small island by boat and eat fresh seafood. Mingming will also swim in the clear blue sea and take lots of photos. They will fly back to Shenzhen on Friday afternoon.",
+      "prompt": "根据短文判断对错：Mingming and his family will go to Sanya by plane.",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "正确",
+      "hint": "回看短文第三句：They will fly there by ...。",
+      "explanation": "正确！原文说 They will fly there by plane on Monday morning，他们将坐飞机去三亚。",
+      "tags": [
+        "阅读理解",
+        "U6 假期计划"
+      ],
+      "enabled": true,
+      "unitId": "m2_work_play"
+    },
+    {
+      "id": "g5b_eng_m2_03",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 3,
+      "prompt": "My sister and I ______ going to buy two magazines this week.",
+      "options": [
+        "am",
+        "is",
+        "are",
+        "be"
+      ],
+      "answer": "are",
+      "hint": "主语是 My sister and I，一共有两个人，属于复数主语哦！",
+      "explanation": "be going to 结构中，复数主语 My sister and I 要搭配 be 动词 are。",
+      "tags": [
+        "be going to句型",
+        "U4 阅读乐趣"
+      ],
+      "enabled": true,
+      "unitId": "m2_work_play"
+    },
+    {
+      "id": "g5b_eng_m2_04",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "order_tokens",
+      "minThinkSec": 4,
+      "prompt": "看中文拼单词：按正确顺序点选字母，拼出“杂志”（注意有多余干扰字母！）。",
+      "tokens": [
+        "m",
+        "a",
+        "g",
+        "a",
+        "z",
+        "i",
+        "n",
+        "e"
+      ],
+      "distractors": [
+        "o",
+        "r"
+      ],
+      "orderMode": "spell_chars",
+      "hint": "按音节记忆：ma-ga-zine，中间有两个字母 a！",
+      "explanation": "“杂志”的正确拼写是 magazine（排除干扰字母 o、r）。",
+      "tags": [
+        "单词拼写",
+        "U4 阅读乐趣"
+      ],
+      "enabled": true,
+      "unitId": "m2_work_play"
+    },
+    {
+      "id": "g5b_eng_m2_05",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "order_tokens",
+      "minThinkSec": 4.5,
+      "prompt": "连词成句：按正确语序点选单词（句末标点已省略，注意有多余干扰词！）。",
+      "tokens": [
+        "What",
+        "are",
+        "you",
+        "going",
+        "to",
+        "do",
+        "this",
+        "weekend"
+      ],
+      "distractors": [
+        "will"
+      ],
+      "orderMode": "sentence",
+      "hint": "“你这个周末打算做什么？”使用句型 What are you going to do ...?",
+      "explanation": "正确句子：What are you going to do this weekend?（干扰词 will 不与 are going to 混用）。",
+      "tags": [
+        "连词成句",
+        "U5 周末活动"
+      ],
+      "enabled": true,
+      "unitId": "m2_work_play"
+    },
+    {
+      "id": "g5b_eng_m2_06",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "true_false",
+      "minThinkSec": 3.5,
+      "prompt": "判断句子语法对错：Joe is going to seeing a film with his friends tomorrow.",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "错误",
+      "hint": "仔细看 is going to 后面的动词形式！",
+      "explanation": "错误！be going to 后面必须接动词原形，应改为 Joe is going to see a film with his friends tomorrow。",
+      "tags": [
+        "be going to句型",
+        "U5 周末活动"
+      ],
+      "enabled": true,
+      "unitId": "m2_work_play"
+    },
+    {
+      "id": "g5b_eng_m2_07",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "multi_choice",
+      "minThinkSec": 3.5,
+      "prompt": "下面哪些短语表示周末的日常活动？（选出全部正确项）",
+      "options": [
+        "row a boat",
+        "have a fever",
+        "see a film",
+        "stay at home"
+      ],
+      "answers": [
+        "row a boat",
+        "see a film",
+        "stay at home"
+      ],
+      "hint": "有一个短语表示“生病发烧”，不是周末活动哦！",
+      "explanation": "row a boat（划船）、see a film（看电影）、stay at home（待在家）都是周末活动；have a fever 是发烧。",
+      "tags": [
+        "短语分类",
+        "U5 周末活动"
+      ],
+      "enabled": true,
+      "unitId": "m2_work_play"
+    },
+    {
+      "id": "g5b_eng_m2_08",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "prompt": "根据中文提示完成句子（填 1 个动词原形）：It is going to rain on Sunday, so we will ______ (待) at home and read books.",
+      "answer": "stay",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "“待在家里”是固定短语 ______ at home。",
+      "explanation": "stay at home 意为“待在家里”，will 后接动词原形 stay。",
+      "tags": [
+        "动词短语",
+        "U5 周末活动"
+      ],
+      "enabled": true,
+      "unitId": "m2_work_play"
+    },
+    {
+      "id": "g5_eng_l18",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "listen_choice",
+      "minThinkSec": 4,
+      "prompt": "听录音，选择正确的答案：How long will Linda's family stay in Sanya?",
+      "audioUrl": "./audio/voice/listen/listen_g5_en_18.mp3",
+      "audioText": "Next month, Linda and her family will go to Sanya for a holiday. They will go there by plane because it is fast. They will stay in a nice hotel near the sea for four days and eat fresh seafood.",
+      "transcript": "Next month, Linda and her family will go to Sanya for a holiday. They will go there by plane because it is fast. They will stay in a nice hotel near the sea for four days and eat fresh seafood.",
+      "options": [
+        "For five days",
+        "For two weeks",
+        "For four days",
+        "For six days"
+      ],
+      "answer": "For four days",
+      "hint": "抓住 stay in a nice hotel near the sea 后面的天数！",
+      "explanation": "录音说 They will stay in a nice hotel near the sea for four days，他们将在三亚待四天。",
+      "tags": [
+        "听力理解",
+        "U6 假期计划"
+      ],
+      "enabled": true,
+      "unitId": "m2_work_play"
+    },
+    {
+      "id": "g5b_eng_m2_10",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "hard",
+      "type": "fill_text",
+      "minThinkSec": 4,
+      "passageId": "g5b_en_p1",
+      "passageTitle": "Reading A: A Holiday Plan to Sanya",
+      "passage": "The summer holiday is coming. Mingming lives in Shenzhen, and his family is going to visit Sanya next week. They will fly there by plane on Monday morning. It only takes about one and a half hours. They will stay in a hotel near the beach for five days. On Tuesday, they are going to visit a small island by boat and eat fresh seafood. Mingming will also swim in the clear blue sea and take lots of photos. They will fly back to Shenzhen on Friday afternoon.",
+      "prompt": "根据短文填空（填 1 个英文单词）：On Tuesday, Mingming's family will visit a small ______ by boat.",
+      "answer": "island",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "找短文里 On Tuesday 那一句中 small 后面的词（注意字母 s 不发音）！",
+      "explanation": "原文：On Tuesday, they are going to visit a small island by boat...，所以填 island（岛屿）。",
+      "tags": [
+        "阅读理解",
+        "U6 假期计划"
+      ],
+      "enabled": true,
+      "unitId": "m2_work_play"
+    },
+    {
+      "id": "g5b_eng_m2_11",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "hard",
+      "type": "choice",
+      "minThinkSec": 4,
+      "passageId": "g5b_en_p1",
+      "passageTitle": "Reading A: A Holiday Plan to Sanya",
+      "passage": "The summer holiday is coming. Mingming lives in Shenzhen, and his family is going to visit Sanya next week. They will fly there by plane on Monday morning. It only takes about one and a half hours. They will stay in a hotel near the beach for five days. On Tuesday, they are going to visit a small island by boat and eat fresh seafood. Mingming will also swim in the clear blue sea and take lots of photos. They will fly back to Shenzhen on Friday afternoon.",
+      "prompt": "根据短文选择：Where will Mingming's family stay in Sanya?",
+      "options": [
+        "At his aunt's quiet house",
+        "In a hotel near the beach",
+        "In a big tent on the hill",
+        "On a boat near the airport"
+      ],
+      "answer": "In a hotel near the beach",
+      "hint": "看短文里含有 stay in 的那一句！",
+      "explanation": "原文说 They will stay in a hotel near the beach for five days，所以住在海滩附近的酒店里。",
+      "tags": [
+        "阅读理解",
+        "U6 假期计划"
+      ],
+      "enabled": true,
+      "unitId": "m2_work_play"
+    },
+    {
+      "id": "g5b_eng_m2_12",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "hard",
+      "type": "fill_text",
+      "minThinkSec": 4,
+      "prompt": "根据答语写出恰当的疑问词组（填 2 个英文单词）：— ______ ______ will you stay in Shanghai? — We will stay there for a week.",
+      "answer": "How long",
+      "accept": [
+        "how long"
+      ],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "答语 for a week 表示“持续多长时间”，英文用哪两个词提问？",
+      "explanation": "对时间段（for a week）提问要用疑问词组 How long（多久）。",
+      "tags": [
+        "特殊疑问句",
+        "U6 假期计划"
+      ],
+      "enabled": true,
+      "unitId": "m2_work_play"
+    },
+    {
+      "id": "g5_eng_l26",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "easy",
+      "type": "listen_choice",
+      "minThinkSec": 3.5,
+      "prompt": "听录音，选择正确的答案：What does Mark want to read in the library?",
+      "audioUrl": "./audio/voice/listen/listen_g5_en_26.mp3",
+      "audioText": "On Saturday morning, Mark is going to the library with Kitty. He wants to read a storybook about space. Kitty wants to borrow an English dictionary and a newspaper.",
+      "transcript": "On Saturday morning, Mark is going to the library with Kitty. He wants to read a storybook about space. Kitty wants to borrow an English dictionary and a newspaper.",
+      "options": [
+        "A comic book",
+        "A dictionary",
+        "A storybook",
+        "A newspaper"
+      ],
+      "answer": "A storybook",
+      "hint": "听清 Mark 和 Kitty 分别想看、想借什么书！",
+      "explanation": "录音说 He wants to read a storybook about space，Mark 想看关于太空的故事书。",
+      "tags": [
+        "听力理解",
+        "U4 阅读乐趣"
+      ],
+      "enabled": true,
+      "unitId": "m2_work_play"
+    },
+    {
+      "id": "g5b_eng_m2_13",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "easy",
+      "type": "true_false",
+      "minThinkSec": 3.5,
+      "passageId": "g5b_en_p6",
+      "passageTitle": "Reading F: A Weekend at Shenzhen Book City",
+      "passage": "Shenzhen Book City is a wonderful place for Book Day. This Saturday, Danny and his friends are going to meet there at ten o'clock. Danny is going to buy a picture book about robots. His friend May is going to buy two science magazines. After lunch, they are not going to stay at home. They are going to walk to Lianhuashan Park to fly kites. On Sunday, Danny is going to visit his grandparents and play chess with his grandpa.",
+      "prompt": "根据短文判断对错：Danny and his friends are going to meet at Shenzhen Book City at 10:00 a.m.",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "正确",
+      "hint": "回看短文第二句的集合地点和时间！",
+      "explanation": "正确！原文：This Saturday, Danny and his friends are going to meet there at ten o'clock。",
+      "tags": [
+        "阅读理解",
+        "U4 阅读乐趣"
+      ],
+      "enabled": true,
+      "unitId": "m2_work_play"
+    },
+    {
+      "id": "g5b_eng_m2_17",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "easy",
+      "type": "choice",
+      "minThinkSec": 3,
+      "prompt": "语音辨析：选出划线部分（字母组合 oa/ow）发音不同的单词。",
+      "options": [
+        "boat",
+        "cow",
+        "coat",
+        "snow"
+      ],
+      "answer": "cow",
+      "hint": "听一听哪个单词发 /aʊ/，其他三个都发 /əʊ/！",
+      "explanation": "boat、coat、snow 中的 oa/ow 发 /əʊ/；cow 中的 ow 发 /aʊ/。",
+      "tags": [
+        "自然拼读",
+        "语音辨析"
+      ],
+      "enabled": true,
+      "unitId": "m2_work_play"
+    },
+    {
+      "id": "g5b_eng_m2_20",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3,
+      "prompt": "用括号内名词的复数形式填空：My grandpa tells me many funny ______ (story) before bedtime.",
+      "answer": "stories",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "以“辅音字母 + y”结尾的名词变复数，要变 y 为 i 再加 es！",
+      "explanation": "story 是辅音字母加 y 结尾，复数形式是 stories。",
+      "tags": [
+        "名词复数",
+        "U4 阅读乐趣"
+      ],
+      "enabled": true,
+      "unitId": "m2_work_play"
+    },
+    {
+      "id": "g5b_eng_m2_21",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3,
+      "prompt": "用合适的 be 动词填空：Look at Ben. He ______ going to read a newspaper on the sofa.",
+      "answer": "is",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "主语 He 是第三人称单数，be going to 里要用哪个 be 动词？",
+      "explanation": "主语 He 为单数第三人称，be going to 结构中用 is。",
+      "tags": [
+        "be going to句型",
+        "U4 阅读乐趣"
+      ],
+      "enabled": true,
+      "unitId": "m2_work_play"
+    },
+    {
+      "id": "g5b_eng_m2_22",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3,
+      "prompt": "根据中文提示写出单词：My father reads a morning ______ (报纸) with his tea every day.",
+      "answer": "newspaper",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "合成词：news（新闻）+ paper（纸）！",
+      "explanation": "“报纸”的英文是 newspaper。",
+      "tags": [
+        "书刊词汇",
+        "U4 阅读乐趣"
+      ],
+      "enabled": true,
+      "unitId": "m2_work_play"
+    },
+    {
+      "id": "g5b_eng_m2_23",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "easy",
+      "type": "order_tokens",
+      "minThinkSec": 4,
+      "prompt": "看中文拼单词：按正确顺序点选字母，拼出“图画、照片”（注意有多余干扰字母！）。",
+      "tokens": [
+        "p",
+        "i",
+        "c",
+        "t",
+        "u",
+        "r",
+        "e"
+      ],
+      "distractors": [
+        "a",
+        "o"
+      ],
+      "orderMode": "spell_chars",
+      "hint": "按音节记忆：pic-ture，用于短语 picture book！",
+      "explanation": "“图画”的正确拼写是 picture（排除干扰字母 a、o）。",
+      "tags": [
+        "单词拼写",
+        "U4 阅读乐趣"
+      ],
+      "enabled": true,
+      "unitId": "m2_work_play"
+    },
+    {
+      "id": "g5b_eng_m2_24",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "easy",
+      "type": "choice",
+      "minThinkSec": 3.5,
+      "prompt": "情景交际：— Do you like reading picture books? — ______",
+      "options": [
+        "Yes, I do. I love them.",
+        "Yes, I am going by bus.",
+        "No, I didn't buy juice.",
+        "Yes, it is a red apple."
+      ],
+      "answer": "Yes, I do. I love them.",
+      "hint": "用 Do you...? 提问，回答也要用 do/don't 呼应！",
+      "explanation": "一般疑问句 Do you like...? 的自然肯定回答是 Yes, I do. I love them。",
+      "tags": [
+        "情景对话",
+        "U4 阅读乐趣"
+      ],
+      "enabled": true,
+      "unitId": "m2_work_play"
+    },
+    {
+      "id": "g5_eng_l27",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "listen_choice",
+      "minThinkSec": 4,
+      "prompt": "听录音，选择正确的答案：When is Sam going to see a film about dinosaurs?",
+      "audioUrl": "./audio/voice/listen/listen_g5_en_27.mp3",
+      "audioText": "This weekend will be warm and sunny. Sam is going to row a boat in the park on Saturday morning. On Sunday afternoon, he is going to see a film about dinosaurs with his cousin.",
+      "transcript": "This weekend will be warm and sunny. Sam is going to row a boat in the park on Saturday morning. On Sunday afternoon, he is going to see a film about dinosaurs with his cousin.",
+      "options": [
+        "On Saturday morning",
+        "On Saturday evening",
+        "On Monday afternoon",
+        "On Sunday afternoon"
+      ],
+      "answer": "On Sunday afternoon",
+      "hint": "注意区分 row a boat 和 see a film 各自的时间！",
+      "explanation": "录音说 On Sunday afternoon, he is going to see a film about dinosaurs with his cousin。",
+      "tags": [
+        "听力理解",
+        "U5 周末活动"
+      ],
+      "enabled": true,
+      "unitId": "m2_work_play"
+    },
+    {
+      "id": "g5b_eng_m2_14",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "passageId": "g5b_en_p6",
+      "passageTitle": "Reading F: A Weekend at Shenzhen Book City",
+      "passage": "Shenzhen Book City is a wonderful place for Book Day. This Saturday, Danny and his friends are going to meet there at ten o'clock. Danny is going to buy a picture book about robots. His friend May is going to buy two science magazines. After lunch, they are not going to stay at home. They are going to walk to Lianhuashan Park to fly kites. On Sunday, Danny is going to visit his grandparents and play chess with his grandpa.",
+      "prompt": "根据短文填空（填 1 个英文单词）：May is going to buy two science ______ at Shenzhen Book City.",
+      "answer": "magazines",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "注意数量是 two，名词要使用复数形式哦！",
+      "explanation": "原文：His friend May is going to buy two science magazines。",
+      "tags": [
+        "阅读理解",
+        "U4 阅读乐趣"
+      ],
+      "enabled": true,
+      "unitId": "m2_work_play"
+    },
+    {
+      "id": "g5b_eng_m2_15",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 4,
+      "passageId": "g5b_en_p6",
+      "passageTitle": "Reading F: A Weekend at Shenzhen Book City",
+      "passage": "Shenzhen Book City is a wonderful place for Book Day. This Saturday, Danny and his friends are going to meet there at ten o'clock. Danny is going to buy a picture book about robots. His friend May is going to buy two science magazines. After lunch, they are not going to stay at home. They are going to walk to Lianhuashan Park to fly kites. On Sunday, Danny is going to visit his grandparents and play chess with his grandpa.",
+      "prompt": "根据短文选择：Where are Danny and his friends going after lunch on Saturday?",
+      "options": [
+        "Dameisha Beach",
+        "Lianhuashan Park",
+        "The Science Hall",
+        "Happy Valley Park"
+      ],
+      "answer": "Lianhuashan Park",
+      "hint": "找短文里 After lunch 后面的深圳公园名称！",
+      "explanation": "原文说 After lunch... They are going to walk to Lianhuashan Park to fly kites。",
+      "tags": [
+        "阅读理解",
+        "U5 周末活动"
+      ],
+      "enabled": true,
+      "unitId": "m2_work_play"
+    },
+    {
+      "id": "g5b_eng_m2_18",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 3.5,
+      "prompt": "语音辨析：选出划线部分（字母组合 ir/ur/ar）发音不同的单词。",
+      "options": [
+        "bird",
+        "girl",
+        "park",
+        "turn"
+      ],
+      "answer": "park",
+      "hint": "有三个单词都发长元音 /ɜː/，找出那个发 /ɑː/ 的单词！",
+      "explanation": "bird、girl、turn 中的 ir/ur 发 /ɜː/；park 中的 ar 发 /ɑː/。",
+      "tags": [
+        "自然拼读",
+        "语音辨析"
+      ],
+      "enabled": true,
+      "unitId": "m2_work_play"
+    },
+    {
+      "id": "g5b_eng_m2_19",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 3.5,
+      "prompt": "语音辨析：选出划线部分（字母组合 oi/oy/oa）发音不同的单词。",
+      "options": [
+        "boy",
+        "toy",
+        "coin",
+        "coat"
+      ],
+      "answer": "coat",
+      "hint": "找出不是发 /ɔɪ/ 双元音的那个单词！",
+      "explanation": "boy、toy、coin 中的 oy/oi 发 /ɔɪ/；coat 中的 oa 发 /əʊ/。",
+      "tags": [
+        "自然拼读",
+        "语音辨析"
+      ],
+      "enabled": true,
+      "unitId": "m2_work_play"
+    },
+    {
+      "id": "g5b_eng_m2_25",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "prompt": "用括号内动词的适当形式填空：She often ______ (buy) a storybook from the bookshop on Sundays.",
+      "answer": "buys",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "buy 是“元音字母 u + y”结尾，变三单直接加 s，不要改 y 哦！",
+      "explanation": "often 和 on Sundays 提示一般现在时，主语 She 为三单，buy 变为 buys。",
+      "tags": [
+        "一般现在时",
+        "U4 阅读乐趣"
+      ],
+      "enabled": true,
+      "unitId": "m2_work_play"
+    },
+    {
+      "id": "g5b_eng_m2_26",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "prompt": "用括号内动词的适当形式填空：Look! The children are ______ (row) a boat on the lake.",
+      "answer": "rowing",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "Look! 提示现在进行时，row 直接加 ing。",
+      "explanation": "row a boat（划船）在现在进行时中写作 are rowing a boat。",
+      "tags": [
+        "现在进行时",
+        "U5 周末活动"
+      ],
+      "enabled": true,
+      "unitId": "m2_work_play"
+    },
+    {
+      "id": "g5b_eng_m2_27",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "true_false",
+      "minThinkSec": 3.5,
+      "prompt": "判断问答句语法对错：— Are you going to build a house for the dog? — Yes, I am.",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "正确",
+      "hint": "检查 Are you going to...? 的肯定简略回答是不是 Yes, I am。",
+      "explanation": "正确！用 Are you going to...? 提问时，第一人称单数肯定回答为 Yes, I am。",
+      "tags": [
+        "be going to句型",
+        "U5 周末活动"
+      ],
+      "enabled": true,
+      "unitId": "m2_work_play"
+    },
+    {
+      "id": "g5b_eng_m2_28",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "order_tokens",
+      "minThinkSec": 4,
+      "prompt": "连词成句：按正确语序点选单词（句末标点已省略，注意有多余干扰词！）。",
+      "tokens": [
+        "We",
+        "are",
+        "going",
+        "to",
+        "see",
+        "a",
+        "film"
+      ],
+      "distractors": [
+        "seeing"
+      ],
+      "orderMode": "sentence",
+      "hint": "be going to 后面接动词原形 see，不要用 seeing！",
+      "explanation": "正确句子：We are going to see a film.（排除干扰词 seeing）。",
+      "tags": [
+        "连词成句",
+        "U5 周末活动"
+      ],
+      "enabled": true,
+      "unitId": "m2_work_play"
+    },
+    {
+      "id": "g5b_eng_m2_29",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "prompt": "根据中文提示写出单词：We are going to have a picnic ______ (明天) morning.",
+      "answer": "tomorrow",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "注意是单个 m 和双写 r：to-mor-row！",
+      "explanation": "“明天”的英文拼写是 tomorrow，常见于一般将来时。",
+      "tags": [
+        "单词拼写",
+        "U5 周末活动"
+      ],
+      "enabled": true,
+      "unitId": "m2_work_play"
+    },
+    {
+      "id": "g5b_eng_m2_30",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "multi_choice",
+      "minThinkSec": 3.5,
+      "prompt": "下面哪些短语表示“交通出行方式”？（选出全部正确项）",
+      "options": [
+        "by plane",
+        "by hotel",
+        "by train",
+        "by boat"
+      ],
+      "answers": [
+        "by plane",
+        "by train",
+        "by boat"
+      ],
+      "hint": "里面混进了一个表示“住宿地点”的词，把它排除！",
+      "explanation": "by plane（乘飞机）、by train（乘火车）、by boat（乘船）都是出行方式；hotel 是酒店。",
+      "tags": [
+        "短语分类",
+        "U6 假期计划"
+      ],
+      "enabled": true,
+      "unitId": "m2_work_play"
+    },
+    {
+      "id": "g5b_eng_m2_31",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 3,
+      "prompt": "根据中文提示写出单词：We will stay in a clean ______ (酒店) near the sea in Sanya.",
+      "answer": "hotel",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "以 ho- 开头、-tel 结尾，一共 5 个字母！",
+      "explanation": "“酒店、宾馆”的英文是 hotel。",
+      "tags": [
+        "假期词汇",
+        "U6 假期计划"
+      ],
+      "enabled": true,
+      "unitId": "m2_work_play"
+    },
+    {
+      "id": "g5b_eng_m2_32",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 3.5,
+      "prompt": "情景交际：— How will you get to Beijing next month? — ______",
+      "options": [
+        "For five sunny days",
+        "In a big clean hotel",
+        "With my cousin Peter",
+        "By plane, it is fast"
+      ],
+      "answer": "By plane, it is fast",
+      "hint": "疑问词 How 询问的是去北京的交通方式！",
+      "explanation": "How will you get to...? 询问出行方式，应回答 By plane, it is fast。",
+      "tags": [
+        "情景对话",
+        "U6 假期计划"
+      ],
+      "enabled": true,
+      "unitId": "m2_work_play"
+    },
+    {
+      "id": "g5_eng_l28",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "hard",
+      "type": "listen_choice",
+      "minThinkSec": 4.5,
+      "prompt": "听录音，选择正确的答案：Why will Helen travel to Beijing by train?",
+      "audioUrl": "./audio/voice/listen/listen_g5_en_28.mp3",
+      "audioText": "During the winter holiday, Helen will travel to Beijing by train because she wants to look out of the window. She will stay there for seven days. She will visit the Great Wall and take lots of photos.",
+      "transcript": "During the winter holiday, Helen will travel to Beijing by train because she wants to look out of the window. She will stay there for seven days. She will visit the Great Wall and take lots of photos.",
+      "options": [
+        "To look out of the window",
+        "To arrive there very fast",
+        "To visit a quiet mountain",
+        "To meet her best friend"
+      ],
+      "answer": "To look out of the window",
+      "hint": "听清 by train because 后面的理由！",
+      "explanation": "录音说 by train because she wants to look out of the window（她想看窗外风景）。",
+      "tags": [
+        "听力理解",
+        "U6 假期计划"
+      ],
+      "enabled": true,
+      "unitId": "m2_work_play"
+    },
+    {
+      "id": "g5b_eng_m2_16",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "hard",
+      "type": "order_tokens",
+      "minThinkSec": 5,
+      "passageId": "g5b_en_p6",
+      "passageTitle": "Reading F: A Weekend at Shenzhen Book City",
+      "passage": "Shenzhen Book City is a wonderful place for Book Day. This Saturday, Danny and his friends are going to meet there at ten o'clock. Danny is going to buy a picture book about robots. His friend May is going to buy two science magazines. After lunch, they are not going to stay at home. They are going to walk to Lianhuashan Park to fly kites. On Sunday, Danny is going to visit his grandparents and play chess with his grandpa.",
+      "prompt": "根据短文内容，按先后顺序排列 Danny 周末的活动。",
+      "tokens": [
+        "First, Danny meets his friends at Shenzhen Book City.",
+        "Next, he buys a picture book about robots.",
+        "Then, they walk to Lianhuashan Park after lunch.",
+        "Finally, Danny plays chess with his grandpa on Sunday."
+      ],
+      "orderMode": "sequence",
+      "hint": "利用顺序词 First → Next → Then → Finally 和时间线索！",
+      "explanation": "正确顺序：深圳书城集合 → 买机器人图画书 → 午饭后去莲花山公园 → 周日陪爷爷下棋。",
+      "tags": [
+        "阅读理解",
+        "U5 周末活动"
+      ],
+      "enabled": true,
+      "unitId": "m2_work_play"
+    },
+    {
+      "id": "g5b_eng_m2_33",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "hard",
+      "type": "true_false",
+      "minThinkSec": 3.5,
+      "prompt": "判断句子语法对错：We will stay in Sanya on five days.",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "错误",
+      "hint": "表示“持续五天”的一段时间，前面应该用介词 for 还是 on？",
+      "explanation": "错误！一段时间（five days）前面要用介词 for，应改为 We will stay in Sanya for five days。",
+      "tags": [
+        "时间介词",
+        "U6 假期计划"
+      ],
+      "enabled": true,
+      "unitId": "m2_work_play"
+    },
+    {
+      "id": "g5b_eng_m2_34",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "hard",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "prompt": "根据答语写出恰当的疑问词：— ______ will we stay in Haikou? — We will stay in a hotel near the beach.",
+      "answer": "Where",
+      "accept": [
+        "where"
+      ],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "答语回答的是住宿地点（in a hotel），要问“在哪里”！",
+      "explanation": "对地点提问要用疑问词 Where。",
+      "tags": [
+        "特殊疑问句",
+        "U6 假期计划"
+      ],
+      "enabled": true,
+      "unitId": "m2_work_play"
+    },
+    {
+      "id": "g5b_eng_m2_35",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "hard",
+      "type": "order_tokens",
+      "minThinkSec": 4.5,
+      "prompt": "连词成句：按正确语序点选单词（句末标点已省略，注意有多余干扰词！）。",
+      "tokens": [
+        "How",
+        "long",
+        "will",
+        "we",
+        "stay",
+        "in",
+        "Sanya"
+      ],
+      "distractors": [
+        "do"
+      ],
+      "orderMode": "sentence",
+      "hint": "问将来待多久用固定句型 How long will we stay in ...?。",
+      "explanation": "正确句子：How long will we stay in Sanya?（排除干扰词 do）。",
+      "tags": [
+        "连词成句",
+        "U6 假期计划"
+      ],
+      "enabled": true,
+      "unitId": "m2_work_play"
+    },
+    {
+      "id": "g5_eng_l19",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "easy",
+      "type": "listen_choice",
+      "minThinkSec": 3.5,
+      "prompt": "听录音，选择正确的答案：Where will the parents have tea at the end?",
+      "audioUrl": "./audio/voice/listen/listen_g5_en_19.mp3",
+      "audioText": "Welcome to our school Open Day! First, Mr Chen will meet the parents at the school gate at two o'clock. Next, they will visit the classroom and the art room. Finally, they will have tea in the meeting room.",
+      "transcript": "Welcome to our school Open Day! First, Mr Chen will meet the parents at the school gate at two o'clock. Next, they will visit the classroom and the art room. Finally, they will have tea in the meeting room.",
+      "options": [
+        "In the dining hall",
+        "At the front gate",
+        "In the computer room",
+        "In the meeting room"
+      ],
+      "answer": "In the meeting room",
+      "hint": "注意听 Finally 后面的地点名词！",
+      "explanation": "录音最后说 Finally, they will have tea in the meeting room，家长们最后会在会议室喝茶。",
+      "tags": [
+        "听力理解",
+        "U7 开放日"
+      ],
+      "enabled": true,
+      "unitId": "m3_things_we_do"
+    },
+    {
+      "id": "g5b_eng_m3_01",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3,
+      "prompt": "根据中文提示写出单词：All the students watch the singing show in the school ______ (礼堂).",
+      "answer": "hall",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "与 tall 押韵，以 h 开头、双写 l 结尾。",
+      "explanation": "“礼堂、大厅”的英文是 hall。",
+      "tags": [
+        "校园场所",
+        "U7 开放日"
+      ],
+      "enabled": true,
+      "unitId": "m3_things_we_do"
+    },
+    {
+      "id": "g5b_eng_m3_05",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "easy",
+      "type": "choice",
+      "minThinkSec": 3,
+      "prompt": "— ______ trousers do you like, the blue ones or the black ones? — I like the blue ones.",
+      "options": [
+        "Which",
+        "Whose",
+        "Where",
+        "When"
+      ],
+      "answer": "Which",
+      "hint": "问句给出了两个选择（the blue ones or the black ones），应该问“哪一条”。",
+      "explanation": "在给定范围内进行选择提问，要用疑问词 Which（哪一个/哪一条）。",
+      "tags": [
+        "特殊疑问词",
+        "U8 买衣服"
+      ],
+      "enabled": true,
+      "unitId": "m3_things_we_do"
+    },
+    {
+      "id": "g5_eng_l20",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "easy",
+      "type": "listen_choice",
+      "minThinkSec": 3.5,
+      "prompt": "听录音，选择正确的答案：Who does Danny go to see today?",
+      "audioUrl": "./audio/voice/listen/listen_g5_en_20.mp3",
+      "audioText": "Danny eats too much candy every evening. Today he has a terrible toothache and cannot eat anything. His mum takes him to see the dentist. The dentist tells him to brush his teeth twice a day.",
+      "transcript": "Danny eats too much candy every evening. Today he has a terrible toothache and cannot eat anything. His mum takes him to see the dentist. The dentist tells him to brush his teeth twice a day.",
+      "options": [
+        "The teacher",
+        "The dentist",
+        "The driver",
+        "The farmer"
+      ],
+      "answer": "The dentist",
+      "hint": "听清 Danny 牙疼（toothache）后去看哪位医生！",
+      "explanation": "录音中说 His mum takes him to see the dentist，Danny 今天去看牙医。",
+      "tags": [
+        "听力理解",
+        "U9 看医生"
+      ],
+      "enabled": true,
+      "unitId": "m3_things_we_do"
+    },
+    {
+      "id": "g5b_eng_m3_02",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "order_tokens",
+      "minThinkSec": 5,
+      "prompt": "排句成段：按校园开放日（Open Day）的先后顺序排列下列活动。",
+      "tokens": [
+        "First, the parents meet Ms Guo at the school gate.",
+        "Next, they visit the classroom on the second floor.",
+        "Then, they look at the children's pictures in the art room.",
+        "Finally, they enjoy tea and cakes in the meeting room."
+      ],
+      "orderMode": "sequence",
+      "hint": "抓住表示顺序的连接词：First → Next → Then → Finally！",
+      "explanation": "正确顺序：校门口集合（First）→ 参观教室（Next）→ 去美术室看画（Then）→ 会议室喝茶（Finally）。",
+      "tags": [
+        "顺序排列",
+        "U7 开放日"
+      ],
+      "enabled": true,
+      "unitId": "m3_things_we_do"
+    },
+    {
+      "id": "g5b_eng_m3_03",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 3,
+      "prompt": "Ms Guo will meet the parents ______ the school gate at 2:00 p.m.",
+      "options": [
+        "in",
+        "on",
+        "at",
+        "to"
+      ],
+      "answer": "at",
+      "hint": "“在学校大门口”表示具体小地点，用哪个介词？",
+      "explanation": "在具体地点（如校门口）常用固定搭配 at the school gate。",
+      "tags": [
+        "地点介词",
+        "U7 开放日"
+      ],
+      "enabled": true,
+      "unitId": "m3_things_we_do"
+    },
+    {
+      "id": "g5b_eng_m3_06",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "prompt": "根据中文提示完成句子（填 1 个代词）：This sweater is nice. Can I try ______ (它) on?",
+      "answer": "it",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "sweater 是单数名词，代词要放在 try 和 on 中间哦！",
+      "explanation": "指代单数名词 this sweater 用宾格代词 it，试穿一件衣服是 try it on。",
+      "tags": [
+        "代词宾格",
+        "U8 买衣服"
+      ],
+      "enabled": true,
+      "unitId": "m3_things_we_do"
+    },
+    {
+      "id": "g5b_eng_m3_07",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "true_false",
+      "minThinkSec": 3.5,
+      "prompt": "判断句子语法对错：How much is these blue shoes?",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "错误",
+      "hint": "注意看 these blue shoes 是单数还是复数！",
+      "explanation": "错误！these blue shoes 是复数，询问价格时 be 动词要用 are，应改为 “How much are these blue shoes?”。",
+      "tags": [
+        "主谓一致",
+        "U8 买衣服"
+      ],
+      "enabled": true,
+      "unitId": "m3_things_we_do"
+    },
+    {
+      "id": "g5b_eng_m3_08",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "multi_choice",
+      "minThinkSec": 3.5,
+      "prompt": "下面哪些单词表示“衣物”？（选出全部正确项）",
+      "options": [
+        "sweater",
+        "coat",
+        "medicine",
+        "trousers"
+      ],
+      "answers": [
+        "sweater",
+        "coat",
+        "trousers"
+      ],
+      "hint": "排除掉那个生病时吃的词！",
+      "explanation": "sweater（毛衣）、coat（外套）、trousers（裤子）都是衣物；medicine 是药。",
+      "tags": [
+        "词汇分类",
+        "U8 买衣服"
+      ],
+      "enabled": true,
+      "unitId": "m3_things_we_do"
+    },
+    {
+      "id": "g5b_eng_m3_09",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "prompt": "根据中文提示写出单词：You have a bad cold. Please take some ______ (药) and stay in bed.",
+      "answer": "medicine",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "按音节记忆：me-di-cine，这是不可数名词哦！",
+      "explanation": "“药”的英文是 medicine，“吃药”常用短语 take some medicine。",
+      "tags": [
+        "健康词汇",
+        "U9 看医生"
+      ],
+      "enabled": true,
+      "unitId": "m3_things_we_do"
+    },
+    {
+      "id": "g5b_eng_m3_04",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "hard",
+      "type": "order_tokens",
+      "minThinkSec": 4.5,
+      "prompt": "连词成句：按正确语序点选单词（句末标点已省略，注意有多余干扰词！）。",
+      "tokens": [
+        "They",
+        "will",
+        "visit",
+        "the",
+        "art",
+        "room",
+        "next"
+      ],
+      "distractors": [
+        "visiting"
+      ],
+      "orderMode": "sentence",
+      "hint": "will 后面要接动词原形，时间副词 next 放在句末。",
+      "explanation": "正确句子：They will visit the art room next.（干扰词 visiting 不能紧跟在 will 后面）。",
+      "tags": [
+        "连词成句",
+        "U7 开放日"
+      ],
+      "enabled": true,
+      "unitId": "m3_things_we_do"
+    },
+    {
+      "id": "g5b_eng_m3_10",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "hard",
+      "type": "choice",
+      "minThinkSec": 4,
+      "prompt": "You have a cough and a fever. You ______ drink more warm water, and you ______ eat ice cream.",
+      "options": [
+        "shouldn't; should",
+        "can't; must",
+        "aren't; should",
+        "should; shouldn't"
+      ],
+      "answer": "should; shouldn't",
+      "hint": "结合生活常识判断：咳嗽发烧时“应该”多喝温水，“不应该”吃冰淇淋。",
+      "explanation": "should 表示“应该”，shouldn't 表示“不应该”。生病时应该多喝温水、不应该吃冰淇淋。",
+      "tags": [
+        "情态动词",
+        "U9 看医生"
+      ],
+      "enabled": true,
+      "unitId": "m3_things_we_do"
+    },
+    {
+      "id": "g5b_eng_m3_11",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "hard",
+      "type": "order_tokens",
+      "minThinkSec": 4.5,
+      "prompt": "看中文拼单词：按正确顺序点选字母，拼出“牙疼”（注意有多余干扰字母！）。",
+      "tokens": [
+        "t",
+        "o",
+        "o",
+        "t",
+        "h",
+        "a",
+        "c",
+        "h",
+        "e"
+      ],
+      "distractors": [
+        "d",
+        "k"
+      ],
+      "orderMode": "spell_chars",
+      "hint": "拆成两个词记：tooth（牙齿）+ ache（疼痛）！",
+      "explanation": "“牙疼”的正确拼写是 toothache（排除干扰字母 d、k）。",
+      "tags": [
+        "单词拼写",
+        "U9 看医生"
+      ],
+      "enabled": true,
+      "unitId": "m3_things_we_do"
+    },
+    {
+      "id": "g5_eng_l13",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "hard",
+      "type": "listen_choice",
+      "minThinkSec": 4,
+      "prompt": "听录音，选择正确的答案：What is wrong with Lucy, and what should she do?",
+      "audioUrl": "./audio/voice/listen/listen_g5_en_13.mp3",
+      "audioText": "Poor Lucy! She has a bad headache today and feels very tired. The doctor tells her to drink some warm water and have a good rest.",
+      "transcript": "Poor Lucy! She has a bad headache today and feels very tired. The doctor tells her to drink some warm water and have a good rest.",
+      "options": [
+        "Headache; warm water and rest",
+        "Toothache; eat cold ice cream",
+        "Bad cold; go run in the rain",
+        "Hurt leg; go play basketball"
+      ],
+      "answer": "Headache; warm water and rest",
+      "hint": "同时听清病因（headache）和医生建议（warm water / rest）。",
+      "explanation": "录音说 She has a bad headache... drink some warm water and have a good rest。",
+      "tags": [
+        "听力理解",
+        "健康建议"
+      ],
+      "enabled": true,
+      "unitId": "m3_things_we_do"
+    },
+    {
+      "id": "g5_eng_l14",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "hard",
+      "type": "listen_choice",
+      "minThinkSec": 4,
+      "prompt": "听录音，选择正确的答案：How much does Peter pay for the two storybooks?",
+      "audioUrl": "./audio/voice/listen/listen_g5_en_14.mp3",
+      "audioText": "Peter goes to the bookshop after school. He buys two interesting storybooks. Each storybook is eighteen yuan, so he pays thirty-six yuan in total.",
+      "transcript": "Peter goes to the bookshop after school. He buys two interesting storybooks. Each storybook is eighteen yuan, so he pays thirty-six yuan in total.",
+      "options": [
+        "36 yuan",
+        "18 yuan",
+        "28 yuan",
+        "46 yuan"
+      ],
+      "answer": "36 yuan",
+      "hint": "注意听是 1 本还是 2 本的总价（thirty-six）！",
+      "explanation": "每本 18 元，两本一共 thirty-six yuan（36 元）。",
+      "tags": [
+        "听力理解",
+        "购物价格"
+      ],
+      "enabled": true,
+      "unitId": "m3_things_we_do"
+    },
+    {
+      "id": "g5_eng_l29",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "easy",
+      "type": "listen_choice",
+      "minThinkSec": 3.5,
+      "prompt": "听录音，选择正确的答案：What will the parents do first on the Open Day?",
+      "audioUrl": "./audio/voice/listen/listen_g5_en_29.mp3",
+      "audioText": "Our School Open Day is on Friday, the tenth of May. Parents will come at half past one. First, they will watch a dancing show in the hall. Then they will talk with the teachers in the classroom.",
+      "transcript": "Our School Open Day is on Friday, the tenth of May. Parents will come at half past one. First, they will watch a dancing show in the hall. Then they will talk with the teachers in the classroom.",
+      "options": [
+        "Talk with teachers",
+        "Watch a dancing show",
+        "Have tea in the room",
+        "Read books together"
+      ],
+      "answer": "Watch a dancing show",
+      "hint": "抓住顺序词 First 后面的活动短语！",
+      "explanation": "录音说 First, they will watch a dancing show in the hall，家长们先在礼堂看舞蹈表演。",
+      "tags": [
+        "听力理解",
+        "U7 开放日"
+      ],
+      "enabled": true,
+      "unitId": "m3_things_we_do"
+    },
+    {
+      "id": "g5b_eng_m3_12",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "easy",
+      "type": "true_false",
+      "minThinkSec": 3.5,
+      "passageId": "g5b_en_p7",
+      "passageTitle": "Reading G: Open Day Notice",
+      "passage": "Notice: School Open Day is this Thursday, from 2:00 p.m. to 4:30 p.m. Students should wear their clean school sweater and dark blue trousers. First, Ms Wang will welcome parents at the school gate. Next, parents will visit the art room and the classroom. Finally, everyone will meet in the hall for a short talk. Important note: If a student has a fever or a bad cold, please stay at home and see a doctor.",
+      "prompt": "根据短文判断对错：The School Open Day starts at 2:00 p.m. and finishes at 4:30 p.m.",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "正确",
+      "hint": "核对通知第一句末尾的时间段！",
+      "explanation": "正确！原文：School Open Day is this Thursday, from 2:00 p.m. to 4:30 p.m。",
+      "tags": [
+        "阅读理解",
+        "U7 开放日"
+      ],
+      "enabled": true,
+      "unitId": "m3_things_we_do"
+    },
+    {
+      "id": "g5b_eng_m3_16",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "easy",
+      "type": "choice",
+      "minThinkSec": 3,
+      "prompt": "语音辨析：选出划线部分（字母组合 sh/s）发音不同的单词。",
+      "options": [
+        "shoe",
+        "shop",
+        "ship",
+        "sock"
+      ],
+      "answer": "sock",
+      "hint": "读一读四个单词，看哪个开头不是发 /ʃ/ 而是 /s/！",
+      "explanation": "shoe、shop、ship 开头 sh 发 /ʃ/；sock 开头 s 发 /s/。",
+      "tags": [
+        "自然拼读",
+        "语音辨析"
+      ],
+      "enabled": true,
+      "unitId": "m3_things_we_do"
+    },
+    {
+      "id": "g5b_eng_m3_19",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3,
+      "prompt": "根据中文提示补全顺序词：First, Next, Then, ______ (最后), they have tea in the meeting room.",
+      "answer": "Finally",
+      "accept": [
+        "finally"
+      ],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "由形容词 final 加上后缀 -ly 构成！",
+      "explanation": "“最后”的英文是 finally（注意双写字母 l）。",
+      "tags": [
+        "顺序连接词",
+        "U7 开放日"
+      ],
+      "enabled": true,
+      "unitId": "m3_things_we_do"
+    },
+    {
+      "id": "g5b_eng_m3_20",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3,
+      "prompt": "根据中文提示填写指示代词：I don't like this coat. Can you show me ______ (那些) red coats over there?",
+      "answer": "those",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "over there 表示在远处，coats 是复数名词，用哪个指示代词？",
+      "explanation": "远指复数物品用 those（那些），近指复数物品用 these（这些）。",
+      "tags": [
+        "指示代词",
+        "U8 买衣服"
+      ],
+      "enabled": true,
+      "unitId": "m3_things_we_do"
+    },
+    {
+      "id": "g5b_eng_m3_21",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3,
+      "prompt": "根据中文提示完成句子（填 1 个代词）：These shoes look nice. May I try ______ (它们) on?",
+      "answer": "them",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "shoes 是复数名词，放在动词 try 后要用宾格形式！",
+      "explanation": "指代复数物品 these shoes 用宾格代词 them，试穿一双鞋是 try them on。",
+      "tags": [
+        "代词宾格",
+        "U8 买衣服"
+      ],
+      "enabled": true,
+      "unitId": "m3_things_we_do"
+    },
+    {
+      "id": "g5b_eng_m3_22",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "easy",
+      "type": "choice",
+      "minThinkSec": 3,
+      "prompt": "情景交际（服装店购物）：— Can I help you? — ______",
+      "options": [
+        "Yes, I want a new coat",
+        "Yes, I have a bad cold",
+        "No, I am ten years old",
+        "Sure, here is your pen"
+      ],
+      "answer": "Yes, I want a new coat",
+      "hint": "在服装店里，店员问“需要帮忙吗？”，顾客应该怎么回答？",
+      "explanation": "购物情景中回答店员 Can I help you? 常用 Yes, I want a new coat。",
+      "tags": [
+        "情景对话",
+        "U8 买衣服"
+      ],
+      "enabled": true,
+      "unitId": "m3_things_we_do"
+    },
+    {
+      "id": "g5b_eng_m3_23",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3,
+      "prompt": "根据中文提示写出单词：My head hurts badly. I think I have a ______ (头疼).",
+      "answer": "headache",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "合成词：head（头）+ ache（疼痛）！",
+      "explanation": "“头疼”的英文是 headache。",
+      "tags": [
+        "健康词汇",
+        "U9 看医生"
+      ],
+      "enabled": true,
+      "unitId": "m3_things_we_do"
+    },
+    {
+      "id": "g5_eng_l30",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "listen_choice",
+      "minThinkSec": 4,
+      "prompt": "听录音，选择正确的答案：How much does Amy pay for the sweater she buys?",
+      "audioUrl": "./audio/voice/listen/listen_g5_en_30.mp3",
+      "audioText": "Amy wants a new sweater for autumn. The shop assistant shows her a yellow one and a blue one. The yellow sweater is eighty yuan and the blue one is ninety-five yuan. Amy tries on the blue one and buys it.",
+      "transcript": "Amy wants a new sweater for autumn. The shop assistant shows her a yellow one and a blue one. The yellow sweater is eighty yuan and the blue one is ninety-five yuan. Amy tries on the blue one and buys it.",
+      "options": [
+        "80 yuan",
+        "90 yuan",
+        "95 yuan",
+        "75 yuan"
+      ],
+      "answer": "95 yuan",
+      "hint": "注意听 Amy 最后试穿并买下的是哪种颜色（blue）！",
+      "explanation": "录音说 Amy tries on the blue one and buys it，而蓝毛衣价格是 ninety-five yuan（95 元）。",
+      "tags": [
+        "听力理解",
+        "U8 买衣服"
+      ],
+      "enabled": true,
+      "unitId": "m3_things_we_do"
+    },
+    {
+      "id": "g5b_eng_m3_13",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "passageId": "g5b_en_p7",
+      "passageTitle": "Reading G: Open Day Notice",
+      "passage": "Notice: School Open Day is this Thursday, from 2:00 p.m. to 4:30 p.m. Students should wear their clean school sweater and dark blue trousers. First, Ms Wang will welcome parents at the school gate. Next, parents will visit the art room and the classroom. Finally, everyone will meet in the hall for a short talk. Important note: If a student has a fever or a bad cold, please stay at home and see a doctor.",
+      "prompt": "根据短文填空（填 1 个英文单词）：Students should wear their clean school ______ and dark blue trousers.",
+      "answer": "sweater",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "去短文第二句找 school 后面的衣物单词！",
+      "explanation": "原文：Students should wear their clean school sweater and dark blue trousers。",
+      "tags": [
+        "阅读理解",
+        "U8 买衣服"
+      ],
+      "enabled": true,
+      "unitId": "m3_things_we_do"
+    },
+    {
+      "id": "g5b_eng_m3_14",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "multi_choice",
+      "minThinkSec": 4,
+      "passageId": "g5b_en_p7",
+      "passageTitle": "Reading G: Open Day Notice",
+      "passage": "Notice: School Open Day is this Thursday, from 2:00 p.m. to 4:30 p.m. Students should wear their clean school sweater and dark blue trousers. First, Ms Wang will welcome parents at the school gate. Next, parents will visit the art room and the classroom. Finally, everyone will meet in the hall for a short talk. Important note: If a student has a fever or a bad cold, please stay at home and see a doctor.",
+      "prompt": "根据通知，如果学生出现了哪些症状，应该待在家并看医生？（选出全部正确项）",
+      "options": [
+        "A fever",
+        "Feeling happy",
+        "A bad cold",
+        "Wearing blue"
+      ],
+      "answers": [
+        "A fever",
+        "A bad cold"
+      ],
+      "hint": "对照最后一句 Important note 里的两种病症！",
+      "explanation": "原文提醒：If a student has a fever or a bad cold, please stay at home and see a doctor。",
+      "tags": [
+        "阅读理解",
+        "U9 看医生"
+      ],
+      "enabled": true,
+      "unitId": "m3_things_we_do"
+    },
+    {
+      "id": "g5b_eng_m3_17",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 3.5,
+      "prompt": "语音辨析：选出字母组合 ch 发 /k/ 音的单词。",
+      "options": [
+        "cheese",
+        "cherry",
+        "church",
+        "school"
+      ],
+      "answer": "school",
+      "hint": "有三个单词中的 ch 都发 /tʃ/，只有一个发 /k/！",
+      "explanation": "school 中的 ch 发 /k/；cheese、cherry、church 中的 ch 发 /tʃ/。",
+      "tags": [
+        "自然拼读",
+        "语音辨析"
+      ],
+      "enabled": true,
+      "unitId": "m3_things_we_do"
+    },
+    {
+      "id": "g5b_eng_m3_18",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 3.5,
+      "prompt": "语音辨析：选出划线部分（字母组合 air/ear）发音不同的单词。",
+      "options": [
+        "hair",
+        "hear",
+        "chair",
+        "pear"
+      ],
+      "answer": "hear",
+      "hint": "读一读，哪个单词发 /ɪə/，其他三个发 /eə/？",
+      "explanation": "hair、chair、pear 中的 air/ear 发 /eə/；hear 中的 ear 发 /ɪə/。",
+      "tags": [
+        "自然拼读",
+        "语音辨析"
+      ],
+      "enabled": true,
+      "unitId": "m3_things_we_do"
+    },
+    {
+      "id": "g5b_eng_m3_24",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "prompt": "用括号内动词的适当形式填空：On the Open Day, Kitty ______ (show) her parents around the art room.",
+      "answer": "shows",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "主语 Kitty 是第三人称单数，一般现在时动词直接加 s。",
+      "explanation": "show sb. around 表示“带某人参观”，三单主语 Kitty 后用 shows。",
+      "tags": [
+        "一般现在时",
+        "U7 开放日"
+      ],
+      "enabled": true,
+      "unitId": "m3_things_we_do"
+    },
+    {
+      "id": "g5b_eng_m3_25",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "order_tokens",
+      "minThinkSec": 4,
+      "prompt": "看中文拼单词：按正确顺序点选字母，拼出“裤子”（注意有多余干扰字母！）。",
+      "tokens": [
+        "t",
+        "r",
+        "o",
+        "u",
+        "s",
+        "e",
+        "r",
+        "s"
+      ],
+      "distractors": [
+        "a",
+        "i"
+      ],
+      "orderMode": "spell_chars",
+      "hint": "拆成 trou-sers，注意末尾有字母 s！",
+      "explanation": "“裤子”的正确拼写是 trousers（排除干扰字母 a、i）。",
+      "tags": [
+        "单词拼写",
+        "U8 买衣服"
+      ],
+      "enabled": true,
+      "unitId": "m3_things_we_do"
+    },
+    {
+      "id": "g5b_eng_m3_26",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "true_false",
+      "minThinkSec": 3.5,
+      "prompt": "判断问答句语法对错：— How much is this warm sweater? — It is 120 yuan.",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "正确",
+      "hint": "this warm sweater 是单数，检查 be 动词和答语代词是否一致。",
+      "explanation": "正确！单数衣物询问价格用 How much is...?，答语用 It is...。",
+      "tags": [
+        "主谓一致",
+        "U8 买衣服"
+      ],
+      "enabled": true,
+      "unitId": "m3_things_we_do"
+    },
+    {
+      "id": "g5b_eng_m3_27",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "order_tokens",
+      "minThinkSec": 4.5,
+      "prompt": "连词成句：按正确语序点选单词（句末标点已省略，注意有多余干扰词！）。",
+      "tokens": [
+        "Which",
+        "pair",
+        "of",
+        "shoes",
+        "do",
+        "you",
+        "like"
+      ],
+      "distractors": [
+        "does"
+      ],
+      "orderMode": "sentence",
+      "hint": "主语是 you，特殊疑问句要请助动词 do 来帮忙！",
+      "explanation": "正确句子：Which pair of shoes do you like?（排除干扰词 does）。",
+      "tags": [
+        "连词成句",
+        "U8 买衣服"
+      ],
+      "enabled": true,
+      "unitId": "m3_things_we_do"
+    },
+    {
+      "id": "g5b_eng_m3_28",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "multi_choice",
+      "minThinkSec": 3.5,
+      "prompt": "当你感冒发烧时，下列哪些做法是正确的？（选出全部正确项）",
+      "options": [
+        "Drink warm water",
+        "Eat cold ice cream",
+        "Have a good rest",
+        "Take the medicine"
+      ],
+      "answers": [
+        "Drink warm water",
+        "Have a good rest",
+        "Take the medicine"
+      ],
+      "hint": "排除掉会加重咳嗽或喉咙不适的做法！",
+      "explanation": "感冒发烧应多喝温水、好好休息并按医嘱吃药，不应吃冰淇淋。",
+      "tags": [
+        "健康常识",
+        "U9 看医生"
+      ],
+      "enabled": true,
+      "unitId": "m3_things_we_do"
+    },
+    {
+      "id": "g5b_eng_m3_29",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 3.5,
+      "prompt": "情景交际：— What's wrong with you, Jill? — ______",
+      "options": [
+        "I like this dress",
+        "I am going to swim",
+        "I have a bad cough",
+        "I met Ms Guo there"
+      ],
+      "answer": "I have a bad cough",
+      "hint": "医生问 What's wrong with you? 是在关心你身体哪里不舒服。",
+      "explanation": "询问病情时，应回答具体症状，如 I have a bad cough（我咳嗽得厉害）。",
+      "tags": [
+        "情景对话",
+        "U9 看医生"
+      ],
+      "enabled": true,
+      "unitId": "m3_things_we_do"
+    },
+    {
+      "id": "g5_eng_l31",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "hard",
+      "type": "listen_choice",
+      "minThinkSec": 4.5,
+      "prompt": "听录音，选择正确的答案：How often should Sam take the medicine?",
+      "audioUrl": "./audio/voice/listen/listen_g5_en_31.mp3",
+      "audioText": "Sam does not feel well today. He has a fever and a bad cough, so he cannot go to school. Doctor Li checks his temperature and says he should stay in bed, take this medicine twice a day, and drink warm water.",
+      "transcript": "Sam does not feel well today. He has a fever and a bad cough, so he cannot go to school. Doctor Li checks his temperature and says he should stay in bed, take this medicine twice a day, and drink warm water.",
+      "options": [
+        "Once a day",
+        "Twice a day",
+        "Once a week",
+        "Three times"
+      ],
+      "answer": "Twice a day",
+      "hint": "注意听 take this medicine 后面的频率词！",
+      "explanation": "录音说 take this medicine twice a day，意思是每天吃两次药。",
+      "tags": [
+        "听力理解",
+        "U9 看医生"
+      ],
+      "enabled": true,
+      "unitId": "m3_things_we_do"
+    },
+    {
+      "id": "g5b_eng_m3_15",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "hard",
+      "type": "choice",
+      "minThinkSec": 4,
+      "passageId": "g5b_en_p7",
+      "passageTitle": "Reading G: Open Day Notice",
+      "passage": "Notice: School Open Day is this Thursday, from 2:00 p.m. to 4:30 p.m. Students should wear their clean school sweater and dark blue trousers. First, Ms Wang will welcome parents at the school gate. Next, parents will visit the art room and the classroom. Finally, everyone will meet in the hall for a short talk. Important note: If a student has a fever or a bad cold, please stay at home and see a doctor.",
+      "prompt": "根据短文选择：Where will everyone meet finally for a short talk?",
+      "options": [
+        "In the hall",
+        "At the gate",
+        "In the shop",
+        "In the park"
+      ],
+      "answer": "In the hall",
+      "hint": "找短文里 Finally, everyone will meet... 这一句！",
+      "explanation": "原文：Finally, everyone will meet in the hall for a short talk。",
+      "tags": [
+        "阅读理解",
+        "U7 开放日"
+      ],
+      "enabled": true,
+      "unitId": "m3_things_we_do"
+    },
+    {
+      "id": "g5b_eng_m3_30",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "hard",
+      "type": "true_false",
+      "minThinkSec": 3.5,
+      "prompt": "判断句子语法对错：You shouldn't eating too much candy before going to bed.",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "错误",
+      "hint": "情态动词 shouldn't 后面的动词应该用什么形式？",
+      "explanation": "错误！情态动词 should/shouldn't 后必须接动词原形，应改为 You shouldn't eat too much candy before going to bed。",
+      "tags": [
+        "情态动词",
+        "U9 看医生"
+      ],
+      "enabled": true,
+      "unitId": "m3_things_we_do"
+    },
+    {
+      "id": "g5b_eng_m3_31",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "hard",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "prompt": "根据中文提示写出单词：You have a toothache. You should go to see a ______ (牙医).",
+      "answer": "dentist",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "以 den- 开头、-tist 结尾，表示专门看牙的医生。",
+      "explanation": "“牙医”的英文是 dentist，短语 see a dentist 意为“看牙医”。",
+      "tags": [
+        "健康词汇",
+        "U9 看医生"
+      ],
+      "enabled": true,
+      "unitId": "m3_things_we_do"
+    },
+    {
+      "id": "g5b_eng_m3_32",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "hard",
+      "type": "order_tokens",
+      "minThinkSec": 4.5,
+      "prompt": "连词成句：按正确语序点选单词（句末标点已省略，注意有多余干扰词！）。",
+      "tokens": [
+        "You",
+        "should",
+        "take",
+        "some",
+        "medicine",
+        "now"
+      ],
+      "distractors": [
+        "taking"
+      ],
+      "orderMode": "sentence",
+      "hint": "情态动词 should 后面接动词原形 take，不要用 taking！",
+      "explanation": "正确句子：You should take some medicine now.（排除干扰词 taking）。",
+      "tags": [
+        "连词成句",
+        "U9 看医生"
+      ],
+      "enabled": true,
+      "unitId": "m3_things_we_do"
+    },
+    {
+      "id": "g5b_eng_m3_33",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "hard",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "prompt": "用括号内动词的适当形式填空：Look at Peter. He ______ (have) a high fever today.",
+      "answer": "has",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "主语 He 是第三人称单数，have 的三单形式是什么？",
+      "explanation": "主语 He 为第三人称单数，have 变为 has（have/has a fever 发烧）。",
+      "tags": [
+        "词形转换",
+        "U9 看医生"
+      ],
+      "enabled": true,
+      "unitId": "m3_things_we_do"
+    },
+    {
+      "id": "g5_eng_l21",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "easy",
+      "type": "listen_choice",
+      "minThinkSec": 3.5,
+      "prompt": "听录音，选择正确的答案：How did people send letters in the past?",
+      "audioUrl": "./audio/voice/listen/listen_g5_en_21.mp3",
+      "audioText": "In the past, people wrote letters on paper and sent them by post. It took a long time. Today, people can send emails and take photos anywhere with a smartphone or a camera. Our life is much faster now.",
+      "transcript": "In the past, people wrote letters on paper and sent them by post. It took a long time. Today, people can send emails and take photos anywhere with a smartphone or a camera. Our life is much faster now.",
+      "options": [
+        "By email",
+        "By post",
+        "By car",
+        "By phone"
+      ],
+      "answer": "By post",
+      "hint": "听清第一句里的过去方式 sent them by ...！",
+      "explanation": "录音第一句说 In the past, people wrote letters on paper and sent them by post，过去人们通过邮寄寄信。",
+      "tags": [
+        "听力理解",
+        "U10 伟大发明"
+      ],
+      "enabled": true,
+      "unitId": "m4_things_we_enjoy"
+    },
+    {
+      "id": "g5b_eng_m4_01",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3,
+      "prompt": "根据中文提示写出单词：People use a ______ (照相机) to take photos of beautiful places.",
+      "answer": "camera",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "以 ca- 开头、-ra 结尾，用来拍照的发明。",
+      "explanation": "“照相机”的英文是 camera。",
+      "tags": [
+        "发明词汇",
+        "U10 伟大发明"
+      ],
+      "enabled": true,
+      "unitId": "m4_things_we_enjoy"
+    },
+    {
+      "id": "g5b_eng_m4_05",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "easy",
+      "type": "true_false",
+      "minThinkSec": 3.5,
+      "passageId": "g5b_en_p2",
+      "passageTitle": "Reading B: Four Traditional Chinese Festivals",
+      "passage": "There are many important festivals in China. The Spring Festival comes in January or February. Families have a big dinner, eat dumplings, watch fireworks and give children red packets. The Dragon Boat Festival is in May or June. People eat zongzi and watch exciting boat races. The Mid-Autumn Festival comes in September or October. Families get together to look at the bright moon and eat mooncakes. The Double Ninth Festival is in October or November. People usually climb mountains and visit old people on that day.",
+      "prompt": "根据短文判断对错：The Spring Festival comes in January or February.",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "正确",
+      "hint": "对照短文第二句的月份！",
+      "explanation": "正确！原文说 The Spring Festival comes in January or February，春节在一月或二月。",
+      "tags": [
+        "阅读理解",
+        "U11 中国节日"
+      ],
+      "enabled": true,
+      "unitId": "m4_things_we_enjoy"
+    },
+    {
+      "id": "g5b_eng_m4_10",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "easy",
+      "type": "true_false",
+      "minThinkSec": 3.5,
+      "passageId": "g5b_en_p3",
+      "passageTitle": "Reading C: The Giant's Garden",
+      "passage": "A giant lived in a big castle with a beautiful garden. Many children came to play there after school, and they were very happy. One day, the giant saw the children and shouted, 'Get out!' He built a tall wall around the garden. After that, Miss Spring did not visit his garden, so there were no flowers or birds. One morning, the giant heard lovely birdsong. He looked out and saw some children coming through a hole in the wall. They brought spring back! The giant said sorry, knocked down the wall, and became kind to all the children.",
+      "prompt": "根据短文判断对错：The children brought spring back to the giant's garden.",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "正确",
+      "hint": "看短文倒数第二句：They brought ... back!",
+      "explanation": "正确！原文提到 children coming through a hole in the wall. They brought spring back!",
+      "tags": [
+        "阅读理解",
+        "U12 巨人的花园"
+      ],
+      "enabled": true,
+      "unitId": "m4_things_we_enjoy"
+    },
+    {
+      "id": "g5b_eng_m4_02",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "multi_choice",
+      "minThinkSec": 3.5,
+      "prompt": "下面哪些单词表示“日常发明物品”？（选出全部正确项）",
+      "options": [
+        "watch",
+        "headache",
+        "camera",
+        "paper"
+      ],
+      "answers": [
+        "watch",
+        "camera",
+        "paper"
+      ],
+      "hint": "里面混进了一个表示身体不舒服的词，把它排除！",
+      "explanation": "watch（手表）、camera（照相机）、paper（纸）都是伟大发明物品；headache 是头痛。",
+      "tags": [
+        "词汇分类",
+        "U10 伟大发明"
+      ],
+      "enabled": true,
+      "unitId": "m4_things_we_enjoy"
+    },
+    {
+      "id": "g5b_eng_m4_03",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 3.5,
+      "prompt": "Paper is a great invention. It was ______ by Cai Lun in ancient China.",
+      "options": [
+        "invent",
+        "invents",
+        "invented",
+        "inventing"
+      ],
+      "answer": "invented",
+      "hint": "这里表达“纸被蔡伦发明”，was 后面要搭配动词过去分词（被动语态）。",
+      "explanation": "“被某人发明”用固定结构 be invented by ...，此处过去事件用 was invented。",
+      "tags": [
+        "被动语态认知",
+        "U10 伟大发明"
+      ],
+      "enabled": true,
+      "unitId": "m4_things_we_enjoy"
+    },
+    {
+      "id": "g5b_eng_m4_06",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "passageId": "g5b_en_p2",
+      "passageTitle": "Reading B: Four Traditional Chinese Festivals",
+      "passage": "There are many important festivals in China. The Spring Festival comes in January or February. Families have a big dinner, eat dumplings, watch fireworks and give children red packets. The Dragon Boat Festival is in May or June. People eat zongzi and watch exciting boat races. The Mid-Autumn Festival comes in September or October. Families get together to look at the bright moon and eat mooncakes. The Double Ninth Festival is in October or November. People usually climb mountains and visit old people on that day.",
+      "prompt": "根据短文填空（填 1 个英文单词）：At the Mid-Autumn Festival, families eat ______ and look at the bright moon.",
+      "answer": "mooncakes",
+      "accept": [
+        "mooncake",
+        "moon cakes"
+      ],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "找短文里 Mid-Autumn Festival 那段里 eat 后面的词！",
+      "explanation": "原文：Families get together to look at the bright moon and eat mooncakes，所以填 mooncakes。",
+      "tags": [
+        "阅读理解",
+        "U11 中国节日"
+      ],
+      "enabled": true,
+      "unitId": "m4_things_we_enjoy"
+    },
+    {
+      "id": "g5b_eng_m4_07",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "multi_choice",
+      "minThinkSec": 4,
+      "passageId": "g5b_en_p2",
+      "passageTitle": "Reading B: Four Traditional Chinese Festivals",
+      "passage": "There are many important festivals in China. The Spring Festival comes in January or February. Families have a big dinner, eat dumplings, watch fireworks and give children red packets. The Dragon Boat Festival is in May or June. People eat zongzi and watch exciting boat races. The Mid-Autumn Festival comes in September or October. Families get together to look at the bright moon and eat mooncakes. The Double Ninth Festival is in October or November. People usually climb mountains and visit old people on that day.",
+      "prompt": "根据短文，人们在春节（Spring Festival）会做哪些事？（选出全部正确项）",
+      "options": [
+        "Eat dumplings",
+        "Watch boat races",
+        "Watch fireworks",
+        "Give red packets"
+      ],
+      "answers": [
+        "Eat dumplings",
+        "Watch fireworks",
+        "Give red packets"
+      ],
+      "hint": "有一项活动属于端午节（Dragon Boat Festival），注意区分！",
+      "explanation": "短文介绍春节习俗有吃饺子、看烟花、发红包；看龙舟赛是端午节的活动。",
+      "tags": [
+        "阅读理解",
+        "U11 中国节日"
+      ],
+      "enabled": true,
+      "unitId": "m4_things_we_enjoy"
+    },
+    {
+      "id": "g5b_eng_m4_09",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "order_tokens",
+      "minThinkSec": 4,
+      "prompt": "看中文拼单词：按正确顺序点选字母，拼出“节日”（注意有多余干扰字母！）。",
+      "tokens": [
+        "f",
+        "e",
+        "s",
+        "t",
+        "i",
+        "v",
+        "a",
+        "l"
+      ],
+      "distractors": [
+        "o",
+        "r"
+      ],
+      "orderMode": "spell_chars",
+      "hint": "按音节记忆：fes-ti-val，一共 8 个字母！",
+      "explanation": "“节日”的正确拼写是 festival（排除干扰字母 o、r）。",
+      "tags": [
+        "单词拼写",
+        "U11 中国节日"
+      ],
+      "enabled": true,
+      "unitId": "m4_things_we_enjoy"
+    },
+    {
+      "id": "g5_eng_l22",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "listen_choice",
+      "minThinkSec": 4,
+      "prompt": "听录音，选择正确的答案：Why did spring never come to the giant's garden at first?",
+      "audioUrl": "./audio/voice/listen/listen_g5_en_22.mp3",
+      "audioText": "Long ago, a giant had a lovely garden. He did not like children, so he built a tall wall around it. After that, spring never came to his garden, and he heard no birds singing. Finally, he knocked down the wall and let the children play inside.",
+      "transcript": "Long ago, a giant had a lovely garden. He did not like children, so he built a tall wall around it. After that, spring never came to his garden, and he heard no birds singing. Finally, he knocked down the wall and let the children play inside.",
+      "options": [
+        "It rained every day",
+        "He cut all the trees",
+        "He built a tall wall",
+        "He slept all winter"
+      ],
+      "answer": "He built a tall wall",
+      "hint": "听清 After that 前一句巨人做了什么！",
+      "explanation": "录音说 he built a tall wall around it. After that, spring never came to his garden，所以是因为他砌了一堵高墙。",
+      "tags": [
+        "听力理解",
+        "U12 巨人的花园"
+      ],
+      "enabled": true,
+      "unitId": "m4_things_we_enjoy"
+    },
+    {
+      "id": "g5b_eng_m4_04",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "hard",
+      "type": "order_tokens",
+      "minThinkSec": 4.5,
+      "prompt": "连词成句：按正确语序点选单词（句末标点已省略，注意有多余干扰词！）。",
+      "tokens": [
+        "People",
+        "can",
+        "travel",
+        "anywhere",
+        "by",
+        "plane"
+      ],
+      "distractors": [
+        "with"
+      ],
+      "orderMode": "sentence",
+      "hint": "“乘飞机”固定搭配是 by plane，不是 with plane！",
+      "explanation": "正确句子：People can travel anywhere by plane.（干扰词 with 不用于交通方式短语）。",
+      "tags": [
+        "连词成句",
+        "U10 伟大发明"
+      ],
+      "enabled": true,
+      "unitId": "m4_things_we_enjoy"
+    },
+    {
+      "id": "g5b_eng_m4_08",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "hard",
+      "type": "choice",
+      "minThinkSec": 4,
+      "prompt": "What do people usually do at the Double Ninth Festival?",
+      "options": [
+        "Eat zongzi; watch boat races",
+        "Eat dumplings; watch fireworks",
+        "Eat mooncakes; enjoy the moon",
+        "Climb mountains; visit elders"
+      ],
+      "answer": "Climb mountains; visit elders",
+      "hint": "Double Ninth Festival 是“重阳节”，想一想尊老敬老和登高的习俗！",
+      "explanation": "重阳节（Double Ninth Festival）人们通常去登高（climb mountains）和看望老人（visit elders / old people）。",
+      "tags": [
+        "节日习俗",
+        "U11 中国节日"
+      ],
+      "enabled": true,
+      "unitId": "m4_things_we_enjoy"
+    },
+    {
+      "id": "g5b_eng_m4_11",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "hard",
+      "type": "fill_text",
+      "minThinkSec": 4,
+      "passageId": "g5b_en_p3",
+      "passageTitle": "Reading C: The Giant's Garden",
+      "passage": "A giant lived in a big castle with a beautiful garden. Many children came to play there after school, and they were very happy. One day, the giant saw the children and shouted, 'Get out!' He built a tall wall around the garden. After that, Miss Spring did not visit his garden, so there were no flowers or birds. One morning, the giant heard lovely birdsong. He looked out and saw some children coming through a hole in the wall. They brought spring back! The giant said sorry, knocked down the wall, and became kind to all the children.",
+      "prompt": "根据短文，填入所缺动词的过去式（填 1 个单词）：The giant ______ (build) a tall wall around his garden.",
+      "answer": "built",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "build 的过去式是不规则变化，把词尾字母 d 改成 t！",
+      "explanation": "build 的过去式是 built（原文：He built a tall wall around the garden.）。",
+      "tags": [
+        "不规则动词",
+        "U12 巨人的花园"
+      ],
+      "enabled": true,
+      "unitId": "m4_things_we_enjoy"
+    },
+    {
+      "id": "g5b_eng_m4_12",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "hard",
+      "type": "order_tokens",
+      "minThinkSec": 5,
+      "passageId": "g5b_en_p3",
+      "passageTitle": "Reading C: The Giant's Garden",
+      "passage": "A giant lived in a big castle with a beautiful garden. Many children came to play there after school, and they were very happy. One day, the giant saw the children and shouted, 'Get out!' He built a tall wall around the garden. After that, Miss Spring did not visit his garden, so there were no flowers or birds. One morning, the giant heard lovely birdsong. He looked out and saw some children coming through a hole in the wall. They brought spring back! The giant said sorry, knocked down the wall, and became kind to all the children.",
+      "prompt": "根据短文内容，按故事发展的先后顺序排列四个情节。",
+      "tokens": [
+        "The giant built a tall wall around his garden.",
+        "Miss Spring stopped coming, and there were no flowers.",
+        "Children came through a hole and brought spring back.",
+        "The giant knocked down the wall and was kind to them."
+      ],
+      "orderMode": "sequence",
+      "hint": "对照故事的起因、经过和结尾顺序：筑墙 → 春天离开 → 孩子钻洞回来 → 拆墙变友善！",
+      "explanation": "正确顺序：巨人筑墙（built a tall wall）→ 春姑娘不再来 → 孩子们钻洞带回春天 → 巨人拆墙并友善对待孩子们。",
+      "tags": [
+        "阅读理解",
+        "U12 巨人的花园"
+      ],
+      "enabled": true,
+      "unitId": "m4_things_we_enjoy"
+    },
+    {
+      "id": "g5b_eng_m4_13",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "hard",
+      "type": "fill_text",
+      "minThinkSec": 4,
+      "passageId": "g5b_en_p3",
+      "passageTitle": "Reading C: The Giant's Garden",
+      "passage": "A giant lived in a big castle with a beautiful garden. Many children came to play there after school, and they were very happy. One day, the giant saw the children and shouted, 'Get out!' He built a tall wall around the garden. After that, Miss Spring did not visit his garden, so there were no flowers or birds. One morning, the giant heard lovely birdsong. He looked out and saw some children coming through a hole in the wall. They brought spring back! The giant said sorry, knocked down the wall, and became kind to all the children.",
+      "prompt": "根据短文，用括号内动词的过去式填空：One morning, the giant ______ (hear) lovely birdsong outside his window.",
+      "answer": "heard",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "hear 是不规则动词，它的过去式只需在词尾加字母 d！",
+      "explanation": "hear 的过去式是 heard（原文：One morning, the giant heard lovely birdsong.）。",
+      "tags": [
+        "不规则动词",
+        "U12 巨人的花园"
+      ],
+      "enabled": true,
+      "unitId": "m4_things_we_enjoy"
+    },
+    {
+      "id": "g5_eng_l32",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "easy",
+      "type": "listen_choice",
+      "minThinkSec": 3.5,
+      "prompt": "听录音，选择正确的答案：How did people tell the time long ago?",
+      "audioUrl": "./audio/voice/listen/listen_g5_en_32.mp3",
+      "audioText": "Do you know who invented the watch? Long ago, people looked at the sun to tell the time. Today, people wear a watch on their wrist, so they can know the time anywhere and never be late for school.",
+      "transcript": "Do you know who invented the watch? Long ago, people looked at the sun to tell the time. Today, people wear a watch on their wrist, so they can know the time anywhere and never be late for school.",
+      "options": [
+        "Looked at the sun",
+        "Checked a phone",
+        "Read a wristwatch",
+        "Used a wall clock"
+      ],
+      "answer": "Looked at the sun",
+      "hint": "听清 Long ago, people... 后面的方式！",
+      "explanation": "录音说 Long ago, people looked at the sun to tell the time（看太阳来判断时间）。",
+      "tags": [
+        "听力理解",
+        "U10 伟大发明"
+      ],
+      "enabled": true,
+      "unitId": "m4_things_we_enjoy"
+    },
+    {
+      "id": "g5b_eng_m4_14",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "easy",
+      "type": "true_false",
+      "minThinkSec": 3.5,
+      "passageId": "g5b_en_p8",
+      "passageTitle": "Reading H: Three Great Inventions in History",
+      "passage": "Three Great Inventions: Long ago, people wrote words on bamboo or silk. Around AD 105, Cai Lun made better paper in China. Paper helped people write and learn more easily. Later, people invented the camera in the 1800s. Before that, people could only paint pictures by hand. In 1903, the Wright brothers flew the first plane. Today, people can write on paper, take photos anywhere and travel around the world by plane!",
+      "prompt": "根据短文判断对错：Long ago, before Cai Lun made better paper, people wrote words on bamboo or silk.",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "正确",
+      "hint": "回看短文第一句！",
+      "explanation": "正确！原文：Long ago, people wrote words on bamboo or silk。",
+      "tags": [
+        "阅读理解",
+        "U10 伟大发明"
+      ],
+      "enabled": true,
+      "unitId": "m4_things_we_enjoy"
+    },
+    {
+      "id": "g5b_eng_m4_18",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "easy",
+      "type": "choice",
+      "minThinkSec": 3,
+      "prompt": "语音辨析：选出划线部分（字母组合 ou/ow）发音不同的单词。",
+      "options": [
+        "house",
+        "cloud",
+        "snow",
+        "now"
+      ],
+      "answer": "snow",
+      "hint": "有三个单词中的 ou/ow 发 /aʊ/，只有一个发 /əʊ/！",
+      "explanation": "house、cloud、now 中的 ou/ow 发 /aʊ/；snow 中的 ow 发 /əʊ/。",
+      "tags": [
+        "自然拼读",
+        "语音辨析"
+      ],
+      "enabled": true,
+      "unitId": "m4_things_we_enjoy"
+    },
+    {
+      "id": "g5b_eng_m4_21",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3,
+      "prompt": "根据中文提示写出单词：With a small watch, we can know the time ______ (任何地方).",
+      "answer": "anywhere",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "合成词：any（任何）+ where（哪里）！",
+      "explanation": "“任何地方”的英文是 anywhere。",
+      "tags": [
+        "核心词汇",
+        "U10 伟大发明"
+      ],
+      "enabled": true,
+      "unitId": "m4_things_we_enjoy"
+    },
+    {
+      "id": "g5b_eng_m4_22",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3,
+      "prompt": "根据中文提示写出动词原形：Modern planes help people ______ (旅行) far and fast.",
+      "answer": "travel",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "以 tra- 开头、-vel 结尾，一共 6 个字母！",
+      "explanation": "“旅行”的英文是 travel，短语 help people travel 表示“帮助人们旅行”。",
+      "tags": [
+        "核心词汇",
+        "U10 伟大发明"
+      ],
+      "enabled": true,
+      "unitId": "m4_things_we_enjoy"
+    },
+    {
+      "id": "g5b_eng_m4_23",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3,
+      "prompt": "用括号内名词的复数形式填空：At the Spring Festival, we always eat ______ (dumpling) with our family.",
+      "answer": "dumplings",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "饺子通常一次吃很多个，在词尾加上字母 s！",
+      "explanation": "eat dumplings 是固定表达，表示“吃饺子”。",
+      "tags": [
+        "名词复数",
+        "U11 中国节日"
+      ],
+      "enabled": true,
+      "unitId": "m4_things_we_enjoy"
+    },
+    {
+      "id": "g5b_eng_m4_24",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "easy",
+      "type": "true_false",
+      "minThinkSec": 3.5,
+      "prompt": "判断节日习俗对错：People eat mooncakes and watch dragon boat races at the Mid-Autumn Festival.",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "错误",
+      "hint": "看龙舟赛（watch dragon boat races）是中秋节的习俗吗？",
+      "explanation": "错误！中秋节吃月饼赏月，看龙舟赛是端午节（Dragon Boat Festival）的习俗。",
+      "tags": [
+        "节日习俗",
+        "U11 中国节日"
+      ],
+      "enabled": true,
+      "unitId": "m4_things_we_enjoy"
+    },
+    {
+      "id": "g5_eng_l33",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "listen_choice",
+      "minThinkSec": 4,
+      "prompt": "听录音，选择正确的答案：What will the speaker's family make together?",
+      "audioUrl": "./audio/voice/listen/listen_g5_en_33.mp3",
+      "audioText": "Next week is the Dragon Boat Festival. It usually comes in May or June. My family will make delicious zongzi together. On Saturday morning, we will go to watch exciting boat races by the river.",
+      "transcript": "Next week is the Dragon Boat Festival. It usually comes in May or June. My family will make delicious zongzi together. On Saturday morning, we will go to watch exciting boat races by the river.",
+      "options": [
+        "Sweet mooncakes",
+        "Delicious zongzi",
+        "Hot dumplings",
+        "Round rice balls"
+      ],
+      "answer": "Delicious zongzi",
+      "hint": "注意听 My family will make 后面的传统食物！",
+      "explanation": "录音说 My family will make delicious zongzi together（包美味的粽子）。",
+      "tags": [
+        "听力理解",
+        "U11 中国节日"
+      ],
+      "enabled": true,
+      "unitId": "m4_things_we_enjoy"
+    },
+    {
+      "id": "g5b_eng_m4_15",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "passageId": "g5b_en_p8",
+      "passageTitle": "Reading H: Three Great Inventions in History",
+      "passage": "Three Great Inventions: Long ago, people wrote words on bamboo or silk. Around AD 105, Cai Lun made better paper in China. Paper helped people write and learn more easily. Later, people invented the camera in the 1800s. Before that, people could only paint pictures by hand. In 1903, the Wright brothers flew the first plane. Today, people can write on paper, take photos anywhere and travel around the world by plane!",
+      "prompt": "根据短文填空（填 1 个英文单词）：The Wright brothers flew the first ______ in 1903.",
+      "answer": "plane",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "看短文倒数第二句里 first 后面的发明名称！",
+      "explanation": "原文：In 1903, the Wright brothers flew the first plane。",
+      "tags": [
+        "阅读理解",
+        "U10 伟大发明"
+      ],
+      "enabled": true,
+      "unitId": "m4_things_we_enjoy"
+    },
+    {
+      "id": "g5b_eng_m4_16",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "order_tokens",
+      "minThinkSec": 5,
+      "passageId": "g5b_en_p8",
+      "passageTitle": "Reading H: Three Great Inventions in History",
+      "passage": "Three Great Inventions: Long ago, people wrote words on bamboo or silk. Around AD 105, Cai Lun made better paper in China. Paper helped people write and learn more easily. Later, people invented the camera in the 1800s. Before that, people could only paint pictures by hand. In 1903, the Wright brothers flew the first plane. Today, people can write on paper, take photos anywhere and travel around the world by plane!",
+      "prompt": "根据短文，按时间先后顺序排列四个历史阶段。",
+      "tokens": [
+        "First, people wrote words on bamboo or silk.",
+        "Next, Cai Lun made better paper in China.",
+        "Then, people invented the camera in the 1800s.",
+        "Finally, the Wright brothers flew the first plane in 1903."
+      ],
+      "orderMode": "sequence",
+      "hint": "抓住连接词和年代线索：竹简/丝绸 → AD 105 造纸 → 1800s 相机 → 1903 飞机！",
+      "explanation": "正确时间顺序：竹简丝绸书写 → 蔡伦造纸 → 发明照相机 → 莱特兄弟试飞飞机。",
+      "tags": [
+        "阅读理解",
+        "U10 伟大发明"
+      ],
+      "enabled": true,
+      "unitId": "m4_things_we_enjoy"
+    },
+    {
+      "id": "g5b_eng_m4_19",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 3.5,
+      "prompt": "语音辨析：选出划线部分（字母组合 th）发音不同的单词。",
+      "options": [
+        "thank",
+        "three",
+        "tooth",
+        "this"
+      ],
+      "answer": "this",
+      "hint": "有三个单词中的 th 发清辅音 /θ/，只有一个发浊辅音 /ð/！",
+      "explanation": "thank、three、tooth 中的 th 发 /θ/；this 中的 th 发 /ð/。",
+      "tags": [
+        "自然拼读",
+        "语音辨析"
+      ],
+      "enabled": true,
+      "unitId": "m4_things_we_enjoy"
+    },
+    {
+      "id": "g5b_eng_m4_25",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "prompt": "用括号内动词的过去式填空：The Wright brothers ______ (invent) a flying machine in the past.",
+      "answer": "invented",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "in the past 提示一般过去时，规则动词 invent 直接加 ed！",
+      "explanation": "invent 的过去式是 invented。",
+      "tags": [
+        "一般过去时",
+        "U10 伟大发明"
+      ],
+      "enabled": true,
+      "unitId": "m4_things_we_enjoy"
+    },
+    {
+      "id": "g5b_eng_m4_26",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "order_tokens",
+      "minThinkSec": 4,
+      "prompt": "看中文拼单词：按正确顺序点选字母，拼出“照相机”（注意有多余干扰字母！）。",
+      "tokens": [
+        "c",
+        "a",
+        "m",
+        "e",
+        "r",
+        "a"
+      ],
+      "distractors": [
+        "o",
+        "u"
+      ],
+      "orderMode": "spell_chars",
+      "hint": "按音节记忆：ca-me-ra，里面有两个字母 a！",
+      "explanation": "“照相机”的正确拼写是 camera（排除干扰字母 o、u）。",
+      "tags": [
+        "单词拼写",
+        "U10 伟大发明"
+      ],
+      "enabled": true,
+      "unitId": "m4_things_we_enjoy"
+    },
+    {
+      "id": "g5b_eng_m4_27",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "multi_choice",
+      "minThinkSec": 3.5,
+      "prompt": "下面哪些属于中国传统节日？（选出全部正确项）",
+      "options": [
+        "Spring Festival",
+        "Christmas Day",
+        "Dragon Boat Festival",
+        "Mid-Autumn Festival"
+      ],
+      "answers": [
+        "Spring Festival",
+        "Dragon Boat Festival",
+        "Mid-Autumn Festival"
+      ],
+      "hint": "把里面的西方节日排除掉！",
+      "explanation": "春节、端午节和中秋节是中国传统节日；Christmas Day（圣诞节）是西方节日。",
+      "tags": [
+        "节日文化",
+        "U11 中国节日"
+      ],
+      "enabled": true,
+      "unitId": "m4_things_we_enjoy"
+    },
+    {
+      "id": "g5b_eng_m4_28",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 3.5,
+      "prompt": "情景交际：— How do you celebrate the Dragon Boat Festival? — ______",
+      "options": [
+        "We decorate a Christmas tree",
+        "We wear thick winter scarves",
+        "We hunt colourful Easter eggs",
+        "We eat zongzi and watch races"
+      ],
+      "answer": "We eat zongzi and watch races",
+      "hint": "端午节（Dragon Boat Festival）最经典的饮食和运动是什么？",
+      "explanation": "端午节人们会吃粽子并赛龙舟（eat zongzi and watch/have boat races）。",
+      "tags": [
+        "情景对话",
+        "U11 中国节日"
+      ],
+      "enabled": true,
+      "unitId": "m4_things_we_enjoy"
+    },
+    {
+      "id": "g5b_eng_m4_29",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "order_tokens",
+      "minThinkSec": 4.5,
+      "prompt": "连词成句：按正确语序点选单词（句末标点已省略，注意有多余干扰词！）。",
+      "tokens": [
+        "People",
+        "visit",
+        "old",
+        "people",
+        "and",
+        "climb",
+        "mountains"
+      ],
+      "distractors": [
+        "visits"
+      ],
+      "orderMode": "sentence",
+      "hint": "主语 People 是复数概念，动词用原形 visit，不用 visits！",
+      "explanation": "正确句子：People visit old people and climb mountains.（排除干扰词 visits）。",
+      "tags": [
+        "连词成句",
+        "U11 中国节日"
+      ],
+      "enabled": true,
+      "unitId": "m4_things_we_enjoy"
+    },
+    {
+      "id": "g5b_eng_m4_30",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "true_false",
+      "minThinkSec": 3.5,
+      "prompt": "判断文化常识对错：The Double Ninth Festival is a festival for old people in China.",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "正确",
+      "hint": "重阳节在我国又称作“老人节”，敬老爱老是传统美德！",
+      "explanation": "正确！重阳节（Double Ninth Festival）在中国是关爱和看望老人的传统节日。",
+      "tags": [
+        "节日文化",
+        "U11 中国节日"
+      ],
+      "enabled": true,
+      "unitId": "m4_things_we_enjoy"
+    },
+    {
+      "id": "g5b_eng_m4_31",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "prompt": "用括号内动词的过去式填空：The children ______ (come) into the giant's garden through a hole.",
+      "answer": "came",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "come 是不规则动词，把字母 o 变成 a！",
+      "explanation": "come 的过去式是 came。",
+      "tags": [
+        "不规则动词",
+        "U12 巨人的花园"
+      ],
+      "enabled": true,
+      "unitId": "m4_things_we_enjoy"
+    },
+    {
+      "id": "g5b_eng_m4_32",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "prompt": "用括号内动词的过去式填空：The giant looked out of the window and ______ (see) happy children.",
+      "answer": "saw",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "and 连接并列谓语，looked 提示过去时，see 的过去式是什么？",
+      "explanation": "see 的不规则过去式是 saw。",
+      "tags": [
+        "不规则动词",
+        "U12 巨人的花园"
+      ],
+      "enabled": true,
+      "unitId": "m4_things_we_enjoy"
+    },
+    {
+      "id": "g5_eng_l34",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "hard",
+      "type": "listen_choice",
+      "minThinkSec": 4.5,
+      "prompt": "听录音，选择正确的答案：What happened after the giant shared his garden with the children?",
+      "audioUrl": "./audio/voice/listen/listen_g5_en_34.mp3",
+      "audioText": "At first, the giant was selfish and shouted at the children. Because he built a high wall, his garden stayed cold and snowy all year. When he knocked down the wall and shared his garden, spring came back and everyone smiled.",
+      "transcript": "At first, the giant was selfish and shouted at the children. Because he built a high wall, his garden stayed cold and snowy all year. When he knocked down the wall and shared his garden, spring came back and everyone smiled.",
+      "options": [
+        "Snow fell all year",
+        "Spring came back",
+        "Birds left the wall",
+        "The wall grew tall"
+      ],
+      "answer": "Spring came back",
+      "hint": "听清最后一句 When he knocked down the wall... 后面的结果！",
+      "explanation": "录音最后说 When he knocked down the wall and shared his garden, spring came back and everyone smiled。",
+      "tags": [
+        "听力理解",
+        "U12 巨人的花园"
+      ],
+      "enabled": true,
+      "unitId": "m4_things_we_enjoy"
+    },
+    {
+      "id": "g5b_eng_m4_17",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "hard",
+      "type": "choice",
+      "minThinkSec": 4,
+      "passageId": "g5b_en_p8",
+      "passageTitle": "Reading H: Three Great Inventions in History",
+      "passage": "Three Great Inventions: Long ago, people wrote words on bamboo or silk. Around AD 105, Cai Lun made better paper in China. Paper helped people write and learn more easily. Later, people invented the camera in the 1800s. Before that, people could only paint pictures by hand. In 1903, the Wright brothers flew the first plane. Today, people can write on paper, take photos anywhere and travel around the world by plane!",
+      "prompt": "根据短文选择：Before people invented the camera, how did they make pictures?",
+      "options": [
+        "Printed on computers",
+        "Took them with watches",
+        "Wrote them on bamboo",
+        "Painted them by hand"
+      ],
+      "answer": "Painted them by hand",
+      "hint": "定位短文里的 Before that, people could only...！",
+      "explanation": "原文：Before that, people could only paint pictures by hand（只能用手画）。",
+      "tags": [
+        "阅读理解",
+        "U10 伟大发明"
+      ],
+      "enabled": true,
+      "unitId": "m4_things_we_enjoy"
+    },
+    {
+      "id": "g5b_eng_m4_20",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "hard",
+      "type": "choice",
+      "minThinkSec": 4,
+      "prompt": "语音辨析：选出词尾 -ed 发 /t/ 音的单词。",
+      "options": [
+        "played",
+        "lived",
+        "knocked",
+        "cleaned"
+      ],
+      "answer": "knocked",
+      "hint": "清辅音 /k/ 后面加 -ed 要读清音 /t/，浊辅音和元音后读 /d/！",
+      "explanation": "knock 以清辅音 /k/ 结尾，knocked 的 -ed 发 /t/；played、lived、cleaned 的 -ed 均发 /d/。",
+      "tags": [
+        "自然拼读",
+        "语音辨析"
+      ],
+      "enabled": true,
+      "unitId": "m4_things_we_enjoy"
+    },
+    {
+      "id": "g5b_eng_m4_33",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "hard",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "prompt": "用括号内动词的过去式填空：The smiling children ______ (bring) Miss Spring back to the garden.",
+      "answer": "brought",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "bring 的过去式是不规则变化，和 bought 长得很像，多一个字母 r！",
+      "explanation": "bring 的过去式是 brought。",
+      "tags": [
+        "不规则动词",
+        "U12 巨人的花园"
+      ],
+      "enabled": true,
+      "unitId": "m4_things_we_enjoy"
+    },
+    {
+      "id": "g5b_eng_m4_34",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "hard",
+      "type": "fill_text",
+      "minThinkSec": 3.5,
+      "prompt": "填入恰当的介词：The giant learned to be kind ______ all the children.",
+      "answer": "to",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "固定短语“对某人友善”是 be kind ______ sb.！",
+      "explanation": "be kind to sb. 意为“对某人友善”。",
+      "tags": [
+        "固定搭配",
+        "U12 巨人的花园"
+      ],
+      "enabled": true,
+      "unitId": "m4_things_we_enjoy"
+    },
+    {
+      "id": "g5b_eng_m4_35",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "hard",
+      "type": "order_tokens",
+      "minThinkSec": 4.5,
+      "prompt": "连词成句：按正确语序点选单词（句末标点已省略，注意有多余干扰词！）。",
+      "tokens": [
+        "He",
+        "knocked",
+        "down",
+        "the",
+        "tall",
+        "wall"
+      ],
+      "distractors": [
+        "knocks"
+      ],
+      "orderMode": "sentence",
+      "hint": "故事讲述过去发生的事，要用过去式 knocked，排除一般现在时 knocks！",
+      "explanation": "正确句子：He knocked down the tall wall.（排除干扰词 knocks）。",
+      "tags": [
+        "连词成句",
+        "U12 巨人的花园"
+      ],
+      "enabled": true,
+      "unitId": "m4_things_we_enjoy"
+    }
+  ]
+}

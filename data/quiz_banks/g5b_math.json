@@ -1,0 +1,4838 @@
+{
+  "schemaVersion": "7.1.0",
+  "bankId": "g5b_math",
+  "label": "五年级下 · 数学",
+  "region": "shenzhen",
+  "grade": "g5",
+  "term": "b",
+  "subject": "math",
+  "textbookNote": "北师大版五年级下册数学（全 8 单元）",
+  "units": [
+    {
+      "id": "u1_frac_add_sub",
+      "order": 1,
+      "label": "分数加减法"
+    },
+    {
+      "id": "u2_cuboid_1",
+      "order": 2,
+      "label": "长方体（一）· 展开图与表面积"
+    },
+    {
+      "id": "u3_frac_mul",
+      "order": 3,
+      "label": "分数乘法"
+    },
+    {
+      "id": "u4_cuboid_2",
+      "order": 4,
+      "label": "长方体（二）· 体积与容积"
+    },
+    {
+      "id": "u5_frac_div",
+      "order": 5,
+      "label": "分数除法"
+    },
+    {
+      "id": "u6_position",
+      "order": 6,
+      "label": "确定位置（方向与距离）"
+    },
+    {
+      "id": "u7_equation",
+      "order": 7,
+      "label": "用方程解决问题"
+    },
+    {
+      "id": "u8_data_analysis",
+      "order": 8,
+      "label": "数据的表示和分析"
+    }
+  ],
+  "questions": [
+    {
+      "id": "g5b_math_u1_01",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "easy",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "计算异分母分数加法：1/3 + 1/6 = ?（填最简分数或整数，不要写小数）",
+      "answer": "1/2",
+      "tolerance": 0.001,
+      "mustBeSimplified": true,
+      "unit": "",
+      "hint": "先找出两个分母的最小公倍数通分，再把分子相加，最后别忘了约分哦！",
+      "explanation": "先通分，公分母是 6：2/6 + 1/6 = 3/6，最简结果是 1/2。",
+      "tags": [
+        "异分母分数加法",
+        "通分",
+        "动态模板"
+      ],
+      "enabled": true,
+      "template": {
+        "kind": "fraction_add_sub",
+        "promptTemplate": "计算异分母分数加法：{a}/{d1} {op} {b}/{d2} = ?（填最简分数或整数，不要写小数）",
+        "explanationTemplate": "先通分，公分母是 {lcm}：{na}/{lcm} {op} {nb}/{lcm} = {rawNum}/{lcm}，最简结果是 {ans}。",
+        "params": {
+          "opMode": 1
+        }
+      },
+      "unitId": "u1_frac_add_sub"
+    },
+    {
+      "id": "g5b_math_u1_02",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "easy",
+      "type": "fill_number",
+      "minThinkSec": 3,
+      "prompt": "把小数 0.35 化成最简分数是多少？（填最简分数，如 3/4）",
+      "answer": "7/20",
+      "tolerance": 0.001,
+      "mustBeSimplified": true,
+      "unit": "",
+      "hint": "两位小数先写成百分之几：35/100，再找出分子和分母的最大公因数约分！",
+      "explanation": "0.35 表示 35 个 1/100，即 35/100。分子分母同时除以 5，约分成最简分数 7/20。",
+      "tags": [
+        "分数与小数互化",
+        "约分"
+      ],
+      "enabled": true,
+      "unitId": "u1_frac_add_sub"
+    },
+    {
+      "id": "g5b_math_u1_03",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "easy",
+      "type": "true_false",
+      "minThinkSec": 2.5,
+      "prompt": "判断对错：计算 1/2 + 1/3 时，分子加分子、分母加分母，结果是 2/5。",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "错误",
+      "hint": "1/2 已经是 0.5 了，2/5 只有 0.4，怎么越加越小了呢？",
+      "explanation": "错误！异分母分数相加必须先通分，不能直接把分母相加。正确算法是 1/2 + 1/3 = 3/6 + 2/6 = 5/6。",
+      "tags": [
+        "异分母分数加法",
+        "错题判断"
+      ],
+      "enabled": true,
+      "unitId": "u1_frac_add_sub"
+    },
+    {
+      "id": "g5b_math_u1_10",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "easy",
+      "type": "fill_number",
+      "minThinkSec": 3,
+      "prompt": "时间单位换算：45 分钟等于多少小时？（填最简分数，如 5/7）",
+      "answer": "3/4",
+      "tolerance": 0.001,
+      "mustBeSimplified": true,
+      "unit": "小时",
+      "hint": "1 小时 = 60 分钟，写成 45/60 再约分！",
+      "explanation": "45 ÷ 60 = 45/60，分子分母同时除以 15，约分成最简分数 3/4（小时）。",
+      "tags": [
+        "单位换算",
+        "最简分数"
+      ],
+      "enabled": true,
+      "unitId": "u1_frac_add_sub"
+    },
+    {
+      "id": "g5b_math_u1_11",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "easy",
+      "type": "fill_number",
+      "minThinkSec": 3,
+      "prompt": "容积单位换算：250 mL 等于多少 L？（填最简分数，如 5/7）",
+      "answer": "1/4",
+      "tolerance": 0.001,
+      "mustBeSimplified": true,
+      "unit": "L",
+      "hint": "1 L = 1000 mL，把 250/1000 约分到最简！",
+      "explanation": "250 ÷ 1000 = 250/1000 = 1/4（L）。",
+      "tags": [
+        "单位换算",
+        "最简分数"
+      ],
+      "enabled": true,
+      "unitId": "u1_frac_add_sub"
+    },
+    {
+      "id": "g5b_math_u1_12",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3,
+      "prompt": "比较大小，在横线上填入 ＞、＜ 或 =：5/6 ______ 0.8",
+      "answer": "＞",
+      "accept": [
+        ">"
+      ],
+      "caseSensitive": false,
+      "ignorePunctuation": false,
+      "inputMode": "math",
+      "hint": "把 5/6 化成小数算一算（5 ÷ 6），或者把 0.8 化成分数 4/5 通分比较！",
+      "explanation": "5/6 = 5 ÷ 6 = 0.8333…… ＞ 0.8；也可以通分比较：5/6 = 25/30 ＞ 4/5 = 24/30。",
+      "tags": [
+        "分数与小数比较",
+        "符号填空"
+      ],
+      "enabled": true,
+      "unitId": "u1_frac_add_sub"
+    },
+    {
+      "id": "g5b_math_u1_13",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "easy",
+      "type": "fill_number",
+      "minThinkSec": 4,
+      "prompt": "计算异分母分数加减：3/4 − 1/6 = ?（填最简分数或整数，不要写小数）",
+      "answer": "7/12",
+      "tolerance": 0.001,
+      "mustBeSimplified": true,
+      "unit": "",
+      "hint": "先找两个分母的最小公倍数作公分母，通分后再加减并约分！",
+      "explanation": "先通分，公分母是 12：9/12 − 2/12 = 7/12，最简结果是 7/12。",
+      "tags": [
+        "异分母分数加减",
+        "混合模式",
+        "动态模板"
+      ],
+      "template": {
+        "kind": "fraction_add_sub",
+        "promptTemplate": "计算异分母分数加减：{a}/{d1} {op} {b}/{d2} = ?（填最简分数或整数，不要写小数）",
+        "explanationTemplate": "先通分，公分母是 {lcm}：{na}/{lcm} {op} {nb}/{lcm} = {rawNum}/{lcm}，最简结果是 {ans}。",
+        "params": {
+          "opMode": 0
+        }
+      },
+      "enabled": true,
+      "unitId": "u1_frac_add_sub"
+    },
+    {
+      "id": "g5b_math_u1_04",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 4.5,
+      "prompt": "计算异分母分数减法：5/6 − 1/4 = ?（填最简分数或整数，不要写小数）",
+      "answer": "7/12",
+      "tolerance": 0.001,
+      "mustBeSimplified": true,
+      "unit": "",
+      "hint": "先找两个分母的最小公倍数通分，再把分子相减，最后化简成最简分数！",
+      "explanation": "先通分，公分母是 12：10/12 − 3/12 = 7/12，最简结果是 7/12。",
+      "tags": [
+        "异分母分数减法",
+        "通分",
+        "动态模板"
+      ],
+      "enabled": true,
+      "template": {
+        "kind": "fraction_add_sub",
+        "promptTemplate": "计算异分母分数减法：{a}/{d1} {op} {b}/{d2} = ?（填最简分数或整数，不要写小数）",
+        "explanationTemplate": "先通分，公分母是 {lcm}：{na}/{lcm} {op} {nb}/{lcm} = {rawNum}/{lcm}，最简结果是 {ans}。",
+        "params": {
+          "opMode": 2
+        }
+      },
+      "unitId": "u1_frac_add_sub"
+    },
+    {
+      "id": "g5_math_f05",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 5,
+      "prompt": "小雅看一本课外书，第一天看了全书的 1/3，第二天看了全书的 1/4，还剩下全书的几分之几没看？（填最简分数，如 5/8）",
+      "answer": "5/12",
+      "tolerance": 0.001,
+      "mustBeSimplified": true,
+      "unit": "",
+      "hint": "先把两天看的分率通分相加，再用 1 减去它们的和！",
+      "explanation": "两天共看 1/3 + 1/4 = 4/12 + 3/12 = 7/12，还剩 1 − 7/12 = 5/12。",
+      "tags": [
+        "异分母分数加减",
+        "应用题"
+      ],
+      "enabled": true,
+      "unitId": "u1_frac_add_sub"
+    },
+    {
+      "id": "g5_math_f11",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 4.5,
+      "prompt": "王阿姨买了 1 1/2 kg 苹果和 3/4 kg 橘子，她一共买了多少 kg 水果？（填最简分数或最简带分数，如 5/4 或 1 1/4）",
+      "answer": "2 1/4",
+      "tolerance": 0.001,
+      "mustBeSimplified": true,
+      "unit": "kg",
+      "hint": "把 1/2 通分成 2/4，再与 3/4 相加：1 + 2/4 + 3/4！",
+      "explanation": "1 1/2 + 3/4 = 1 2/4 + 3/4 = 1 5/4 = 2 1/4（kg），也可以写成假分数 9/4。",
+      "tags": [
+        "带分数加法",
+        "应用题"
+      ],
+      "enabled": true,
+      "unitId": "u1_frac_add_sub"
+    },
+    {
+      "id": "g5b_math_u1_05",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "order_tokens",
+      "minThinkSec": 4.5,
+      "prompt": "请将下列分数和小数按【从小到大】的顺序排列。",
+      "tokens": [
+        "2/5",
+        "0.45",
+        "1/2",
+        "5/8"
+      ],
+      "orderMode": "sequence",
+      "hint": "全部化成小数再比较：2/5 = 0.4，1/2 = 0.5，5/8 = 0.625。",
+      "explanation": "2/5 = 0.4 ＜ 0.45 ＜ 1/2 = 0.5 ＜ 5/8 = 0.625。",
+      "tags": [
+        "分数与小数互化",
+        "大小比较",
+        "排序"
+      ],
+      "enabled": true,
+      "unitId": "u1_frac_add_sub"
+    },
+    {
+      "id": "g5b_math_u1_14",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 4.5,
+      "prompt": "用简便方法计算：1/4 + 2/5 + 3/4 = ?（填最简分数或最简带分数）",
+      "answer": "7/5",
+      "tolerance": 0.001,
+      "mustBeSimplified": true,
+      "unit": "",
+      "hint": "利用加法交换律，把同分母的 1/4 和 3/4 先加起来凑成 1！",
+      "explanation": "1/4 + 2/5 + 3/4 = (1/4 + 3/4) + 2/5 = 1 + 2/5 = 7/5（也可以写成带分数 1 2/5）。",
+      "tags": [
+        "异分母连加",
+        "简便运算"
+      ],
+      "enabled": true,
+      "unitId": "u1_frac_add_sub"
+    },
+    {
+      "id": "g5b_math_u1_15",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 5,
+      "prompt": "计算：7/8 − (3/8 + 1/4) = ?（填最简分数）",
+      "answer": "1/4",
+      "tolerance": 0.001,
+      "mustBeSimplified": true,
+      "unit": "",
+      "hint": "括号前面是减号，去掉括号后里面的“+”要变成“−”哦！",
+      "explanation": "去括号得 7/8 − 3/8 − 1/4 = 4/8 − 1/4 = 1/2 − 1/4 = 1/4。",
+      "tags": [
+        "去括号变号",
+        "分数加减混合"
+      ],
+      "enabled": true,
+      "unitId": "u1_frac_add_sub"
+    },
+    {
+      "id": "g5b_math_u1_16",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 5,
+      "prompt": "计算：5/6 − (1/3 − 1/6) = ?（填最简分数）",
+      "answer": "2/3",
+      "tolerance": 0.001,
+      "mustBeSimplified": true,
+      "unit": "",
+      "hint": "去括号时注意变号：减去一个差，等于先减被减数再加减数！",
+      "explanation": "5/6 − (1/3 − 1/6) = 5/6 − 1/3 + 1/6 = (5/6 + 1/6) − 1/3 = 1 − 1/3 = 2/3。",
+      "tags": [
+        "去括号变号",
+        "巧算"
+      ],
+      "enabled": true,
+      "unitId": "u1_frac_add_sub"
+    },
+    {
+      "id": "g5b_math_u1_17",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 4.5,
+      "prompt": "解含分数的方程：x − 1/4 = 5/6，那么 x 等于多少？（填最简分数或最简带分数）",
+      "answer": "13/12",
+      "tolerance": 0.001,
+      "mustBeSimplified": true,
+      "unit": "",
+      "hint": "等式两边同时加上 1/4，再通分相加！",
+      "explanation": "x = 5/6 + 1/4 = 10/12 + 3/12 = 13/12（也可以写成 1 1/12）。",
+      "tags": [
+        "分数方程",
+        "异分母加法"
+      ],
+      "enabled": true,
+      "unitId": "u1_frac_add_sub"
+    },
+    {
+      "id": "g5b_math_u1_18",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "true_false",
+      "minThinkSec": 3.5,
+      "prompt": "判断对错：一个最简分数，如果分母只含有质因数 2 和 5，那么它一定能化成有限小数。",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "正确",
+      "hint": "试试 1/2、3/4、7/20、3/25，它们能不能乘一个整数变成十进制分母 10、100、1000？",
+      "explanation": "正确！分母只含质因数 2 和 5 的最简分数，都可以通过通分把分母变成 10、100、1000……，因此一定能化成有限小数。",
+      "tags": [
+        "有限小数",
+        "循环小数辨析"
+      ],
+      "enabled": true,
+      "unitId": "u1_frac_add_sub"
+    },
+    {
+      "id": "g5b_math_u1_06",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "multi_choice",
+      "minThinkSec": 6,
+      "prompt": "下面哪些算式的结果等于 1？（选出全部正确项）",
+      "options": [
+        "7/8 − 3/8 + 1/2",
+        "2 − 4/9 − 5/9",
+        "5/6 + 1/4 − 1/6",
+        "3/5 + 2/3 − 1/5"
+      ],
+      "answers": [
+        "7/8 − 3/8 + 1/2",
+        "2 − 4/9 − 5/9"
+      ],
+      "hint": "先凑同分母巧算：如 2 − 4/9 − 5/9 = 2 − (4/9 + 5/9)！",
+      "explanation": "7/8 − 3/8 + 1/2 = 4/8 + 1/2 = 1；2 − 4/9 − 5/9 = 2 − (4/9 + 5/9) = 2 − 1 = 1。而 5/6 + 1/4 − 1/6 = 2/3 + 1/4 = 11/12，3/5 + 2/3 − 1/5 = 2/5 + 2/3 = 16/15。",
+      "tags": [
+        "分数简便运算",
+        "加法结合律",
+        "减法性质"
+      ],
+      "enabled": true,
+      "unitId": "u1_frac_add_sub"
+    },
+    {
+      "id": "g5_math_f04",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 6,
+      "prompt": "观察分数圆图：涂色部分表示的分数比 1/2 多几分之几？（填最简分数，如 1/4）",
+      "answer": "1/3",
+      "tolerance": 0.001,
+      "mustBeSimplified": true,
+      "unit": "",
+      "hint": "先读出圆被平均分成 6 份，涂色 5 份是 5/6，再通分计算 5/6 − 1/2 并约分！",
+      "explanation": "圆被平均分成 6 份，涂色 5 份即 5/6。5/6 − 1/2 = 5/6 − 3/6 = 2/6 = 1/3。",
+      "tags": [
+        "分数减法",
+        "约分",
+        "读图题"
+      ],
+      "figure": {
+        "kind": "fraction_circle",
+        "num": 5,
+        "den": 6,
+        "showFractionLbl": false
+      },
+      "enabled": true,
+      "unitId": "u1_frac_add_sub"
+    },
+    {
+      "id": "g5b_math_u1_19",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "multi_choice",
+      "minThinkSec": 5.5,
+      "prompt": "下面哪些最简分数能化成有限小数？（选出全部正确项）",
+      "options": [
+        "7/20",
+        "5/12",
+        "9/16",
+        "4/15"
+      ],
+      "answers": [
+        "7/20",
+        "9/16"
+      ],
+      "hint": "把每个分母分解质因数，看看有没有除 2 和 5 以外的质因数！",
+      "explanation": "20 = 2×2×5，7/20 = 0.35；16 = 2×2×2×2，9/16 = 0.5625（都是有限小数）。而 12 和 15 都含有质因数 3，所以 5/12 和 4/15 只能化成无限循环小数。",
+      "tags": [
+        "有限小数判定",
+        "质因数"
+      ],
+      "enabled": true,
+      "unitId": "u1_frac_add_sub"
+    },
+    {
+      "id": "g5b_math_u1_20",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "multi_blank",
+      "minThinkSec": 6,
+      "prompt": "两根同样长 4 m 的绳子：第一根用去全长的 1/4，第二根用去 1/4 m。请分别求出两根绳子各还剩多少 m。",
+      "blanks": [
+        {
+          "label": "第一根剩",
+          "kind": "number",
+          "answer": "3",
+          "tolerance": 0.001,
+          "unit": "m",
+          "placeholder": "填数字"
+        },
+        {
+          "label": "第二根剩",
+          "kind": "number",
+          "answer": "3.75",
+          "tolerance": 0.001,
+          "unit": "m",
+          "placeholder": "填小数或分数"
+        }
+      ],
+      "hint": "注意区别“用去 1/4”（无单位，表示分率）和“用去 1/4 m”（有单位，表示具体长度）！",
+      "explanation": "第一根用去 4 × 1/4 = 1（m），还剩 4 − 1 = 3（m）；第二根直接减具体长度：4 − 1/4 = 3.75（m，即 15/4 m）。",
+      "tags": [
+        "剪绳子陷阱",
+        "分率与具体量"
+      ],
+      "enabled": true,
+      "unitId": "u1_frac_add_sub"
+    },
+    {
+      "id": "g5b_math_u1_21",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 6.5,
+      "prompt": "一杯纯牛奶，小乐第一次喝了 1/3 杯后加满温水，搅匀后第二次又喝了 1/2 杯。小乐一共喝了多少杯水？（填最简分数）",
+      "answer": "1/6",
+      "tolerance": 0.001,
+      "mustBeSimplified": true,
+      "unit": "杯",
+      "hint": "杯里一共只加进去了多少水？第二次喝了混匀后的半杯，也就是喝掉了那份水的几分之几？",
+      "explanation": "第一次喝完后加进了 1/3 杯水；第二次喝了整杯的 1/2，其中水占这 1/3 杯水的一半，即 1/3 × 1/2 = 1/6（杯）。",
+      "tags": [
+        "喝牛奶问题",
+        "逻辑思维"
+      ],
+      "enabled": true,
+      "unitId": "u1_frac_add_sub"
+    },
+    {
+      "id": "g5b_math_u1_22",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "order_tokens",
+      "minThinkSec": 5,
+      "prompt": "请将下列真分数、假分数和小数按【从大到小】的顺序排列。",
+      "tokens": [
+        "11/10",
+        "3/4",
+        "0.65",
+        "5/8"
+      ],
+      "orderMode": "sequence",
+      "hint": "统一化成小数再排：11/10 = 1.1，3/4 = 0.75，5/8 = 0.625！",
+      "explanation": "11/10 = 1.1 ＞ 3/4 = 0.75 ＞ 0.65 ＞ 5/8 = 0.625。",
+      "tags": [
+        "分数大小比较",
+        "排序"
+      ],
+      "enabled": true,
+      "unitId": "u1_frac_add_sub"
+    },
+    {
+      "id": "g5b_math_u2_01",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "easy",
+      "type": "multi_blank",
+      "minThinkSec": 3,
+      "prompt": "长方体有几个面、几条棱、几个顶点？请依次填写。",
+      "blanks": [
+        {
+          "label": "面",
+          "kind": "number",
+          "answer": "6",
+          "tolerance": 0.001,
+          "unit": "个",
+          "placeholder": "填整数"
+        },
+        {
+          "label": "棱",
+          "kind": "number",
+          "answer": "12",
+          "tolerance": 0.001,
+          "unit": "条",
+          "placeholder": "填整数"
+        },
+        {
+          "label": "顶点",
+          "kind": "number",
+          "answer": "8",
+          "tolerance": 0.001,
+          "unit": "个",
+          "placeholder": "填整数"
+        }
+      ],
+      "hint": "拿起身边的课本或文具盒数一数：上下前后左右共几个面？长宽高各几条棱？",
+      "explanation": "长方体（和正方体）都有 6 个面、12 条棱（4 条长、4 条宽、4 条高）和 8 个顶点。",
+      "tags": [
+        "长方体的认识"
+      ],
+      "enabled": true,
+      "unitId": "u2_cuboid_1"
+    },
+    {
+      "id": "g5b_math_u2_02",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "easy",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "制作一个长 8 cm、宽 5 cm、高 4 cm 的长方体铁丝框架，至少需要多少 cm 铁丝？（接头处忽略不计，直接填数字）",
+      "answer": "68",
+      "tolerance": 0.001,
+      "unit": "cm",
+      "hint": "长方体有 4 条长、4 条宽、4 条高，棱长总和 = (长 + 宽 + 高) × 4！",
+      "explanation": "长方体棱长总和 = (8 + 5 + 4) × 4 = 17 × 4 = 68（cm）。",
+      "tags": [
+        "棱长总和",
+        "长方体"
+      ],
+      "enabled": true,
+      "unitId": "u2_cuboid_1"
+    },
+    {
+      "id": "g5b_math_u2_03",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "easy",
+      "type": "fill_number",
+      "minThinkSec": 3,
+      "prompt": "用一根 72 cm 长的铁丝正好焊接成一个正方体框架，这个正方体的每条棱长是多少 cm？（直接填数字）",
+      "answer": "6",
+      "tolerance": 0.001,
+      "unit": "cm",
+      "hint": "正方体有 12 条长度完全相等的棱哦！",
+      "explanation": "正方体棱长 = 棱长总和 ÷ 12 = 72 ÷ 12 = 6（cm）。",
+      "tags": [
+        "棱长总和",
+        "正方体"
+      ],
+      "enabled": true,
+      "unitId": "u2_cuboid_1"
+    },
+    {
+      "id": "g5b_math_u2_10",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "easy",
+      "type": "fill_number",
+      "minThinkSec": 3,
+      "prompt": "一个正方体魔方的棱长是 4 cm，它的表面积是多少 cm²？（直接填数字）",
+      "answer": "96",
+      "tolerance": 0.001,
+      "unit": "cm²",
+      "hint": "正方体有 6 个完全相同的正方形面：S = 6 × 棱长 × 棱长！",
+      "explanation": "正方体表面积 S = 6a² = 6 × 4 × 4 = 96（cm²）。",
+      "tags": [
+        "正方体表面积"
+      ],
+      "enabled": true,
+      "unitId": "u2_cuboid_1"
+    },
+    {
+      "id": "g5b_math_u2_11",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "easy",
+      "type": "choice",
+      "minThinkSec": 3.5,
+      "prompt": "下面哪一种正方体展开图排布一定【不能】折成正方体？",
+      "options": [
+        "田字格排布",
+        "楼梯2-2-2",
+        "两行3-3型",
+        "一行1-4-1"
+      ],
+      "answer": "田字格排布",
+      "hint": "记住展开图口诀：“一线不过四，田凹应弃之”！",
+      "explanation": "1-4-1、2-2-2、3-3 型都可以折成正方体；出现“田”字格排布时会有面重叠，一定不能折成正方体。",
+      "tags": [
+        "正方体展开图",
+        "非法展开图"
+      ],
+      "enabled": true,
+      "unitId": "u2_cuboid_1"
+    },
+    {
+      "id": "g5b_math_u2_12",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "easy",
+      "type": "true_false",
+      "minThinkSec": 3,
+      "prompt": "判断对错：只要由 6 个完全相同的正方形连成的平面图形，就一定能折叠成一个正方体。",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "错误",
+      "hint": "想象把 6 个正方形排成一长条，或者摆成“凹”字形，还能折成正方体吗？",
+      "explanation": "错误！正方体展开图只有 11 种（1-4-1、2-3-1、2-2-2、3-3），像“一字排6个”“田字格”“凹字形”都无法折成正方体。",
+      "tags": [
+        "正方体展开图",
+        "概念辨析"
+      ],
+      "enabled": true,
+      "unitId": "u2_cuboid_1"
+    },
+    {
+      "id": "g5b_math_u2_04",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 5,
+      "prompt": "如图，一个封闭长方体纸盒长 6 cm、宽 4 cm、高 3 cm，它的表面积是多少 cm²？（直接填数字）",
+      "answer": "108",
+      "tolerance": 0.001,
+      "unit": "cm²",
+      "hint": "封闭长方体有 6 个面，相对的面面积相等：S = 2 × (长×宽 + 长×高 + 宽×高)。",
+      "explanation": "长方体表面积 S = 2 × (lw + lh + wh) = 2 × (24 + 18 + 12) = 108（cm²）。",
+      "tags": [
+        "长方体表面积",
+        "读图题",
+        "动态模板"
+      ],
+      "figure": {
+        "kind": "cuboid",
+        "length": 6,
+        "width": 4,
+        "height": 3,
+        "openTop": false,
+        "unit": "cm"
+      },
+      "enabled": true,
+      "template": {
+        "kind": "cuboid_surface_area",
+        "promptTemplate": "如图，一个封闭长方体纸盒长 {l} cm、宽 {w} cm、高 {h} cm，它的表面积是多少 cm²？（直接填数字）",
+        "explanationTemplate": "长方体表面积 S = 2 × (lw + lh + wh) = 2 × ({lw} + {lh} + {wh}) = {ans}（cm²）。",
+        "params": {
+          "minLen": 2,
+          "maxLen": 8,
+          "openTop": 0
+        }
+      },
+      "unitId": "u2_cuboid_1"
+    },
+    {
+      "id": "g5b_math_u2_05",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 4.5,
+      "prompt": "一个正方体的“1-4-1”型展开图中，中间一行连续 4 个正方形从左到右依次标着 A、B、C、D，B 的上方贴着 E，C 的下方贴着 F。折叠成正方体后，与 A 相对的面标着哪个字母？",
+      "options": [
+        "B",
+        "C",
+        "D",
+        "F"
+      ],
+      "answer": "C",
+      "hint": "在正方体展开图中，“同行隔一个，异行找两端”！A 和谁中间刚好隔了 1 个正方形？",
+      "explanation": "把中间一行 A、B、C、D 围成正方体的四个侧面，相隔一个的面相对，因此 A 与 C 相对、B 与 D 相对、E 与 F 相对。",
+      "tags": [
+        "正方体展开图",
+        "相对面"
+      ],
+      "enabled": true,
+      "unitId": "u2_cuboid_1"
+    },
+    {
+      "id": "g5b_math_u2_06",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "true_false",
+      "minThinkSec": 3.5,
+      "prompt": "判断对错：如果一个长方体有两个相对的面是正方形，那么它其余四个面的面积一定相等。",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "正确",
+      "hint": "设这两个正方形的边长为 a，长方体的另一条棱长为 b，看看其余四个面分别是怎样的长方形！",
+      "explanation": "正确！两个相对的面是正方形（边长均为 a），说明长和宽相等，其余四个面都是长 a、宽 b 的完全相同的长方形，面积一定相等。",
+      "tags": [
+        "长方体特征",
+        "面与面积"
+      ],
+      "enabled": true,
+      "unitId": "u2_cuboid_1"
+    },
+    {
+      "id": "g5b_math_u2_13",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 4.5,
+      "prompt": "用一根 60 cm 长的铁丝焊接成一个长 6 cm、宽 4 cm 的长方体框架，这个长方体的高是多少 cm？（直接填数字）",
+      "answer": "5",
+      "tolerance": 0.001,
+      "unit": "cm",
+      "hint": "先算出一组（长 + 宽 + 高）的长度：棱长总和 ÷ 4，再减去长和宽！",
+      "explanation": "长 + 宽 + 高 = 60 ÷ 4 = 15（cm），高 = 15 − 6 − 4 = 5（cm）。",
+      "tags": [
+        "棱长总和逆向"
+      ],
+      "enabled": true,
+      "unitId": "u2_cuboid_1"
+    },
+    {
+      "id": "g5b_math_u2_14",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 5,
+      "prompt": "一节长方体铁皮通风管长 20 dm、宽 3 dm、高 2 dm（左右两个宽×高的端面开口），制作一节这样的通风管至少需要多少 dm² 铁皮？（直接填数字）",
+      "answer": "200",
+      "tolerance": 0.001,
+      "unit": "dm²",
+      "hint": "通风管两头通气，只有 4 个侧面（2 个长×宽 + 2 个长×高）！",
+      "explanation": "只需算 4 个面：2 × (20 × 3 + 20 × 2) = 2 × (60 + 40) = 200（dm²）。",
+      "tags": [
+        "通风管表面积",
+        "4面计算"
+      ],
+      "enabled": true,
+      "unitId": "u2_cuboid_1"
+    },
+    {
+      "id": "g5b_math_u2_15",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 4.5,
+      "prompt": "如图，给一个封闭长方体礼物盒包装彩纸，盒长 8 cm、宽 6 cm、高 4 cm，至少需要多少 cm² 的彩纸？（直接填数字）",
+      "answer": "208",
+      "tolerance": 0.001,
+      "unit": "cm²",
+      "hint": "包装封闭盒子需要 6 个面：S = 2 × (lw + lh + wh)。",
+      "explanation": "长方体表面积 S = 2 × (48 + 32 + 24) = 2 × 104 = 208（cm²）。",
+      "tags": [
+        "长方体表面积",
+        "读图题",
+        "动态模板"
+      ],
+      "figure": {
+        "kind": "cuboid",
+        "length": 8,
+        "width": 6,
+        "height": 4,
+        "openTop": false,
+        "unit": "cm"
+      },
+      "template": {
+        "kind": "cuboid_surface_area",
+        "promptTemplate": "如图，给一个封闭长方体礼物盒包装彩纸，盒长 {l} cm、宽 {w} cm、高 {h} cm，至少需要多少 cm² 的彩纸？（直接填数字）",
+        "explanationTemplate": "长方体表面积 S = 2 × (lw + lh + wh) = 2 × ({lw} + {lh} + {wh}) = {ans}（cm²）。",
+        "params": {
+          "minLen": 4,
+          "maxLen": 10,
+          "openTop": 0
+        }
+      },
+      "enabled": true,
+      "unitId": "u2_cuboid_1"
+    },
+    {
+      "id": "g5b_math_u2_16",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 4.5,
+      "prompt": "一个长方体果汁盒长 10 cm、宽 6 cm、高 12 cm，在它的四周侧面贴一圈商标纸（上、下两面不贴），这张商标纸的面积至少是多少 cm²？（直接填数字）",
+      "answer": "384",
+      "tolerance": 0.001,
+      "unit": "cm²",
+      "hint": "四周侧面是前、后、左、右 4 个面，即 2 × (长×高 + 宽×高)！",
+      "explanation": "S = 2 × (10 × 12 + 6 × 12) = 2 × (120 + 72) = 2 × 192 = 384（cm²）。",
+      "tags": [
+        "贴商标",
+        "侧面积"
+      ],
+      "enabled": true,
+      "unitId": "u2_cuboid_1"
+    },
+    {
+      "id": "g5b_math_u2_17",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 5,
+      "prompt": "正方体“2-3-1”型展开图：第一行标 A、B，第二行在 B 正下方开始向右依次标 C、D、E，第三行在 E 正下方标 F。折成正方体后，与 B 相对的面是哪个字母？",
+      "answer": "F",
+      "accept": [
+        "f"
+      ],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "text",
+      "hint": "以 C 为底面折起来：B 立在后面，D 立在右面，E 盖成顶面，看看 F 落到哪一面！",
+      "explanation": "以 C 为底面折叠：A 在左、D 在右（A↔D 相对），C 在底、E 在顶（C↔E 相对），B 在后、F 从顶面前折落到前（B↔F 相对）。",
+      "tags": [
+        "2-3-1展开图",
+        "相对面判定"
+      ],
+      "enabled": true,
+      "unitId": "u2_cuboid_1"
+    },
+    {
+      "id": "g5b_math_u2_18",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "multi_blank",
+      "minThinkSec": 5,
+      "prompt": "把 2 个棱长都是 3 cm 的正方体拼成一个长方体。请问表面积减少了几个正方形面？拼成后长方体的表面积是多少 cm²？",
+      "blanks": [
+        {
+          "label": "减少面数",
+          "kind": "number",
+          "answer": "2",
+          "tolerance": 0.001,
+          "unit": "个",
+          "placeholder": "填整数"
+        },
+        {
+          "label": "拼后表面积",
+          "kind": "number",
+          "answer": "90",
+          "tolerance": 0.001,
+          "unit": "cm²",
+          "placeholder": "填数字"
+        }
+      ],
+      "hint": "拼 1 处会把 2 个面藏到里面！先算 2 个正方体原来共多少面，再减去藏起来的 2 个面。",
+      "explanation": "拼 1 处减少 2 个正方形面；原来表面积 2 × 6 × 9 = 108（cm²），减少 2 × 9 = 18（cm²），拼后表面积为 108 − 18 = 90（cm²）。",
+      "tags": [
+        "拼接减少表面积"
+      ],
+      "enabled": true,
+      "unitId": "u2_cuboid_1"
+    },
+    {
+      "id": "g5b_math_u2_07",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 6,
+      "prompt": "如图，做一个无盖长方体收纳盒，长 5 cm、宽 4 cm、高 3 cm，至少需要多少 cm² 的硬纸板？（直接填数字）",
+      "answer": "74",
+      "tolerance": 0.001,
+      "unit": "cm²",
+      "hint": "无盖说明少了最上面那个长 × 宽的面，只算 5 个面哦！",
+      "explanation": "无盖长方体只有 5 个面（底面 + 四周 4 个侧面）：S = 20 + 2 × (15 + 12) = 74（cm²）。",
+      "tags": [
+        "无盖表面积",
+        "读图题",
+        "动态模板"
+      ],
+      "figure": {
+        "kind": "cuboid",
+        "length": 5,
+        "width": 4,
+        "height": 3,
+        "openTop": true,
+        "unit": "cm"
+      },
+      "enabled": true,
+      "template": {
+        "kind": "cuboid_surface_area",
+        "promptTemplate": "如图，做一个无盖长方体收纳盒，长 {l} cm、宽 {w} cm、高 {h} cm，至少需要多少 cm² 的硬纸板？（直接填数字）",
+        "explanationTemplate": "无盖长方体只有 5 个面（底面 + 四周 4 个侧面）：S = {lw} + 2 × ({lh} + {wh}) = {ans}（cm²）。",
+        "params": {
+          "minLen": 3,
+          "maxLen": 8,
+          "openTop": 1
+        }
+      },
+      "unitId": "u2_cuboid_1"
+    },
+    {
+      "id": "g5b_math_u2_08",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 6,
+      "prompt": "把 4 个棱长为 1 dm 的小正方体摆在墙角（贴地靠两面墙）：底层摆成“L”形 3 个（墙角里放 1 个，沿两堵墙各再放 1 个），再在墙角最里面那块正上方叠 1 个。露在外面的面一共有多少个？（直接填数字）",
+      "answer": "9",
+      "tolerance": 0.001,
+      "unit": "个",
+      "hint": "换个角度数更不容易漏！分别从前面、右面和上面看，各能看到几个小正方形面？",
+      "explanation": "墙角最里面底下那块被完全挡住（0 个露面），其余 3 块各露出 3 个面，共 3 × 3 = 9（个）；也可以从前面、右面、上面各看到 3 个面，3 + 3 + 3 = 9（个）。",
+      "tags": [
+        "露在外面的面",
+        "空间观念"
+      ],
+      "enabled": true,
+      "unitId": "u2_cuboid_1"
+    },
+    {
+      "id": "g5b_math_u2_19",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 6,
+      "prompt": "一间教室长 8 m、宽 6 m、高 3 m，要粉刷屋顶和四面墙壁（地面不刷），扣除门窗和黑板面积 14 m²，需要粉刷的面积是多少 m²？（直接填数字）",
+      "answer": "118",
+      "tolerance": 0.001,
+      "unit": "m²",
+      "hint": "先算屋顶 + 4 面墙壁的总面积，最后减去门窗和黑板的 14 m²！",
+      "explanation": "5 个面面积 = 8 × 6 + 2 × (8 × 3 + 6 × 3) = 48 + 84 = 132（m²），减去门窗黑板：132 − 14 = 118（m²）。",
+      "tags": [
+        "粉刷教室",
+        "5面扣门窗"
+      ],
+      "enabled": true,
+      "unitId": "u2_cuboid_1"
+    },
+    {
+      "id": "g5b_math_u2_20",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 5.5,
+      "prompt": "一根长 20 cm、宽 5 cm、高 4 cm 的长方体木料，垂直于长边锯成 3 段，表面积一共增加了多少 cm²？（直接填数字）",
+      "answer": "80",
+      "tolerance": 0.001,
+      "unit": "cm²",
+      "hint": "锯成 3 段只需要锯 2 刀！每锯 1 刀会增加 2 个宽×高的横截面。",
+      "explanation": "锯 2 刀共增加 2 × 2 = 4 个横截面，每个横截面面积是 5 × 4 = 20（cm²），总增加面积 = 4 × 20 = 80（cm²）。",
+      "tags": [
+        "切割增加表面积",
+        "锯木头陷阱"
+      ],
+      "enabled": true,
+      "unitId": "u2_cuboid_1"
+    },
+    {
+      "id": "g5b_math_u2_21",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 5.5,
+      "prompt": "如图，一个无盖长方体玻璃缸长 7 cm、宽 5 cm、高 4 cm，制作它至少需要多少 cm² 玻璃？（直接填数字）",
+      "answer": "131",
+      "tolerance": 0.001,
+      "unit": "cm²",
+      "hint": "无盖玻璃缸只有底面 + 四周 4 个面：S = lw + 2(lh + wh)！",
+      "explanation": "S = 35 + 2 × (28 + 20) = 35 + 96 = 131（cm²）。",
+      "tags": [
+        "无盖表面积",
+        "读图题",
+        "动态模板"
+      ],
+      "figure": {
+        "kind": "cuboid",
+        "length": 7,
+        "width": 5,
+        "height": 4,
+        "openTop": true,
+        "unit": "cm"
+      },
+      "template": {
+        "kind": "cuboid_surface_area",
+        "promptTemplate": "如图，一个无盖长方体玻璃缸长 {l} cm、宽 {w} cm、高 {h} cm，制作它至少需要多少 cm² 玻璃？（直接填数字）",
+        "explanationTemplate": "无盖玻璃缸只有 5 个面：S = {lw} + 2 × ({lh} + {wh}) = {ans}（cm²）。",
+        "params": {
+          "minLen": 3,
+          "maxLen": 9,
+          "openTop": 1
+        }
+      },
+      "enabled": true,
+      "unitId": "u2_cuboid_1"
+    },
+    {
+      "id": "g5b_math_u2_22",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 6,
+      "prompt": "把 5 个小正方体摆在墙角（贴地靠两面墙）：底层摆成 2×2 的正方形共 4 个，再在最靠墙角那块的正上方叠 1 个。露在外面的面一共有多少个？（直接填数字）",
+      "answer": "10",
+      "tolerance": 0.001,
+      "unit": "个",
+      "hint": "分别从前面、右面和上面看一看，各能看到几个正方形面？再把三个方向看到的面数相加！",
+      "explanation": "从前面看能看到 3 个面，从右面看能看到 3 个面，从上面看能看到 4 个面，一共露出 3 + 3 + 4 = 10（个）面。",
+      "tags": [
+        "露在外面的面",
+        "三视图法"
+      ],
+      "enabled": true,
+      "unitId": "u2_cuboid_1"
+    },
+    {
+      "id": "g5b_math_u2_23",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "multi_choice",
+      "minThinkSec": 5.5,
+      "prompt": "把一个长 6 cm、宽 4 cm、高 2 cm 的长方体平行于某个面切一刀分成两块，增加的表面积可能是下面哪几个？（选出全部正确项）",
+      "options": [
+        "48 cm²",
+        "16 cm²",
+        "32 cm²",
+        "12 cm²"
+      ],
+      "answers": [
+        "48 cm²",
+        "16 cm²"
+      ],
+      "hint": "切一刀增加 2 个同样的截面，分别算一算 2×(6×4)、2×(6×2)、2×(4×2)！",
+      "explanation": "三种切法增加的面积分别是 2×(6×4)=48 cm²、2×(6×2)=24 cm²、2×(4×2)=16 cm²，因此选 48 cm² 和 16 cm²。",
+      "tags": [
+        "切割增加表面积",
+        "分类讨论"
+      ],
+      "enabled": true,
+      "unitId": "u2_cuboid_1"
+    },
+    {
+      "id": "g5b_math_u3_01",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "easy",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "计算分数乘法：6 × 2/9 = ?（填最简分数或整数，不要写小数）",
+      "answer": "4/3",
+      "tolerance": 0.001,
+      "mustBeSimplified": true,
+      "unit": "",
+      "hint": "整数乘分数：整数和分子相乘作分子，分母不变，可以先和分母约分再算！",
+      "explanation": "整数与分子相乘作分子，分母不变，再约分到最简：6 × 2/9 = 12/9 = 4/3。",
+      "tags": [
+        "分数乘整数",
+        "约分",
+        "动态模板"
+      ],
+      "enabled": true,
+      "template": {
+        "kind": "fraction_mul",
+        "promptTemplate": "计算分数乘法：{n} × {a}/{d1} = ?（填最简分数或整数，不要写小数）",
+        "explanationTemplate": "整数与分子相乘作分子，分母不变，再约分到最简：{n} × {a}/{d1} = {ans}。",
+        "params": {
+          "mode": 1
+        }
+      },
+      "unitId": "u3_frac_mul"
+    },
+    {
+      "id": "g5b_math_u3_02",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "easy",
+      "type": "multi_blank",
+      "minThinkSec": 3.5,
+      "prompt": "乘积为 1 的两个数互为倒数。请依次写出 1/5、0.25、1 的倒数。",
+      "blanks": [
+        {
+          "label": "1/5的倒数",
+          "kind": "number",
+          "answer": "5",
+          "tolerance": 0.001,
+          "unit": "",
+          "placeholder": "填整数"
+        },
+        {
+          "label": "0.25的倒数",
+          "kind": "number",
+          "answer": "4",
+          "tolerance": 0.001,
+          "unit": "",
+          "placeholder": "填整数"
+        },
+        {
+          "label": "1的倒数",
+          "kind": "number",
+          "answer": "1",
+          "tolerance": 0.001,
+          "unit": "",
+          "placeholder": "填整数"
+        }
+      ],
+      "hint": "先把 0.25 化成分数 1/4，再交换分子和分母的位置！",
+      "explanation": "1/5 × 5 = 1，0.25 = 1/4 而 1/4 × 4 = 1，1 × 1 = 1，所以它们的倒数分别是 5、4、1。",
+      "tags": [
+        "倒数"
+      ],
+      "enabled": true,
+      "unitId": "u3_frac_mul"
+    },
+    {
+      "id": "g5b_math_u3_03",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "easy",
+      "type": "true_false",
+      "minThinkSec": 2.5,
+      "prompt": "判断对错：1 的倒数是 1，0 的倒数是 0。",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "错误",
+      "hint": "0 乘任何数都等于多少？能不能等于 1 呢？",
+      "explanation": "错误！1 × 1 = 1，所以 1 的倒数是 1；但 0 乘任何数都得 0，不可能等于 1，因此 0 没有倒数。",
+      "tags": [
+        "倒数",
+        "概念辨析"
+      ],
+      "enabled": true,
+      "unitId": "u3_frac_mul"
+    },
+    {
+      "id": "g5b_math_u3_10",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "easy",
+      "type": "fill_number",
+      "minThinkSec": 3,
+      "prompt": "先约分再计算：5/12 × 6 = ?（填最简分数或整数）",
+      "answer": "5/2",
+      "tolerance": 0.001,
+      "mustBeSimplified": true,
+      "unit": "",
+      "hint": "6 和分母 12 的最大公因数是 6，先约分能算得又快又准！",
+      "explanation": "6 和 12 同时除以 6 得 1 和 2，所以 5/12 × 6 = 5/2（也可以写成 2 1/2）。",
+      "tags": [
+        "分数乘整数",
+        "先约分再乘"
+      ],
+      "enabled": true,
+      "unitId": "u3_frac_mul"
+    },
+    {
+      "id": "g5b_math_u3_11",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "easy",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "计算分数乘整数：4 × 3/8 = ?（填最简分数或整数，不要写小数）",
+      "answer": "3/2",
+      "tolerance": 0.001,
+      "mustBeSimplified": true,
+      "unit": "",
+      "hint": "整数先和分母约分，再乘分子！",
+      "explanation": "4 和 8 约去 4 得 1 和 2，4 × 3/8 = 3/2。",
+      "tags": [
+        "分数乘整数",
+        "动态模板"
+      ],
+      "template": {
+        "kind": "fraction_mul",
+        "promptTemplate": "计算分数乘整数：{n} × {a}/{d1} = ?（填最简分数或整数，不要写小数）",
+        "explanationTemplate": "先约分再相乘：{n} × {a}/{d1} = {ans}。",
+        "params": {
+          "mode": 1
+        }
+      },
+      "enabled": true,
+      "unitId": "u3_frac_mul"
+    },
+    {
+      "id": "g5b_math_u3_12",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 2.5,
+      "prompt": "不计算直接比较大小，在横线上填 ＞、＜ 或 =：5/7 × 3/4 ______ 5/7",
+      "answer": "＜",
+      "accept": [
+        "<"
+      ],
+      "caseSensitive": false,
+      "ignorePunctuation": false,
+      "inputMode": "math",
+      "hint": "第二个因数 3/4 比 1 大还是比 1 小？",
+      "explanation": "因为 3/4 ＜ 1，一个正数乘小于 1 的数，积小于原数，所以 5/7 × 3/4 ＜ 5/7。",
+      "tags": [
+        "积与因数关系",
+        "符号填空"
+      ],
+      "enabled": true,
+      "unitId": "u3_frac_mul"
+    },
+    {
+      "id": "g5b_math_u3_13",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "easy",
+      "type": "multi_blank",
+      "minThinkSec": 4,
+      "prompt": "倒数专项：请依次写出假分数 5/3、带分数 2 1/2 和小数 0.125 的倒数。（可填分数或小数）",
+      "blanks": [
+        {
+          "label": "5/3的倒数",
+          "kind": "number",
+          "answer": "3/5",
+          "tolerance": 0.001,
+          "unit": "",
+          "placeholder": "填分数或小数"
+        },
+        {
+          "label": "2 1/2的倒数",
+          "kind": "number",
+          "answer": "2/5",
+          "tolerance": 0.001,
+          "unit": "",
+          "placeholder": "填分数或小数"
+        },
+        {
+          "label": "0.125的倒数",
+          "kind": "number",
+          "answer": "8",
+          "tolerance": 0.001,
+          "unit": "",
+          "placeholder": "填整数"
+        }
+      ],
+      "hint": "先把带分数 2 1/2 化成假分数 5/2，把小数 0.125 化成分数 1/8，再颠倒分子和分母！",
+      "explanation": "5/3 的倒数是 3/5（0.6）；2 1/2 = 5/2，倒数是 2/5（0.4）；0.125 = 1/8，倒数是 8。",
+      "tags": [
+        "倒数专项",
+        "带分数与小数倒数"
+      ],
+      "enabled": true,
+      "unitId": "u3_frac_mul"
+    },
+    {
+      "id": "g5b_math_u3_04",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 4,
+      "prompt": "计算分数乘法：2/3 × 3/8 = ?（填最简分数或整数，不要写小数）",
+      "answer": "1/4",
+      "tolerance": 0.001,
+      "mustBeSimplified": true,
+      "unit": "",
+      "hint": "分数乘分数：分子乘分子、分母乘分母，能交叉约分的一定要先约分哦！",
+      "explanation": "分子相乘作分子、分母相乘作分母，约分到最简：2/3 × 3/8 = 6/24 = 1/4。",
+      "tags": [
+        "分数乘分数",
+        "约分",
+        "动态模板"
+      ],
+      "enabled": true,
+      "template": {
+        "kind": "fraction_mul",
+        "promptTemplate": "计算分数乘法：{a}/{d1} × {b}/{d2} = ?（填最简分数或整数，不要写小数）",
+        "explanationTemplate": "分子相乘作分子、分母相乘作分母，约分到最简：{a}/{d1} × {b}/{d2} = {ans}。",
+        "params": {
+          "mode": 0
+        }
+      },
+      "unitId": "u3_frac_mul"
+    },
+    {
+      "id": "g5b_math_u3_05",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 4,
+      "prompt": "深圳书城一套《自然博物志》原价 120 元，周末“八折”促销，现价是多少元？（直接填数字）",
+      "answer": "96",
+      "tolerance": 0.001,
+      "unit": "元",
+      "hint": "“八折”表示现价是原价的十分之八（8/10），用原价 × 8/10！",
+      "explanation": "八折就是现价 = 原价 × 8/10 = 120 × 8/10 = 96（元）。",
+      "tags": [
+        "打折问题",
+        "分数乘法应用题"
+      ],
+      "enabled": true,
+      "unitId": "u3_frac_mul"
+    },
+    {
+      "id": "g5b_math_u3_06",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "multi_choice",
+      "minThinkSec": 4.5,
+      "prompt": "下面哪些算式的积小于 3/4？（选出全部正确项）",
+      "options": [
+        "3/4 × 2/5",
+        "3/4 × 4/3",
+        "3/4 × 5/6",
+        "3/4 × 3/2"
+      ],
+      "answers": [
+        "3/4 × 2/5",
+        "3/4 × 5/6"
+      ],
+      "hint": "一个正数乘小于 1 的数，积比原数小；乘大于 1 的数，积比原数大！",
+      "explanation": "2/5 ＜ 1、5/6 ＜ 1，所以 3/4 × 2/5 = 3/10 ＜ 3/4，3/4 × 5/6 = 5/8 ＜ 3/4；而 4/3 ＞ 1、3/2 ＞ 1，它们的积都大于 3/4。",
+      "tags": [
+        "积与因数大小关系",
+        "分数乘法"
+      ],
+      "enabled": true,
+      "unitId": "u3_frac_mul"
+    },
+    {
+      "id": "g5b_math_u3_14",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 4,
+      "prompt": "计算分数乘分数：3/5 × 5/9 = ?（填最简分数或整数，不要写小数）",
+      "answer": "1/3",
+      "tolerance": 0.001,
+      "mustBeSimplified": true,
+      "unit": "",
+      "hint": "交叉约分！分子的 5 和分母的 5、分子的 3 和分母的 9 都可以先约掉哦！",
+      "explanation": "交叉约分得 (3/9) × (5/5) = 1/3 × 1 = 1/3。",
+      "tags": [
+        "分数乘分数",
+        "交叉约分",
+        "动态模板"
+      ],
+      "template": {
+        "kind": "fraction_mul",
+        "promptTemplate": "计算分数乘分数：{a}/{d1} × {b}/{d2} = ?（填最简分数或整数，不要写小数）",
+        "explanationTemplate": "先交叉约分再相乘，最简结果：{a}/{d1} × {b}/{d2} = {ans}。",
+        "params": {
+          "mode": 0
+        }
+      },
+      "enabled": true,
+      "unitId": "u3_frac_mul"
+    },
+    {
+      "id": "g5b_math_u3_15",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 4,
+      "prompt": "交叉约分计算：7/15 × 5/14 = ?（填最简分数）",
+      "answer": "1/6",
+      "tolerance": 0.001,
+      "mustBeSimplified": true,
+      "unit": "",
+      "hint": "7 和 14 约去 7，5 和 15 约去 5！",
+      "explanation": "7/14 约成 1/2，5/15 约成 1/3，1/2 × 1/3 = 1/6。",
+      "tags": [
+        "交叉约分",
+        "分数乘分数"
+      ],
+      "enabled": true,
+      "unitId": "u3_frac_mul"
+    },
+    {
+      "id": "g5b_math_u3_16",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "true_false",
+      "minThinkSec": 3,
+      "prompt": "判断对错：真分数的倒数一定大于 1，大于 1 的假分数的倒数一定小于 1。",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "正确",
+      "hint": "分子小于分母的真分数颠倒过来后，分子就大于分母了！",
+      "explanation": "正确！如 2/3 的倒数是 3/2 ＞ 1；大于 1 的假分数（如 5/4）颠倒后是 4/5 ＜ 1（注意只有等于 1 的假分数 1/1 倒数才等于 1）。",
+      "tags": [
+        "倒数性质",
+        "概念辨析"
+      ],
+      "enabled": true,
+      "unitId": "u3_frac_mul"
+    },
+    {
+      "id": "g5b_math_u3_17",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 4.5,
+      "prompt": "一个篮球原价 150 元，体育馆“七折”促销，买一个篮球比原价便宜了多少元？（直接填数字）",
+      "answer": "45",
+      "tolerance": 0.001,
+      "unit": "元",
+      "hint": "注意题目问的是“便宜了多少元”，而不是现价哦！七折表示便宜了原价的 3/10。",
+      "explanation": "现价 150 × 7/10 = 105（元），便宜了 150 − 105 = 45（元）；也可以直接算 150 × (1 − 7/10) = 45（元）。",
+      "tags": [
+        "打折问题",
+        "审题陷阱"
+      ],
+      "enabled": true,
+      "unitId": "u3_frac_mul"
+    },
+    {
+      "id": "g5b_math_u3_18",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 4.5,
+      "prompt": "校园合唱队有女生 36 人，男生人数比女生少 1/4。男生有多少人？（直接填数字）",
+      "answer": "27",
+      "tolerance": 0.001,
+      "unit": "人",
+      "hint": "先求男生比女生少多少人：36 × 1/4，再用女生人数减去它！",
+      "explanation": "男生人数 = 36 × (1 − 1/4) = 36 × 3/4 = 27（人）。",
+      "tags": [
+        "比一个数少几分之几",
+        "分数乘法应用题"
+      ],
+      "enabled": true,
+      "unitId": "u3_frac_mul"
+    },
+    {
+      "id": "g5b_math_u3_19",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 4.5,
+      "prompt": "用乘法分配律简便计算：(1/4 + 1/6) × 12 = ?（直接填数字）",
+      "answer": "5",
+      "tolerance": 0.001,
+      "mustBeSimplified": true,
+      "unit": "",
+      "hint": "把 12 分别乘括号里的 1/4 和 1/6，再把两个积相加！",
+      "explanation": "1/4 × 12 + 1/6 × 12 = 3 + 2 = 5。",
+      "tags": [
+        "乘法分配律",
+        "简便运算"
+      ],
+      "enabled": true,
+      "unitId": "u3_frac_mul"
+    },
+    {
+      "id": "g5b_math_u3_07",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 6,
+      "prompt": "一本科技画册共 120 页，小明第一天看了全书的 1/3，第二天看了剩下的 1/2，还剩多少页没看？（直接填数字）",
+      "answer": "40",
+      "tolerance": 0.001,
+      "unit": "页",
+      "hint": "注意！第二天看的是“剩下的 1/2”，先算出第一天看完还剩多少页！",
+      "explanation": "第一天看了 120 × 1/3 = 40（页），剩下 120 − 40 = 80（页）；第二天看了 80 × 1/2 = 40（页），还剩 80 − 40 = 40（页）。",
+      "tags": [
+        "求一个数的几分之几",
+        "两步应用题"
+      ],
+      "enabled": true,
+      "unitId": "u3_frac_mul"
+    },
+    {
+      "id": "g5b_math_u3_20",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 5.5,
+      "prompt": "一根绳子长 48 m，第一次用去全长的 3/8，第二次用去第一次的 2/3。第二次用去多少 m？（直接填数字）",
+      "answer": "12",
+      "tolerance": 0.001,
+      "unit": "m",
+      "hint": "这是连续求一个数的几分之几：先算第一次用去 48 × 3/8，再乘 2/3！",
+      "explanation": "48 × 3/8 = 18（m），18 × 2/3 = 12（m）。",
+      "tags": [
+        "连续求一个数的几分之几"
+      ],
+      "enabled": true,
+      "unitId": "u3_frac_mul"
+    },
+    {
+      "id": "g5b_math_u3_21",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 5.5,
+      "prompt": "一款蓝牙耳机原价 200 元，商场先打“八折”，持会员卡还能在折后价基础上再打“九折”。用会员卡买这款耳机需要多少元？（直接填数字）",
+      "answer": "144",
+      "tolerance": 0.001,
+      "unit": "元",
+      "hint": "折上折不是直接相加减，而是连续相乘：200 × 8/10 × 9/10！",
+      "explanation": "先打八折：200 × 8/10 = 160（元）；再打九折：160 × 9/10 = 144（元）。",
+      "tags": [
+        "折上折",
+        "连乘应用题"
+      ],
+      "enabled": true,
+      "unitId": "u3_frac_mul"
+    },
+    {
+      "id": "g5b_math_u3_22",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 6,
+      "prompt": "深圳果园昨天采摘荔枝 80 kg，今天比昨天多采摘了 1/5。这两天一共采摘荔枝多少 kg？（直接填数字）",
+      "answer": "176",
+      "tolerance": 0.001,
+      "unit": "kg",
+      "hint": "先算出今天采摘多少 kg：80 × (1 + 1/5)，再加上昨天的 80 kg！",
+      "explanation": "今天采摘 80 × (1 + 1/5) = 80 × 6/5 = 96（kg），两天共采摘 80 + 96 = 176（kg）。",
+      "tags": [
+        "比一个数多几分之几",
+        "两步应用题"
+      ],
+      "enabled": true,
+      "unitId": "u3_frac_mul"
+    },
+    {
+      "id": "g5b_math_u3_23",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "multi_choice",
+      "minThinkSec": 5.5,
+      "prompt": "下面哪些算式的结果与 18 × (5/6 − 1/9) 相等？（选出全部正确项）",
+      "options": [
+        "18 × 5/6 − 18 × 1/9",
+        "18 × 13/18",
+        "18 × 5/6 − 1/9",
+        "18 × 5/6 + 18 × 1/9"
+      ],
+      "answers": [
+        "18 × 5/6 − 18 × 1/9",
+        "18 × 13/18"
+      ],
+      "hint": "既可以运用乘法分配律展开，也可以先通分算括号里的 5/6 − 1/9！",
+      "explanation": "展开得 18 × 5/6 − 18 × 1/9 = 15 − 2 = 13；先通分括号里得 15/18 − 2/18 = 13/18，再乘 18 也是 13。",
+      "tags": [
+        "乘法分配律",
+        "等价算式"
+      ],
+      "enabled": true,
+      "unitId": "u3_frac_mul"
+    },
+    {
+      "id": "g5b_math_u3_24",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "order_tokens",
+      "minThinkSec": 4.5,
+      "prompt": "请将下列算式按积【从小到大】的顺序排列。",
+      "tokens": [
+        "12 × 2/3",
+        "12 × 1",
+        "12 × 7/6",
+        "12 × 3/2"
+      ],
+      "orderMode": "sequence",
+      "hint": "第一个因数都是 12，比较第二个因数的大小就可以排好序啦！",
+      "explanation": "因为 2/3 ＜ 1 ＜ 7/6 ＜ 3/2，所以积依次为 8 ＜ 12 ＜ 14 ＜ 18。",
+      "tags": [
+        "积与因数关系",
+        "排序"
+      ],
+      "enabled": true,
+      "unitId": "u3_frac_mul"
+    },
+    {
+      "id": "g5b_math_u4_01",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 2.5,
+      "prompt": "计量一瓶眼药水的容积，通常选用的单位是______（填 mL 或 L）。",
+      "answer": "mL",
+      "accept": [
+        "ml",
+        "毫升"
+      ],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "text",
+      "hint": "想一想一瓶大瓶矿泉水大约是 1.5 L，眼药水很小，只有几毫升哦！",
+      "explanation": "眼药水容积很小，通常用毫升（mL）作单位，一瓶一般约 5～15 mL。",
+      "tags": [
+        "容积单位"
+      ],
+      "enabled": true,
+      "unitId": "u4_cuboid_2"
+    },
+    {
+      "id": "g5b_math_u4_02",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "easy",
+      "type": "multi_blank",
+      "minThinkSec": 4.5,
+      "prompt": "完成下面的体积与容积单位换算。",
+      "blanks": [
+        {
+          "label": "3.5 m³ =",
+          "kind": "number",
+          "answer": "3500",
+          "tolerance": 0.001,
+          "unit": "dm³",
+          "placeholder": "填数字"
+        },
+        {
+          "label": "450 cm³ =",
+          "kind": "number",
+          "answer": "0.45",
+          "tolerance": 0.001,
+          "unit": "dm³",
+          "placeholder": "填小数"
+        },
+        {
+          "label": "2.4 L =",
+          "kind": "number",
+          "answer": "2400",
+          "tolerance": 0.001,
+          "unit": "mL",
+          "placeholder": "填数字"
+        }
+      ],
+      "hint": "相邻两个体积（或容积）单位之间的进率都是 1000！大单位化小单位乘 1000，小化大除以 1000。",
+      "explanation": "3.5 × 1000 = 3500（dm³）；450 ÷ 1000 = 0.45（dm³）；2.4 × 1000 = 2400（mL）。",
+      "tags": [
+        "体积单位换算",
+        "容积单位换算"
+      ],
+      "enabled": true,
+      "unitId": "u4_cuboid_2"
+    },
+    {
+      "id": "g5b_math_u4_03",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "easy",
+      "type": "order_tokens",
+      "minThinkSec": 4,
+      "prompt": "请将下列体积或容积按【从小到大】的顺序排列。",
+      "tokens": [
+        "500 mL",
+        "0.8 L",
+        "1.2 dm³",
+        "2000 cm³"
+      ],
+      "orderMode": "sequence",
+      "hint": "牢记 1 L = 1 dm³ = 1000 mL = 1000 cm³，全部统一成 mL 再排！",
+      "explanation": "500 mL ＜ 0.8 L（800 mL）＜ 1.2 dm³（1200 mL）＜ 2000 cm³（2000 mL）。",
+      "tags": [
+        "体积单位比较",
+        "排序"
+      ],
+      "enabled": true,
+      "unitId": "u4_cuboid_2"
+    },
+    {
+      "id": "g5b_math_u4_10",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "easy",
+      "type": "multi_blank",
+      "minThinkSec": 3.5,
+      "prompt": "复名数换算：3.05 m³ 等于多少 m³ 多少 dm³？",
+      "blanks": [
+        {
+          "label": "m³部分",
+          "kind": "number",
+          "answer": "3",
+          "tolerance": 0.001,
+          "unit": "m³",
+          "placeholder": "填整数"
+        },
+        {
+          "label": "dm³部分",
+          "kind": "number",
+          "answer": "50",
+          "tolerance": 0.001,
+          "unit": "dm³",
+          "placeholder": "填整数"
+        }
+      ],
+      "hint": "整数部分就是 3 m³，小数部分 0.05 m³ × 1000 换成 dm³！（别错写成 5 哦！）",
+      "explanation": "1 m³ = 1000 dm³，0.05 × 1000 = 50（dm³），所以 3.05 m³ = 3 m³ 50 dm³。",
+      "tags": [
+        "复名数换算",
+        "易错题"
+      ],
+      "enabled": true,
+      "unitId": "u4_cuboid_2"
+    },
+    {
+      "id": "g5b_math_u4_11",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 2.5,
+      "prompt": "一间标准小学教室的内部空间体积大约是 160 ______（填 m³、dm³ 或 cm³）。",
+      "answer": "m³",
+      "accept": [
+        "立方米"
+      ],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "text",
+      "hint": "想一想教室长约 8 m、宽约 6 m、高约 3.3 m，乘起来大约是多少？",
+      "explanation": "8 × 6 × 3.3 ≈ 158.4，所以教室体积通常用立方米（m³）作单位。",
+      "tags": [
+        "体积单位选择"
+      ],
+      "enabled": true,
+      "unitId": "u4_cuboid_2"
+    },
+    {
+      "id": "g5b_math_u4_12",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "easy",
+      "type": "true_false",
+      "minThinkSec": 3,
+      "prompt": "判断对错：同一只有厚度的木箱，从外面量得的体积通常大于从里面量得的容积。",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "正确",
+      "hint": "木板本身也有厚度，占了一部分体积！",
+      "explanation": "正确！计算体积从容器外面测量长宽高，计算容积要从容器里面测量，所以体积一般大于容积。",
+      "tags": [
+        "体积与容积辨析"
+      ],
+      "enabled": true,
+      "unitId": "u4_cuboid_2"
+    },
+    {
+      "id": "g5b_math_u4_13",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "easy",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "如图，一个长方体文具盒长 6 cm、宽 5 cm、高 3 cm，它的体积是多少 cm³？（直接填数字）",
+      "answer": "90",
+      "tolerance": 0.001,
+      "unit": "cm³",
+      "hint": "V = 长 × 宽 × 高 = 底面积 × 高。",
+      "explanation": "底面积 S = 6 × 5 = 30（cm²），体积 V = 30 × 3 = 90（cm³）。",
+      "tags": [
+        "长方体体积",
+        "读图题",
+        "动态模板"
+      ],
+      "figure": {
+        "kind": "cuboid",
+        "length": 6,
+        "width": 5,
+        "height": 3,
+        "openTop": false,
+        "unit": "cm"
+      },
+      "template": {
+        "kind": "cuboid_volume",
+        "promptTemplate": "如图，一个长方体文具盒长 {l} cm、宽 {w} cm、高 {h} cm，它的体积是多少 cm³？（直接填数字）",
+        "explanationTemplate": "底面积 S = {l} × {w} = {baseArea}（cm²），体积 V = {baseArea} × {h} = {ans}（cm³）。",
+        "params": {
+          "minLen": 3,
+          "maxLen": 8
+        }
+      },
+      "enabled": true,
+      "unitId": "u4_cuboid_2"
+    },
+    {
+      "id": "g5b_math_u4_04",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 4,
+      "prompt": "如图，一个长方体木块长 8 cm、宽 5 cm、高 4 cm，它的体积是多少 cm³？（直接填数字）",
+      "answer": "160",
+      "tolerance": 0.001,
+      "unit": "cm³",
+      "hint": "长方体体积 V = abh = 底面积 × 高！",
+      "explanation": "先算底面积 S = 8 × 5 = 40（cm²），再算体积 V = Sh = 40 × 4 = 160（cm³）。",
+      "tags": [
+        "长方体体积",
+        "读图题",
+        "动态模板"
+      ],
+      "figure": {
+        "kind": "cuboid",
+        "length": 8,
+        "width": 5,
+        "height": 4,
+        "openTop": false,
+        "unit": "cm"
+      },
+      "enabled": true,
+      "template": {
+        "kind": "cuboid_volume",
+        "promptTemplate": "如图，一个长方体木块长 {l} cm、宽 {w} cm、高 {h} cm，它的体积是多少 cm³？（直接填数字）",
+        "explanationTemplate": "先算底面积 S = {l} × {w} = {baseArea}（cm²），再算体积 V = Sh = {baseArea} × {h} = {ans}（cm³）。",
+        "params": {
+          "minLen": 2,
+          "maxLen": 9
+        }
+      },
+      "unitId": "u4_cuboid_2"
+    },
+    {
+      "id": "g5b_math_u4_05",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "一个正方体礼品盒的棱长是 5 dm，它的体积是多少 dm³？（直接填数字）",
+      "answer": "125",
+      "tolerance": 0.001,
+      "unit": "dm³",
+      "hint": "正方体体积公式 V = a × a × a，别算成 5 × 3 哦！",
+      "explanation": "V = a³ = 5 × 5 × 5 = 125（dm³）。",
+      "tags": [
+        "正方体体积"
+      ],
+      "enabled": true,
+      "unitId": "u4_cuboid_2"
+    },
+    {
+      "id": "g5b_math_u4_06",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "true_false",
+      "minThinkSec": 3,
+      "prompt": "判断对错：棱长是 6 cm 的正方体，它的表面积和体积相等。",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "错误",
+      "hint": "表面积的单位是 cm²，体积的单位是 cm³，它们能直接画等号吗？",
+      "explanation": "错误！棱长 6 cm 的正方体表面积是 216 cm²，体积是 216 cm³，虽然数值都是 216，但单位和意义完全不同，不能比较大小或说“相等”。",
+      "tags": [
+        "表面积与体积辨析",
+        "易错题"
+      ],
+      "enabled": true,
+      "unitId": "u4_cuboid_2"
+    },
+    {
+      "id": "g5b_math_u4_14",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "multi_blank",
+      "minThinkSec": 4.5,
+      "prompt": "把一个正方体的棱长扩大到原来的 3 倍，它的表面积扩大到原来的几倍？体积扩大到原来的几倍？",
+      "blanks": [
+        {
+          "label": "表面积扩大",
+          "kind": "number",
+          "answer": "9",
+          "tolerance": 0.001,
+          "unit": "倍",
+          "placeholder": "填整数"
+        },
+        {
+          "label": "体积扩大",
+          "kind": "number",
+          "answer": "27",
+          "tolerance": 0.001,
+          "unit": "倍",
+          "placeholder": "填整数"
+        }
+      ],
+      "hint": "棱长扩大 k 倍，表面积扩大 k × k 倍，体积扩大 k × k × k 倍！",
+      "explanation": "3 × 3 = 9，表面积扩大到原来的 9 倍；3 × 3 × 3 = 27，体积扩大到原来的 27 倍。",
+      "tags": [
+        "棱长倍增规律",
+        "易错题"
+      ],
+      "enabled": true,
+      "unitId": "u4_cuboid_2"
+    },
+    {
+      "id": "g5b_math_u4_15",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 4,
+      "prompt": "如图，一个长方体石块长 9 cm、宽 4 cm、高 5 cm，它的体积是多少 cm³？（直接填数字）",
+      "answer": "180",
+      "tolerance": 0.001,
+      "unit": "cm³",
+      "hint": "先算底面积 9 × 4，再乘高 5。",
+      "explanation": "底面积 S = 9 × 4 = 36（cm²），体积 V = 36 × 5 = 180（cm³）。",
+      "tags": [
+        "长方体体积",
+        "读图题",
+        "动态模板"
+      ],
+      "figure": {
+        "kind": "cuboid",
+        "length": 9,
+        "width": 4,
+        "height": 5,
+        "openTop": false,
+        "unit": "cm"
+      },
+      "template": {
+        "kind": "cuboid_volume",
+        "promptTemplate": "如图，一个长方体石块长 {l} cm、宽 {w} cm、高 {h} cm，它的体积是多少 cm³？（直接填数字）",
+        "explanationTemplate": "底面积 S = {l} × {w} = {baseArea}（cm²），体积 V = {baseArea} × {h} = {ans}（cm³）。",
+        "params": {
+          "minLen": 4,
+          "maxLen": 10
+        }
+      },
+      "enabled": true,
+      "unitId": "u4_cuboid_2"
+    },
+    {
+      "id": "g5b_math_u4_16",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 4.5,
+      "prompt": "一根长方体水泥柱的横截面积是 12 dm²，长 2.5 m。这根水泥柱的体积是多少 dm³？（直接填数字）",
+      "answer": "300",
+      "tolerance": 0.001,
+      "unit": "dm³",
+      "hint": "先统一单位！把 2.5 m 换成 25 dm，再用 V = 横截面积 × 长。",
+      "explanation": "2.5 m = 25 dm，V = Sh = 12 × 25 = 300（dm³）。",
+      "tags": [
+        "V=Sh",
+        "单位统一"
+      ],
+      "enabled": true,
+      "unitId": "u4_cuboid_2"
+    },
+    {
+      "id": "g5b_math_u4_17",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 4,
+      "prompt": "一个长方体油箱从里面量长 5 dm、宽 4 dm、高 3 dm，这个油箱最多能装多少 L 汽油？（直接填数字）",
+      "answer": "60",
+      "tolerance": 0.001,
+      "unit": "L",
+      "hint": "算出容积有多少 dm³，记住 1 dm³ = 1 L！",
+      "explanation": "V = 5 × 4 × 3 = 60（dm³）= 60（L）。",
+      "tags": [
+        "容积计算",
+        "dm³与L"
+      ],
+      "enabled": true,
+      "unitId": "u4_cuboid_2"
+    },
+    {
+      "id": "g5b_math_u4_18",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 3,
+      "prompt": "把一块长方体橡皮泥重新捏成一个正方体（没有浪费），下面哪一项一定没有变化？",
+      "options": [
+        "它的总体积",
+        "它的表面积",
+        "它的棱长和",
+        "它的底面积"
+      ],
+      "answer": "它的总体积",
+      "hint": "橡皮泥还是那么多橡皮泥，所占空间的大小变了吗？",
+      "explanation": "等积变形中，物体的形状改变导致表面积、棱长和、底面积都会变，只有总体积一定不变。",
+      "tags": [
+        "等积变形",
+        "概念辨析"
+      ],
+      "enabled": true,
+      "unitId": "u4_cuboid_2"
+    },
+    {
+      "id": "g5b_math_u4_07",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 6,
+      "prompt": "一个从里面量长 20 cm、宽 10 cm 的长方体水槽装着水，水深 8 cm。把一块石头完全浸没在水中（水未溢出），水面上升到了 10 cm。这块石头的体积是多少 cm³？（直接填数字）",
+      "answer": "400",
+      "tolerance": 0.001,
+      "unit": "cm³",
+      "hint": "排水法：石头的体积 = 上升部分水的体积 = 长 × 宽 × 水面上升的高度！",
+      "explanation": "水面上升高度 = 10 − 8 = 2（cm），石头体积 = 20 × 10 × 2 = 400（cm³）。",
+      "tags": [
+        "排水法",
+        "不规则物体体积"
+      ],
+      "enabled": true,
+      "unitId": "u4_cuboid_2"
+    },
+    {
+      "id": "g5b_math_u4_08",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 6,
+      "prompt": "把 7.2 L 果汁全部倒入一个底面积是 12 dm² 的长方体容器里（未溢出），容器内果汁深多少 cm？（直接填数字）",
+      "answer": "6",
+      "tolerance": 0.001,
+      "unit": "cm",
+      "hint": "先记住 7.2 L = 7.2 dm³，用 h = V ÷ S 算出多少 dm，最后别忘了换算成 cm！",
+      "explanation": "7.2 L = 7.2 dm³，果汁深度 h = 7.2 ÷ 12 = 0.6（dm），0.6 dm = 6 cm。",
+      "tags": [
+        "容积",
+        "V=Sh",
+        "单位换算"
+      ],
+      "enabled": true,
+      "unitId": "u4_cuboid_2"
+    },
+    {
+      "id": "g5b_math_u4_19",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 5.5,
+      "prompt": "把一块棱长 6 cm 的正方体铁块熔铸成一个长 9 cm、宽 4 cm 的长方体铁块（损耗忽略），这个长方体铁块的高是多少 cm？（直接填数字）",
+      "answer": "6",
+      "tolerance": 0.001,
+      "unit": "cm",
+      "hint": "熔铸前后体积不变！先算正方体体积 6×6×6，再除以长方体底面积 9×4。",
+      "explanation": "铁块体积 = 6 × 6 × 6 = 216（cm³），长方体底面积 = 9 × 4 = 36（cm²），高 = 216 ÷ 36 = 6（cm）。",
+      "tags": [
+        "等积变形",
+        "熔铸问题"
+      ],
+      "enabled": true,
+      "unitId": "u4_cuboid_2"
+    },
+    {
+      "id": "g5b_math_u4_20",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 6,
+      "prompt": "一个正方体玻璃缸从里面量棱长 10 cm，缸里装有 800 mL 水。放入一块铁块完全浸没后，溢出了 120 mL 水。这块铁块的体积是多少 cm³？（直接填数字）",
+      "answer": "320",
+      "tolerance": 0.001,
+      "unit": "cm³",
+      "hint": "铁块体积 = 缸里原来空余的容积 + 溢出水的体积！",
+      "explanation": "鱼缸总容积 = 10 × 10 × 10 = 1000（cm³），空余容积 = 1000 − 800 = 200（cm³），铁块体积 = 200 + 120 = 320（cm³）。",
+      "tags": [
+        "排水法",
+        "溢水问题"
+      ],
+      "enabled": true,
+      "unitId": "u4_cuboid_2"
+    },
+    {
+      "id": "g5b_math_u4_21",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 6,
+      "prompt": "一个从里面量长 9 cm、宽 6 cm、高 5 cm 的长方体纸盒，最多能放多少个棱长是 2 cm 的小正方体木块？（直接填数字）",
+      "answer": "24",
+      "tolerance": 0.001,
+      "unit": "个",
+      "hint": "千万别直接用大体积除以小体积！要分别看长、宽、高方向各能完整摆几个。",
+      "explanation": "长方向 9 ÷ 2 = 4（个）……1 cm，宽方向 6 ÷ 2 = 3（个），高方向 5 ÷ 2 = 2（层）……1 cm。最多能放 4 × 3 × 2 = 24（个）。",
+      "tags": [
+        "装箱问题",
+        "经典易错题"
+      ],
+      "enabled": true,
+      "unitId": "u4_cuboid_2"
+    },
+    {
+      "id": "g5b_math_u4_22",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 6,
+      "prompt": "一个有盖长方体木盒，从外面量长 22 cm、宽 12 cm、高 12 cm，木板厚度是 1 cm。这个木盒的容积是多少 cm³？（直接填数字）",
+      "answer": "2000",
+      "tolerance": 0.001,
+      "unit": "cm³",
+      "hint": "有盖木盒前后、左右、上下两面都有木板，长宽高各要减去 2 个木板厚度！",
+      "explanation": "内部长 22 − 2 = 20（cm），宽 12 − 2 = 10（cm），高 12 − 2 = 10（cm）。容积 = 20 × 10 × 10 = 2000（cm³）。",
+      "tags": [
+        "容积计算",
+        "壁厚陷阱"
+      ],
+      "enabled": true,
+      "unitId": "u4_cuboid_2"
+    },
+    {
+      "id": "g5b_math_u4_23",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "order_tokens",
+      "minThinkSec": 5,
+      "prompt": "请将下列体积或容积按【从大到小】的顺序排列。",
+      "tokens": [
+        "3.05 m³",
+        "350 dm³",
+        "30 L",
+        "3500 cm³"
+      ],
+      "orderMode": "sequence",
+      "hint": "全部换算成 L（dm³）：1 m³ = 1000 dm³，1 L = 1 dm³，1000 cm³ = 1 dm³。",
+      "explanation": "3.05 m³（3050 L）＞ 350 dm³（350 L）＞ 30 L ＞ 3500 cm³（3.5 L）。",
+      "tags": [
+        "体积单位比较",
+        "排序"
+      ],
+      "enabled": true,
+      "unitId": "u4_cuboid_2"
+    },
+    {
+      "id": "g5b_math_u5_01",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "easy",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "计算分数除法：4/5 ÷ 2 = ?（填最简分数或整数，不要写小数）",
+      "answer": "2/5",
+      "tolerance": 0.001,
+      "mustBeSimplified": true,
+      "unit": "",
+      "hint": "除以一个不为 0 的整数，等于乘这个整数的倒数，再约分！",
+      "explanation": "分数除以整数等于乘它的倒数：4/5 ÷ 2 = 4/5 × 1/2 = 4/10 = 2/5。",
+      "tags": [
+        "分数除以整数",
+        "动态模板"
+      ],
+      "enabled": true,
+      "template": {
+        "kind": "fraction_div",
+        "promptTemplate": "计算分数除法：{a}/{d1} ÷ {n} = ?（填最简分数或整数，不要写小数）",
+        "explanationTemplate": "除以一个不为 0 的整数，等于乘这个数的倒数并约分：{a}/{d1} ÷ {n} = {ans}。",
+        "params": {
+          "mode": 0
+        }
+      },
+      "unitId": "u5_frac_div"
+    },
+    {
+      "id": "g5b_math_u5_02",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "easy",
+      "type": "true_false",
+      "minThinkSec": 2.5,
+      "prompt": "判断对错：一个数除以一个不为 0 的数，等于乘这个数的倒数。",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "正确",
+      "hint": "回想一下分数除法计算法则，“不为 0”这个条件写全了吗？",
+      "explanation": "正确！因为 0 没有倒数，所以加上“不为 0”后，除法转化成乘倒数的法则是完全正确的。",
+      "tags": [
+        "分数除法法则"
+      ],
+      "enabled": true,
+      "unitId": "u5_frac_div"
+    },
+    {
+      "id": "g5b_math_u5_03",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "easy",
+      "type": "choice",
+      "minThinkSec": 3,
+      "prompt": "算式 5/6 ÷ 3/4 与下面哪个算式的结果相等？",
+      "options": [
+        "5/6 × 4/3",
+        "6/5 × 3/4",
+        "5/6 × 3/4",
+        "6/5 × 4/3"
+      ],
+      "answer": "5/6 × 4/3",
+      "hint": "被除数不变，除号变乘号，只把除数变成它的倒数哦！",
+      "explanation": "5/6 不变，除号变乘号，除数 3/4 的倒数是 4/3，因此 5/6 ÷ 3/4 = 5/6 × 4/3。",
+      "tags": [
+        "分数除法转化"
+      ],
+      "enabled": true,
+      "unitId": "u5_frac_div"
+    },
+    {
+      "id": "g5b_math_u5_10",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "easy",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "计算整数除以分数：6 ÷ 2/3 = ?（填最简分数或整数，不要写小数）",
+      "answer": "9",
+      "tolerance": 0.001,
+      "mustBeSimplified": true,
+      "unit": "",
+      "hint": "整数不变，÷ 变成 ×，乘以除数的倒数并约分！",
+      "explanation": "整数除以分数等于乘这个分数的倒数：6 ÷ 2/3 = 6 × 3/2 = 9。",
+      "tags": [
+        "整数除以分数",
+        "动态模板"
+      ],
+      "template": {
+        "kind": "fraction_div",
+        "promptTemplate": "计算整数除以分数：{n} ÷ {a}/{d1} = ?（填最简分数或整数，不要写小数）",
+        "explanationTemplate": "除以一个分数等于乘它的倒数并约分：{n} ÷ {a}/{d1} = {ans}。",
+        "params": {
+          "mode": 2
+        }
+      },
+      "enabled": true,
+      "unitId": "u5_frac_div"
+    },
+    {
+      "id": "g5b_math_u5_11",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 2.5,
+      "prompt": "不计算直接比较大小，在横线上填 ＞、＜ 或 =：3/7 ÷ 2/5 ______ 3/7",
+      "answer": "＞",
+      "accept": [
+        ">"
+      ],
+      "caseSensitive": false,
+      "ignorePunctuation": false,
+      "inputMode": "math",
+      "hint": "除数 2/5 是小于 1 的真分数，越除结果越怎样？",
+      "explanation": "因为 0 ＜ 2/5 ＜ 1，一个正数除以小于 1 的正数，商大于被除数，所以 3/7 ÷ 2/5 ＞ 3/7。",
+      "tags": [
+        "商与被除数关系",
+        "符号填空"
+      ],
+      "enabled": true,
+      "unitId": "u5_frac_div"
+    },
+    {
+      "id": "g5b_math_u5_12",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "easy",
+      "type": "true_false",
+      "minThinkSec": 2.5,
+      "prompt": "判断对错：一个大于 0 的数除以一个真分数，所得的商一定小于原数。",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "错误",
+      "hint": "举个例子算算：1 ÷ 1/2 等于多少？比 1 大还是小？",
+      "explanation": "错误！真分数小于 1 且大于 0，除以真分数等于乘大于 1 的数，商一定大于原数（如 1 ÷ 1/2 = 2 ＞ 1）。",
+      "tags": [
+        "商与被除数关系",
+        "错题判断"
+      ],
+      "enabled": true,
+      "unitId": "u5_frac_div"
+    },
+    {
+      "id": "g5b_math_u5_04",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 4.5,
+      "prompt": "计算分数除法：2/3 ÷ 4/9 = ?（填最简分数或整数，不要写小数）",
+      "answer": "3/2",
+      "tolerance": 0.001,
+      "mustBeSimplified": true,
+      "unit": "",
+      "hint": "把 ÷ 变成 ×，后面的分数分子分母颠倒位置，先约分再计算！",
+      "explanation": "乘除数的倒数并约分：2/3 ÷ 4/9 = 2/3 × 9/4 = 18/12 = 3/2。",
+      "tags": [
+        "分数除以分数",
+        "动态模板"
+      ],
+      "enabled": true,
+      "template": {
+        "kind": "fraction_div",
+        "promptTemplate": "计算分数除法：{a}/{d1} ÷ {b}/{d2} = ?（填最简分数或整数，不要写小数）",
+        "explanationTemplate": "乘除数的倒数并约分：{a}/{d1} ÷ {b}/{d2} = {ans}。",
+        "params": {
+          "mode": 1
+        }
+      },
+      "unitId": "u5_frac_div"
+    },
+    {
+      "id": "g5b_math_u5_05",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 4,
+      "prompt": "一根 12 m 长的彩带，每 2/3 m 剪成一段，一共可以剪成多少段？（直接填数字）",
+      "answer": "18",
+      "tolerance": 0.001,
+      "unit": "段",
+      "hint": "求 12 里面有几个 2/3，用除法：12 ÷ 2/3！",
+      "explanation": "段数 = 12 ÷ 2/3 = 12 × 3/2 = 18（段）。",
+      "tags": [
+        "一个数除以分数",
+        "应用题"
+      ],
+      "enabled": true,
+      "unitId": "u5_frac_div"
+    },
+    {
+      "id": "g5b_math_u5_06",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "multi_choice",
+      "minThinkSec": 4.5,
+      "prompt": "下面哪些算式的商大于被除数？（选出全部正确项）",
+      "options": [
+        "5/7 ÷ 2/3",
+        "5/7 ÷ 4/3",
+        "4/9 ÷ 1/2",
+        "4/9 ÷ 5/4"
+      ],
+      "answers": [
+        "5/7 ÷ 2/3",
+        "4/9 ÷ 1/2"
+      ],
+      "hint": "一个正数除以小于 1 的正数，商大于被除数；除以大于 1 的数，商小于被除数！",
+      "explanation": "2/3 ＜ 1、1/2 ＜ 1，所以 5/7 ÷ 2/3 = 15/14 ＞ 5/7，4/9 ÷ 1/2 = 8/9 ＞ 4/9；而 4/3 ＞ 1、5/4 ＞ 1，它们的商都小于被除数。",
+      "tags": [
+        "商与被除数关系",
+        "分数除法"
+      ],
+      "enabled": true,
+      "unitId": "u5_frac_div"
+    },
+    {
+      "id": "g5b_math_u5_07",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "order_tokens",
+      "minThinkSec": 4.5,
+      "prompt": "请将下列算式按计算结果【从小到大】的顺序排列。",
+      "tokens": [
+        "5 ÷ 5/4",
+        "5 ÷ 1",
+        "5 ÷ 2/3",
+        "5 ÷ 1/2"
+      ],
+      "orderMode": "sequence",
+      "hint": "被除数都是 5，除数越小，商越大！",
+      "explanation": "5 ÷ 5/4 = 4 ＜ 5 ÷ 1 = 5 ＜ 5 ÷ 2/3 = 7.5 ＜ 5 ÷ 1/2 = 10。",
+      "tags": [
+        "分数除法",
+        "大小比较",
+        "排序"
+      ],
+      "enabled": true,
+      "unitId": "u5_frac_div"
+    },
+    {
+      "id": "g5b_math_u5_13",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 4,
+      "prompt": "计算分数除以分数：3/5 ÷ 6/7 = ?（填最简分数或整数，不要写小数）",
+      "answer": "7/10",
+      "tolerance": 0.001,
+      "mustBeSimplified": true,
+      "unit": "",
+      "hint": "被除数不变，÷ 变 ×，把 6/7 颠倒成 7/6，先约分再计算！",
+      "explanation": "3/5 ÷ 6/7 = 3/5 × 7/6 = 21/30 = 7/10。",
+      "tags": [
+        "分数除以分数",
+        "动态模板"
+      ],
+      "template": {
+        "kind": "fraction_div",
+        "promptTemplate": "计算分数除以分数：{a}/{d1} ÷ {b}/{d2} = ?（填最简分数或整数，不要写小数）",
+        "explanationTemplate": "把除法转化为乘倒数并约分：{a}/{d1} ÷ {b}/{d2} = {ans}。",
+        "params": {
+          "mode": 1
+        }
+      },
+      "enabled": true,
+      "unitId": "u5_frac_div"
+    },
+    {
+      "id": "g5b_math_u5_14",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 4.5,
+      "prompt": "解分数方程：3/4 x = 9/10，那么 x 等于多少？（填最简分数或最简带分数）",
+      "answer": "6/5",
+      "tolerance": 0.001,
+      "mustBeSimplified": true,
+      "unit": "",
+      "hint": "等式两边同时除以 3/4，也就是同时乘 4/3！",
+      "explanation": "x = 9/10 ÷ 3/4 = 9/10 × 4/3 = 36/30 = 6/5（也可以写成 1 1/5）。",
+      "tags": [
+        "分数除法方程"
+      ],
+      "enabled": true,
+      "unitId": "u5_frac_div"
+    },
+    {
+      "id": "g5b_math_u5_15",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "multi_blank",
+      "minThinkSec": 5,
+      "prompt": "把一根 5/6 m 长的铁丝平均剪成 5 段。请分别求出每段长多少 m，以及每段占全长的几分之几。（均填最简分数）",
+      "blanks": [
+        {
+          "label": "每段长度",
+          "kind": "number",
+          "answer": "1/6",
+          "tolerance": 0.001,
+          "unit": "m",
+          "placeholder": "填最简分数"
+        },
+        {
+          "label": "占全长几分之几",
+          "kind": "number",
+          "answer": "1/5",
+          "tolerance": 0.001,
+          "unit": "",
+          "placeholder": "填最简分数"
+        }
+      ],
+      "hint": "求具体长度用“总长 ÷ 段数”；求占全长几分之几把全长看作 1，用“1 ÷ 段数”！",
+      "explanation": "每段长 5/6 ÷ 5 = 1/6（m）；每段占全长的 1 ÷ 5 = 1/5。",
+      "tags": [
+        "平均分铁丝",
+        "易错对比"
+      ],
+      "enabled": true,
+      "unitId": "u5_frac_div"
+    },
+    {
+      "id": "g5b_math_u5_16",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 4.5,
+      "prompt": "一辆新能源汽车 3/4 小时行驶了 45 km，照这样的速度，它每小时行驶多少 km？（直接填数字）",
+      "answer": "60",
+      "tolerance": 0.001,
+      "unit": "km",
+      "hint": "速度 = 路程 ÷ 时间 = 45 ÷ 3/4！",
+      "explanation": "每小时行驶 45 ÷ 3/4 = 45 × 4/3 = 60（km）。",
+      "tags": [
+        "归一问题",
+        "一个数除以分数"
+      ],
+      "enabled": true,
+      "unitId": "u5_frac_div"
+    },
+    {
+      "id": "g5b_math_u5_17",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 3,
+      "prompt": "在“实际用水量是计划用水量的 4/5”这句话中，应该把谁看作单位“1”？",
+      "options": [
+        "计划用水量",
+        "实际用水量",
+        "节约用水量",
+        "全年用水量"
+      ],
+      "answer": "计划用水量",
+      "hint": "找准关键词“是”“比”“占”后面的那个量！",
+      "explanation": "“是”后面跟着“计划用水量”，因此把计划用水量看作单位“1”。",
+      "tags": [
+        "单位1辨析"
+      ],
+      "enabled": true,
+      "unitId": "u5_frac_div"
+    },
+    {
+      "id": "g5b_math_u5_08",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 5.5,
+      "prompt": "五（1）班有女生 20 人，占全班总人数的 4/9。五（1）班一共有多少人？（直接填数字）",
+      "answer": "45",
+      "tolerance": 0.001,
+      "unit": "人",
+      "hint": "设全班有 x 人，可列方程 4/9 x = 20，或者直接用 20 ÷ 4/9！",
+      "explanation": "全班人数 = 20 ÷ 4/9 = 20 × 9/4 = 45（人）。验算：45 × 4/9 = 20（人）。",
+      "tags": [
+        "已知部分求整体",
+        "方程与分数除法"
+      ],
+      "enabled": true,
+      "unitId": "u5_frac_div"
+    },
+    {
+      "id": "g5b_math_u5_09",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 5.5,
+      "prompt": "一件冲锋衣打“七折”后售价 210 元，这件冲锋衣的原价是多少元？（直接填数字）",
+      "answer": "300",
+      "tolerance": 0.001,
+      "unit": "元",
+      "hint": "原价 × 7/10 = 现价，所以原价 = 现价 ÷ 7/10！",
+      "explanation": "设原价为 x 元，7/10 x = 210，解得 x = 210 ÷ 7/10 = 210 × 10/7 = 300（元）。",
+      "tags": [
+        "打折逆向问题",
+        "分数除法应用题"
+      ],
+      "enabled": true,
+      "unitId": "u5_frac_div"
+    },
+    {
+      "id": "g5b_math_u5_18",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 5.5,
+      "prompt": "某书店本月营业额是 6000 元，比上个月增加了 1/5。上个月的营业额是多少元？（直接填数字）",
+      "answer": "5000",
+      "tolerance": 0.001,
+      "unit": "元",
+      "hint": "上个月是单位“1”且未知！设上个月为 x 元，(1 + 1/5)x = 6000。",
+      "explanation": "6000 ÷ (1 + 1/5) = 6000 ÷ 6/5 = 6000 × 5/6 = 5000（元）。验算：5000 + 5000×1/5 = 6000。",
+      "tags": [
+        "已知比某数多几分之几求原数"
+      ],
+      "enabled": true,
+      "unitId": "u5_frac_div"
+    },
+    {
+      "id": "g5b_math_u5_19",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 5.5,
+      "prompt": "一桶花生油用去了 2/5 后，还剩下 12 kg。这桶花生油原来有多少 kg？（直接填数字）",
+      "answer": "20",
+      "tolerance": 0.001,
+      "unit": "kg",
+      "hint": "先找 12 kg 对应的分率：用去 2/5，还剩 1 − 2/5 = 3/5！",
+      "explanation": "原来质量 = 12 ÷ (1 − 2/5) = 12 ÷ 3/5 = 12 × 5/3 = 20（kg）。",
+      "tags": [
+        "量率对应",
+        "求单位1"
+      ],
+      "enabled": true,
+      "unitId": "u5_frac_div"
+    },
+    {
+      "id": "g5b_math_u5_20",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 5.5,
+      "prompt": "修一条社区绿道，甲队单独修需要 6 天完成，乙队单独修需要 12 天完成。两队合作，多少天可以修完？（直接填数字）",
+      "answer": "4",
+      "tolerance": 0.001,
+      "mustBeSimplified": true,
+      "unit": "天",
+      "hint": "把整条绿道看作“1”，甲队每天修 1/6，乙队每天修 1/12，先求效率之和！",
+      "explanation": "合作效率 = 1/6 + 1/12 = 3/12 = 1/4，合作时间 = 1 ÷ 1/4 = 4（天）。",
+      "tags": [
+        "工程合作问题"
+      ],
+      "enabled": true,
+      "unitId": "u5_frac_div"
+    },
+    {
+      "id": "g5b_math_u5_21",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 5,
+      "prompt": "整理一批图书，甲单独做需要 6 小时，乙单独做需要 4 小时。两人合作 1 小时能完成这批图书的几分之几？（填最简分数）",
+      "answer": "5/12",
+      "tolerance": 0.001,
+      "mustBeSimplified": true,
+      "unit": "",
+      "hint": "甲每小时做 1/6，乙每小时做 1/4，合起来加一加！",
+      "explanation": "1/6 + 1/4 = 2/12 + 3/12 = 5/12。",
+      "tags": [
+        "工程合作问题",
+        "效率求和"
+      ],
+      "enabled": true,
+      "unitId": "u5_frac_div"
+    },
+    {
+      "id": "g5b_math_u5_22",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "multi_choice",
+      "minThinkSec": 5,
+      "prompt": "下面哪些数学问题【应该用除法】计算解答？（选出全部正确项）",
+      "options": [
+        "求60的2/3是多少",
+        "60是哪个数的2/3",
+        "60比哪个数多1/5",
+        "比60多1/5是多少"
+      ],
+      "answers": [
+        "60是哪个数的2/3",
+        "60比哪个数多1/5"
+      ],
+      "hint": "记住：单位“1”已知用乘法，单位“1”未知用除法（或列方程）！",
+      "explanation": "“60 是哪个数的 2/3”列式 60 ÷ 2/3，“60 比哪个数多 1/5”列式 60 ÷ (1 + 1/5)，两道题单位“1”都未知，用除法。另两题单位“1”（60）已知，用乘法。",
+      "tags": [
+        "乘除应用题对比",
+        "单位1"
+      ],
+      "enabled": true,
+      "unitId": "u5_frac_div"
+    },
+    {
+      "id": "g5b_math_u6_01",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "easy",
+      "type": "choice",
+      "minThinkSec": 3.5,
+      "prompt": "如图，以学校为观测点，图书馆在学校的什么方向 400 m 处？",
+      "options": [
+        "北偏东30°",
+        "北偏西30°",
+        "南偏东30°",
+        "南偏西30°"
+      ],
+      "answer": "北偏东30°",
+      "hint": "遵循“上北下南、左西右东”，先看箭头在哪个象限，再看它从北（或南）偏了多少度！",
+      "explanation": "图书馆位于学校的右上方（东北方向），从正北方向向东偏转 30°，所以是北偏东 30° 方向 400 m 处。",
+      "tags": [
+        "确定位置",
+        "方向角",
+        "读图题"
+      ],
+      "figure": {
+        "kind": "compass_direction",
+        "angleDeg": 30,
+        "quadrant": "NE",
+        "fromLabel": "学校",
+        "toLabel": "图书馆",
+        "distanceLabel": "400 m"
+      },
+      "enabled": true,
+      "unitId": "u6_position"
+    },
+    {
+      "id": "g5b_math_u6_02",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "easy",
+      "type": "multi_blank",
+      "minThinkSec": 3.5,
+      "prompt": "书店在小明家南偏东 40° 方向 600 m 处，也可以说书店在小明家东偏南多少度方向多少 m 处？",
+      "blanks": [
+        {
+          "label": "东偏南角度",
+          "kind": "number",
+          "answer": "50",
+          "tolerance": 0.001,
+          "unit": "°",
+          "placeholder": "填数字"
+        },
+        {
+          "label": "距离",
+          "kind": "number",
+          "answer": "600",
+          "tolerance": 0.001,
+          "unit": "m",
+          "placeholder": "填数字"
+        }
+      ],
+      "hint": "正南和正东之间是直角 90°，用 90° − 40°！距离不会改变哦。",
+      "explanation": "因为正南与正东垂直（90°），南偏东 40° 等价于东偏南 90° − 40° = 50°，距离仍是 600 m。",
+      "tags": [
+        "方向角互换",
+        "距离"
+      ],
+      "enabled": true,
+      "unitId": "u6_position"
+    },
+    {
+      "id": "g5b_math_u6_03",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "easy",
+      "type": "true_false",
+      "minThinkSec": 2.5,
+      "prompt": "判断对错：只要知道某地点相对于学校的“方向”，就能唯一确定它的准确位置。",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "错误",
+      "hint": "同一条射线上有无数个点，还少了哪一个关键信息？",
+      "explanation": "错误！确定物体的位置必须同时明确观测点、方向（含角度）和距离三个要素，缺一不可。",
+      "tags": [
+        "位置三要素",
+        "概念辨析"
+      ],
+      "enabled": true,
+      "unitId": "u6_position"
+    },
+    {
+      "id": "g5b_math_u6_10",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "easy",
+      "type": "choice",
+      "minThinkSec": 3,
+      "prompt": "如图，以广场为观测点，博物馆在广场的什么方向 600 m 处？",
+      "options": [
+        "南偏东35°",
+        "南偏西35°",
+        "北偏东35°",
+        "北偏西35°"
+      ],
+      "answer": "南偏东35°",
+      "hint": "先看射线在右下角（东南象限），从正南方向向东偏了多少度？",
+      "explanation": "博物馆位于广场的右下方（东南方向），从正南向东偏转 35°，因此是南偏东 35° 方向 600 m 处。",
+      "tags": [
+        "确定位置",
+        "读图题",
+        "东南象限"
+      ],
+      "figure": {
+        "kind": "compass_direction",
+        "angleDeg": 35,
+        "quadrant": "SE",
+        "fromLabel": "广场",
+        "toLabel": "博物馆",
+        "distanceLabel": "600 m"
+      },
+      "enabled": true,
+      "unitId": "u6_position"
+    },
+    {
+      "id": "g5b_math_u6_11",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "easy",
+      "type": "fill_number",
+      "minThinkSec": 3,
+      "prompt": "“北偏东 30°”也可以说成“东偏北”多少度？（直接填数字）",
+      "answer": "60",
+      "tolerance": 0.001,
+      "unit": "°",
+      "hint": "正北和正东之间成直角 90°！",
+      "explanation": "90° − 30° = 60°，所以北偏东 30° 等价于东偏北 60°。",
+      "tags": [
+        "互补方向角"
+      ],
+      "enabled": true,
+      "unitId": "u6_position"
+    },
+    {
+      "id": "g5b_math_u6_12",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "easy",
+      "type": "true_false",
+      "minThinkSec": 2.5,
+      "prompt": "判断对错：“南偏西 45°”和“西偏南 45°”表示的是完全相同的方向。",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "正确",
+      "hint": "算一算 90° − 45° 等于多少度？",
+      "explanation": "正确！90° − 45° = 45°，这条射线正好平分正南与正西之间的直角，两种说法完全等价。",
+      "tags": [
+        "互补方向角",
+        "概念辨析"
+      ],
+      "enabled": true,
+      "unitId": "u6_position"
+    },
+    {
+      "id": "g5b_math_u6_13",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "easy",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "在一幅校园周边地图上，1 格代表实际距离 200 m。如果学校到少年宫相距 3.5 格，那么实际距离是多少 m？（直接填数字）",
+      "answer": "700",
+      "tolerance": 0.001,
+      "unit": "m",
+      "hint": "实际距离 = 格数 × 每格代表的实际距离！",
+      "explanation": "3.5 × 200 = 700（m）。",
+      "tags": [
+        "格子比例尺",
+        "实际距离"
+      ],
+      "enabled": true,
+      "unitId": "u6_position"
+    },
+    {
+      "id": "g5b_math_u6_04",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 4,
+      "prompt": "如图，莲花山在小明家北偏东 35° 方向 500 m 处。那么反过来，小明家在莲花山的什么方向？（填三个汉字，如“北偏东”）",
+      "answer": "南偏西",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "text",
+      "hint": "互换观测点时，方向刚好相反：北对南，东对西！",
+      "explanation": "观测点从“小明家”换成“莲花山”，方向正好相反：北变成南，东变成西，角度 35° 和距离 500 m 不变，所以小明家在莲花山南偏西 35° 方向 500 m 处。",
+      "tags": [
+        "方向互逆",
+        "观测点",
+        "读图题"
+      ],
+      "figure": {
+        "kind": "compass_direction",
+        "angleDeg": 35,
+        "quadrant": "NE",
+        "fromLabel": "小明家",
+        "toLabel": "莲花山",
+        "distanceLabel": "500 m"
+      },
+      "enabled": true,
+      "unitId": "u6_position"
+    },
+    {
+      "id": "g5b_math_u6_05",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 4,
+      "prompt": "如图，公园在地铁站南偏西 25° 方向 800 m 处。小明从公园沿原路返回地铁站，应朝北偏东多少度方向走？（直接填数字）",
+      "answer": "25",
+      "tolerance": 0.001,
+      "unit": "°",
+      "hint": "往返路线在同一直线上，内错角相等：方向相反，角度大小变不变呢？",
+      "explanation": "南偏西 25° 的反方向是北偏东 25°，角度仍为 25°。",
+      "tags": [
+        "方向互逆",
+        "路线返回",
+        "读图题"
+      ],
+      "figure": {
+        "kind": "compass_direction",
+        "angleDeg": 25,
+        "quadrant": "SW",
+        "fromLabel": "地铁站",
+        "toLabel": "公园",
+        "distanceLabel": "800 m"
+      },
+      "enabled": true,
+      "unitId": "u6_position"
+    },
+    {
+      "id": "g5b_math_u6_06",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "multi_choice",
+      "minThinkSec": 5,
+      "prompt": "已知“书店在学校南偏西 30° 方向 500 m 处”，下面哪些说法也是正确的？（选出全部正确项）",
+      "options": [
+        "书店在学校西偏南 60° 500 m",
+        "学校在书店北偏东 30° 500 m",
+        "学校在书店东偏北 30° 500 m",
+        "书店在学校北偏东 30° 500 m"
+      ],
+      "answers": [
+        "书店在学校西偏南 60° 500 m",
+        "学校在书店北偏东 30° 500 m"
+      ],
+      "hint": "同一观测点可换余角（90° − 30° = 60°）；交换观测点时南变北、西变东！",
+      "explanation": "南偏西 30° 等价于西偏南 60°；以书店为观测点时，学校在书店北偏东 30° 方向 500 m 处。东偏北 30° 其实是北偏东 60°，不正确。",
+      "tags": [
+        "方向互逆",
+        "余角等价"
+      ],
+      "enabled": true,
+      "unitId": "u6_position"
+    },
+    {
+      "id": "g5b_math_u6_14",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 4,
+      "prompt": "如图，商场在车站南偏东 50° 方向 450 m 处。那么反过来，车站在商场的什么方向？（填三个汉字，如“北偏东”）",
+      "answer": "北偏西",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "text",
+      "hint": "互换观测点时，南变北、东变西！",
+      "explanation": "观测点由“车站”换为“商场”，方向正好相反：南偏东 50° 反过来就是北偏西 50°。",
+      "tags": [
+        "方向互逆",
+        "读图题",
+        "东南象限"
+      ],
+      "figure": {
+        "kind": "compass_direction",
+        "angleDeg": 50,
+        "quadrant": "SE",
+        "fromLabel": "车站",
+        "toLabel": "商场",
+        "distanceLabel": "450 m"
+      },
+      "enabled": true,
+      "unitId": "u6_position"
+    },
+    {
+      "id": "g5b_math_u6_15",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "multi_blank",
+      "minThinkSec": 4.5,
+      "prompt": "如图，码头在塔楼北偏西 20° 方向 900 m 处。那么塔楼在码头“南偏东”多少度方向、距离多少 m 处？",
+      "blanks": [
+        {
+          "label": "南偏东角度",
+          "kind": "number",
+          "answer": "20",
+          "tolerance": 0.001,
+          "unit": "°",
+          "placeholder": "填数字"
+        },
+        {
+          "label": "距离",
+          "kind": "number",
+          "answer": "900",
+          "tolerance": 0.001,
+          "unit": "m",
+          "placeholder": "填数字"
+        }
+      ],
+      "hint": "观测点互换，方向相反但角度大小和两地距离完全不变！",
+      "explanation": "北偏西 20° 对应的反方向是南偏东 20°，两地距离仍是 900 m。",
+      "tags": [
+        "方向互逆",
+        "读图题",
+        "西北象限"
+      ],
+      "figure": {
+        "kind": "compass_direction",
+        "angleDeg": 20,
+        "quadrant": "NW",
+        "fromLabel": "塔楼",
+        "toLabel": "码头",
+        "distanceLabel": "900 m"
+      },
+      "enabled": true,
+      "unitId": "u6_position"
+    },
+    {
+      "id": "g5b_math_u6_16",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 4,
+      "prompt": "已知 A 景点在 B 景点的“西偏北 65°”方向，换成以正北为基准的规范写法，是“北偏西”多少度？（直接填数字）",
+      "answer": "25",
+      "tolerance": 0.001,
+      "unit": "°",
+      "hint": "正西和正北互成 90° 直角，用 90° 减去 65°！",
+      "explanation": "90° − 65° = 25°，所以西偏北 65° 规范写成北偏西 25°。",
+      "tags": [
+        "互补方向角",
+        "规范表述"
+      ],
+      "enabled": true,
+      "unitId": "u6_position"
+    },
+    {
+      "id": "g5b_math_u6_17",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 4,
+      "prompt": "一幅深圳市区简图上，图上 1 cm 表示实际 250 m。莲花山到市民中心的实际距离约是 1000 m，在图上应该画多少 cm？（直接填数字）",
+      "answer": "4",
+      "tolerance": 0.001,
+      "unit": "cm",
+      "hint": "看 1000 m 里面有几个 250 m！",
+      "explanation": "1000 ÷ 250 = 4（cm）。",
+      "tags": [
+        "比例尺逆向",
+        "图上距离"
+      ],
+      "enabled": true,
+      "unitId": "u6_position"
+    },
+    {
+      "id": "g5b_math_u6_18",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "true_false",
+      "minThinkSec": 3.5,
+      "prompt": "判断对错：如果甲地在乙地北偏东 40° 方向，那么乙地一定在甲地北偏西 40° 方向。",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "错误",
+      "hint": "互换观测点时，“北”也要变成相反的“南”哦！",
+      "explanation": "错误！观测点互换后，北变南、东变西，所以乙地应在甲地南偏西 40° 方向，而不是北偏西 40°。",
+      "tags": [
+        "观测点互换",
+        "易错判断"
+      ],
+      "enabled": true,
+      "unitId": "u6_position"
+    },
+    {
+      "id": "g5b_math_u6_19",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "multi_choice",
+      "minThinkSec": 5,
+      "prompt": "已知“灯塔在帆船北偏东 40° 方向 2 km 处”，下面哪些说法也是正确的？（选出全部正确项）",
+      "options": [
+        "帆船在灯塔南偏西40°2km",
+        "帆船在灯塔西偏南50°2km",
+        "帆船在灯塔南偏西50°2km",
+        "灯塔在帆船东偏北40°2km"
+      ],
+      "answers": [
+        "帆船在灯塔南偏西40°2km",
+        "帆船在灯塔西偏南50°2km"
+      ],
+      "hint": "先反转方向（北偏东 40° ↔ 南偏西 40°），再用余角换算（90° − 40° = 50°）！",
+      "explanation": "以灯塔为观测点，帆船在南偏西 40° 2 km 处，等价于西偏南 50° 2 km 处。其余两项都混淆了余角。",
+      "tags": [
+        "方向互逆",
+        "余角等价"
+      ],
+      "enabled": true,
+      "unitId": "u6_position"
+    },
+    {
+      "id": "g5b_math_u6_07",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "multi_blank",
+      "minThinkSec": 6,
+      "prompt": "深圳湾绿道骑行：小明从起点沿北偏西 40° 方向骑行 1.2 km 到达终点（如图）。如果他以每分钟 200 m 的速度沿原路返回起点，请填写返回方向（南偏东多少度）和需要的时间。",
+      "blanks": [
+        {
+          "label": "南偏东角度",
+          "kind": "number",
+          "answer": "40",
+          "tolerance": 0.001,
+          "unit": "°",
+          "placeholder": "填数字"
+        },
+        {
+          "label": "返回时间",
+          "kind": "number",
+          "answer": "6",
+          "tolerance": 0.001,
+          "unit": "分钟",
+          "placeholder": "填数字"
+        }
+      ],
+      "hint": "先换方向（北偏西 ↔ 南偏东，角度不变），再把 1.2 km 换成 1200 m 后除以 200！",
+      "explanation": "原路返回时方向是南偏东 40°；1.2 km = 1200 m，返回时间 = 1200 ÷ 200 = 6（分钟）。",
+      "tags": [
+        "方向互逆",
+        "行程与单位换算",
+        "读图题"
+      ],
+      "figure": {
+        "kind": "compass_direction",
+        "angleDeg": 40,
+        "quadrant": "NW",
+        "fromLabel": "起点",
+        "toLabel": "终点",
+        "distanceLabel": "1.2 km"
+      },
+      "enabled": true,
+      "unitId": "u6_position"
+    },
+    {
+      "id": "g5b_math_u6_20",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "multi_blank",
+      "minThinkSec": 5.5,
+      "prompt": "小雅从家去书店：先向正东走 400 m 到邮局，再向北偏东 30° 走 600 m 到书店。如果她沿原路返回，第一段从书店到邮局应朝南偏西多少度走？返回的总路程是多少 m？",
+      "blanks": [
+        {
+          "label": "南偏西角度",
+          "kind": "number",
+          "answer": "30",
+          "tolerance": 0.001,
+          "unit": "°",
+          "placeholder": "填数字"
+        },
+        {
+          "label": "返回总路程",
+          "kind": "number",
+          "answer": "1000",
+          "tolerance": 0.001,
+          "unit": "m",
+          "placeholder": "填数字"
+        }
+      ],
+      "hint": "返程第一段是去程最后一段的逆方向，总路程等于两段之和！",
+      "explanation": "从书店回邮局是北偏东 30° 的反方向——南偏西 30°；总路程为 600 + 400 = 1000（m）。",
+      "tags": [
+        "多段路线往返"
+      ],
+      "enabled": true,
+      "unitId": "u6_position"
+    },
+    {
+      "id": "g5b_math_u6_21",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "order_tokens",
+      "minThinkSec": 5,
+      "prompt": "小华去程路线是：“先向正东走 → 再向北偏西 35° 走 → 最后向正南走”。请把原路【返程】的 3 段方向按行走先后顺序排列！",
+      "tokens": [
+        "向正北走",
+        "南偏东35°",
+        "向正西走"
+      ],
+      "orderMode": "sequence",
+      "hint": "返程要从最后一段倒着走回来，并且每一段的方向都要反过来！",
+      "explanation": "倒序并反向：最后段“正南”→ 返程第 1 段“向正北走”；中间“北偏西 35°”→ 返程第 2 段“南偏东 35°”；起点段“正东”→ 返程第 3 段“向正西走”。",
+      "tags": [
+        "多段路线",
+        "返程顺序"
+      ],
+      "enabled": true,
+      "unitId": "u6_position"
+    },
+    {
+      "id": "g5b_math_u6_22",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 5.5,
+      "prompt": "如图，学校在医院南偏西 55° 方向 750 m 处。如果改用“东偏北”来描述【医院在学校】的方向，角度应是多少度？（直接填数字）",
+      "answer": "35",
+      "tolerance": 0.001,
+      "unit": "°",
+      "hint": "分两步！先反转方向得到“北偏东多少度”，再用 90° 减去它换成“东偏北”！",
+      "explanation": "医院在学校的反方向是北偏东 55°，换成东偏北即 90° − 55° = 35°。",
+      "tags": [
+        "方向互逆",
+        "余角综合",
+        "读图题"
+      ],
+      "figure": {
+        "kind": "compass_direction",
+        "angleDeg": 55,
+        "quadrant": "SW",
+        "fromLabel": "医院",
+        "toLabel": "学校",
+        "distanceLabel": "750 m"
+      },
+      "enabled": true,
+      "unitId": "u6_position"
+    },
+    {
+      "id": "g5b_math_u6_23",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 5,
+      "prompt": "小明从家出发，先向东走 300 m 到公交站，再向南偏东 30° 走 500 m 到公园，最后向正西走 200 m 到科技馆。他步行每分钟 50 m，走完这段路线一共需要多少分钟？（直接填数字）",
+      "answer": "20",
+      "tolerance": 0.001,
+      "unit": "分钟",
+      "hint": "路程和方向无关，把三段距离相加再除以步行速度 50 m/分！",
+      "explanation": "总路程 = 300 + 500 + 200 = 1000（m），用时 = 1000 ÷ 50 = 20（分钟）。",
+      "tags": [
+        "多段路线",
+        "行程计算"
+      ],
+      "enabled": true,
+      "unitId": "u6_position"
+    },
+    {
+      "id": "g5b_math_u7_01",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "easy",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "解方程：2x + 3x = 35，那么 x 等于多少？（直接填数字）",
+      "answer": "7",
+      "tolerance": 0.001,
+      "unit": "",
+      "hint": "先把含 x 的项合并起来（2x + 3x = 5x），再两边同时除以 5！",
+      "explanation": "先合并同类项得 5x = 35，再两边同时除以 5，得 x = 7。",
+      "tags": [
+        "ax+bx=c",
+        "解方程",
+        "动态模板"
+      ],
+      "enabled": true,
+      "template": {
+        "kind": "ax_plus_bx_eq",
+        "promptTemplate": "解方程：{a}x {op} {b}x = {rhs}，那么 x 等于多少？（直接填数字）",
+        "explanationTemplate": "先合并同类项得 {coef}x = {rhs}，再两边同时除以 {coef}，得 x = {ans}。",
+        "params": {
+          "aMin": 2,
+          "aMax": 7,
+          "bMin": 1,
+          "bMax": 5,
+          "xMin": 2,
+          "xMax": 12,
+          "sub": 0
+        }
+      },
+      "unitId": "u7_equation"
+    },
+    {
+      "id": "g5b_math_u7_02",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "easy",
+      "type": "true_false",
+      "minThinkSec": 2.5,
+      "prompt": "判断对错：等式两边同时乘（或除以）同一个不为 0 的数，等式仍然成立。",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "正确",
+      "hint": "这就是我们解方程最常用的等式性质二哦，看看有没有漏掉“不为 0”！",
+      "explanation": "正确！等式两边同时乘或除以同一个不为 0 的数，等式依然保持平衡，这就是等式的基本性质。",
+      "tags": [
+        "等式的性质"
+      ],
+      "enabled": true,
+      "unitId": "u7_equation"
+    },
+    {
+      "id": "g5b_math_u7_10",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "easy",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "解方程：3x + 4x = 42，那么 x 等于多少？（直接填数字）",
+      "answer": "6",
+      "tolerance": 0.001,
+      "unit": "",
+      "hint": "合并同类项得 7x = 42，两边再同时除以 7！",
+      "explanation": "合并同类项得 7x = 42，两边同时除以 7，得 x = 6。",
+      "tags": [
+        "ax+bx=c",
+        "动态模板"
+      ],
+      "template": {
+        "kind": "ax_plus_bx_eq",
+        "promptTemplate": "解方程：{a}x {op} {b}x = {rhs}，那么 x 等于多少？（直接填数字）",
+        "explanationTemplate": "先合并同类项得 {coef}x = {rhs}，再两边同时除以 {coef}，得 x = {ans}。",
+        "params": {
+          "aMin": 2,
+          "aMax": 6,
+          "bMin": 2,
+          "bMax": 5,
+          "xMin": 3,
+          "xMax": 15,
+          "sub": 0
+        }
+      },
+      "enabled": true,
+      "unitId": "u7_equation"
+    },
+    {
+      "id": "g5b_math_u7_11",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "easy",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "解方程：4x + 9 = 33，那么 x 等于多少？（直接填数字）",
+      "answer": "6",
+      "tolerance": 0.001,
+      "unit": "",
+      "hint": "先减 9，再除以 4！",
+      "explanation": "两边同时减 9 得 4x = 24，再同时除以 4 得 x = 6。",
+      "tags": [
+        "简易方程",
+        "动态模板"
+      ],
+      "template": {
+        "kind": "linear_eq",
+        "promptTemplate": "解方程：{k}x + {b} = {rhs}，那么 x 等于多少？（直接填数字）",
+        "explanationTemplate": "两边同时减 {b} 得 {k}x = {kx}，再同时除以 {k} 得 x = {ans}。",
+        "params": {
+          "kMin": 3,
+          "kMax": 8,
+          "xMin": 2,
+          "xMax": 12,
+          "bMin": 5,
+          "bMax": 30
+        }
+      },
+      "enabled": true,
+      "unitId": "u7_equation"
+    },
+    {
+      "id": "g5b_math_u7_12",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "easy",
+      "type": "true_false",
+      "minThinkSec": 2.5,
+      "prompt": "判断对错：像“5x + 8”这样含有未知数的式子就是方程。",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "错误",
+      "hint": "方程需要同时满足哪两个条件？看看这里有等号吗？",
+      "explanation": "错误！方程必须是含有未知数的等式。“5x + 8”没有等号，不是方程。",
+      "tags": [
+        "方程定义",
+        "概念辨析"
+      ],
+      "enabled": true,
+      "unitId": "u7_equation"
+    },
+    {
+      "id": "g5b_math_u7_13",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "easy",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "如果 x = 4 是方程 ax + 5 = 25 的解，那么 a 等于多少？（直接填数字）",
+      "answer": "5",
+      "tolerance": 0.001,
+      "unit": "",
+      "hint": "把 x = 4 代入原方程，变成 4a + 5 = 25，再解关于 a 的方程！",
+      "explanation": "代入 x = 4 得 4a + 5 = 25，两边减 5 得 4a = 20，再除以 4 得 a = 5。",
+      "tags": [
+        "方程的解",
+        "逆向代入"
+      ],
+      "enabled": true,
+      "unitId": "u7_equation"
+    },
+    {
+      "id": "g5_math_t06",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 4.5,
+      "prompt": "解方程：3x + 8 = 29，那么 x 等于多少？（直接填数字）",
+      "answer": "7",
+      "tolerance": 0.001,
+      "unit": "",
+      "hint": "先把等式两边同时减去 8，再同时除以 3 试试看！",
+      "explanation": "等式两边同时减 8，得 3x = 21；再同时除以 3，得 x = 7。可以把 7 代回原式检验：3×7 + 8 = 29，完全正确！",
+      "tags": [
+        "简易方程",
+        "代数思维",
+        "动态模板"
+      ],
+      "enabled": true,
+      "template": {
+        "kind": "linear_eq",
+        "promptTemplate": "解方程：{k}x + {b} = {rhs}，那么 x 等于多少？（直接填数字）",
+        "explanationTemplate": "两边同时减 {b} 得 {k}x = {kx}，再同时除以 {k} 得 x = {ans}。养成代入验算的好习惯哦！",
+        "params": {
+          "kMin": 2,
+          "kMax": 7,
+          "xMin": 3,
+          "xMax": 14,
+          "bMin": 4,
+          "bMax": 24
+        }
+      },
+      "unitId": "u7_equation"
+    },
+    {
+      "id": "g5b_math_u7_03",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 4,
+      "prompt": "解方程：5x − 2x = 24，那么 x 等于多少？（直接填数字）",
+      "answer": "8",
+      "tolerance": 0.001,
+      "unit": "",
+      "hint": "先算 5 个 x 减 2 个 x 等于几个 x，再求解！",
+      "explanation": "先合并同类项得 3x = 24，再两边同时除以 3，得 x = 8。",
+      "tags": [
+        "ax-bx=c",
+        "解方程",
+        "动态模板"
+      ],
+      "enabled": true,
+      "template": {
+        "kind": "ax_plus_bx_eq",
+        "promptTemplate": "解方程：{a}x {op} {b}x = {rhs}，那么 x 等于多少？（直接填数字）",
+        "explanationTemplate": "先合并同类项得 {coef}x = {rhs}，再两边同时除以 {coef}，得 x = {ans}。",
+        "params": {
+          "aMin": 4,
+          "aMax": 9,
+          "bMin": 1,
+          "bMax": 3,
+          "xMin": 2,
+          "xMax": 12,
+          "sub": 1
+        }
+      },
+      "unitId": "u7_equation"
+    },
+    {
+      "id": "g5b_math_u7_04",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "multi_blank",
+      "minThinkSec": 5.5,
+      "prompt": "姐姐和弟弟一共有 180 张邮票，姐姐的邮票张数是弟弟的 3 倍。请用方程求出弟弟和姐姐各有多少张邮票。",
+      "blanks": [
+        {
+          "label": "弟弟",
+          "kind": "number",
+          "answer": "45",
+          "tolerance": 0.001,
+          "unit": "张",
+          "placeholder": "填整数"
+        },
+        {
+          "label": "姐姐",
+          "kind": "number",
+          "answer": "135",
+          "tolerance": 0.001,
+          "unit": "张",
+          "placeholder": "填整数"
+        }
+      ],
+      "hint": "设弟弟有 x 张，姐姐就有 3x 张，根据“一共 180 张”列方程 x + 3x = 180！",
+      "explanation": "设弟弟有 x 张，姐姐有 3x 张。列方程 x + 3x = 180，即 4x = 180，解得 x = 45，姐姐有 3 × 45 = 135（张）。验算：45 + 135 = 180。",
+      "tags": [
+        "邮票的张数",
+        "和倍方程"
+      ],
+      "enabled": true,
+      "unitId": "u7_equation"
+    },
+    {
+      "id": "g5b_math_u7_05",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 4.5,
+      "prompt": "小力和小芳分别从家和学校同时出发相向而行，小力每分钟走 65 m，小芳每分钟走 55 m，经过 8 分钟两人相遇。家和学校相距多少 m？（直接填数字）",
+      "answer": "960",
+      "tolerance": 0.001,
+      "unit": "m",
+      "hint": "相遇总路程 = 速度和 × 相遇时间！",
+      "explanation": "速度和 = 65 + 55 = 120（m/分），总路程 = 120 × 8 = 960（m）。",
+      "tags": [
+        "相遇问题",
+        "求路程"
+      ],
+      "enabled": true,
+      "unitId": "u7_equation"
+    },
+    {
+      "id": "g5b_math_u7_14",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 4,
+      "prompt": "解方程：7x − 3x = 36，那么 x 等于多少？（直接填数字）",
+      "answer": "9",
+      "tolerance": 0.001,
+      "unit": "",
+      "hint": "7 个 x 减 3 个 x 是 4 个 x，再用 36 除以 4！",
+      "explanation": "合并同类项得 4x = 36，两边同时除以 4，得 x = 9。",
+      "tags": [
+        "ax-bx=c",
+        "动态模板"
+      ],
+      "template": {
+        "kind": "ax_plus_bx_eq",
+        "promptTemplate": "解方程：{a}x {op} {b}x = {rhs}，那么 x 等于多少？（直接填数字）",
+        "explanationTemplate": "先合并同类项得 {coef}x = {rhs}，再两边同时除以 {coef}，得 x = {ans}。",
+        "params": {
+          "aMin": 5,
+          "aMax": 10,
+          "bMin": 1,
+          "bMax": 4,
+          "xMin": 2,
+          "xMax": 12,
+          "sub": 1
+        }
+      },
+      "enabled": true,
+      "unitId": "u7_equation"
+    },
+    {
+      "id": "g5b_math_u7_15",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 4.5,
+      "prompt": "姐姐的邮票张数是弟弟的 3 倍，姐姐比弟弟多 60 张邮票。弟弟有多少张邮票？（直接填数字）",
+      "answer": "30",
+      "tolerance": 0.001,
+      "unit": "张",
+      "hint": "设弟弟有 x 张，姐姐有 3x 张，根据“多 60 张”列方程 3x − x = 60！",
+      "explanation": "3x − x = 60，即 2x = 60，解得 x = 30（张）。验算：姐姐 90 张，90 − 30 = 60（张）。",
+      "tags": [
+        "邮票的张数",
+        "差倍方程"
+      ],
+      "enabled": true,
+      "unitId": "u7_equation"
+    },
+    {
+      "id": "g5b_math_u7_16",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 4,
+      "prompt": "“果园里苹果树有 x 棵，梨树的棵数比苹果树的 2 倍少 15 棵，梨树有 85 棵。”下面哪个方程正确？",
+      "options": [
+        "2x − 15 = 85",
+        "2x + 15 = 85",
+        "x ÷ 2 − 15 = 85",
+        "2(x − 15) = 85"
+      ],
+      "answer": "2x − 15 = 85",
+      "hint": "先算“苹果树的 2 倍”是 2x，再“少 15 棵”就是减去 15！",
+      "explanation": "等量关系是：苹果树棵数 × 2 − 15 = 梨树棵数，即 2x − 15 = 85。",
+      "tags": [
+        "找等量关系",
+        "列方程"
+      ],
+      "enabled": true,
+      "unitId": "u7_equation"
+    },
+    {
+      "id": "g5b_math_u7_17",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 4.5,
+      "prompt": "今年爸爸的年龄是小亮的 4 倍，爸爸比小亮大 27 岁。今年小亮多少岁？（直接填数字）",
+      "answer": "9",
+      "tolerance": 0.001,
+      "unit": "岁",
+      "hint": "设小亮今年 x 岁，爸爸是 4x 岁，列方程 4x − x = 27！",
+      "explanation": "4x − x = 27，3x = 27，解得 x = 9（岁）。爸爸今年 36 岁，36 − 9 = 27（岁）。",
+      "tags": [
+        "年龄问题",
+        "差倍方程"
+      ],
+      "enabled": true,
+      "unitId": "u7_equation"
+    },
+    {
+      "id": "g5b_math_u7_18",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "multi_blank",
+      "minThinkSec": 5.5,
+      "prompt": "鸡兔同笼：笼子里有鸡和兔共 10 只，一共有 28 条腿。请用方程求出鸡和兔各有多少只。",
+      "blanks": [
+        {
+          "label": "鸡",
+          "kind": "number",
+          "answer": "6",
+          "tolerance": 0.001,
+          "unit": "只",
+          "placeholder": "填整数"
+        },
+        {
+          "label": "兔",
+          "kind": "number",
+          "answer": "4",
+          "tolerance": 0.001,
+          "unit": "只",
+          "placeholder": "填整数"
+        }
+      ],
+      "hint": "设兔有 x 只，则鸡有 (10 − x) 只；每只兔 4 条腿，每只鸡 2 条腿！",
+      "explanation": "列方程 4x + 2(10 − x) = 28，即 2x + 20 = 28，解得兔 x = 4（只），鸡 10 − 4 = 6（只）。验算：4×4 + 6×2 = 28。",
+      "tags": [
+        "鸡兔同笼",
+        "列方程应用题"
+      ],
+      "enabled": true,
+      "unitId": "u7_equation"
+    },
+    {
+      "id": "g5b_math_u7_06",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 6,
+      "prompt": "甲、乙两车从相距 520 千米的两地同时出发相向而行，4 小时后相遇。已知甲车每小时行 70 千米，乙车每小时行多少千米？（直接填数字）",
+      "answer": "60",
+      "tolerance": 0.001,
+      "unit": "千米",
+      "hint": "先求两车每小时一共行多少千米：520 ÷ 4，再减去甲车速度！也可以设乙车速度为 x 列方程 4(70 + x) = 520。",
+      "explanation": "速度和 = 520 ÷ 4 = 130（千米/时），乙车每小时行 130 − 70 = 60（千米）。",
+      "tags": [
+        "相遇问题",
+        "求速度"
+      ],
+      "enabled": true,
+      "unitId": "u7_equation"
+    },
+    {
+      "id": "g5_math_t08",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 7,
+      "prompt": "甲、乙两车从相距 420 千米的两地同时出发相向而行，甲车每小时行 65 千米，乙车每小时行 75 千米，经过几小时两车相遇？（直接填数字）",
+      "answer": "3",
+      "tolerance": 0.001,
+      "unit": "小时",
+      "hint": "相遇时间 = 总路程 ÷ 两车速度和！",
+      "explanation": "两车每小时一共行 65 + 75 = 140（千米），相遇时间 = 420 ÷ 140 = 3（小时）。",
+      "tags": [
+        "行程问题",
+        "相遇问题",
+        "动态模板"
+      ],
+      "enabled": true,
+      "template": {
+        "kind": "meet_travel",
+        "promptTemplate": "甲、乙两车从相距 {dist} 千米的两地同时出发相向而行，甲车每小时行 {v1} 千米，乙车每小时行 {v2} 千米，经过几小时两车相遇？（直接填数字）",
+        "explanationTemplate": "速度和 = {v1} + {v2} = {vsum}（千米/时），相遇时间 = {dist} ÷ {vsum} = {ans}（小时）。相遇问题轻松拿下！",
+        "params": {
+          "tMin": 2,
+          "tMax": 6,
+          "v1StepMin": 8,
+          "v1StepMax": 14,
+          "v2StepMin": 7,
+          "v2StepMax": 13
+        }
+      },
+      "unitId": "u7_equation"
+    },
+    {
+      "id": "g5b_math_u7_19",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 6,
+      "prompt": "两列高铁从相距 450 千米的两站同时出发相向而行，甲车每小时行 80 千米，乙车每小时行 70 千米，几小时后两车相遇？（直接填数字）",
+      "answer": "3",
+      "tolerance": 0.001,
+      "unit": "小时",
+      "hint": "相遇时间 = 总路程 ÷ 两车速度和！",
+      "explanation": "速度和 = 80 + 70 = 150（千米/时），相遇时间 = 450 ÷ 150 = 3（小时）。",
+      "tags": [
+        "相遇问题",
+        "动态模板"
+      ],
+      "template": {
+        "kind": "meet_travel",
+        "promptTemplate": "两列高铁从相距 {dist} 千米的两站同时出发相向而行，甲车每小时行 {v1} 千米，乙车每小时行 {v2} 千米，几小时后两车相遇？（直接填数字）",
+        "explanationTemplate": "速度和 = {v1} + {v2} = {vsum}（千米/时），相遇时间 = {dist} ÷ {vsum} = {ans}（小时）。",
+        "params": {
+          "tMin": 2,
+          "tMax": 5,
+          "v1StepMin": 10,
+          "v1StepMax": 16,
+          "v2StepMin": 8,
+          "v2StepMax": 14
+        }
+      },
+      "enabled": true,
+      "unitId": "u7_equation"
+    },
+    {
+      "id": "g5b_math_u7_20",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 5.5,
+      "prompt": "甲、乙两人从相距 1000 m 的两地同时出发相向而行，甲每分钟走 60 m，乙每分钟走 55 m。走了 6 分钟后，两人还未相遇，这时还相距多少 m？（直接填数字）",
+      "answer": "310",
+      "tolerance": 0.001,
+      "unit": "m",
+      "hint": "用总距离减去 6 分钟两人一共走的路程！",
+      "explanation": "6 分钟共走 (60 + 55) × 6 = 115 × 6 = 690（m），还相距 1000 − 690 = 310（m）。",
+      "tags": [
+        "相遇问题",
+        "未相遇相距"
+      ],
+      "enabled": true,
+      "unitId": "u7_equation"
+    },
+    {
+      "id": "g5b_math_u7_21",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 6,
+      "prompt": "两人从相距 500 m 的两地同时出发相向而行，速度和是每分钟 125 m。两人从出发起一共走了 6 分钟（已相遇并继续前行），此时两人相距多少 m？（直接填数字）",
+      "answer": "250",
+      "tolerance": 0.001,
+      "unit": "m",
+      "hint": "先算 6 分钟一共走了多远，再减去原来相距的 500 m！",
+      "explanation": "6 分钟两人共走 125 × 6 = 750（m），减去原来的 500 m，相遇后拉开的距离为 750 − 500 = 250（m）。",
+      "tags": [
+        "相遇问题",
+        "相遇后相距"
+      ],
+      "enabled": true,
+      "unitId": "u7_equation"
+    },
+    {
+      "id": "g5b_math_u7_22",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 6,
+      "prompt": "小强每分钟走 60 m，先从家出发 5 分钟后，爸爸以每分钟 90 m 的速度沿同一条路去追他。爸爸需要多少分钟才能追上小强？（直接填数字）",
+      "answer": "10",
+      "tolerance": 0.001,
+      "unit": "分钟",
+      "hint": "先算小强领先了多少 m（60 × 5），再用路程差除以速度差（90 − 60）！也可以列方程 90x = 60(x + 5)。",
+      "explanation": "小强领先 60 × 5 = 300（m），速度差 90 − 60 = 30（m/分），追及时间 = 300 ÷ 30 = 10（分钟）。",
+      "tags": [
+        "追及问题",
+        "方程应用题"
+      ],
+      "enabled": true,
+      "unitId": "u7_equation"
+    },
+    {
+      "id": "g5b_math_u7_23",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "multi_blank",
+      "minThinkSec": 6.5,
+      "prompt": "盈亏问题：老师给小组同学分笔记本，如果每人分 3 本则多出 12 本，如果每人分 5 本则少 8 本。请用方程求出有多少名同学和多少本笔记本。",
+      "blanks": [
+        {
+          "label": "同学人数",
+          "kind": "number",
+          "answer": "10",
+          "tolerance": 0.001,
+          "unit": "名",
+          "placeholder": "填整数"
+        },
+        {
+          "label": "笔记本数",
+          "kind": "number",
+          "answer": "42",
+          "tolerance": 0.001,
+          "unit": "本",
+          "placeholder": "填整数"
+        }
+      ],
+      "hint": "设同学有 x 名，两次笔记本总数相等：3x + 12 = 5x − 8！",
+      "explanation": "3x + 12 = 5x − 8，解得 2x = 20，x = 10（名）；笔记本数 = 3 × 10 + 12 = 42（本）。验算：5 × 10 − 8 = 42（本）。",
+      "tags": [
+        "盈亏问题",
+        "方程应用题"
+      ],
+      "enabled": true,
+      "unitId": "u7_equation"
+    },
+    {
+      "id": "g5b_math_u8_01",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "easy",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "如图是五（1）班和五（2）班 1～4 月借阅图书数量统计图。四月份两个班一共借阅了多少本？（直接填数字）",
+      "answer": "65",
+      "tolerance": 0.001,
+      "unit": "本",
+      "hint": "先找到横轴上的“四月”，把两根柱子的数值相加！",
+      "explanation": "四月份五（1）班借阅 35 本，五（2）班借阅 30 本，共 35 + 30 = 65（本）。",
+      "tags": [
+        "复式条形统计图",
+        "读图题"
+      ],
+      "figure": {
+        "kind": "double_bar_chart",
+        "categories": [
+          "一月",
+          "二月",
+          "三月",
+          "四月"
+        ],
+        "seriesAName": "五(1)班",
+        "seriesBName": "五(2)班",
+        "seriesA": [
+          20,
+          25,
+          30,
+          35
+        ],
+        "seriesB": [
+          15,
+          30,
+          25,
+          30
+        ],
+        "unit": "本"
+      },
+      "enabled": true,
+      "unitId": "u8_data_analysis"
+    },
+    {
+      "id": "g5b_math_u8_02",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "easy",
+      "type": "choice",
+      "minThinkSec": 3,
+      "prompt": "如果要同时比较深圳和北京去年 1～12 月份的气温增减变化趋势，选择哪种统计图最合适？",
+      "options": [
+        "复式折线统计图",
+        "复式条形统计图",
+        "单式条形统计图",
+        "单式折线统计图"
+      ],
+      "answer": "复式折线统计图",
+      "hint": "有两个城市要比较选“复式”，想看“增减变化趋势”选“折线”！",
+      "explanation": "复式统计图便于同时对比两组数据，折线统计图能清晰展现数据的增减变化趋势，因此选复式折线统计图。",
+      "tags": [
+        "统计图选择",
+        "复式折线统计图"
+      ],
+      "enabled": true,
+      "unitId": "u8_data_analysis"
+    },
+    {
+      "id": "g5b_math_u8_03",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "easy",
+      "type": "true_false",
+      "minThinkSec": 3,
+      "prompt": "判断对错：平均数是一组数据平均水平的代表，它会受到这一组数据中每一个数据（包括最大值和最小值）的影响。",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "正确",
+      "hint": "想一想为什么比赛评分常常要“去掉一个最高分和一个最低分”！",
+      "explanation": "正确！平均数 = 总和 ÷ 个数，任何极端偏大或偏小的数据都会改变总和，从而拉高或拉低平均数。",
+      "tags": [
+        "平均数的再认识"
+      ],
+      "enabled": true,
+      "unitId": "u8_data_analysis"
+    },
+    {
+      "id": "g5b_math_u8_10",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "easy",
+      "type": "fill_number",
+      "minThinkSec": 3,
+      "prompt": "如图是小明和小红期中考试语数英成绩统计图。两人的数学成绩相差多少分？（直接填数字）",
+      "answer": "4",
+      "tolerance": 0.001,
+      "unit": "分",
+      "hint": "找到“数学”那一组柱子，用较高的减去较低的！",
+      "explanation": "数学小明 96 分、小红 92 分，相差 96 − 92 = 4（分）。",
+      "tags": [
+        "复式条形统计图",
+        "差值计算"
+      ],
+      "figure": {
+        "kind": "double_bar_chart",
+        "categories": [
+          "语文",
+          "数学",
+          "英语"
+        ],
+        "seriesAName": "小明",
+        "seriesBName": "小红",
+        "seriesA": [
+          88,
+          96,
+          92
+        ],
+        "seriesB": [
+          90,
+          92,
+          94
+        ],
+        "unit": "分"
+      },
+      "enabled": true,
+      "unitId": "u8_data_analysis"
+    },
+    {
+      "id": "g5b_math_u8_11",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "easy",
+      "type": "choice",
+      "minThinkSec": 3,
+      "prompt": "学校想比较五年级各班男生和女生参加科技社团的人数多少，选择哪种统计图最合适？",
+      "options": [
+        "复式条形统计图",
+        "复式折线统计图",
+        "单式条形统计图",
+        "单式折线统计图"
+      ],
+      "answer": "复式条形统计图",
+      "hint": "要同时对比男女两组数据选“复式”，重在比较数量多少而不是时间趋势选“条形”！",
+      "explanation": "复式条形统计图最适合同时比较两类对象在各个项目上的数量多少。",
+      "tags": [
+        "统计图选择",
+        "复式条形统计图"
+      ],
+      "enabled": true,
+      "unitId": "u8_data_analysis"
+    },
+    {
+      "id": "g5b_math_u8_12",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "easy",
+      "type": "true_false",
+      "minThinkSec": 3.5,
+      "prompt": "判断对错：五（1）班男生平均身高是 142 cm，女生平均身高是 138 cm，那么全班平均身高一定是 (142 + 138) ÷ 2 = 140 cm。",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "错误",
+      "hint": "男生和女生的人数一定一样多吗？如果男生 40 人、女生只有 10 人呢？",
+      "explanation": "错误！只有在男女生人数相等时才等于 140 cm。人数不相等时，必须用全班总身高除以全班总人数（加权平均）。",
+      "tags": [
+        "平均数陷阱",
+        "加权平均"
+      ],
+      "enabled": true,
+      "unitId": "u8_data_analysis"
+    },
+    {
+      "id": "g5b_math_u8_13",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "easy",
+      "type": "fill_number",
+      "minThinkSec": 3,
+      "prompt": "桌上有三摞书，分别有 14 本、18 本、22 本。用“移多补少”让三摞书一样多，每摞有多少本？（直接填数字）",
+      "answer": "18",
+      "tolerance": 0.001,
+      "unit": "本",
+      "hint": "从最多的 22 本里拿 4 本补给最少的 14 本试试看！",
+      "explanation": "22 − 4 = 18，14 + 4 = 18，三摞都是 18 本；也可以算 (14 + 18 + 22) ÷ 3 = 18（本）。",
+      "tags": [
+        "移多补少",
+        "平均数"
+      ],
+      "enabled": true,
+      "unitId": "u8_data_analysis"
+    },
+    {
+      "id": "g5b_math_u8_04",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "multi_blank",
+      "minThinkSec": 5,
+      "prompt": "如图是甲、乙、丙三家电器店上、下半年空调销量统计图。请分别求出下半年三家店的总销量，以及上半年销量最高的店比最低的店多多少台。",
+      "blanks": [
+        {
+          "label": "下半年总销量",
+          "kind": "number",
+          "answer": "160",
+          "tolerance": 0.001,
+          "unit": "台",
+          "placeholder": "填整数"
+        },
+        {
+          "label": "上半年高低差",
+          "kind": "number",
+          "answer": "20",
+          "tolerance": 0.001,
+          "unit": "台",
+          "placeholder": "填整数"
+        }
+      ],
+      "hint": "看清图例区分“上半年”和“下半年”！别把两个系列弄混哦。",
+      "explanation": "下半年三家店销量之和为 60 + 45 + 55 = 160（台）；上半年最高是丙店 50 台，最低是乙店 30 台，相差 50 − 30 = 20（台）。",
+      "tags": [
+        "复式条形统计图",
+        "读图计算"
+      ],
+      "figure": {
+        "kind": "double_bar_chart",
+        "categories": [
+          "甲店",
+          "乙店",
+          "丙店"
+        ],
+        "seriesAName": "上半年",
+        "seriesBName": "下半年",
+        "seriesA": [
+          40,
+          30,
+          50
+        ],
+        "seriesB": [
+          60,
+          45,
+          55
+        ],
+        "unit": "台"
+      },
+      "enabled": true,
+      "unitId": "u8_data_analysis"
+    },
+    {
+      "id": "g5b_math_u8_05",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 4.5,
+      "prompt": "深圳校园歌唱比赛中，5 位评委给小欣打分依次为 86、90、92、94、98（分）。按规则去掉一个最高分和一个最低分后，小欣的最终平均得分是多少分？（直接填数字）",
+      "answer": "92",
+      "tolerance": 0.001,
+      "unit": "分",
+      "hint": "去掉 98 分和 86 分后只剩 3 个分数，记得除以 3 而不是除以 5！",
+      "explanation": "去掉最高分 98 和最低分 86，剩下 90、92、94。(90 + 92 + 94) ÷ 3 = 276 ÷ 3 = 92（分）。",
+      "tags": [
+        "平均数的再认识",
+        "去掉极值"
+      ],
+      "enabled": true,
+      "unitId": "u8_data_analysis"
+    },
+    {
+      "id": "g5b_math_u8_06",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "multi_choice",
+      "minThinkSec": 5.5,
+      "prompt": "一张复式折线统计图记录了甲、乙两市连续 5 天的最高气温（单位：℃）：甲市依次为 22、24、26、25、28；乙市依次为 20、21、23、27、29。请选出所有正确的说法！",
+      "options": [
+        "第4天乙市比甲市高2℃",
+        "第3天甲市比乙市高2℃",
+        "5天中乙市气温一直上升",
+        "5天中甲市气温一直上升"
+      ],
+      "answers": [
+        "第4天乙市比甲市高2℃",
+        "5天中乙市气温一直上升"
+      ],
+      "hint": "把同一天两市的气温一一对应相减，并检查每一列是否一直增大！",
+      "explanation": "第 4 天乙市 27℃、甲市 25℃，相差 2℃（正确）；第 3 天甲市 26℃、乙市 23℃，相差 3℃ 而非 2℃；乙市 20 ＜ 21 ＜ 23 ＜ 27 ＜ 29 一直上升（正确）；甲市第 4 天从 26℃ 降到 25℃，不是一直上升。",
+      "tags": [
+        "复式折线统计图",
+        "趋势分析"
+      ],
+      "enabled": true,
+      "unitId": "u8_data_analysis"
+    },
+    {
+      "id": "g5b_math_u8_14",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "multi_blank",
+      "minThinkSec": 4.5,
+      "prompt": "如图是环保站 A组、B组 四周收集纸箱的复式条形统计图。请分别求出 A组 四周的总箱数，以及第四周 A组 比 B组 多多少箱。",
+      "blanks": [
+        {
+          "label": "A组总箱数",
+          "kind": "number",
+          "answer": "84",
+          "tolerance": 0.001,
+          "unit": "箱",
+          "placeholder": "填整数"
+        },
+        {
+          "label": "第四周差值",
+          "kind": "number",
+          "answer": "5",
+          "tolerance": 0.001,
+          "unit": "箱",
+          "placeholder": "填整数"
+        }
+      ],
+      "hint": "把 A组 的 4 根柱子数值全加起来；第四周用 A组 减 B组！",
+      "explanation": "A组 总箱数 = 12 + 18 + 24 + 30 = 84（箱）；第四周 A组 30 箱、B组 25 箱，多 30 − 25 = 5（箱）。",
+      "tags": [
+        "复式条形统计图",
+        "求和与差值"
+      ],
+      "figure": {
+        "kind": "double_bar_chart",
+        "categories": [
+          "第一周",
+          "第二周",
+          "第三周",
+          "第四周"
+        ],
+        "seriesAName": "A组",
+        "seriesBName": "B组",
+        "seriesA": [
+          12,
+          18,
+          24,
+          30
+        ],
+        "seriesB": [
+          15,
+          20,
+          18,
+          25
+        ],
+        "unit": "箱"
+      },
+      "enabled": true,
+      "unitId": "u8_data_analysis"
+    },
+    {
+      "id": "g5b_math_u8_15",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 4,
+      "prompt": "如图是某门店去年和今年 1～3 月份销量统计图。今年 1 月份销量是去年 1 月份的几倍？（直接填数字）",
+      "answer": "2",
+      "tolerance": 0.001,
+      "unit": "倍",
+      "hint": "看“1月”的两根柱子：今年 ÷ 去年！",
+      "explanation": "今年 1 月 40 件，去年 1 月 20 件，40 ÷ 20 = 2（倍）。",
+      "tags": [
+        "复式条形统计图",
+        "倍数关系"
+      ],
+      "figure": {
+        "kind": "double_bar_chart",
+        "categories": [
+          "1月",
+          "2月",
+          "3月"
+        ],
+        "seriesAName": "去年",
+        "seriesBName": "今年",
+        "seriesA": [
+          20,
+          25,
+          30
+        ],
+        "seriesB": [
+          40,
+          35,
+          45
+        ],
+        "unit": "件"
+      },
+      "enabled": true,
+      "unitId": "u8_data_analysis"
+    },
+    {
+      "id": "g5b_math_u8_16",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 4,
+      "prompt": "如图，甲店和乙店在哪一周的销量差距最大？（填“第一周”“第二周”“第三周”或“第四周”）",
+      "answer": "第三周",
+      "accept": [
+        "第3周",
+        "3周"
+      ],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "text",
+      "hint": "目测两根柱子高度差最大的那一周，并算一算差值确认！",
+      "explanation": "四周相差分别是：3 台、4 台、25 台、4 台，因此第三周销量差距最大（35 − 10 = 25 台）。",
+      "tags": [
+        "复式条形统计图",
+        "最大差值"
+      ],
+      "figure": {
+        "kind": "double_bar_chart",
+        "categories": [
+          "第一周",
+          "第二周",
+          "第三周",
+          "第四周"
+        ],
+        "seriesAName": "甲店",
+        "seriesBName": "乙店",
+        "seriesA": [
+          15,
+          20,
+          10,
+          22
+        ],
+        "seriesB": [
+          18,
+          24,
+          35,
+          26
+        ],
+        "unit": "台"
+      },
+      "enabled": true,
+      "unitId": "u8_data_analysis"
+    },
+    {
+      "id": "g5b_math_u8_17",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 4.5,
+      "prompt": "小红前 4 次数学测验的平均成绩是 90 分，加上第 5 次成绩后，5 次的平均成绩是 92 分。第 5 次测验小红考了多少分？（直接填数字）",
+      "answer": "100",
+      "tolerance": 0.001,
+      "unit": "分",
+      "hint": "先算 5 次的总分（92 × 5），再减去前 4 次的总分（90 × 4）！",
+      "explanation": "92 × 5 − 90 × 4 = 460 − 360 = 100（分）。",
+      "tags": [
+        "平均数逆向",
+        "反求未知数"
+      ],
+      "enabled": true,
+      "unitId": "u8_data_analysis"
+    },
+    {
+      "id": "g5b_math_u8_18",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "true_false",
+      "minThinkSec": 3,
+      "prompt": "判断对错：在表示甲、乙两车行驶路程随时间变化的复式折线统计图中，两条折线的交点表示此时两车行驶的路程相等。",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "正确",
+      "hint": "交点处两根折线对应的是同一个时间点和同一个纵轴数值！",
+      "explanation": "正确！复式折线统计图中的交点代表在同一时刻两组数据的数值相等，即两车行驶路程相同。",
+      "tags": [
+        "复式折线统计图",
+        "交点含义"
+      ],
+      "enabled": true,
+      "unitId": "u8_data_analysis"
+    },
+    {
+      "id": "g5b_math_u8_07",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 5,
+      "prompt": "5 位同学参加爱心捐书活动，前 4 位分别捐了 15、18、21、12 本。如果要使这 5 位同学平均每人捐 18 本，第 5 位同学小强需要捐多少本？（直接填数字）",
+      "answer": "24",
+      "tolerance": 0.001,
+      "unit": "本",
+      "hint": "先算 5 人一共要捐多少本（18 × 5），或者用“移多补少”看前 4 人总共比平均数少几本！",
+      "explanation": "5 人共需 18 × 5 = 90（本），前 4 人已捐 15 + 18 + 21 + 12 = 66（本），小强需捐 90 − 66 = 24（本）。也可以移多补少：21 补给 15 正好都是 18，12 比 18 少 6，所以小强要比 18 多 6 本，即 24 本。",
+      "tags": [
+        "平均数",
+        "移多补少"
+      ],
+      "enabled": true,
+      "unitId": "u8_data_analysis"
+    },
+    {
+      "id": "g5b_math_u8_08",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_text",
+      "minThinkSec": 5,
+      "prompt": "如图是 A队 和 B队 在跳绳、立定跳远、投篮三项趣味赛中的得分统计图。哪支队伍三项比赛的平均得分更高？（填“A队”或“B队”）",
+      "answer": "B队",
+      "accept": [
+        "B",
+        "b队",
+        "b"
+      ],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "text",
+      "hint": "项目数量相同，可以先分别算总分再除以 3（或直接比较总分）！",
+      "explanation": "A队总分 36 + 28 + 32 = 96（分），平均 96 ÷ 3 = 32（分）；B队总分 30 + 34 + 38 = 102（分），平均 102 ÷ 3 = 34（分）。34 ＞ 32，所以 B队 平均得分更高。",
+      "tags": [
+        "复式条形统计图",
+        "平均数比较"
+      ],
+      "figure": {
+        "kind": "double_bar_chart",
+        "categories": [
+          "跳绳",
+          "立定跳远",
+          "投篮"
+        ],
+        "seriesAName": "A队",
+        "seriesBName": "B队",
+        "seriesA": [
+          36,
+          28,
+          32
+        ],
+        "seriesB": [
+          30,
+          34,
+          38
+        ],
+        "unit": "分"
+      },
+      "enabled": true,
+      "unitId": "u8_data_analysis"
+    },
+    {
+      "id": "g5b_math_u8_19",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 6,
+      "prompt": "五（2）班有男生 20 人，平均身高 140 cm；女生 30 人，平均身高 135 cm。全班同学的平均身高是多少 cm？（直接填数字）",
+      "answer": "137",
+      "tolerance": 0.001,
+      "unit": "cm",
+      "hint": "不能直接 (140+135)÷2！先算全班总身高，再除以全班总人数 50 人。",
+      "explanation": "全班总身高 = 20 × 140 + 30 × 135 = 2800 + 4050 = 6850（cm），平均身高 = 6850 ÷ (20 + 30) = 137（cm）。",
+      "tags": [
+        "加权平均",
+        "总和除以总人数"
+      ],
+      "enabled": true,
+      "unitId": "u8_data_analysis"
+    },
+    {
+      "id": "g5b_math_u8_20",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 5.5,
+      "prompt": "6 位评委给一支舞蹈队打分，去掉一个最高分 98 分和一个最低分 82 分后，其余 4 位评委的平均分是 90 分。这 6 位评委一共打了多少分？（直接填数字）",
+      "answer": "540",
+      "tolerance": 0.001,
+      "unit": "分",
+      "hint": "总分 = 中间 4 位评委的总分 + 最高分 + 最低分！",
+      "explanation": "中间 4 人总分 = 90 × 4 = 360（分），6 人总分 = 360 + 98 + 82 = 540（分）。",
+      "tags": [
+        "去掉极值",
+        "逆向求总分"
+      ],
+      "enabled": true,
+      "unitId": "u8_data_analysis"
+    },
+    {
+      "id": "g5b_math_u8_21",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "multi_choice",
+      "minThinkSec": 6,
+      "prompt": "某书店 7～12 月销量（单位：百册）：文学类依次为 10、12、11、16、20、24；科普类依次为 14、15、16、16、19、21。请选出所有正确的说法！",
+      "options": [
+        "文学类9～10月增长最快",
+        "两类图书10月销量一样多",
+        "科普类7～12月一直上升",
+        "12月科普类销量高于文学"
+      ],
+      "answers": [
+        "文学类9～10月增长最快",
+        "两类图书10月销量一样多"
+      ],
+      "hint": "逐月计算文学类的增减差值，并检查科普类在 9 月和 10 月有没有变化！",
+      "explanation": "文学类相邻月变化为 +2、−1、+5、+4、+4，9～10 月增长 5 百册最快（正确）；10 月两类都是 16 百册（正确）。科普类 9～10 月持平（都是 16），不是一直上升；12 月科普 21 ＜ 文学 24。",
+      "tags": [
+        "复式折线统计图",
+        "趋势与交点"
+      ],
+      "enabled": true,
+      "unitId": "u8_data_analysis"
+    },
+    {
+      "id": "g5b_math_u8_22",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 5.5,
+      "prompt": "如图是一班和二班参加四个兴趣小组的人数统计图。一班四个小组的总人数占两个班全部总人数的几分之几？（填最简分数，如 5/7）",
+      "answer": "3/5",
+      "tolerance": 0.001,
+      "mustBeSimplified": true,
+      "unit": "",
+      "hint": "先分别算出一班总人数和二班总人数，再算 一班总人数 ÷ 两班总人数！",
+      "explanation": "一班总人数 = 30 + 40 + 20 + 30 = 120（人），二班总人数 = 20 + 20 + 15 + 25 = 80（人），两班共 200 人。120 ÷ 200 = 120/200 = 3/5。",
+      "tags": [
+        "复式条形统计图",
+        "占比与约分"
+      ],
+      "figure": {
+        "kind": "double_bar_chart",
+        "categories": [
+          "甲组",
+          "乙组",
+          "丙组",
+          "丁组"
+        ],
+        "seriesAName": "一班",
+        "seriesBName": "二班",
+        "seriesA": [
+          30,
+          40,
+          20,
+          30
+        ],
+        "seriesB": [
+          20,
+          20,
+          15,
+          25
+        ],
+        "unit": "人"
+      },
+      "enabled": true,
+      "unitId": "u8_data_analysis"
+    }
+  ]
+}

@@ -25,6 +25,7 @@ func (h *Handler) RegisterRoutes(mux *http.ServeMux, authMW func(http.Handler) h
 	mux.Handle("POST /api/quiz/submit", authMW(http.HandlerFunc(h.handleSubmit)))
 	mux.Handle("GET /api/quiz/chests", authMW(http.HandlerFunc(h.handleListChests)))
 	mux.Handle("POST /api/quiz/chests/{id}/open", authMW(http.HandlerFunc(h.handleOpenChest)))
+	mux.Handle("GET /api/vocab/overview", authMW(http.HandlerFunc(h.handleVocabOverview)))
 	mux.Handle("POST /api/admin/quiz/reload", authMW(http.HandlerFunc(h.handleAdminReload)))
 }
 
@@ -180,6 +181,33 @@ func (h *Handler) handleOpenChest(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, res)
+}
+
+func (h *Handler) handleVocabOverview(w http.ResponseWriter, r *http.Request) {
+	user, ok := auth.UserFromContext(r.Context())
+	if !ok {
+		writeJSON(w, http.StatusUnauthorized, map[string]any{"error": "unauthorized", "message": "请先登录账号"})
+		return
+	}
+	unitOrder := 0
+	if raw := r.URL.Query().Get("unit"); raw != "" {
+		parsed, err := strconv.Atoi(raw)
+		if err != nil || parsed < 0 || parsed > 100 {
+			writeJSON(w, http.StatusBadRequest, map[string]any{"error": "QUIZ_INVALID_PAYLOAD", "message": "unit 参数须为 0~100 的整数"})
+			return
+		}
+		unitOrder = parsed
+	}
+	overview, err := h.svc.GetVocabOverview(r.Context(), user.ID, unitOrder)
+	if err != nil {
+		if errors.Is(err, ErrInvalidPayload) {
+			writeJSON(w, http.StatusBadRequest, map[string]any{"error": "QUIZ_INVALID_PAYLOAD", "message": err.Error()})
+			return
+		}
+		writeJSON(w, http.StatusInternalServerError, map[string]any{"error": "internal_error", "message": "读取词汇进度失败"})
+		return
+	}
+	writeJSON(w, http.StatusOK, overview)
 }
 
 func (h *Handler) handleAdminReload(w http.ResponseWriter, r *http.Request) {

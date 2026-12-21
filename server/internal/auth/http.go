@@ -184,6 +184,10 @@ func (h *Handler) handleUpdateGrade(w http.ResponseWriter, r *http.Request) {
 			writeJSON(w, http.StatusBadRequest, map[string]any{"error": "invalid_grade", "message": err.Error()})
 			return
 		}
+		if errors.Is(err, ErrInvalidInput) {
+			writeJSON(w, http.StatusBadRequest, map[string]any{"error": "invalid_input", "message": err.Error()})
+			return
+		}
 		writeJSON(w, http.StatusInternalServerError, map[string]any{"error": "internal_error", "message": "更新年级失败"})
 		return
 	}

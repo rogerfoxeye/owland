@@ -1,0 +1,206 @@
+{
+  "schemaVersion": "7.1.0",
+  "bankId": "g4_sample",
+  "label": "四年级示例题库",
+  "region": "shenzhen",
+  "grade": "g4",
+  "term": "all",
+  "subject": "all",
+  "textbookNote": "深圳四年级（北师大版数学 · 深圳牛津英语 · 统编版语文）示例题库",
+  "units": [
+    {
+      "id": "u1_sample",
+      "order": 1,
+      "label": "基础示例单元"
+    }
+  ],
+  "questions": [
+    {
+      "id": "g4_math_t01",
+      "region": "shenzhen",
+      "grade": "g4",
+      "subject": "math",
+      "difficulty": "easy",
+      "type": "fill_number",
+      "minThinkSec": 2.5,
+      "prompt": "一块长方形菜地长 15 米，宽 8 米，它的面积是多少平方米？（直接填数字）",
+      "answer": "120",
+      "tolerance": 0.001,
+      "unit": "平方米",
+      "hint": "长方形面积 = 长 × 宽！",
+      "explanation": "长方形面积 = 15 × 8 = 120（平方米）。",
+      "tags": [
+        "示例题",
+        "长方形面积",
+        "动态模板"
+      ],
+      "enabled": true,
+      "template": {
+        "kind": "rect_area",
+        "promptTemplate": "一块长方形菜地长 {length} 米，宽 {width} 米，它的面积是多少平方米？（直接填数字）",
+        "explanationTemplate": "长方形面积 = 长 × 宽 = {length} × {width} = {ans}（平方米）。真棒！",
+        "params": {
+          "lengthMin": 8,
+          "lengthMax": 24,
+          "widthMin": 4,
+          "widthMax": 12
+        }
+      },
+      "unitId": "u1_sample"
+    },
+    {
+      "id": "g4_math_f01",
+      "region": "shenzhen",
+      "grade": "g4",
+      "subject": "math",
+      "difficulty": "easy",
+      "type": "fill_number",
+      "minThinkSec": 3,
+      "prompt": "观察图形：一个长方形相框（四个角均为 ∠90°）长 14 cm、宽 9 cm，它的周长是多少 cm？（直接填数字）",
+      "answer": "46",
+      "tolerance": 0.001,
+      "unit": "cm",
+      "hint": "长方形周长 C = (a + b) × 2！",
+      "explanation": "周长 = (14 + 9) × 2 = 23 × 2 = 46（cm）。",
+      "tags": [
+        "示例题",
+        "长方形周长",
+        "几何"
+      ],
+      "figure": {
+        "kind": "rect",
+        "width": 14,
+        "height": 9,
+        "unit": "cm"
+      },
+      "enabled": true,
+      "unitId": "u1_sample"
+    },
+    {
+      "id": "g4_math_tf01",
+      "region": "shenzhen",
+      "grade": "g4",
+      "subject": "math",
+      "difficulty": "easy",
+      "type": "true_false",
+      "minThinkSec": 2.5,
+      "prompt": "判断对错：平行四边形的两组对边分别平行且相等。",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "正确",
+      "hint": "回想平行四边形的基本定义！",
+      "explanation": "正确！两组对边分别平行的四边形叫做平行四边形，且对边长度相等。",
+      "tags": [
+        "示例题",
+        "图形认识"
+      ],
+      "enabled": true,
+      "unitId": "u1_sample"
+    },
+    {
+      "id": "g4_eng_01",
+      "region": "shenzhen",
+      "grade": "g4",
+      "subject": "english",
+      "difficulty": "easy",
+      "type": "choice",
+      "minThinkSec": 2.5,
+      "prompt": "I can ______ very fast in the swimming pool.",
+      "options": [
+        "swim",
+        "swims",
+        "swimming",
+        "swam"
+      ],
+      "answer": "swim",
+      "hint": "情态动词 can 后面接动词的什么形式呢？",
+      "explanation": "情态动词 can 后面必须接动词原形，所以选 swim。",
+      "tags": [
+        "示例题",
+        "情态动词"
+      ],
+      "enabled": true,
+      "unitId": "u1_sample"
+    },
+    {
+      "id": "g4_eng_ft01",
+      "region": "shenzhen",
+      "grade": "g4",
+      "subject": "english",
+      "difficulty": "easy",
+      "type": "fill_text",
+      "minThinkSec": 3,
+      "prompt": "根据中文提示填空：I like ______ (读书) in the library on Sundays.",
+      "answer": "reading",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en",
+      "hint": "like 后面表示长期爱好时常用动词-ing 形式！",
+      "explanation": "like reading 表示“喜欢阅读/读书”。",
+      "tags": [
+        "示例题",
+        "动词-ing"
+      ],
+      "enabled": true,
+      "unitId": "u1_sample"
+    },
+    {
+      "id": "g4_chn_01",
+      "region": "shenzhen",
+      "grade": "g4",
+      "subject": "chinese",
+      "difficulty": "easy",
+      "type": "choice",
+      "minThinkSec": 2.5,
+      "prompt": "“横看成岭侧成峰，远近高低各不同”出自苏轼的哪首诗？",
+      "options": [
+        "《题西林壁》",
+        "《暮江吟》",
+        "《雪梅》",
+        "《出塞》"
+      ],
+      "answer": "《题西林壁》",
+      "hint": "这首诗写的是庐山从不同角度看去的不同景色哦！",
+      "explanation": "这两句出自北宋苏轼的《题西林壁》，告诉我们观察事物要全面、客观。",
+      "tags": [
+        "示例题",
+        "古诗积累"
+      ],
+      "enabled": true,
+      "unitId": "u1_sample"
+    },
+    {
+      "id": "g4_chn_ot01",
+      "region": "shenzhen",
+      "grade": "g4",
+      "subject": "chinese",
+      "difficulty": "easy",
+      "type": "order_tokens",
+      "minThinkSec": 3.5,
+      "prompt": "看拼音选字块拼词：jīng wèi tián hǎi（注意有干扰字！）",
+      "tokens": [
+        "精",
+        "卫",
+        "填",
+        "海"
+      ],
+      "distractors": [
+        "睛",
+        "甜"
+      ],
+      "orderMode": "spell_chars",
+      "hint": "神话故事里每天衔石子和树枝填东海的小鸟叫精卫！",
+      "explanation": "正确写法：精卫填海（排除“睛”“甜”）。",
+      "tags": [
+        "示例题",
+        "神话故事",
+        "拼字"
+      ],
+      "enabled": true,
+      "unitId": "u1_sample"
+    }
+  ]
+}

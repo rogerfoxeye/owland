@@ -254,15 +254,52 @@ type AntiGuessConfig struct {
 	BlindTapCooldownSec         int                `json:"blindTapCooldownSec"`
 }
 
-// QuizBankFile 对应 100% 年级与题目可配置的 data/quiz_bank.json。
+// QuizBankFile 对应 100% 年级、学期与题库包可配置的 data/quiz_bank.json（支持单文件与 banks[] 多文件清单）。
 type QuizBankFile struct {
 	SchemaVersion string             `json:"schemaVersion"`
 	DefaultRegion string             `json:"defaultRegion"`
 	DefaultGrade  string             `json:"defaultGrade"`
+	DefaultTerm   string             `json:"defaultTerm,omitempty"` // "a" (上学期) | "b" (下学期)
 	AcademicYear  AcademicYearConfig `json:"academicYear"`
 	Grades        []GradeDef         `json:"grades"`
 	Subjects      []SubjectDef       `json:"subjects"`
+	Banks         []QuizBankRef      `json:"banks,omitempty"`
 	Questions     []QuizQuestion     `json:"questions"`
+}
+
+// QuizBankRef 描述 data/quiz_bank.json 清单中的单个分册题库文件（如五年级上数学）。
+type QuizBankRef struct {
+	ID           string        `json:"id"`
+	Label        string        `json:"label"`
+	Region       string        `json:"region,omitempty"`
+	Grade        string        `json:"grade"`
+	Term         string        `json:"term"`              // "a" | "b" | "all"
+	Subject      string        `json:"subject,omitempty"` // "math" | "english" | "chinese" | "all"
+	File         string        `json:"file"`
+	TextbookNote string        `json:"textbookNote,omitempty"`
+	Enabled      bool          `json:"enabled"`
+	Units        []QuizUnitDef `json:"units,omitempty"` // 运行时由子文件填充
+}
+
+// QuizUnitDef 描述题库包内的有序知识点单元（支撑按单元层层递进解锁）。
+type QuizUnitDef struct {
+	ID    string `json:"id"`
+	Order int    `json:"order"`
+	Label string `json:"label"`
+}
+
+// QuizBankPackFile 对应 data/quiz_banks/*.json 分册题库文件结构。
+type QuizBankPackFile struct {
+	SchemaVersion string         `json:"schemaVersion"`
+	BankID        string         `json:"bankId"`
+	Label         string         `json:"label"`
+	Region        string         `json:"region,omitempty"`
+	Grade         string         `json:"grade"`
+	Term          string         `json:"term"`
+	Subject       string         `json:"subject,omitempty"`
+	TextbookNote  string         `json:"textbookNote,omitempty"`
+	Units         []QuizUnitDef  `json:"units,omitempty"`
+	Questions     []QuizQuestion `json:"questions"`
 }
 
 // AcademicYearConfig 定义学年自动升年级切分规则（中国中小学默认 9 月 1 日）。
@@ -284,16 +321,30 @@ type GradeDef struct {
 }
 
 type SubjectDef struct {
-	ID       string `json:"id"`
-	Label    string `json:"label"`
-	ColorHex string `json:"colorHex"`
-	Enabled  bool   `json:"enabled"`
+	ID            string `json:"id"`
+	Label         string `json:"label"`
+	ColorHex      string `json:"colorHex"`
+	Enabled       bool   `json:"enabled"`
+	RewardEnabled *bool  `json:"rewardEnabled,omitempty"`
+}
+
+// IsRewardEnabled 返回该学科是否发放货币/燃料/宝箱奖励并计入每日配额（缺省为 true）。
+func (s SubjectDef) IsRewardEnabled() bool {
+	if s.RewardEnabled == nil {
+		return true
+	}
+	return *s.RewardEnabled
 }
 
 type QuizQuestion struct {
 	ID                string         `json:"id"`
+	BankID            string         `json:"bankId,omitempty"`
 	Region            string         `json:"region"`
 	Grade             string         `json:"grade"`
+	Term              string         `json:"term,omitempty"`      // "a" | "b" | "all"
+	UnitID            string         `json:"unitId,omitempty"`    // 所属课程单元 ID（勿与数值计量单位 Unit 混淆）
+	UnitLabel         string         `json:"unitLabel,omitempty"` // 运行时从所属 bank.units 填充
+	UnitOrder         int            `json:"unitOrder,omitempty"` // 运行时从所属 bank.units 填充
 	Subject           string         `json:"subject"`
 	Difficulty        string         `json:"difficulty"`
 	Type              string         `json:"type"`
@@ -340,32 +391,72 @@ type QuizBlankDef struct {
 	CaseSensitive bool     `json:"caseSensitive,omitempty"`
 }
 
-// QuizFigure 描述结构化安全几何/分数图示参数（禁止原始 SVG 字符串）。
+// QuizFigure 描述结构化安全几何/分数/方位/统计图示参数（禁止原始 SVG 字符串）。
 type QuizFigure struct {
-	Kind            string   `json:"kind"` // rect|parallelogram|triangle|trapezoid|composite_L|shaded_rect_triangle|grid_shape|fraction_bar|fraction_circle
-	Width           float64  `json:"width,omitempty"`
-	Height          float64  `json:"height,omitempty"`
-	Base            float64  `json:"base,omitempty"`
-	Top             float64  `json:"top,omitempty"`
-	Bottom          float64  `json:"bottom,omitempty"`
-	Slant           float64  `json:"slant,omitempty"`
-	W1              float64  `json:"w1,omitempty"`
-	H1              float64  `json:"h1,omitempty"`
-	W2              float64  `json:"w2,omitempty"`
-	H2              float64  `json:"h2,omitempty"`
-	CutBase         float64  `json:"cutBase,omitempty"`
-	CutHeight       float64  `json:"cutHeight,omitempty"`
-	Variant         string   `json:"variant,omitempty"` // acute|right|obtuse
-	Unit            string   `json:"unit,omitempty"`
-	ShowAltitude    *bool    `json:"showAltitude,omitempty"`
-	Label           string   `json:"label,omitempty"`
-	Cols            int      `json:"cols,omitempty"`
-	Rows            int      `json:"rows,omitempty"`
-	Points          [][2]int `json:"points,omitempty"`
-	Shade           *bool    `json:"shade,omitempty"`
-	Num             int      `json:"num,omitempty"`
-	Den             int      `json:"den,omitempty"`
-	ShowFractionLbl *bool    `json:"showFractionLbl,omitempty"`
+	Kind            string    `json:"kind"` // rect|parallelogram|triangle|trapezoid|composite_L|shaded_rect_triangle|grid_shape|fraction_bar|fraction_circle|cuboid|compass_direction|double_bar_chart
+	Width           float64   `json:"width,omitempty"`
+	Height          float64   `json:"height,omitempty"`
+	Length          float64   `json:"length,omitempty"`
+	OpenTop         *bool     `json:"openTop,omitempty"`
+	Base            float64   `json:"base,omitempty"`
+	Top             float64   `json:"top,omitempty"`
+	Bottom          float64   `json:"bottom,omitempty"`
+	Slant           float64   `json:"slant,omitempty"`
+	W1              float64   `json:"w1,omitempty"`
+	H1              float64   `json:"h1,omitempty"`
+	W2              float64   `json:"w2,omitempty"`
+	H2              float64   `json:"h2,omitempty"`
+	CutBase         float64   `json:"cutBase,omitempty"`
+	CutHeight       float64   `json:"cutHeight,omitempty"`
+	Variant         string    `json:"variant,omitempty"` // acute|right|obtuse
+	Unit            string    `json:"unit,omitempty"`
+	ShowAltitude    *bool     `json:"showAltitude,omitempty"`
+	Label           string    `json:"label,omitempty"`
+	Cols            int       `json:"cols,omitempty"`
+	Rows            int       `json:"rows,omitempty"`
+	Points          [][2]int  `json:"points,omitempty"`
+	Shade           *bool     `json:"shade,omitempty"`
+	Num             int       `json:"num,omitempty"`
+	Den             int       `json:"den,omitempty"`
+	ShowFractionLbl *bool     `json:"showFractionLbl,omitempty"`
+	AngleDeg        float64   `json:"angleDeg,omitempty"`
+	Quadrant        string    `json:"quadrant,omitempty"` // NE|NW|SE|SW
+	FromLabel       string    `json:"fromLabel,omitempty"`
+	ToLabel         string    `json:"toLabel,omitempty"`
+	DistanceLabel   string    `json:"distanceLabel,omitempty"`
+	Categories      []string  `json:"categories,omitempty"`
+	SeriesAName     string    `json:"seriesAName,omitempty"`
+	SeriesBName     string    `json:"seriesBName,omitempty"`
+	SeriesA         []float64 `json:"seriesA,omitempty"`
+	SeriesB         []float64 `json:"seriesB,omitempty"`
+}
+
+// VocabUnitDef 描述 1000 词分关单元定义（对应 data/en_vocab_1000.json units[]）。
+type VocabUnitDef struct {
+	ID    string `json:"id"`
+	Order int    `json:"order"`
+	Label string `json:"label"`
+}
+
+// VocabWord 描述单个英语词汇条目（支持按单元递进抽词与智能干扰项生成）。
+type VocabWord struct {
+	ID        string   `json:"id"`
+	Word      string   `json:"word"`
+	Phonetic  string   `json:"phonetic,omitempty"`
+	POS       string   `json:"pos,omitempty"`
+	Zh        string   `json:"zh"`
+	UnitID    string   `json:"unitId"`
+	UnitOrder int      `json:"unitOrder"`
+	Example   string   `json:"example,omitempty"`
+	ExampleZh string   `json:"exampleZh,omitempty"`
+	Tags      []string `json:"tags,omitempty"`
+}
+
+// VocabFile 对应可选的 data/en_vocab_1000.json 词库文件。
+type VocabFile struct {
+	SchemaVersion string         `json:"schemaVersion"`
+	Units         []VocabUnitDef `json:"units"`
+	Words         []VocabWord    `json:"words"`
 }
 
 // GridSpec 描述 grid_plot 互动网格画图题的参数（仅服务端保留 expectedPoints）。
@@ -394,6 +485,8 @@ type QuizTemplate struct {
 type EffectiveGradeInfo struct {
 	EffectiveGrade   string `json:"effectiveGrade"`
 	RegisteredGrade  string `json:"registeredGrade"`
+	EffectiveTerm    string `json:"effectiveTerm"`
+	RegisteredTerm   string `json:"registeredTerm"`
 	GradeAnchorYear  int    `json:"gradeAnchorYear"`
 	AutoPromoteGrade bool   `json:"autoPromoteGrade"`
 	PromotedCount    int    `json:"promotedCount"`
@@ -408,11 +501,14 @@ type Snapshot struct {
 	GachaPools  *GachaPoolsFile
 	Progression *ProgressionFile
 	QuizBank    *QuizBankFile
+	Vocab       *VocabFile
 
 	GradeByID   map[string]GradeDef
 	SubjectByID map[string]SubjectDef
 	ChipByID    map[string]ChipDef
 	PoolByID    map[string]GachaPoolDef
+	VocabByUnit map[int][]VocabWord
+	VocabByID   map[string]VocabWord
 }
 
 // PublicCatalog 是 /api/catalog 对前端安全暴露的只读结构（不含题目答案与解析）。
@@ -426,12 +522,34 @@ type PublicCatalog struct {
 	QuizMeta      PublicQuizMetadata `json:"quizMeta"`
 }
 
+type PublicQuizUnitSummary struct {
+	ID            string `json:"id"`
+	Order         int    `json:"order"`
+	Label         string `json:"label"`
+	QuestionCount int    `json:"questionCount"`
+}
+
+type PublicQuizBankSummary struct {
+	ID            string                  `json:"id"`
+	Label         string                  `json:"label"`
+	Grade         string                  `json:"grade"`
+	Term          string                  `json:"term"`
+	Subject       string                  `json:"subject"`
+	TextbookNote  string                  `json:"textbookNote,omitempty"`
+	QuestionCount int                     `json:"questionCount"`
+	Enabled       bool                    `json:"enabled"`
+	Units         []PublicQuizUnitSummary `json:"units,omitempty"`
+}
+
 type PublicQuizMetadata struct {
-	DefaultRegion  string             `json:"defaultRegion"`
-	DefaultGrade   string             `json:"defaultGrade"`
-	AcademicYear   AcademicYearConfig `json:"academicYear"`
-	Grades         []GradeDef         `json:"grades"`
-	Subjects       []SubjectDef       `json:"subjects"`
-	QuestionCounts map[string]int     `json:"questionCounts"`
-	TotalEnabled   int                `json:"totalEnabled"`
+	DefaultRegion  string                  `json:"defaultRegion"`
+	DefaultGrade   string                  `json:"defaultGrade"`
+	DefaultTerm    string                  `json:"defaultTerm"`
+	AcademicYear   AcademicYearConfig      `json:"academicYear"`
+	Grades         []GradeDef              `json:"grades"`
+	Subjects       []SubjectDef            `json:"subjects"`
+	Banks          []PublicQuizBankSummary `json:"banks,omitempty"`
+	QuestionCounts map[string]int          `json:"questionCounts"`
+	TermCounts     map[string]int          `json:"termCounts,omitempty"`
+	TotalEnabled   int                     `json:"totalEnabled"`
 }

@@ -243,6 +243,16 @@ func TestAllMathTemplatesAndNumericNormalization(t *testing.T) {
 		if q.Template == nil {
 			continue
 		}
+		if catalog.IsVocabTemplateKind(q.Template.Kind) {
+			vr, err := RenderVocabQuestion(q, catStore.Snapshot(), nil)
+			if err != nil {
+				t.Fatalf("RenderVocabQuestion(%s) failed: %v", q.ID, err)
+			}
+			if strings.Contains(vr.Prompt, "{") || strings.Contains(vr.Explanation, "{") {
+				t.Fatalf("unreplaced placeholder in vocab %s: prompt=%q exp=%q", q.ID, vr.Prompt, vr.Explanation)
+			}
+			continue
+		}
 		templateCount++
 		for iter := 0; iter < 15; iter++ {
 			rendered, err := RenderQuestion(q)
@@ -1538,5 +1548,772 @@ func TestV7IdempotentMetaJsonMigrationOnLegacyDB(t *testing.T) {
 	}
 	if !found {
 		t.Fatal("expected db.Migrate to idempotently add quiz_attempts.meta_json")
+	}
+}
+
+func TestTermAndUnitProgressionAndHardPoolAntiLock(t *testing.T) {
+	env := setupQuizTest(t, "term_unit_kid")
+
+	// 1. 切换到五年级下学期，并限制数学只学到第 1 单元（分数加减法）
+	updated, err := env.authSvc.UpdateGrade(env.ctx, env.user.ID, auth.UpdateGradeRequest{
+		Grade:        "g5",
+		Term:         "b",
+		UnitProgress: map[string]int{"g5_b:math": 1},
+	})
+	if err != nil {
+		t.Fatalf("UpdateGrade: %v", err)
+	}
+	for i := 0; i < 6; i++ {
+		q, err := env.quizSvc.NextQuestion(env.ctx, updated, "math")
+		if err != nil {
+			t.Fatalf("NextQuestion g5b math u1: %v", err)
+		}
+		if q.Term != "b" || q.UnitOrder != 1 {
+			t.Fatalf("expected g5b unit 1 math question, got key=%s term=%s unitOrder=%d", q.QuestionKey, q.Term, q.UnitOrder)
+		}
+	}
+
+	// 2. 五下语文限制只学到第 1 单元时，绝不漏出第 2+ 单元或五上题目（无第 1 单元题则返回 NO_QUESTIONS_FOR_GRADE）
+	updatedChn, err := env.authSvc.UpdateGrade(env.ctx, env.user.ID, auth.UpdateGradeRequest{
+		Grade:        "g5",
+		Term:         "b",
+		UnitProgress: map[string]int{"g5_b:chinese": 1},
+	})
+	if err != nil {
+		t.Fatalf("UpdateGrade chn: %v", err)
+	}
+	hasG5BChnU1 := false
+	for _, qq := range env.catStore.Snapshot().QuizBank.Questions {
+		if qq.Enabled && qq.Grade == "g5" && qq.Term == "b" && qq.Subject == "chinese" && qq.UnitOrder == 1 {
+			hasG5BChnU1 = true
+			break
+		}
+	}
+	qChn, errChn := env.quizSvc.NextQuestion(env.ctx, updatedChn, "chinese")
+	if !hasG5BChnU1 {
+		if errChn == nil {
+			t.Fatal("expected NO_QUESTIONS_FOR_GRADE when g5b chinese unit 1 has no questions")
+		}
+	} else {
+		if errChn != nil {
+			t.Fatalf("NextQuestion g5b chinese u1: %v", errChn)
+		}
+		if qChn.Term != "b" || qChn.UnitOrder != 1 {
+			t.Fatalf("expected g5b unit 1 chinese question, got key=%s term=%s unitOrder=%d", qChn.QuestionKey, qChn.Term, qChn.UnitOrder)
+		}
+	}
+
+	// 3. 切回五上并限制数学只学到第 1 单元（前置衔接：5 easy + 1 medium），验证从 easy 起步、绝不出第 2+ 单元
+	updatedA, err := env.authSvc.UpdateGrade(env.ctx, env.user.ID, auth.UpdateGradeRequest{
+		Grade:        "g5",
+		Term:         "a",
+		UnitProgress: map[string]int{"g5_a:math": 1},
+	})
+	if err != nil {
+		t.Fatalf("UpdateGrade g5a: %v", err)
+	}
+	qFirst, err := env.quizSvc.NextQuestion(env.ctx, updatedA, "math")
+	if err != nil {
+		t.Fatalf("NextQuestion g5a math u1: %v", err)
+	}
+	if qFirst.UnitOrder != 1 || qFirst.Difficulty != "easy" {
+		t.Fatalf("expected unit 1 easy question first (progressive), got key=%s unit=%d diff=%s", qFirst.QuestionKey, qFirst.UnitOrder, qFirst.Difficulty)
+	}
+
+	// 4. 验证五上语文处于 hard 时（全册仅 3~4 道 hard），自动扩池混入 medium，不锁死在极小难题池
+	dayKey := shanghaiDayKey(*env.now, "Asia/Shanghai")
+	_, _ = env.quizSvc.sqlDB.ExecContext(env.ctx, `
+		INSERT INTO user_daily_quiz (user_id, day_key, recent_fast_json, updated_at)
+		VALUES (?, ?, ?, ?)
+		ON CONFLICT(user_id, day_key) DO UPDATE SET recent_fast_json = excluded.recent_fast_json
+	`, env.user.ID, dayKey, `{"currentDifficulty":"hard","roundSlots":["pending","pending","pending","pending","pending"]}`, env.now.UnixMilli())
+
+	seenDiffs := map[string]bool{}
+	seenKeys := map[string]bool{}
+	for i := 0; i < 8; i++ {
+		q, err := env.quizSvc.NextQuestion(env.ctx, updatedA, "chinese")
+		if err != nil {
+			t.Fatalf("NextQuestion g5a chinese hard: %v", err)
+		}
+		seenDiffs[q.Difficulty] = true
+		seenKeys[q.QuestionKey] = true
+		// 标记已见时间戳，模拟连续做题
+		_, _ = env.quizSvc.sqlDB.ExecContext(env.ctx, `
+			INSERT INTO quiz_attempts (id, user_id, question_id, grade, subject, difficulty, question_type, prompt_rendered, expected_answer, explanation_rendered, issued_at_ms, submitted_at_ms, status, created_at)
+			VALUES (?, ?, ?, 'g5', 'chinese', ?, ?, 's', 'a', 'e', ?, ?, 'correct', ?)
+			ON CONFLICT(id) DO UPDATE SET status='correct', submitted_at_ms=excluded.submitted_at_ms
+		`, q.InstanceID, env.user.ID, q.QuestionKey, q.Difficulty, q.QuestionType, env.now.UnixMilli(), env.now.UnixMilli()+int64(i), env.now.UnixMilli())
+		_, _ = env.quizSvc.sqlDB.ExecContext(env.ctx, `
+			UPDATE quiz_questions_state SET mastery_level = 1, last_seen_at = ? WHERE user_id = ? AND question_id = ?
+		`, env.now.UnixMilli()+int64(i), env.user.ID, q.QuestionKey)
+	}
+	if !seenDiffs["medium"] && len(seenKeys) < 5 {
+		t.Fatalf("expected hard chinese pool to auto-expand into medium instead of looping 3-4 questions; seenDiffs=%+v seenKeys=%+v", seenDiffs, seenKeys)
+	}
+}
+
+func setupCrossGradeAndVocabEnv(t *testing.T, questions []catalog.QuizQuestion, vocab *catalog.VocabFile) *quizTestEnv {
+	t.Helper()
+	ctx := context.Background()
+	srcData := filepath.Join("..", "..", "..", "data")
+	tmpData := t.TempDir()
+	for _, name := range []string{"mechas.json", "skills.json", "gacha_pools.json", "progression.json"} {
+		raw, err := os.ReadFile(filepath.Join(srcData, name))
+		if err != nil {
+			t.Fatalf("read %s: %v", name, err)
+		}
+		if err := os.WriteFile(filepath.Join(tmpData, name), raw, 0o644); err != nil {
+			t.Fatalf("write %s: %v", name, err)
+		}
+	}
+	boolFalse := false
+	qb := catalog.QuizBankFile{
+		SchemaVersion: "7.2.0",
+		DefaultRegion: "shenzhen",
+		DefaultGrade:  "g5",
+		DefaultTerm:   "b",
+		AcademicYear:  catalog.AcademicYearConfig{Timezone: "Asia/Shanghai", RolloverMonth: 9, RolloverDay: 1},
+		Grades: []catalog.GradeDef{
+			{ID: "g5", Label: "五年级", Order: 5, Region: "shenzhen", DefaultDailyFullLimit: 30, Enabled: true},
+		},
+		Subjects: []catalog.SubjectDef{
+			{ID: "math", Label: "数学", ColorHex: "#38BDF8", Enabled: true},
+			{ID: "english", Label: "英语", ColorHex: "#A855F7", Enabled: true},
+			{ID: "chinese", Label: "语文", ColorHex: "#F59E0B", Enabled: true},
+			{ID: "english_vocab", Label: "单词1000", ColorHex: "#10B981", Enabled: true, RewardEnabled: &boolFalse},
+			{ID: "english_grammar", Label: "英语语法", ColorHex: "#EC4899", Enabled: true, RewardEnabled: &boolFalse},
+		},
+		Questions: questions,
+	}
+	qbBytes, err := json.MarshalIndent(qb, "", "  ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(tmpData, "quiz_bank.json"), qbBytes, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if vocab != nil {
+		vb, err := json.MarshalIndent(vocab, "", "  ")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(tmpData, "en_vocab_1000.json"), vb, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	catStore, err := catalog.Load(tmpData)
+	if err != nil {
+		t.Fatalf("catalog.Load fixture: %v", err)
+	}
+	sqlDB, err := db.Open(ctx, filepath.Join(t.TempDir(), "vocab.db"))
+	if err != nil {
+		t.Fatalf("db.Open: %v", err)
+	}
+	t.Cleanup(func() { _ = sqlDB.Close() })
+	if err := db.Migrate(ctx, sqlDB); err != nil {
+		t.Fatalf("db.Migrate: %v", err)
+	}
+
+	loc, _ := time.LoadLocation("Asia/Shanghai")
+	curNow := time.Date(2026, 12, 21, 10, 0, 0, 0, loc)
+	authSvc := auth.NewService(sqlDB, catStore, 7*24*time.Hour, 4)
+	authSvc.Now = func() time.Time { return curNow }
+	authHandler := auth.NewHandler(authSvc, "owland_session", false, 7*24*time.Hour)
+	quizSvc := NewService(sqlDB, catStore)
+	quizSvc.Now = func() time.Time { return curNow }
+	quizHandler := NewHandler(quizSvc)
+
+	mux := http.NewServeMux()
+	authHandler.RegisterRoutes(mux)
+	quizHandler.RegisterRoutes(mux, authHandler.RequireAuth)
+
+	reg, err := authSvc.Register(ctx, auth.RegisterRequest{
+		Username: "vocab_kid",
+		Password: "password123",
+		Grade:    "g5",
+		Term:     "b",
+		Region:   "shenzhen",
+	}, "test-agent")
+	if err != nil {
+		t.Fatalf("register: %v", err)
+	}
+	u := reg.User
+	return &quizTestEnv{
+		t:        t,
+		ctx:      ctx,
+		catStore: catStore,
+		authSvc:  authSvc,
+		quizSvc:  quizSvc,
+		mux:      mux,
+		now:      &curNow,
+		token:    reg.Token,
+		user:     &u,
+	}
+}
+
+func TestSixNewG5BMathTemplatesInvariants(t *testing.T) {
+	openTop := true
+	tpls := []catalog.QuizQuestion{
+		{
+			ID: "m_frac_addsub", Region: "shenzhen", Grade: "g5", Term: "b", Subject: "math", Difficulty: "easy",
+			Type: "fill_number", MinThinkSec: 2, Prompt: "p", Answer: "5/6", Explanation: "e", Enabled: true,
+			Template: &catalog.QuizTemplate{
+				Kind:                "fraction_add_sub",
+				PromptTemplate:      "{a}/{d1} {op} {b}/{d2}",
+				ExplanationTemplate: "通分({lcm}): {na}/{lcm} {op} {nb}/{lcm} = {rawNum}/{lcm} = {ans}",
+				Params:              map[string]int{"opMode": 0},
+			},
+		},
+		{
+			ID: "m_frac_sub", Region: "shenzhen", Grade: "g5", Term: "b", Subject: "math", Difficulty: "medium",
+			Type: "fill_number", MinThinkSec: 2, Prompt: "p", Answer: "1/6", Explanation: "e", Enabled: true,
+			Template: &catalog.QuizTemplate{
+				Kind:                "fraction_add_sub",
+				PromptTemplate:      "{a}/{d1} {op} {b}/{d2}",
+				ExplanationTemplate: "{ans}",
+				Params:              map[string]int{"opMode": 2},
+			},
+		},
+		{
+			ID: "m_frac_mul_ff", Region: "shenzhen", Grade: "g5", Term: "b", Subject: "math", Difficulty: "medium",
+			Type: "fill_number", MinThinkSec: 2, Prompt: "p", Answer: "1/4", Explanation: "e", Enabled: true,
+			Template: &catalog.QuizTemplate{
+				Kind: "fraction_mul", PromptTemplate: "{a}/{d1} × {b}/{d2}", ExplanationTemplate: "{ans}",
+				Params: map[string]int{"mode": 0},
+			},
+		},
+		{
+			ID: "m_frac_mul_if", Region: "shenzhen", Grade: "g5", Term: "b", Subject: "math", Difficulty: "easy",
+			Type: "fill_number", MinThinkSec: 2, Prompt: "p", Answer: "3/2", Explanation: "e", Enabled: true,
+			Template: &catalog.QuizTemplate{
+				Kind: "fraction_mul", PromptTemplate: "{n} × {a}/{d1}", ExplanationTemplate: "{ans}",
+				Params: map[string]int{"mode": 1},
+			},
+		},
+		{
+			ID: "m_frac_div_fi", Region: "shenzhen", Grade: "g5", Term: "b", Subject: "math", Difficulty: "easy",
+			Type: "fill_number", MinThinkSec: 2, Prompt: "p", Answer: "1/6", Explanation: "e", Enabled: true,
+			Template: &catalog.QuizTemplate{
+				Kind: "fraction_div", PromptTemplate: "{a}/{d1} ÷ {n}", ExplanationTemplate: "{ans}",
+				Params: map[string]int{"mode": 0},
+			},
+		},
+		{
+			ID: "m_frac_div_ff", Region: "shenzhen", Grade: "g5", Term: "b", Subject: "math", Difficulty: "medium",
+			Type: "fill_number", MinThinkSec: 2, Prompt: "p", Answer: "3/2", Explanation: "e", Enabled: true,
+			Template: &catalog.QuizTemplate{
+				Kind: "fraction_div", PromptTemplate: "{a}/{d1} ÷ {b}/{d2}", ExplanationTemplate: "{ans}",
+				Params: map[string]int{"mode": 1},
+			},
+		},
+		{
+			ID: "m_frac_div_if", Region: "shenzhen", Grade: "g5", Term: "b", Subject: "math", Difficulty: "hard",
+			Type: "fill_number", MinThinkSec: 2, Prompt: "p", Answer: "6", Explanation: "e", Enabled: true,
+			Template: &catalog.QuizTemplate{
+				Kind: "fraction_div", PromptTemplate: "{n} ÷ {a}/{d1}", ExplanationTemplate: "{ans}",
+				Params: map[string]int{"mode": 2},
+			},
+		},
+		{
+			ID: "m_cuboid_sa_open", Region: "shenzhen", Grade: "g5", Term: "b", Subject: "math", Difficulty: "medium",
+			Type: "fill_number", MinThinkSec: 2, Prompt: "p", Answer: "40", Unit: "cm²", Explanation: "e", Enabled: true,
+			Figure: &catalog.QuizFigure{Kind: "cuboid", Length: 4, Width: 3, Height: 2, OpenTop: &openTop, Unit: "cm"},
+			Template: &catalog.QuizTemplate{
+				Kind: "cuboid_surface_area", PromptTemplate: "长{l}宽{w}高{h}",
+				ExplanationTemplate: "{lw}+2×{lh}+2×{wh}={ans}",
+				Params:              map[string]int{"minLen": 2, "maxLen": 9, "openTop": 1},
+			},
+		},
+		{
+			ID: "m_cuboid_sa_closed", Region: "shenzhen", Grade: "g5", Term: "b", Subject: "math", Difficulty: "medium",
+			Type: "fill_number", MinThinkSec: 2, Prompt: "p", Answer: "52", Unit: "dm²", Explanation: "e", Enabled: true,
+			Template: &catalog.QuizTemplate{
+				Kind: "cuboid_surface_area", PromptTemplate: "长{l}宽{w}高{h}",
+				ExplanationTemplate: "2×({lw}+{lh}+{wh})={ans}",
+				Params:              map[string]int{"minLen": 2, "maxLen": 9, "openTop": 0},
+			},
+		},
+		{
+			ID: "m_cuboid_vol", Region: "shenzhen", Grade: "g5", Term: "b", Subject: "math", Difficulty: "easy",
+			Type: "fill_number", MinThinkSec: 2, Prompt: "p", Answer: "24", Unit: "m³", Explanation: "e", Enabled: true,
+			Figure: &catalog.QuizFigure{Kind: "cuboid", Length: 4, Width: 3, Height: 2, Unit: "m"},
+			Template: &catalog.QuizTemplate{
+				Kind: "cuboid_volume", PromptTemplate: "长{l}宽{w}高{h}",
+				ExplanationTemplate: "底面积{baseArea}×{h}={ans}",
+				Params:              map[string]int{"minLen": 2, "maxLen": 10},
+			},
+		},
+		{
+			ID: "m_ax_add", Region: "shenzhen", Grade: "g5", Term: "b", Subject: "math", Difficulty: "easy",
+			Type: "fill_number", MinThinkSec: 2, Prompt: "p", Answer: "5", Explanation: "e", Enabled: true,
+			Template: &catalog.QuizTemplate{
+				Kind: "ax_plus_bx_eq", PromptTemplate: "{a}x {op} {b}x = {rhs}",
+				ExplanationTemplate: "{coef}x = {rhs}, x = {ans}",
+				Params:              map[string]int{"aMin": 2, "aMax": 7, "bMin": 1, "bMax": 5, "xMin": 2, "xMax": 12, "sub": 0},
+			},
+		},
+		{
+			ID: "m_ax_sub", Region: "shenzhen", Grade: "g5", Term: "b", Subject: "math", Difficulty: "medium",
+			Type: "fill_number", MinThinkSec: 2, Prompt: "p", Answer: "5", Explanation: "e", Enabled: true,
+			Template: &catalog.QuizTemplate{
+				Kind: "ax_plus_bx_eq", PromptTemplate: "{a}x {op} {b}x = {rhs}",
+				ExplanationTemplate: "{coef}x = {rhs}, x = {ans}",
+				Params:              map[string]int{"aMin": 4, "aMax": 9, "bMin": 1, "bMax": 5, "xMin": 2, "xMax": 12, "sub": 1},
+			},
+		},
+	}
+
+	for _, q := range tpls {
+		for iter := 0; iter < 30; iter++ {
+			r, err := RenderQuestion(q)
+			if err != nil {
+				t.Fatalf("RenderQuestion(%s) iter=%d: %v", q.ID, iter, err)
+			}
+			if strings.Contains(r.Prompt, "{") || strings.Contains(r.Explanation, "{") {
+				t.Fatalf("unreplaced placeholder in %s: %q / %q", q.ID, r.Prompt, r.Explanation)
+			}
+			if !CheckSimplifiedFraction(r.ExpectedAnswer, r.ExpectedAnswer) {
+				t.Fatalf("expected reduced fraction/int for %s, got %q (prompt=%q)", q.ID, r.ExpectedAnswer, r.Prompt)
+			}
+			val, ok := ParseNumericAnswer(r.ExpectedAnswer)
+			if !ok || val <= 0 {
+				t.Fatalf("expected positive numeric answer for %s, got %q", q.ID, r.ExpectedAnswer)
+			}
+			switch q.Template.Kind {
+			case "fraction_add_sub":
+				if val > 2.0+1e-9 {
+					t.Fatalf("fraction_add_sub exceeded 2: %s -> %s", r.Prompt, r.ExpectedAnswer)
+				}
+			case "cuboid_surface_area":
+				if r.Figure == nil || r.Figure.Kind != "cuboid" || r.Figure.OpenTop == nil {
+					t.Fatalf("%s missing cuboid figure/openTop: %+v", q.ID, r.Figure)
+				}
+				l, w, h := r.Figure.Length, r.Figure.Width, r.Figure.Height
+				want := 2 * (l*w + l*h + w*h)
+				if *r.Figure.OpenTop {
+					want = l*w + 2*l*h + 2*w*h
+				}
+				if !CheckNumericMatch(r.ExpectedAnswer, fmt.Sprintf("%g", want), 1e-6) {
+					t.Fatalf("%s surface area mismatch: fig=%+v ans=%s want=%g", q.ID, r.Figure, r.ExpectedAnswer, want)
+				}
+			case "cuboid_volume":
+				if r.Figure == nil || r.Figure.Kind != "cuboid" {
+					t.Fatalf("%s missing cuboid figure", q.ID)
+				}
+				want := r.Figure.Length * r.Figure.Width * r.Figure.Height
+				if !CheckNumericMatch(r.ExpectedAnswer, fmt.Sprintf("%g", want), 1e-6) {
+					t.Fatalf("%s volume mismatch: fig=%+v ans=%s want=%g", q.ID, r.Figure, r.ExpectedAnswer, want)
+				}
+			case "ax_plus_bx_eq":
+				var a, b, rhs int
+				var op string
+				if _, err := fmt.Sscanf(r.Prompt, "%dx %s %dx = %d", &a, &op, &b, &rhs); err != nil {
+					t.Fatalf("parse ax_plus_bx_eq prompt %q: %v", r.Prompt, err)
+				}
+				coef := a + b
+				if op == "−" {
+					if a <= b {
+						t.Fatalf("expected a > b for sub: %q", r.Prompt)
+					}
+					coef = a - b
+				}
+				if float64(rhs) != float64(coef)*val {
+					t.Fatalf("equation mismatch: %q, ans=%s", r.Prompt, r.ExpectedAnswer)
+				}
+			}
+		}
+	}
+}
+
+func TestCrossGradeFilteringVocabTemplatesAndOverviewPersistence(t *testing.T) {
+	vocab := &catalog.VocabFile{
+		SchemaVersion: "1.0.0",
+		Units: []catalog.VocabUnitDef{
+			{ID: "u1", Order: 1, Label: "日常高频"},
+			{ID: "u2", Order: 2, Label: "校园动作"},
+		},
+		Words: []catalog.VocabWord{
+			{ID: "w1", Word: "apple", Phonetic: "/ˈæpl/", POS: "n.", Zh: "苹果", UnitID: "u1", UnitOrder: 1, Example: "I eat an apple.", ExampleZh: "我吃一个苹果。"},
+			{ID: "w2", Word: "banana", Phonetic: "/bəˈnɑːnə/", POS: "n.", Zh: "香蕉", UnitID: "u1", UnitOrder: 1, Example: "The banana is yellow.", ExampleZh: "香蕉是黄色的。"},
+			{ID: "w3", Word: "orange", Phonetic: "/ˈɒrɪndʒ/", POS: "n.", Zh: "橙子", UnitID: "u1", UnitOrder: 1},
+			{ID: "w4", Word: "grape", Phonetic: "/ɡreɪp/", POS: "n.", Zh: "葡萄", UnitID: "u1", UnitOrder: 1},
+			{ID: "w5", Word: "Sunday", Phonetic: "/ˈsʌndeɪ/", POS: "n.", Zh: "星期日", UnitID: "u2", UnitOrder: 2},
+			{ID: "w6", Word: "Monday", Phonetic: "/ˈmʌndeɪ/", POS: "n.", Zh: "星期一", UnitID: "u2", UnitOrder: 2},
+		},
+	}
+
+	g5Math := catalog.QuizQuestion{
+		ID: "g5b_math_only", Region: "shenzhen", Grade: "g5", Term: "b", Subject: "math",
+		Difficulty: "easy", Type: "fill_number", MinThinkSec: 2, Prompt: "1+1=?", Answer: "2", Explanation: "2", Enabled: true,
+	}
+	vEnZh := catalog.QuizQuestion{
+		ID: "v_u1_enzh", Region: "shenzhen", Grade: "all", Term: "all", Subject: "english_vocab",
+		UnitID: "u1", UnitOrder: 1, Difficulty: "easy", Type: "choice", MinThinkSec: 2,
+		Prompt: "英译中", Explanation: "解析", Enabled: true,
+		Template: &catalog.QuizTemplate{Kind: "vocab_en_to_zh", Params: map[string]int{"unitOrder": 1}},
+	}
+	vZhEn := catalog.QuizQuestion{
+		ID: "v_u1_zhen", Region: "shenzhen", Grade: "all", Term: "all", Subject: "english_vocab",
+		UnitID: "u1", UnitOrder: 1, Difficulty: "easy", Type: "choice", MinThinkSec: 2,
+		Prompt: "中译英", Explanation: "解析", Enabled: true,
+		Template: &catalog.QuizTemplate{Kind: "vocab_zh_to_en", Params: map[string]int{"unitOrder": 1}},
+	}
+	vOrder := catalog.QuizQuestion{
+		ID: "v_u2_ord", Region: "shenzhen", Grade: "all", Term: "all", Subject: "english_vocab",
+		UnitID: "u2", UnitOrder: 2, Difficulty: "medium", Type: "order_tokens", MinThinkSec: 2,
+		Prompt: "拼词排序", Explanation: "解析", Enabled: true,
+		Template: &catalog.QuizTemplate{Kind: "vocab_spell_order", Params: map[string]int{"unitOrder": 2}},
+	}
+	vSpell := catalog.QuizQuestion{
+		ID: "v_u1_spell", Region: "shenzhen", Grade: "all", Term: "all", Subject: "english_vocab",
+		UnitID: "u1", UnitOrder: 1, Difficulty: "hard", Type: "fill_text", MinThinkSec: 2,
+		Prompt: "拼写", Explanation: "解析", Enabled: true,
+		Template: &catalog.QuizTemplate{Kind: "vocab_spell_en", Params: map[string]int{"unitOrder": 1}},
+	}
+	gGram := catalog.QuizQuestion{
+		ID: "gram_u1", Region: "shenzhen", Grade: "all", Term: "all", Subject: "english_grammar",
+		UnitID: "gr1", UnitOrder: 1, Difficulty: "easy", Type: "choice", MinThinkSec: 2,
+		Prompt: "She ___ happy.", Options: []string{"is", "are"}, Answer: "is", Explanation: "三单用is", Enabled: true,
+	}
+
+	env := setupCrossGradeAndVocabEnv(t, []catalog.QuizQuestion{g5Math, vEnZh, vZhEn, vOrder, vSpell, gGram}, vocab)
+
+	// 1. subject="all" 必须排除所有 grade="all" 专项题
+	for i := 0; i < 4; i++ {
+		q, err := env.quizSvc.NextQuestion(env.ctx, env.user, "all")
+		if err != nil {
+			t.Fatalf("NextQuestion all: %v", err)
+		}
+		if q.Grade == "all" || q.QuestionKey != "g5b_math_only" {
+			t.Fatalf("expected subject=all to exclude cross-grade questions, got %+v", q)
+		}
+	}
+
+	// 2. unitProgress["all:english_vocab"] = 1 必须阻断 unitOrder=2 的 v_u2_ord
+	cappedUser, err := env.authSvc.UpdateGrade(env.ctx, env.user.ID, auth.UpdateGradeRequest{
+		Grade:        "g5",
+		Term:         "b",
+		UnitProgress: map[string]int{"all:english_vocab": 1},
+	})
+	if err != nil {
+		t.Fatalf("UpdateGrade: %v", err)
+	}
+	for i := 0; i < 6; i++ {
+		q, err := env.quizSvc.NextQuestion(env.ctx, cappedUser, "english_vocab")
+		if err != nil {
+			t.Fatalf("NextQuestion vocab capped: %v", err)
+		}
+		if q.UnitOrder > 1 || q.Term != "all" || !strings.Contains(q.CurriculumTag, "全年级专项") {
+			t.Fatalf("unexpected capped vocab payload: %+v", q)
+		}
+	}
+
+	// 3. 验证 4 种 vocab_* 渲染不泄密且能完整判题写入 vocab_word_state
+	snap := env.catStore.Snapshot()
+	wApple := vocab.Words[0]
+	rEnZh, err := RenderVocabQuestion(vEnZh, snap, &wApple)
+	if err != nil || strings.Contains(rEnZh.Prompt, wApple.Zh) || len(rEnZh.Options) != 4 || !strings.Contains(rEnZh.Explanation, "I eat an apple.") {
+		t.Fatalf("unexpected vocab_en_to_zh render: err=%v r=%+v", err, rEnZh)
+	}
+	rZhEn, err := RenderVocabQuestion(vZhEn, snap, &wApple)
+	if err != nil || strings.Contains(rZhEn.Prompt, wApple.Word) || len(rZhEn.Options) != 4 {
+		t.Fatalf("unexpected vocab_zh_to_en render: err=%v r=%+v", err, rZhEn)
+	}
+	wSunday := vocab.Words[4]
+	rOrder, err := RenderVocabQuestion(vOrder, snap, &wSunday)
+	if err != nil || len(rOrder.ExpectedTokens) != 6 || rOrder.ExpectedTokens[0] != "S" || len(rOrder.Tokens) != 8 {
+		t.Fatalf("unexpected vocab_spell_order render (proper noun casing + 2 distractors): err=%v r=%+v", err, rOrder)
+	}
+	rSpell, err := RenderVocabQuestion(vSpell, snap, &wApple)
+	if err != nil || !strings.Contains(rSpell.Prompt, "a _ _ _ _") || strings.Contains(strings.ToLower(rSpell.Prompt), "apple") {
+		t.Fatalf("unexpected vocab_spell_en render: err=%v r=%+v", err, rSpell)
+	}
+
+	// 4. 提交 2 次正确答题（经过足够思考时间），校验 vocab_word_state 与 GET /api/vocab/overview?unit=1
+	qNext, err := env.quizSvc.NextQuestion(env.ctx, cappedUser, "english_vocab")
+	if err != nil {
+		t.Fatalf("NextQuestion vocab: %v", err)
+	}
+	meta := env.attemptMeta(qNext.InstanceID)
+	if meta.WordID == "" {
+		t.Fatal("expected attemptMeta.WordID populated for vocab question")
+	}
+	*env.now = env.now.Add(5 * time.Second)
+	subRes, err := env.quizSvc.SubmitAnswer(env.ctx, cappedUser, env.buildSubmit(*qNext, true))
+	if err != nil || subRes.Verdict != "correct" {
+		t.Fatalf("submit vocab failed: err=%v res=%+v", err, subRes)
+	}
+
+	// 再模拟纯学错题与奖励错题同时在队列中：M1 验证 GetState / 奖励模式只统计奖励模式待重练数，M2 验证 vocab 模板 ID 不进入 quiz_wrong_queue 也不被 GetState 计入
+	_, _ = env.quizSvc.sqlDB.ExecContext(env.ctx, `
+		INSERT INTO quiz_wrong_queue (user_id, question_id, subject, due_after_n_questions, remaining_gap, requeued_count, created_at)
+		VALUES
+			(?, 'v_u1_enzh', 'english_vocab', 0, 0, 1, ?),
+			(?, 'gram_u1', 'english_grammar', 0, 0, 1, ?),
+			(?, 'g5b_math_only', 'math', 0, 0, 1, ?)
+	`, env.user.ID, env.now.UnixMilli(), env.user.ID, env.now.UnixMilli(), env.user.ID, env.now.UnixMilli())
+	st, err := env.quizSvc.GetState(env.ctx, cappedUser)
+	if err != nil || st.PendingRetryCount != 1 {
+		t.Fatalf("expected rewarded GetState PendingRetryCount=1 (excluding pure-study/vocab), st=%+v err=%v", st, err)
+	}
+	// M2：切换 english_vocab 取题应自动清理遗留 vocab_* quiz_wrong_queue 行，且返回 attemptNo=1
+	qVocabRetryCheck, err := env.quizSvc.NextQuestion(env.ctx, cappedUser, "english_vocab")
+	if err != nil {
+		t.Fatalf("NextQuestion english_vocab: %v", err)
+	}
+	if qVocabRetryCheck.IsRetry || qVocabRetryCheck.AttemptNo != 1 || qVocabRetryCheck.Session.PendingRetryCount != 0 {
+		t.Fatalf("expected vocab template never retried via quiz_wrong_queue, got %+v", qVocabRetryCheck)
+	}
+	var legacyVocabCnt int
+	_ = env.quizSvc.sqlDB.QueryRow(`SELECT COUNT(1) FROM quiz_wrong_queue WHERE user_id = ? AND question_id = 'v_u1_enzh'`, env.user.ID).Scan(&legacyVocabCnt)
+	if legacyVocabCnt != 0 {
+		t.Fatalf("expected stale vocab template row deleted from quiz_wrong_queue, got cnt=%d", legacyVocabCnt)
+	}
+
+	// HTTP /api/vocab/overview?unit=999 应返回 400
+	recBadUnit := env.doReq(http.MethodGet, "/api/vocab/overview?unit=999", nil)
+	if recBadUnit.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 on /api/vocab/overview?unit=999, got %d", recBadUnit.Code)
+	}
+	recUnknownUnit := env.doReq(http.MethodGet, "/api/vocab/overview?unit=50", nil)
+	if recUnknownUnit.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 on unknown vocab unit=50, got %d", recUnknownUnit.Code)
+	}
+
+	// HTTP /api/vocab/overview?unit=1
+	recOv := env.doReq(http.MethodGet, "/api/vocab/overview?unit=1", nil)
+	if recOv.Code != http.StatusOK {
+		t.Fatalf("expected 200 on /api/vocab/overview?unit=1, got %d: %s", recOv.Code, recOv.Body.String())
+	}
+	var ov VocabOverview
+	if err := json.Unmarshal(recOv.Body.Bytes(), &ov); err != nil {
+		t.Fatal(err)
+	}
+	if ov.TotalWords != 6 || ov.LearnedWords != 1 || len(ov.Units) != 2 || len(ov.Words) != 4 {
+		t.Fatalf("unexpected vocab overview: %+v", ov)
+	}
+	foundSeen := false
+	for _, w := range ov.Words {
+		if w.ID == meta.WordID && w.TimesSeen == 1 && w.TimesCorrect == 1 {
+			foundSeen = true
+		}
+	}
+	if !foundSeen {
+		t.Fatalf("expected wordId=%q to show timesSeen=1 timesCorrect=1 in overview, words=%+v", meta.WordID, ov.Words)
+	}
+
+	// 未鉴权请求 /api/vocab/overview 应返回 401
+	recUnauth := httptest.NewRecorder()
+	env.mux.ServeHTTP(recUnauth, httptest.NewRequest(http.MethodGet, "/api/vocab/overview", nil))
+	if recUnauth.Code != http.StatusUnauthorized {
+		t.Fatalf("expected 401 for unauth /api/vocab/overview, got %d", recUnauth.Code)
+	}
+}
+
+func TestNoRewardPureStudySubjects(t *testing.T) {
+	vocab := &catalog.VocabFile{
+		SchemaVersion: "1.0.0",
+		Units:         []catalog.VocabUnitDef{{ID: "u1", Order: 1, Label: "基础1"}},
+		Words: []catalog.VocabWord{
+			{ID: "w1", Word: "cat", POS: "n.", Zh: "猫", UnitID: "u1", UnitOrder: 1},
+			{ID: "w2", Word: "dog", POS: "n.", Zh: "狗", UnitID: "u1", UnitOrder: 1},
+			{ID: "w3", Word: "bird", POS: "n.", Zh: "鸟", UnitID: "u1", UnitOrder: 1},
+			{ID: "w4", Word: "fish", POS: "n.", Zh: "鱼", UnitID: "u1", UnitOrder: 1},
+		},
+	}
+	vQ := catalog.QuizQuestion{
+		ID: "pure_v1", Region: "shenzhen", Grade: "all", Term: "all", Subject: "english_vocab",
+		UnitID: "u1", UnitOrder: 1, Difficulty: "easy", Type: "choice", MinThinkSec: 2,
+		Prompt: "p", Explanation: "e", Enabled: true,
+		Template: &catalog.QuizTemplate{Kind: "vocab_en_to_zh", Params: map[string]int{"unitOrder": 1}},
+	}
+	gQ := catalog.QuizQuestion{
+		ID: "pure_g1", Region: "shenzhen", Grade: "all", Term: "all", Subject: "english_grammar",
+		UnitID: "gr1", UnitOrder: 1, Difficulty: "easy", Type: "choice", MinThinkSec: 2,
+		Prompt: "He ___ happy.", Options: []string{"is", "are"}, Answer: "is", Explanation: "三单用 is", Enabled: true,
+	}
+	mathQ := catalog.QuizQuestion{
+		ID: "rew_m1", Region: "shenzhen", Grade: "g5", Term: "b", Subject: "math",
+		Difficulty: "easy", Type: "fill_number", MinThinkSec: 2, Prompt: "2+2=?", Answer: "4", Explanation: "4", Enabled: true,
+	}
+	env := setupCrossGradeAndVocabEnv(t, []catalog.QuizQuestion{vQ, gQ, mathQ}, vocab)
+
+	var beforeCredits, beforeAlloy, beforeFuel, beforeProg int
+	if err := env.quizSvc.sqlDB.QueryRow(`SELECT credits, alloy, battle_fuel, battle_fuel_progress FROM wallets WHERE user_id = ?`, env.user.ID).Scan(&beforeCredits, &beforeAlloy, &beforeFuel, &beforeProg); err != nil {
+		t.Fatal(err)
+	}
+
+	// 连续答对 6 题纯学（英语词汇 + 英语语法），不得发奖/燃料/宝箱、不得增加 DailyAnsweredCount 或 RoundProgress
+	for i := 0; i < 6; i++ {
+		sub := "english_vocab"
+		if i%2 == 1 {
+			sub = "english_grammar"
+		}
+		q, err := env.quizSvc.NextQuestion(env.ctx, env.user, sub)
+		if err != nil {
+			t.Fatalf("NextQuestion %s: %v", sub, err)
+		}
+		if q.RewardEnabled {
+			t.Fatalf("expected RewardEnabled=false for %s", sub)
+		}
+		*env.now = env.now.Add(5 * time.Second)
+		res, err := env.quizSvc.SubmitAnswer(env.ctx, env.user, env.buildSubmit(*q, true))
+		if err != nil {
+			t.Fatalf("SubmitAnswer %s: %v", sub, err)
+		}
+		if res.RewardEnabled || res.Verdict != "correct" {
+			t.Fatalf("expected pure-study correct with RewardEnabled=false, got %+v", res)
+		}
+		if res.Reward.Credits != 0 || res.Reward.Alloys != 0 || res.Reward.Tickets != 0 || res.Reward.BattleFuel != 0 || res.ChestReward != nil {
+			t.Fatalf("pure-study must grant zero reward/chest, got %+v", res)
+		}
+		if res.Session.DailyAnsweredCount != 0 || res.Session.RoundProgress != 0 || res.Session.Streak != 0 {
+			t.Fatalf("pure-study must not mutate daily/round/streak, got %+v", res.Session)
+		}
+	}
+
+	var afterCredits, afterAlloy, afterFuel, afterProg, chestCnt, ledgerCnt int
+	_ = env.quizSvc.sqlDB.QueryRow(`SELECT credits, alloy, battle_fuel, battle_fuel_progress FROM wallets WHERE user_id = ?`, env.user.ID).Scan(&afterCredits, &afterAlloy, &afterFuel, &afterProg)
+	_ = env.quizSvc.sqlDB.QueryRow(`SELECT COUNT(1) FROM supply_chests WHERE user_id = ?`, env.user.ID).Scan(&chestCnt)
+	_ = env.quizSvc.sqlDB.QueryRow(`SELECT COUNT(1) FROM currency_ledger WHERE user_id = ? AND reason IN ('quiz_answer','quiz_charge')`, env.user.ID).Scan(&ledgerCnt)
+	if afterCredits != beforeCredits || afterAlloy != beforeAlloy || afterFuel != beforeFuel || afterProg != beforeProg || chestCnt != 0 || ledgerCnt != 0 {
+		t.Fatalf("pure-study leaked wallet/chest/ledger mutations: credits=%d->%d alloy=%d->%d fuel=%d->%d prog=%d->%d chests=%d ledger=%d",
+			beforeCredits, afterCredits, beforeAlloy, afterAlloy, beforeFuel, afterFuel, beforeProg, afterProg, chestCnt, ledgerCnt)
+	}
+
+	// 答错一题语法题：仍应进入错题回炉队列且不污染数学的下一题或奖励模式的 PendingRetryCount
+	qWrong, err := env.quizSvc.NextQuestion(env.ctx, env.user, "english_grammar")
+	if err != nil {
+		t.Fatal(err)
+	}
+	*env.now = env.now.Add(5 * time.Second)
+	resWrong, err := env.quizSvc.SubmitAnswer(env.ctx, env.user, env.buildSubmit(*qWrong, false))
+	if err != nil || resWrong.Verdict != "wrong" {
+		t.Fatalf("expected grammar wrong verdict, err=%v res=%+v", err, resWrong)
+	}
+	if resWrong.Session.PendingRetryCount != 1 {
+		t.Fatalf("expected grammar pure-study PendingRetryCount=1, got %+v", resWrong.Session)
+	}
+	// M1: 奖励模式 GetState 与 math 下题不得统计纯学语法错题
+	stRew, err := env.quizSvc.GetState(env.ctx, env.user)
+	if err != nil || stRew.PendingRetryCount != 0 {
+		t.Fatalf("expected rewarded GetState PendingRetryCount=0, got st=%+v err=%v", stRew, err)
+	}
+	var gqCnt, mastery, srDays int
+	_ = env.quizSvc.sqlDB.QueryRow(`SELECT COUNT(1) FROM quiz_wrong_queue WHERE user_id = ? AND question_id = 'pure_g1'`, env.user.ID).Scan(&gqCnt)
+	_ = env.quizSvc.sqlDB.QueryRow(`SELECT mastery_level, sr_interval_days FROM quiz_questions_state WHERE user_id = ? AND question_id = 'pure_g1'`, env.user.ID).Scan(&mastery, &srDays)
+	if gqCnt != 1 || mastery != 1 || srDays != 0 {
+		t.Fatalf("expected pure_g1 queued & decayed from 3 -> 1 with sr_interval_days=0, gqCnt=%d mastery=%d srDays=%d", gqCnt, mastery, srDays)
+	}
+	// 点击数学时绝不会弹出语法错题
+	_, _ = env.quizSvc.sqlDB.Exec(`UPDATE quiz_wrong_queue SET remaining_gap = 0 WHERE user_id = ?`, env.user.ID)
+	qMath, err := env.quizSvc.NextQuestion(env.ctx, env.user, "math")
+	if err != nil || qMath.QuestionKey != "rew_m1" || !qMath.RewardEnabled || qMath.Session.PendingRetryCount != 0 {
+		t.Fatalf("expected math tab to serve rewarded rew_m1 without pure-study retry leak, err=%v q=%+v", err, qMath)
+	}
+	// M2: 答错 vocab_en_to_zh 后不得写入 quiz_wrong_queue，且下一次新词答对依然按首答推进 1d->3d 曲线
+	qVWrong, err := env.quizSvc.NextQuestion(env.ctx, env.user, "english_vocab")
+	if err != nil {
+		t.Fatal(err)
+	}
+	*env.now = env.now.Add(5 * time.Second)
+	resVWrong, err := env.quizSvc.SubmitAnswer(env.ctx, env.user, env.buildSubmit(*qVWrong, false))
+	if err != nil || resVWrong.Verdict != "wrong" {
+		t.Fatalf("expected vocab wrong verdict, err=%v res=%+v", err, resVWrong)
+	}
+	var vQueueCnt int
+	_ = env.quizSvc.sqlDB.QueryRow(`SELECT COUNT(1) FROM quiz_wrong_queue WHERE user_id = ? AND question_id = 'pure_v1'`, env.user.ID).Scan(&vQueueCnt)
+	if vQueueCnt != 0 {
+		t.Fatalf("vocab template must NEVER be queued in quiz_wrong_queue, got cnt=%d", vQueueCnt)
+	}
+}
+
+func TestEbbinghausAndWeakTagScheduling(t *testing.T) {
+	// 1. 直接检验艾宾浩斯间隔序列 1 -> 3 -> 7 -> 15 -> 30 天及答错衰减 2 档
+	now0 := int64(1_700_000_000_000)
+	wantDays := []int{1, 3, 7, 15, 30}
+	m := 0
+	for i, wantD := range wantDays {
+		nextM, days, nextAt := computeNextEbbinghausState(m, "correct", 1, now0)
+		wantM := i + 1
+		if nextM != wantM || days != wantD || nextAt != now0+int64(wantD)*ebbinghausDayMs {
+			t.Fatalf("step %d: got (m=%d,d=%d,at=%d) want (%d,%d,%d)", i, nextM, days, nextAt, wantM, wantD, now0+int64(wantD)*ebbinghausDayMs)
+		}
+		m = nextM
+	}
+	// 重试答对保持至少 1 且安排 1 天后复习
+	rm, rd, rat := computeNextEbbinghausState(0, "correct", 2, now0)
+	if rm != 1 || rd != 1 || rat != now0+ebbinghausDayMs {
+		t.Fatalf("retry correct unexpected: (%d,%d,%d)", rm, rd, rat)
+	}
+	// 从 mastery=4 答错应衰减为 2 并立即到期
+	dm, dd, dat := computeNextEbbinghausState(4, "wrong", 1, now0)
+	if dm != 2 || dd != 0 || dat != now0 {
+		t.Fatalf("wrong decay from 4 unexpected: (%d,%d,%d)", dm, dd, dat)
+	}
+
+	// 2. 弱标签提权 + 未到期已掌握题延后 + 推进时钟 +1d 后到期复习回流
+	qA1 := v7Q("tag_a_1", "math", "fill_number")
+	qA1.UnitOrder = 1
+	qA1.Answer = "10"
+	qA1.Tags = []string{"fraction"}
+
+	qA2 := v7Q("tag_a_2", "math", "fill_number")
+	qA2.UnitOrder = 1
+	qA2.Answer = "20"
+	qA2.Tags = []string{"fraction"}
+
+	qB1 := v7Q("tag_b_1", "math", "fill_number")
+	qB1.UnitOrder = 1
+	qB1.Answer = "30"
+	qB1.Tags = []string{"geometry"}
+
+	env := setupV7FixtureEnv(t, []catalog.QuizQuestion{qA1, qA2, qB1})
+
+	// 标记 tag_a_1 曾答错且 mastery=0（形成 fraction 薄弱标签），同时标记 tag_b_1 已掌握且 3 天后才到期
+	t0 := env.now.UnixMilli()
+	_, err := env.quizSvc.sqlDB.Exec(`
+		INSERT INTO quiz_questions_state (user_id, question_id, times_seen, times_correct, first_try_correct, last_seen_at, last_wrong_at, mastery_level, next_review_at, sr_interval_days)
+		VALUES
+			(?, 'tag_a_1', 1, 0, 0, ?, ?, 0, ?, 0),
+			(?, 'tag_b_1', 2, 2, 2, ?, 0, 2, ?, 3)
+	`, env.user.ID, t0, t0, t0, env.user.ID, t0, t0+3*ebbinghausDayMs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// 将 tag_a_1 记入最近提交列表，迫使选新题时必须挑选 tag_a_2（弱标签兄弟）而非 tag_b_1
+	_, err = env.quizSvc.sqlDB.Exec(`
+		INSERT INTO quiz_attempts (id, user_id, question_id, grade, subject, difficulty, question_type, prompt_rendered, expected_answer, explanation_rendered, issued_at_ms, submitted_at_ms, status, created_at)
+		VALUES ('att_recent_a1', ?, 'tag_a_1', 'g5', 'math', 'medium', 'fill_number', 'p', '10', 'e', ?, ?, 'wrong', ?)
+	`, env.user.ID, t0, t0, t0)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	pickedWeak, err := env.quizSvc.NextQuestion(env.ctx, env.user, "math")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if pickedWeak.QuestionKey != "tag_a_2" {
+		t.Fatalf("expected weak-tag sibling tag_a_2 boosted ahead of mastered tag_b_1, got %s", pickedWeak.QuestionKey)
+	}
+
+	// 将所有 3 题设为已掌握：tag_a_1=1d, tag_a_2=7d, tag_b_1=15d；推进时钟 +25h 后必须优先回流到期的 tag_a_1
+	_, _ = env.quizSvc.sqlDB.Exec(`
+		INSERT INTO quiz_questions_state (user_id, question_id, times_seen, times_correct, first_try_correct, last_seen_at, last_wrong_at, mastery_level, next_review_at, sr_interval_days)
+		VALUES (?, 'tag_a_2', 1, 1, 1, ?, 0, 3, ?, 7)
+		ON CONFLICT(user_id, question_id) DO UPDATE SET mastery_level=3, next_review_at=excluded.next_review_at, sr_interval_days=7
+	`, env.user.ID, t0, t0+7*ebbinghausDayMs)
+	_, _ = env.quizSvc.sqlDB.Exec(`UPDATE quiz_questions_state SET mastery_level=1, next_review_at=?, sr_interval_days=1 WHERE user_id=? AND question_id='tag_a_1'`, t0+ebbinghausDayMs, env.user.ID)
+	_, _ = env.quizSvc.sqlDB.Exec(`UPDATE quiz_questions_state SET mastery_level=4, next_review_at=?, sr_interval_days=15 WHERE user_id=? AND question_id='tag_b_1'`, t0+15*ebbinghausDayMs, env.user.ID)
+
+	*env.now = env.now.Add(25 * time.Hour)
+	pickedDue, err := env.quizSvc.NextQuestion(env.ctx, env.user, "math")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if pickedDue.QuestionKey != "tag_a_1" {
+		t.Fatalf("expected overdue Ebbinghaus review tag_a_1 after +25h, got %s", pickedDue.QuestionKey)
 	}
 }
