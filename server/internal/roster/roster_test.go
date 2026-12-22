@@ -53,8 +53,9 @@ func TestBagAndSelectActive(t *testing.T) {
 	for _, m := range bag.Mechas {
 		if m.Owned {
 			ownedCount++
-			if m.ComputedStats.MaxHP != 1000 {
-				t.Fatalf("expected starter valkyrie maxHp=1000, got %d", m.ComputedStats.MaxHP)
+			expectedHP := int(m.BaseStats.MaxHP)
+			if expectedHP <= 0 || m.ComputedStats.MaxHP != expectedHP {
+				t.Fatalf("expected starter %s maxHp=%d, got %d", m.MechaID, expectedHP, m.ComputedStats.MaxHP)
 			}
 		}
 	}

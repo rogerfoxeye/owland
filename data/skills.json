@@ -1,6 +1,6 @@
 {
   "schemaVersion": "6.0.0",
-  "catalogHash": "45992042cc0a3318c3195918e720391c227ad1b2f785e3e94e8b49ebdae3f513",
+  "catalogHash": "1dc2b04bd49fd76de69fe8171dfb7029eb88f817200d2a010cff4741c1f8dde7",
   "energyRules": {
     "readonlyMax": 100,
     "ultimateEnergyCost": 100,
@@ -335,7 +335,9 @@
         "guardDamageReduction": 0.35,
         "impactAccentHex": 11816191,
         "impactAngleRad": -0.38,
-        "legacyImpactStyle": "violet_black"
+        "legacyImpactStyle": "violet_black",
+        "blitzOrbitFlashes": 0,
+        "spawnSlashRift": true
       }
     },
     "ronin_combo": {
@@ -644,7 +646,9 @@
         "guardDamageReduction": 0.35,
         "impactAccentHex": 16750618,
         "impactAngleRad": 0.34,
-        "legacyImpactStyle": "gold_black"
+        "legacyImpactStyle": "gold_black",
+        "blitzOrbitFlashes": 0,
+        "spawnSlashRift": true
       }
     },
     "titan_combo": {
@@ -1000,7 +1004,9 @@
         "guardDamageReduction": 0.25,
         "impactAccentHex": 16726832,
         "impactAngleRad": -0.26,
-        "legacyImpactStyle": "custom_accent"
+        "legacyImpactStyle": "custom_accent",
+        "blitzOrbitFlashes": 0,
+        "spawnSlashRift": false
       }
     },
     "phantom_combo": {
@@ -1384,7 +1390,9 @@
         "guardDamageReduction": 0.3,
         "impactAccentHex": 58879,
         "impactAngleRad": -0.48,
-        "legacyImpactStyle": "custom_accent"
+        "legacyImpactStyle": "custom_accent",
+        "blitzOrbitFlashes": 5,
+        "spawnSlashRift": true
       }
     }
   }

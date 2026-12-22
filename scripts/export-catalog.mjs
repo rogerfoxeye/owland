@@ -1,13 +1,13 @@
 /**
- * AEGIS ZERO // 机甲决斗 v6.0 — 共享静态配置导出脚本 (`scripts/export-catalog.mjs`)
+ * AEGIS ZERO // 共享静态配置校验与哈希同步脚本 (`scripts/export-catalog.mjs`)
  *
  * 运行方式：
  *   node --experimental-strip-types scripts/export-catalog.mjs
  *
  * 职责：
- * 1. 直接读取前端真源 `src/config/mechas.ts` 与 `src/config/skills.ts`；
+ * 1. 直接以 `data/mechas.json` 与 `data/skills.json` 为唯一真源（前后端共用）；
  * 2. 运行 `validateRegistries()` + `assertBaselineLocked()` 强校验确保零脏数据；
- * 3. 导出确定性 JSON 至 `data/mechas.json` 与 `data/skills.json`，附带 `schemaVersion` 与 SHA-256 `catalogHash`。
+ * 3. 确定性刷新两份 JSON 的 `order` 与 SHA-256 `catalogHash`。
  */
 
 import crypto from 'node:crypto';
@@ -15,14 +15,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import {
-  DEFAULT_MATCHUP,
-  DEFAULT_P1_MECHA_ID,
-  DEFAULT_P2_MECHA_ID,
-  MECHA_ORDER,
-  MECHA_REGISTRY,
-} from '../src/config/mechas.ts';
-import { SKILL_ENERGY_RULES, SKILL_REGISTRY } from '../src/config/skills.ts';
 import { assertBaselineLocked, validateRegistries } from '../src/config/validator.ts';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -56,60 +48,78 @@ function sha256Hex(obj) {
 }
 
 function main() {
-  const report = validateRegistries(MECHA_REGISTRY, SKILL_REGISTRY);
+  const mechasPath = path.join(DATA_DIR, 'mechas.json');
+  const skillsPath = path.join(DATA_DIR, 'skills.json');
+
+  const rawMechas = JSON.parse(fs.readFileSync(mechasPath, 'utf8'));
+  const rawSkills = JSON.parse(fs.readFileSync(skillsPath, 'utf8'));
+
+  const mechaOrder = Array.isArray(rawMechas.order) && rawMechas.order.length > 0
+    ? [...rawMechas.order]
+    : Object.keys(rawMechas.mechas ?? {});
+  for (const id of Object.keys(rawMechas.mechas ?? {})) {
+    if (!mechaOrder.includes(id)) mechaOrder.push(id);
+  }
+  const defaultMatchup = rawMechas.defaultMatchup ?? {
+    p1: rawMechas.defaultP1MechaId ?? mechaOrder[0],
+    p2: rawMechas.defaultP2MechaId ?? mechaOrder[1] ?? mechaOrder[0],
+  };
+
+  const report = validateRegistries(rawMechas.mechas, rawSkills.skills, {
+    throwOnError: false,
+    mechaOrder,
+    defaultMatchup,
+  });
   if (!report.ok) {
     console.error('[export-catalog] 注册表校验失败:', report.errors);
     process.exit(1);
   }
-  assertBaselineLocked();
+  assertBaselineLocked(rawMechas.mechas, rawSkills.skills);
 
-  fs.mkdirSync(DATA_DIR, { recursive: true });
-
+  const schemaVersion = rawMechas.schemaVersion || SCHEMA_VERSION;
   const mechasPayload = {
-    defaultMatchup: DEFAULT_MATCHUP,
-    defaultP1MechaId: DEFAULT_P1_MECHA_ID,
-    defaultP2MechaId: DEFAULT_P2_MECHA_ID,
-    order: [...MECHA_ORDER],
-    mechas: MECHA_REGISTRY,
+    defaultMatchup,
+    defaultP1MechaId: rawMechas.defaultP1MechaId ?? defaultMatchup.p1,
+    defaultP2MechaId: rawMechas.defaultP2MechaId ?? defaultMatchup.p2,
+    order: mechaOrder,
+    mechas: rawMechas.mechas,
   };
-  const mechasHash = sha256Hex({ schemaVersion: SCHEMA_VERSION, ...mechasPayload });
+  const mechasHash = sha256Hex({ schemaVersion, ...mechasPayload });
   const mechasDoc = {
-    schemaVersion: SCHEMA_VERSION,
+    schemaVersion,
     catalogHash: mechasHash,
     ...mechasPayload,
   };
 
+  const skillsSchemaVersion = rawSkills.schemaVersion || SCHEMA_VERSION;
   const skillsPayload = {
-    energyRules: SKILL_ENERGY_RULES,
-    order: Object.keys(SKILL_REGISTRY),
-    skills: SKILL_REGISTRY,
+    energyRules: rawSkills.energyRules,
+    order: Object.keys(rawSkills.skills),
+    skills: rawSkills.skills,
   };
-  const skillsHash = sha256Hex({ schemaVersion: SCHEMA_VERSION, ...skillsPayload });
+  const skillsHash = sha256Hex({ schemaVersion: skillsSchemaVersion, ...skillsPayload });
   const skillsDoc = {
-    schemaVersion: SCHEMA_VERSION,
+    schemaVersion: skillsSchemaVersion,
     catalogHash: skillsHash,
     ...skillsPayload,
   };
 
-  const mechasOut = path.join(DATA_DIR, 'mechas.json');
-  const skillsOut = path.join(DATA_DIR, 'skills.json');
-
-  fs.writeFileSync(mechasOut, JSON.stringify(mechasDoc, null, 2) + '\n', 'utf8');
-  fs.writeFileSync(skillsOut, JSON.stringify(skillsDoc, null, 2) + '\n', 'utf8');
+  fs.writeFileSync(mechasPath, JSON.stringify(mechasDoc, null, 2) + '\n', 'utf8');
+  fs.writeFileSync(skillsPath, JSON.stringify(skillsDoc, null, 2) + '\n', 'utf8');
 
   console.log(
     JSON.stringify(
       {
         ok: true,
-        schemaVersion: SCHEMA_VERSION,
+        schemaVersion,
         mechas: {
           path: 'data/mechas.json',
-          count: MECHA_ORDER.length,
+          count: mechaOrder.length,
           catalogHash: mechasHash,
         },
         skills: {
           path: 'data/skills.json',
-          count: Object.keys(SKILL_REGISTRY).length,
+          count: Object.keys(rawSkills.skills).length,
           catalogHash: skillsHash,
         },
       },

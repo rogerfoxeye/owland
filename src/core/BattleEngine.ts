@@ -4057,7 +4057,9 @@ export class BattleEngine implements SpectatorControls {
       const hitAt = ultSkill.hitAtSec;
       meta.activeElapsed += simDt;
 
-      const isZeroBlitz = ultSkill.vfxPreset === 'ult_zero_blitz';
+      const blitzOrbitFlashes =
+        ultSpec?.blitzOrbitFlashes ?? (ultSkill.vfxPreset === 'ult_zero_blitz' ? 5 : 0);
+      const hasOrbitBlitz = blitzOrbitFlashes > 0;
       if (!kf.ultHitLanded) {
         kf.fistChargeGlow = 1.0;
         const dist = dist2D(m.x, m.z, opp.x, opp.z);
@@ -4071,8 +4073,8 @@ export class BattleEngine implements SpectatorControls {
           m.x += dir.x * travel;
           m.z += dir.z * travel;
 
-          // 高速贯穿空气音爆环 + 克制残影（间距 >= 1.45m 防糊脸；断界零闪改走 5 段环绕闪袭残影）
-          if (!isZeroBlitz) {
+          // 高速贯穿空气音爆环 + 克制残影（间距 >= 1.45m 防糊脸；配置了环绕闪袭的技能走多段瞬闪残影）
+          if (!hasOrbitBlitz) {
             meta.afterimageTimer -= simDt;
             if (meta.afterimageTimer <= 0 && dist > 2.4) {
               if (this.trySpawnAfterimage(m, fistColorHex)) {
@@ -4089,19 +4091,20 @@ export class BattleEngine implements SpectatorControls {
           }
         }
 
-        // 断界零闪 (zero_blitz_ult) 专属：[0.04, 0.24s] 环绕目标 5 次高速瞬闪残影与切线，不拆伤害不破守恒
-        if (isZeroBlitz) {
+        // 环绕闪袭残影与切线（由 ultimateSpec.blitzOrbitFlashes 驱动，不拆伤害不破守恒）
+        if (hasOrbitBlitz) {
           const maxOrbR = Math.max(
             0.8,
             this.currentArenaRadius - COMBAT_RULES_CONFIG.mechaBodyCollisionRadius,
           );
           const baseAngle = Math.atan2(meta.lockedDirX, meta.lockedDirZ);
+          const flashInterval = blitzOrbitFlashes > 1 ? 0.20 / (blitzOrbitFlashes - 1) : 0;
           while (
-            kf.ultBlitzFlashes < 5 &&
-            meta.activeElapsed >= 0.04 + kf.ultBlitzFlashes * 0.05
+            kf.ultBlitzFlashes < blitzOrbitFlashes &&
+            meta.activeElapsed >= 0.04 + kf.ultBlitzFlashes * flashInterval
           ) {
             const flashIdx = kf.ultBlitzFlashes++;
-            const orbitAngle = baseAngle + flashIdx * ((Math.PI * 2) / 5);
+            const orbitAngle = baseAngle + flashIdx * ((Math.PI * 2) / blitzOrbitFlashes);
             let fx = opp.x + Math.sin(orbitAngle) * 2.55;
             let fz = opp.z + Math.cos(orbitAngle) * 2.55;
             const fr = Math.hypot(fx, fz);
@@ -4163,7 +4166,7 @@ export class BattleEngine implements SpectatorControls {
           this.art.vfx.spawnMuzzleShockRing?.(this.tmpPosA, this.tmpDir, fistColorHex, 1.55);
           this.art.vfx.spawnMuzzleShockRing?.(this.tmpPosA, this.tmpDir, AIR_SHOCK_WHITE, 0.95);
           this.tmpTargetPos.set(opp.x, 2.0, opp.z);
-          if (ultSkill.vfxPreset !== 'ult_molten_quake') {
+          if (ultSpec?.spawnSlashRift ?? ultSkill.vfxPreset !== 'ult_molten_quake') {
             this.art.vfx.spawnUltSlashRift?.(hand, this.tmpTargetPos, fistColorHex, 1.35);
           }
           this.art.vfx.spawnSkillVfx?.(

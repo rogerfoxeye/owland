@@ -168,6 +168,63 @@ export type PosePrimitiveId =
   | 'phase_dive_xcut'
   | 'zero_blitz_ult';
 
+/** 大招蓄力英雄姿势预设 ID（可由任意机甲在配置中自由选用） */
+export type UltChargePoseId =
+  | 'ult_charge'
+  | 'valk_ult_charge'
+  | 'ronin_ult_charge'
+  | 'titan_ult_charge'
+  | 'phantom_ult_charge';
+
+/** 大招定格阶段背景舞台图腾预设 ID（颜色自适应机甲主题色） */
+export type UltChargeBackdropStyle =
+  | 'seraph_halo'
+  | 'solar_eclipse'
+  | 'magma_spires'
+  | 'phantom_echoes'
+  | 'generic_halo';
+
+/** 机甲徽记样式预设 ID（同步驱动机库图标与大招特写徽章） */
+export type MechaEmblemStyle =
+  | 'seraph_wings'
+  | 'crescent_blade'
+  | 'hex_reactor'
+  | 'twin_rift'
+  | 'hex_core';
+
+/** 经典导演镜头大招 3 拍分镜预设风格 */
+export type UltDirectorPresetId =
+  | 'striker_wings'
+  | 'samurai_eclipse'
+  | 'siege_bunker'
+  | 'mirage_blitz';
+
+/** 机甲语音与战报字幕配置 */
+export interface MechaVoiceProfile {
+  /** 字幕说话人标签（默认回退 displayName） */
+  readonly label?: string;
+  /** 字幕标签与边框颜色 (#RRGGBB，默认回退 themeCss.accent) */
+  readonly color?: string;
+  /** 通讯合成音调基准频率 Hz（默认 260） */
+  readonly commsHz?: number;
+  /** 神经语音 manifest 前缀键（默认回退 mecha.id，缺失时再回退 default） */
+  readonly voiceKey?: string;
+}
+
+/** 机甲自动观战与大招镜头配置 */
+export interface MechaCameraProfile {
+  /** 胜利结算注视躯干高度比例（默认 0.50，重甲可抬升如 0.58） */
+  readonly victoryTorsoRatio?: number;
+  /** 自动观战大招蓄力单人特写取景参数 */
+  readonly autoPortrait?: {
+    readonly focusYOffset: number;
+    readonly yawOffsetDeg: number;
+    readonly distance: number;
+  };
+  /** 经典/手动导演镜头大招 3 拍分镜预设风格 */
+  readonly ultDirectorPreset?: UltDirectorPresetId;
+}
+
 /** 单动作原语可调参数修饰器（零代码微调节奏、幅度、阻尼、重心与左右镜像） */
 export interface PoseModifier {
   /** 动作进度的非线性节奏重映射（<1 沉重蓄力偏长，>1 迅捷爆发提前），默认 1.0 */
@@ -353,6 +410,10 @@ export interface UltimateSkillSpec {
   readonly impactAngleRad: number;
   /** 可选旧枚举直通（valkyrie='violet_black', ronin='gold_black'；新机走 'custom_accent'） */
   readonly legacyImpactStyle?: ImpactFrameStyle;
+  /** 突进期间环绕目标瞬闪残影与切线次数（0 表示常规直线残影；断界零闪为 5） */
+  readonly blitzOrbitFlashes?: number;
+  /** 命中当帧是否触发空间斜斩裂隙 VFX（默认 true；地裂砸击类可设 false） */
+  readonly spawnSlashRift?: boolean;
 }
 
 /** 统一技能注册条目（SKILL_REGISTRY 值类型） */
@@ -621,9 +682,21 @@ export interface MechaDef {
   readonly id: MechaId;
   readonly slotIndex: number;
   readonly displayName: string;
+  /** 紧凑 HUD / 机库列表 2~3 字简称（默认截取 displayName 尾字） */
+  readonly shortName?: string;
   readonly codename: string;
   readonly roleSummary: string;
   readonly archetype: MechaArchetype;
+  /** 机库与大招特写徽记样式预设（默认 'hex_core'） */
+  readonly emblemStyle?: MechaEmblemStyle;
+  /** 胜利语音字幕与音调配置 */
+  readonly voiceProfile?: MechaVoiceProfile;
+  /** 自动观战与大招镜头构图配置 */
+  readonly cameraProfile?: MechaCameraProfile;
+  /** 大招蓄力英雄姿势预设（默认 'ult_charge'） */
+  readonly ultChargePoseId?: UltChargePoseId;
+  /** 大招定格阶段背景舞台图腾预设（默认 'generic_halo'） */
+  readonly ultChargeBackdropStyle?: UltChargeBackdropStyle;
   readonly stats: MechaStatsDef;
   readonly aiProfile: MechaAiProfile;
   readonly assembly: MechaAssemblySpec;

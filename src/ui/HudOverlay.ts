@@ -22,6 +22,7 @@ import type {
   QualityLevel,
   SpectatorControls,
 } from '../types/game';
+import type { MechaEmblemStyle } from '../types/registry';
 
 type UltCueStage = 'idle' | 'near' | 'ready' | 'telegraph';
 
@@ -59,13 +60,6 @@ interface UnitDomRefs {
   lastDisplayName: string;
 }
 
-const SHORT_MECHA_NAMES: Readonly<Record<string, string>> = {
-  valkyrie: '女武神',
-  ronin: '暗影',
-  titan: '泰坦',
-  phantom: '幻影',
-};
-
 const MATCHUP_DEBOUNCE_MS = 350;
 
 function safeGetMechaDef(id: MechaId) {
@@ -73,8 +67,8 @@ function safeGetMechaDef(id: MechaId) {
 }
 
 function getCompactMechaName(id: MechaId, fullName: string): string {
-  const preset = SHORT_MECHA_NAMES[id];
-  if (preset) return preset;
+  const configured = MECHA_REGISTRY[id]?.shortName;
+  if (configured) return configured;
   return fullName.length > 3 ? fullName.slice(-3) : fullName;
 }
 
@@ -101,15 +95,15 @@ function createSvgEl<K extends keyof SVGElementTagNameMap>(
   return el;
 }
 
-function createMechaEmblemSvg(mechaId: string): SVGSVGElement {
+function createMechaEmblemSvg(style: MechaEmblemStyle): SVGSVGElement {
   const svg = createSvgEl('svg', {
     viewBox: '0 0 48 48',
     class: 'ult-cutin-emblem-svg',
-    'data-mecha': mechaId,
+    'data-emblem': style,
     'aria-hidden': 'true',
   });
-  switch (mechaId) {
-    case 'ronin': {
+  switch (style) {
+    case 'crescent_blade': {
       // 新月刀芒徽记
       svg.append(
         createSvgEl('path', {
@@ -129,7 +123,7 @@ function createMechaEmblemSvg(mechaId: string): SVGSVGElement {
       );
       break;
     }
-    case 'titan': {
+    case 'hex_reactor': {
       // 重甲六角堆芯与双锤纹章
       svg.append(
         createSvgEl('polygon', {
@@ -157,7 +151,7 @@ function createMechaEmblemSvg(mechaId: string): SVGSVGElement {
       );
       break;
     }
-    case 'phantom': {
+    case 'twin_rift': {
       // 双刃 X 字断界电闪菱纹
       svg.append(
         createSvgEl('polygon', {
@@ -184,8 +178,8 @@ function createMechaEmblemSvg(mechaId: string): SVGSVGElement {
       );
       break;
     }
-    default: {
-      // 女武神：炽天使展翼四角圣星
+    case 'seraph_wings': {
+      // 炽天使展翼四角圣星
       svg.append(
         createSvgEl('path', {
           d: 'M24 24 L4 13 L9 22 L17 25 Z M24 24 L44 13 L39 22 L31 25 Z',
@@ -200,6 +194,25 @@ function createMechaEmblemSvg(mechaId: string): SVGSVGElement {
         createSvgEl('polygon', {
           points: '24,4 28.5,19.5 44,24 28.5,28.5 24,44 19.5,28.5 4,24 19.5,19.5',
           fill: '#ffffff',
+        }),
+      );
+      break;
+    }
+    case 'hex_core':
+    default: {
+      // 通用六边形核心纹章
+      svg.append(
+        createSvgEl('polygon', {
+          points: '24,5 41,14.5 41,33.5 24,43 7,33.5 7,14.5',
+          fill: 'currentColor',
+          opacity: '0.24',
+          stroke: 'currentColor',
+          'stroke-width': '2.6',
+        }),
+        createSvgEl('polygon', {
+          points: '24,13 34,18.8 34,29.2 24,35 14,29.2 14,18.8',
+          fill: '#ffffff',
+          opacity: '0.92',
         }),
       );
       break;
@@ -271,7 +284,8 @@ export class HudOverlay {
   private readonly ultCutinTag: HTMLElement;
   private readonly ultMoveTitle: HTMLElement;
   private readonly ultMoveSub: HTMLElement;
-  private readonly ultEmblemSvgs = new Map<string, SVGSVGElement>();
+  private readonly ultEmblemSvgs = new Map<MechaEmblemStyle, SVGSVGElement>();
+  private readonly ultCutinEmblemBadge: HTMLElement;
   private lastBannerId = -1;
 
   // 标题叠层 DOM
@@ -435,10 +449,18 @@ export class HudOverlay {
 
     const cutinEmblemBadge = document.createElement('div');
     cutinEmblemBadge.className = 'ult-cutin-emblem';
-    for (const id of ['valkyrie', 'ronin', 'titan', 'phantom']) {
-      const emblem = createMechaEmblemSvg(id);
-      emblem.style.display = id === 'valkyrie' ? 'block' : 'none';
-      this.ultEmblemSvgs.set(id, emblem);
+    this.ultCutinEmblemBadge = cutinEmblemBadge;
+    const emblemStyles: readonly MechaEmblemStyle[] = [
+      'seraph_wings',
+      'crescent_blade',
+      'hex_reactor',
+      'twin_rift',
+      'hex_core',
+    ];
+    for (const style of emblemStyles) {
+      const emblem = createMechaEmblemSvg(style);
+      emblem.style.display = style === 'seraph_wings' ? 'block' : 'none';
+      this.ultEmblemSvgs.set(style, emblem);
       cutinEmblemBadge.appendChild(emblem);
     }
 
@@ -1378,9 +1400,15 @@ export class HudOverlay {
     applyThemeVars(this.ultCutinTopRail);
     applyThemeVars(this.ultMoveStamp);
 
-    const activeEmblemKey = this.ultEmblemSvgs.has(casterId) ? casterId : 'valkyrie';
-    for (const [id, svg] of this.ultEmblemSvgs.entries()) {
-      svg.style.display = id === activeEmblemKey ? 'block' : 'none';
+    const activeEmblemStyle: MechaEmblemStyle =
+      MECHA_REGISTRY[casterId]?.emblemStyle ?? 'hex_core';
+    if (!this.ultEmblemSvgs.has(activeEmblemStyle)) {
+      const created = createMechaEmblemSvg(activeEmblemStyle);
+      this.ultEmblemSvgs.set(activeEmblemStyle, created);
+      this.ultCutinEmblemBadge.appendChild(created);
+    }
+    for (const [style, svg] of this.ultEmblemSvgs.entries()) {
+      svg.style.display = style === activeEmblemStyle ? 'block' : 'none';
     }
 
     this.ultCutinTag.textContent = tagText;

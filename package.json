@@ -6,7 +6,8 @@
     "test": "echo \"Error: no test specified\" && exit 1",
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "validate-catalog": "node --experimental-strip-types scripts/export-catalog.mjs"
   },
   "keywords": [],
   "author": "",

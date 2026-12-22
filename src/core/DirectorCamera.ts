@@ -5,7 +5,7 @@
 
 import * as THREE from 'three';
 import { getSkillDef } from '../config/skills';
-import { getMechaDef } from '../config/mechas';
+import { MECHA_REGISTRY, getMechaDef } from '../config/mechas';
 import { CAMERA_CONFIG, MATCH_CONFIG } from '../config/balance';
 import type {
   CameraMode,
@@ -18,6 +18,7 @@ import type {
   MechaRenderState,
   ReadonlyVec3,
 } from '../types/game';
+import type { UltDirectorPresetId } from '../types/registry';
 
 export type { DirectorCameraFrameInput } from '../types/game';
 
@@ -147,9 +148,9 @@ interface UltDirectorProfile {
   };
 }
 
-const ULT_DIRECTOR_PROFILES: Readonly<Record<string, UltDirectorProfile>> = {
-  // 女武神：圣洁低机位仰拍锁面甲 -> 天使展翼左至右大弧线拉升全剪影 (+7° -> -4°)
-  valkyrie: {
+const ULT_DIRECTOR_PROFILES: Readonly<Record<UltDirectorPresetId, UltDirectorProfile>> = {
+  // 圣洁低机位仰拍锁面甲 -> 展翼左至右大弧线拉升全剪影 (+7° -> -4°)
+  striker_wings: {
     beat1: {
       yawStartDeg: -24,
       yawEndDeg: -14,
@@ -184,8 +185,8 @@ const ULT_DIRECTOR_PROFILES: Readonly<Record<string, UltDirectorProfile>> = {
       impactRollDeg: -4.0,
     },
   },
-  // 暗影：剃刀超低侧视角掠过出鞘刀锋 -> 逆向居合全弧扫镜 (-8° -> +3°)
-  ronin: {
+  // 剃刀超低侧视角掠过出鞘刀锋 -> 逆向居合全弧扫镜 (-8° -> +3°)
+  samurai_eclipse: {
     beat1: {
       yawStartDeg: 34,
       yawEndDeg: 20,
@@ -220,8 +221,8 @@ const ULT_DIRECTOR_PROFILES: Readonly<Record<string, UltDirectorProfile>> = {
       impactRollDeg: 3.8,
     },
   },
-  // 泰坦：极低虫眼仰视压迫感 (camY = 0.95m) -> 沉重慢推拉远接巨锤撼地 (+5° -> 0°)
-  titan: {
+  // 极低虫眼仰视压迫感 (camY = 0.95m) -> 沉重慢推拉远接巨锤撼地 (+5° -> 0°)
+  siege_bunker: {
     beat1: {
       yawStartDeg: -18,
       yawEndDeg: -10,
@@ -256,8 +257,8 @@ const ULT_DIRECTOR_PROFILES: Readonly<Record<string, UltDirectorProfile>> = {
       impactRollDeg: 3.5,
     },
   },
-  // 幻影：凌厉双切荷兰角瞬跳 (+48° roll -10° -> mid-beat 硬切 -52° roll +9°) -> 零闪甩镜
-  phantom: {
+  // 凌厉双切荷兰角瞬跳 (+48° roll -10° -> mid-beat 硬切 -52° roll +9°) -> 零闪甩镜
+  mirage_blitz: {
     beat1: {
       yawStartDeg: 48,
       yawEndDeg: 44,
@@ -302,7 +303,11 @@ const ULT_DIRECTOR_PROFILES: Readonly<Record<string, UltDirectorProfile>> = {
 };
 
 export function resolveUltDirectorProfile(mechaId: string): UltDirectorProfile {
-  return ULT_DIRECTOR_PROFILES[mechaId] ?? ULT_DIRECTOR_PROFILES.valkyrie;
+  const preset = MECHA_REGISTRY[mechaId]?.cameraProfile?.ultDirectorPreset;
+  if (preset && ULT_DIRECTOR_PROFILES[preset]) {
+    return ULT_DIRECTOR_PROFILES[preset];
+  }
+  return ULT_DIRECTOR_PROFILES.striker_wings;
 }
 
 export interface ImpactFrameRequest {
@@ -979,10 +984,11 @@ export class DirectorCamera {
     } else if (result) {
       const slot = resolveMatchSlot(input.winnerSlot, input.winnerId, input);
       const winner = input[slot];
+      const winnerDef = slot === 'p1' ? a : b;
       const h = slot === 'p1' ? h1 : h2;
       // 避开右臂护甲，胜者与前方倒地的对手留在左侧战报之外。
       yaw = winner.yaw - 35 * DEG2RAD;
-      const torso = (winner.id === 'titan' ? 0.58 : 0.5) * h;
+      const torso = (winnerDef.cameraProfile?.victoryTorsoRatio ?? 0.5) * h;
       aim.set(winner.position.x, getMechaVisualY(winner) + torso, winner.position.z);
       fov = 38;
       distance = Math.max(h / (1.14 * tan), 5.4 / (tan * aspect));
@@ -990,14 +996,17 @@ export class DirectorCamera {
       offset = -distance * tan * aspect * (aspect < 1 ? 0.46 : 0.32);
     } else if (portrait) {
       const hero = input[portrait];
-      const titan = hero.id === 'titan';
-      const winged = hero.id === 'phantom';
+      const heroDef = portrait === 'p1' ? a : b;
+      const portraitCfg = heroDef.cameraProfile?.autoPortrait;
+      const focusYOff = portraitCfg?.focusYOffset ?? 2.15;
+      const yawOffDeg = portraitCfg?.yawOffsetDeg ?? 28;
+      const portraitDist = portraitCfg?.distance ?? 10.2;
       // 蓄力尾段提前恢复双人构图，让突进的第一帧同时看见双方。
       const weight = 1 - smoothstep(0.69, 0.96, hero.actionProgress);
-      this.tmpVecA.set(hero.position.x, getMechaVisualY(hero) + (titan ? 2.65 : winged ? 2.55 : 2.15), hero.position.z);
+      this.tmpVecA.set(hero.position.x, getMechaVisualY(hero) + focusYOff, hero.position.z);
       aim.lerp(this.tmpVecA, weight);
-      yaw += wrapAngle(hero.yaw + (titan ? -25 : 28) * DEG2RAD - yaw) * weight;
-      distance = lerp(distance, (titan ? 11.6 : winged ? 11.5 : 10.2) * Math.max(1, 1.15 / aspect), weight);
+      yaw += wrapAngle(hero.yaw + yawOffDeg * DEG2RAD - yaw) * weight;
+      distance = lerp(distance, portraitDist * Math.max(1, 1.15 / aspect), weight);
       elevation = lerp(elevation, 0.15, weight);
       bars = 1;
     }

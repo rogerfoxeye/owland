@@ -1,6 +1,6 @@
 {
   "schemaVersion": "6.0.0",
-  "catalogHash": "8d3609e0b206ebb7170b7b564cc8ce2ad0a7d35ad74807f0d1410462a03dadee",
+  "catalogHash": "63b38d70e69a7778ae4efae205e8b3b40fc25398b65b067960bb2aff9b377e0a",
   "defaultMatchup": {
     "p1": "valkyrie",
     "p2": "ronin"
@@ -18,9 +18,28 @@
       "id": "valkyrie",
       "slotIndex": 1,
       "displayName": "珍珠女武神",
+      "shortName": "女武神",
       "codename": "PEARL STRIKER",
       "roleSummary": "全能强袭 · 凌厉连击 · 电浆裂空",
       "archetype": "striker",
+      "emblemStyle": "seraph_wings",
+      "voiceProfile": {
+        "label": "珍珠女武神",
+        "color": "#c084fc",
+        "commsHz": 302,
+        "voiceKey": "valkyrie"
+      },
+      "cameraProfile": {
+        "victoryTorsoRatio": 0.5,
+        "autoPortrait": {
+          "focusYOffset": 2.15,
+          "yawOffsetDeg": 28,
+          "distance": 10.2
+        },
+        "ultDirectorPreset": "striker_wings"
+      },
+      "ultChargePoseId": "valk_ult_charge",
+      "ultChargeBackdropStyle": "seraph_halo",
       "stats": {
         "height": 4.2,
         "maxHp": 920,
@@ -218,9 +237,28 @@
       "id": "ronin",
       "slotIndex": 2,
       "displayName": "黑金暗影",
+      "shortName": "暗影",
       "codename": "OBSIDIAN PHANTOM",
       "roleSummary": "技战反制 · 沉稳居合 · 煌金陨星",
       "archetype": "counter",
+      "emblemStyle": "crescent_blade",
+      "voiceProfile": {
+        "label": "黑金暗影",
+        "color": "#fb923c",
+        "commsHz": 245,
+        "voiceKey": "ronin"
+      },
+      "cameraProfile": {
+        "victoryTorsoRatio": 0.5,
+        "autoPortrait": {
+          "focusYOffset": 2.15,
+          "yawOffsetDeg": 28,
+          "distance": 10.2
+        },
+        "ultDirectorPreset": "samurai_eclipse"
+      },
+      "ultChargePoseId": "ronin_ult_charge",
+      "ultChargeBackdropStyle": "solar_eclipse",
       "stats": {
         "height": 4.2,
         "maxHp": 885,
@@ -433,9 +471,28 @@
       "id": "titan",
       "slotIndex": 3,
       "displayName": "赤铸泰坦",
+      "shortName": "泰坦",
       "codename": "CRIMSON TITAN",
       "roleSummary": "重甲压制 · 霸体冲撞 · 熔核崩山",
       "archetype": "juggernaut",
+      "emblemStyle": "hex_reactor",
+      "voiceProfile": {
+        "label": "赤铸泰坦",
+        "color": "#f87171",
+        "commsHz": 148,
+        "voiceKey": "titan"
+      },
+      "cameraProfile": {
+        "victoryTorsoRatio": 0.58,
+        "autoPortrait": {
+          "focusYOffset": 2.65,
+          "yawOffsetDeg": -25,
+          "distance": 11.6
+        },
+        "ultDirectorPreset": "siege_bunker"
+      },
+      "ultChargePoseId": "titan_ult_charge",
+      "ultChargeBackdropStyle": "magma_spires",
       "stats": {
         "height": 4.55,
         "maxHp": 1085,
@@ -674,9 +731,28 @@
       "id": "phantom",
       "slotIndex": 4,
       "displayName": "苍刃幻影",
+      "shortName": "幻影",
       "codename": "CYAN MIRAGE",
       "roleSummary": "极速奇袭 · 多段暴击 · 断界零闪",
       "archetype": "skirmisher",
+      "emblemStyle": "twin_rift",
+      "voiceProfile": {
+        "label": "苍刃幻影",
+        "color": "#38bdf8",
+        "commsHz": 348,
+        "voiceKey": "phantom"
+      },
+      "cameraProfile": {
+        "victoryTorsoRatio": 0.5,
+        "autoPortrait": {
+          "focusYOffset": 2.55,
+          "yawOffsetDeg": 28,
+          "distance": 11.5
+        },
+        "ultDirectorPreset": "mirage_blitz"
+      },
+      "ultChargePoseId": "phantom_ult_charge",
+      "ultChargeBackdropStyle": "phantom_echoes",
       "stats": {
         "height": 3.95,
         "maxHp": 775,

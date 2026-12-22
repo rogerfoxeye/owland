@@ -11,7 +11,9 @@
  */
 
 import * as THREE from 'three';
+import { MECHA_REGISTRY } from '../config/mechas';
 import type { IVfxManager, MatchSlot, MechaId, ReadonlyVec3, VfxPresetId } from '../types/game';
+import type { UltChargeBackdropStyle } from '../types/registry';
 import { createBeamMaterial, createChargeRingMaterial } from './shaders/beamShader';
 
 // ============================================================================
@@ -6759,8 +6761,13 @@ export class VfxManager implements IVfxManager {
     const backX = pos.x - fx * 1.7;
     const backZ = pos.z - fz * 1.7;
 
-    switch (mechaId) {
-      case 'valkyrie': {
+    const def = MECHA_REGISTRY[mechaId];
+    const backdropStyle: UltChargeBackdropStyle = def?.ultChargeBackdropStyle ?? 'generic_halo';
+    const primaryHex = accentHex || def?.palette.fistGlow.activeHex || 0xb44cff;
+    const secondaryHex = def?.palette.secondaryGlow.hex ?? 0x38bdf8;
+
+    switch (backdropStyle) {
+      case 'seraph_halo': {
         this.tmpVfxDir.set(fx, 0, fz);
         this.solarHaloPool.spawn({
           px: backX,
@@ -6768,7 +6775,7 @@ export class VfxManager implements IVfxManager {
           pz: backZ,
           quat: this.computeForwardQuat(this.tmpVfxDir),
           radius: 2.55,
-          colorHex: accentHex || 0xb44cff,
+          colorHex: primaryHex,
           showEclipseDisc: false,
           duration: dur,
           realTime: true,
@@ -6779,19 +6786,19 @@ export class VfxManager implements IVfxManager {
           pz: pos.z - fz * 1.95,
           quat: this.computeForwardQuat(this.tmpVfxDir, 0.35),
           radius: 1.7,
-          colorHex: 0x38bdf8,
+          colorHex: secondaryHex,
           showEclipseDisc: false,
           duration: dur * 0.94,
           delay: 0.06,
           realTime: true,
         });
         const wingArcs: readonly [number, number, number, number, number, number, number][] = [
-          [-0.95, 0.35, 1.35, -2.85, 1.55, 1.85, 0x38bdf8],
-          [0.95, 0.35, 1.35, 2.85, 1.55, 1.85, 0x38bdf8],
-          [-0.65, 1.15, 1.55, -2.35, -0.35, 1.75, 0xb44cff],
-          [0.65, 1.15, 1.55, 2.35, -0.35, 1.75, 0xb44cff],
-          [-1.35, 1.65, 1.65, 1.35, 1.85, 1.72, 0x38bdf8],
-          [-1.95, 0.05, 1.58, 1.95, 0.45, 1.68, 0xb44cff],
+          [-0.95, 0.35, 1.35, -2.85, 1.55, 1.85, secondaryHex],
+          [0.95, 0.35, 1.35, 2.85, 1.55, 1.85, secondaryHex],
+          [-0.65, 1.15, 1.55, -2.35, -0.35, 1.75, primaryHex],
+          [0.65, 1.15, 1.55, 2.35, -0.35, 1.75, primaryHex],
+          [-1.35, 1.65, 1.65, 1.35, 1.85, 1.72, secondaryHex],
+          [-1.95, 0.05, 1.58, 1.95, 0.45, 1.68, primaryHex],
         ];
         for (let i = 0; i < wingArcs.length; i++) {
           const [sr, syOff, sb, er, eyOff, eb, arcColor] = wingArcs[i];
@@ -6815,7 +6822,7 @@ export class VfxManager implements IVfxManager {
         break;
       }
 
-      case 'ronin': {
+      case 'solar_eclipse': {
         this.tmpVfxDir.set(fx, 0, fz);
         this.solarHaloPool.spawn({
           px: pos.x - fx * 1.85,
@@ -6823,7 +6830,7 @@ export class VfxManager implements IVfxManager {
           pz: pos.z - fz * 1.85,
           quat: this.computeForwardQuat(this.tmpVfxDir),
           radius: 2.6,
-          colorHex: 0xff981a,
+          colorHex: primaryHex,
           showEclipseDisc: true,
           duration: dur,
           realTime: true,
@@ -6837,7 +6844,7 @@ export class VfxManager implements IVfxManager {
           radius: 2.75,
           width: 0.68,
           arcSweepRad: THREE.MathUtils.degToRad(245),
-          colorHex: 0xff981a,
+          colorHex: primaryHex,
           duration: dur * 0.96,
           baseSpin: 0.28,
           spinSpeed: 1.5,
@@ -6851,7 +6858,7 @@ export class VfxManager implements IVfxManager {
           radius: 2.15,
           width: 0.48,
           arcSweepRad: THREE.MathUtils.degToRad(195),
-          colorHex: accentHex || 0xff981a,
+          colorHex: primaryHex,
           duration: dur * 0.9,
           baseSpin: -2.1,
           spinSpeed: -1.9,
@@ -6861,7 +6868,7 @@ export class VfxManager implements IVfxManager {
         break;
       }
 
-      case 'titan': {
+      case 'magma_spires': {
         this.tmpVfxDir.set(0, 1, 0);
         this.solarHaloPool.spawn({
           px: pos.x - fx * 0.65,
@@ -6869,7 +6876,7 @@ export class VfxManager implements IVfxManager {
           pz: pos.z - fz * 0.65,
           quat: this.computeForwardQuat(this.tmpVfxDir),
           radius: 3.4,
-          colorHex: 0xff3b30,
+          colorHex: primaryHex,
           showEclipseDisc: false,
           duration: dur,
           realTime: true,
@@ -6887,7 +6894,7 @@ export class VfxManager implements IVfxManager {
             height: 0.44 + centerBias * 0.86,
             tiltAngle: 0.26 + (i % 3) * 0.08,
             yaw: ang,
-            colorHex: 0xff3b30,
+            colorHex: primaryHex,
             duration: dur,
             delay: Math.abs(frac) * 0.14,
             realTime: true,
@@ -6895,7 +6902,7 @@ export class VfxManager implements IVfxManager {
         }
         this.spawnShockwave(
           { x: pos.x - fx * 0.55, y: 0.18, z: pos.z - fz * 0.55 },
-          0xff3b30,
+          primaryHex,
           7.6,
           0.36,
           undefined,
@@ -6904,8 +6911,9 @@ export class VfxManager implements IVfxManager {
         break;
       }
 
-      case 'phantom': {
-        const echoColor = accentHex || 0x00e5ff;
+      case 'phantom_echoes': {
+        const echoColor = primaryHex;
+        const centerLineColor = echoColor === 0x00e5ff ? 0x7ef9ff : secondaryHex;
         for (let i = 0; i < 5; i++) {
           this.diamondEchoPool.spawn({
             px: pos.x,
@@ -6957,7 +6965,7 @@ export class VfxManager implements IVfxManager {
           quat: this.computeNeedleQuat(this.tmpVfxDir, 0),
           length: 7.4,
           aspect: 42,
-          colorHex: 0x7ef9ff,
+          colorHex: centerLineColor,
           duration: dur * 0.92,
           delay: 0.06,
           realTime: true,
@@ -6965,6 +6973,7 @@ export class VfxManager implements IVfxManager {
         break;
       }
 
+      case 'generic_halo':
       default: {
         this.tmpVfxDir.set(fx, 0, fz);
         this.solarHaloPool.spawn({

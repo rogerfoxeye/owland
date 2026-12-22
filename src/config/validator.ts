@@ -20,7 +20,9 @@ import type {
   ForearmStyle,
   HeadStyle,
   HitstopKey,
+  MatchupConfig,
   MechaDef,
+  MechaEmblemStyle,
   PosePrimitiveId,
   RegistryValidationIssue,
   RegistryValidationReport,
@@ -31,6 +33,9 @@ import type {
   SkillDef,
   SolidArmorMaterialSpec,
   SpineStyle,
+  UltChargeBackdropStyle,
+  UltChargePoseId,
+  UltDirectorPresetId,
   VfxPresetId,
 } from '../types/registry.ts';
 import {
@@ -220,6 +225,37 @@ const VALID_FOREARM_STYLES = new Set<ForearmStyle>([
   'twin_edge',
 ]);
 
+const VALID_ULT_CHARGE_POSES = new Set<UltChargePoseId>([
+  'ult_charge',
+  'valk_ult_charge',
+  'ronin_ult_charge',
+  'titan_ult_charge',
+  'phantom_ult_charge',
+]);
+
+const VALID_ULT_BACKDROP_STYLES = new Set<UltChargeBackdropStyle>([
+  'seraph_halo',
+  'solar_eclipse',
+  'magma_spires',
+  'phantom_echoes',
+  'generic_halo',
+]);
+
+const VALID_EMBLEM_STYLES = new Set<MechaEmblemStyle>([
+  'seraph_wings',
+  'crescent_blade',
+  'hex_reactor',
+  'twin_rift',
+  'hex_core',
+]);
+
+const VALID_ULT_DIRECTOR_PRESETS = new Set<UltDirectorPresetId>([
+  'striker_wings',
+  'samurai_eclipse',
+  'siege_bunker',
+  'mirage_blitz',
+]);
+
 export class RegistryValidationError extends Error {
   public readonly report: RegistryValidationReport;
 
@@ -257,6 +293,10 @@ function isValidCssRgb(v: string): boolean {
 export interface ValidateRegistriesOptions {
   /** 存在 FATAL 错误时是否直接抛出 RegistryValidationError（默认 true） */
   readonly throwOnError?: boolean;
+  /** 可选自定义机甲顺序（默认使用 MECHA_ORDER） */
+  readonly mechaOrder?: readonly string[];
+  /** 可选自定义默认对阵（默认使用 DEFAULT_MATCHUP） */
+  readonly defaultMatchup?: MatchupConfig;
 }
 
 /**
@@ -267,7 +307,11 @@ export function validateRegistries(
   skills: Readonly<Record<string, SkillDef>> = SKILL_REGISTRY,
   options: ValidateRegistriesOptions = {},
 ): RegistryValidationReport {
-  const { throwOnError = true } = options;
+  const {
+    throwOnError = true,
+    mechaOrder = MECHA_ORDER,
+    defaultMatchup = DEFAULT_MATCHUP,
+  } = options;
   const errors: RegistryValidationIssue[] = [];
   const warnings: RegistryValidationIssue[] = [];
 
@@ -860,6 +904,24 @@ export function validateRegistries(
           'ultimateSpec.impactAccentHex',
           '大招冲击帧颜色必须为合法 24-bit HEX 整数',
         );
+        if (us.blitzOrbitFlashes !== undefined) {
+          check(
+            Number.isInteger(us.blitzOrbitFlashes) && us.blitzOrbitFlashes >= 0 && us.blitzOrbitFlashes <= 8,
+            'SKILL',
+            key,
+            'ultimateSpec.blitzOrbitFlashes',
+            'blitzOrbitFlashes 必须为 [0, 8] 整数',
+          );
+        }
+        if (us.spawnSlashRift !== undefined) {
+          check(
+            typeof us.spawnSlashRift === 'boolean',
+            'SKILL',
+            key,
+            'ultimateSpec.spawnSlashRift',
+            'spawnSlashRift 必须为布尔值',
+          );
+        }
       }
     }
   }
@@ -868,14 +930,14 @@ export function validateRegistries(
   // B. 机甲注册表逐项校验
   // ==========================================================================
   check(
-    Boolean(mechas[DEFAULT_MATCHUP.p1]) && Boolean(mechas[DEFAULT_MATCHUP.p2]),
+    Boolean(mechas[defaultMatchup.p1]) && Boolean(mechas[defaultMatchup.p2]),
     'REGISTRY',
     'DEFAULT_MATCHUP',
     'defaultMatchup',
-    `缺少默认对阵机甲 "${DEFAULT_MATCHUP.p1}" 或 "${DEFAULT_MATCHUP.p2}"`,
+    `缺少默认对阵机甲 "${defaultMatchup.p1}" 或 "${defaultMatchup.p2}"`,
   );
 
-  for (const orderedId of MECHA_ORDER) {
+  for (const orderedId of mechaOrder) {
     check(
       Boolean(mechas[orderedId]),
       'REGISTRY',
@@ -1206,6 +1268,86 @@ export function validateRegistries(
     check(CSS_HEX_PATTERN.test(css.glow), 'MECHA', key, 'themeCss.glow', `非法 CSS 颜色 "${css.glow}"`);
     check(CSS_HEX_PATTERN.test(css.deep), 'MECHA', key, 'themeCss.deep', `非法 CSS 颜色 "${css.deep}"`);
     check(isValidCssRgb(css.accentRgb), 'MECHA', key, 'themeCss.accentRgb', `非法 CSS RGB 三元组 "${css.accentRgb}"`);
+
+    // 5. 可选配置化表现字段校验（UI/语音/相机/大招舞台与蓄力动作）
+    if (m.shortName !== undefined) {
+      check(m.shortName.trim().length > 0, 'MECHA', key, 'shortName', 'shortName 不能为空字符串');
+    }
+    if (m.emblemStyle !== undefined) {
+      check(
+        VALID_EMBLEM_STYLES.has(m.emblemStyle),
+        'MECHA',
+        key,
+        'emblemStyle',
+        `非法 emblemStyle "${String(m.emblemStyle)}"`,
+      );
+    }
+    if (m.ultChargePoseId !== undefined) {
+      check(
+        VALID_ULT_CHARGE_POSES.has(m.ultChargePoseId),
+        'MECHA',
+        key,
+        'ultChargePoseId',
+        `非法 ultChargePoseId "${String(m.ultChargePoseId)}"`,
+      );
+    }
+    if (m.ultChargeBackdropStyle !== undefined) {
+      check(
+        VALID_ULT_BACKDROP_STYLES.has(m.ultChargeBackdropStyle),
+        'MECHA',
+        key,
+        'ultChargeBackdropStyle',
+        `非法 ultChargeBackdropStyle "${String(m.ultChargeBackdropStyle)}"`,
+      );
+    }
+    if (m.voiceProfile) {
+      const vp = m.voiceProfile;
+      if (vp.color !== undefined) {
+        check(CSS_HEX_PATTERN.test(vp.color), 'MECHA', key, 'voiceProfile.color', `非法 CSS 颜色 "${vp.color}"`);
+      }
+      if (vp.commsHz !== undefined) {
+        check(
+          isFiniteNum(vp.commsHz) && vp.commsHz >= 60 && vp.commsHz <= 1200,
+          'MECHA',
+          key,
+          'voiceProfile.commsHz',
+          'voiceProfile.commsHz 必须位于 [60, 1200]',
+        );
+      }
+    }
+    if (m.cameraProfile) {
+      const cp = m.cameraProfile;
+      if (cp.victoryTorsoRatio !== undefined) {
+        check(
+          isFiniteNum(cp.victoryTorsoRatio) && cp.victoryTorsoRatio >= 0.25 && cp.victoryTorsoRatio <= 0.85,
+          'MECHA',
+          key,
+          'cameraProfile.victoryTorsoRatio',
+          'victoryTorsoRatio 必须位于 [0.25, 0.85]',
+        );
+      }
+      if (cp.autoPortrait) {
+        const ap = cp.autoPortrait;
+        check(
+          isFiniteNum(ap.focusYOffset) && ap.focusYOffset >= 0.5 && ap.focusYOffset <= 5.0 &&
+            isFiniteNum(ap.yawOffsetDeg) && ap.yawOffsetDeg >= -90 && ap.yawOffsetDeg <= 90 &&
+            isFiniteNum(ap.distance) && ap.distance >= 4.0 && ap.distance <= 24.0,
+          'MECHA',
+          key,
+          'cameraProfile.autoPortrait',
+          'autoPortrait 参数越界',
+        );
+      }
+      if (cp.ultDirectorPreset !== undefined) {
+        check(
+          VALID_ULT_DIRECTOR_PRESETS.has(cp.ultDirectorPreset),
+          'MECHA',
+          key,
+          'cameraProfile.ultDirectorPreset',
+          `非法 ultDirectorPreset "${String(cp.ultDirectorPreset)}"`,
+        );
+      }
+    }
 
     // 平衡漂移预警（非阻断 WARN，对齐 v7.4 ×0.92 等效耐久区间）
     const ehp = st.maxHp + 1.75 * st.maxShield;

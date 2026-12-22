@@ -45,6 +45,7 @@ import {
   type Wallet,
 } from '../../api/client';
 import { MECHA_ORDER, MECHA_REGISTRY, getMechaDef, resolveMechaSkills } from '../../config/mechas';
+import { hydrateRuntimeCatalog } from '../../config/catalogRuntime';
 import type { MechaId } from '../../types/game';
 import './hub.css';
 import { ChestCeremony, type ChestVoiceEvent, type RevealCtaConfig } from './ChestCeremony';
@@ -1022,6 +1023,17 @@ export class HubApp {
 
   public applyCatalog(catalog: PublicCatalog): void {
     this.catalog = catalog;
+    const hydrated = hydrateRuntimeCatalog(catalog.mechas, catalog.skills);
+    if (hydrated.applied) {
+      if (!MECHA_REGISTRY[this.selectedMechaId]) {
+        this.selectedMechaId = MECHA_ORDER[0];
+      }
+      this.renderRosterStrip();
+      this.renderEquippedSummary();
+      this.renderHeroCard();
+    } else if (hydrated.reason) {
+      console.warn('[HubApp] 服务端目录校验未通过，保持内置配置:', hydrated.reason);
+    }
     const defaultGrade = catalog.quizMeta?.defaultGrade || 'g5';
     this.populateGradeOptions(this.authGradeSelect, defaultGrade);
     this.populateOpponentSelect();
@@ -1457,12 +1469,8 @@ export class HubApp {
       card.type = 'button';
       card.style.setProperty('--card-accent', def.themeCss.accent);
       card.appendChild(createMechaEmblemEl(id));
-      const shortNames: Readonly<Record<string, string>> = {
-        valkyrie: '女武神',
-        ronin: '暗影',
-        titan: '泰坦',
-        phantom: '幻影',
-      };
+      const shortName =
+        def.shortName ?? (def.displayName.length > 3 ? def.displayName.slice(-3) : def.displayName);
       const meta = el('div', 'hub-roster-meta');
       meta.appendChild(el('span', 'hub-roster-name', def.displayName));
       const subText = owned
@@ -1471,7 +1479,7 @@ export class HubApp {
         ? '演示可试玩'
         : '未解锁';
       meta.appendChild(el('span', 'hub-roster-sub', subText));
-      card.append(meta, el('span', 'hub-roster-short', shortNames[id] ?? def.displayName.slice(0, 2)));
+      card.append(meta, el('span', 'hub-roster-short', shortName));
       if (!owned && !this.guestOfflineMode) {
         const lockEl = createIconEl('lock');
         lockEl.style.width = '14px';

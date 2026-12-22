@@ -6,6 +6,9 @@
  * - 涵盖：4 大技能分类 × 5 技能位节点、货币、宝箱、金属徽章、锁、年级、刷新及 4 机几何徽记
  */
 
+import { MECHA_REGISTRY } from '../../config/mechas';
+import type { MechaEmblemStyle } from '../../types/registry';
+
 export type HubIconName =
   // 4 大技能分类
   | 'cat_combo'
@@ -110,22 +113,24 @@ const ICON_SVG_MAP: Readonly<Record<HubIconName, string>> = {
   clock: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><polygon points="8,3 16,3 21,8 21,16 16,21 8,21 3,16 3,8"/><path d="M12 7v5l3.5 2.2"/></svg>`,
 };
 
-/** 4 台机甲专属工业几何轮廓徽记（未来第 5 机自动使用六边形通用核心兜底） */
-const MECHA_EMBLEM_MAP: Readonly<Record<string, string>> = {
-  valkyrie: `<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><polygon points="20,4 31,12 27,31 20,36 13,31 9,12" fill="currentColor" fill-opacity="0.14"/><path d="M20 4l-6 14h12L20 4z"/><path d="M11 16l-5 5 5 6M29 16l5 5-5 6"/><path d="M16 21h8l-4 7-4-7z" fill="currentColor" fill-opacity="0.35"/></svg>`,
-  ronin: `<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><path d="M8 7l9 6h6l9-6-4 11 4 7-12 11-12-11 4-7-4-11z" fill="currentColor" fill-opacity="0.14"/><path d="M13 18h14M16 24l4 4 4-4"/><path d="M20 9v7" stroke-width="2.2"/></svg>`,
-  titan: `<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="square"><polygon points="6,10 14,5 26,5 34,10 35,27 27,35 13,35 5,27" fill="currentColor" fill-opacity="0.16"/><rect x="11" y="13" width="18" height="7"/><path d="M10 25h20M15 25v6M25 25v6M20 20v11"/></svg>`,
-  phantom: `<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square"><polygon points="20,3 35,14 26,35 20,28 14,35 5,14" fill="currentColor" fill-opacity="0.14"/><path d="M20 3v18M8 15l12 6 12-6"/><path d="M13 24l7-4 7 4"/></svg>`,
+/** 按 emblemStyle 预设索引的工业几何轮廓徽记（任意新机可在配置中选用或自动回退 hex_core） */
+const MECHA_EMBLEM_MAP: Readonly<Record<MechaEmblemStyle, string>> = {
+  seraph_wings: `<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><polygon points="20,4 31,12 27,31 20,36 13,31 9,12" fill="currentColor" fill-opacity="0.14"/><path d="M20 4l-6 14h12L20 4z"/><path d="M11 16l-5 5 5 6M29 16l5 5-5 6"/><path d="M16 21h8l-4 7-4-7z" fill="currentColor" fill-opacity="0.35"/></svg>`,
+  crescent_blade: `<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><path d="M8 7l9 6h6l9-6-4 11 4 7-12 11-12-11 4-7-4-11z" fill="currentColor" fill-opacity="0.14"/><path d="M13 18h14M16 24l4 4 4-4"/><path d="M20 9v7" stroke-width="2.2"/></svg>`,
+  hex_reactor: `<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="square"><polygon points="6,10 14,5 26,5 34,10 35,27 27,35 13,35 5,27" fill="currentColor" fill-opacity="0.16"/><rect x="11" y="13" width="18" height="7"/><path d="M10 25h20M15 25v6M25 25v6M20 20v11"/></svg>`,
+  twin_rift: `<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square"><polygon points="20,3 35,14 26,35 20,28 14,35 5,14" fill="currentColor" fill-opacity="0.14"/><path d="M20 3v18M8 15l12 6 12-6"/><path d="M13 24l7-4 7 4"/></svg>`,
+  hex_core: `<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><polygon points="20,4 34,12 34,28 20,36 6,28 6,12" fill="currentColor" fill-opacity="0.14"/><polygon points="20,11 28,16 28,24 20,29 12,24 12,16"/></svg>`,
 };
-
-const FALLBACK_MECHA_EMBLEM = `<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><polygon points="20,4 34,12 34,28 20,36 6,28 6,12" fill="currentColor" fill-opacity="0.14"/><polygon points="20,11 28,16 28,24 20,29 12,24 12,16"/></svg>`;
 
 export function getIconSvg(name: HubIconName): string {
   return ICON_SVG_MAP[name];
 }
 
-export function getMechaEmblemSvg(mechaId: string): string {
-  return MECHA_EMBLEM_MAP[mechaId] ?? FALLBACK_MECHA_EMBLEM;
+export function getMechaEmblemSvg(mechaIdOrStyle: string): string {
+  const style =
+    MECHA_REGISTRY[mechaIdOrStyle]?.emblemStyle ??
+    (mechaIdOrStyle in MECHA_EMBLEM_MAP ? (mechaIdOrStyle as MechaEmblemStyle) : 'hex_core');
+  return MECHA_EMBLEM_MAP[style] ?? MECHA_EMBLEM_MAP.hex_core;
 }
 
 /** 创建仅包含内置静态 SVG 常量的图标容器（零外部输入拼接，杜绝 XSS） */

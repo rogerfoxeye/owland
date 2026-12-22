@@ -10,6 +10,7 @@
  */
 
 import { getCachedVoiceManifest, loadVoiceManifest, unlockHtmlAudioElement } from '../audio/voiceManifest';
+import { MECHA_REGISTRY } from '../config/mechas';
 
 export type BattleVoicePersona = 'rival' | 'warm';
 
@@ -190,19 +191,19 @@ function nowMillis(): number {
     : Date.now();
 }
 
-const MECHA_COMMS_HZ: Readonly<Record<string, number>> = {
-  titan: 148,
-  ronin: 245,
-  valkyrie: 302,
-  phantom: 348,
-};
-
-const MECHA_BADGE_META: Readonly<Record<string, { label: string; color: string }>> = {
-  valkyrie: { label: '珍珠女武神', color: '#c084fc' },
-  ronin: { label: '黑金暗影', color: '#fb923c' },
-  titan: { label: '赤铸泰坦', color: '#f87171' },
-  phantom: { label: '苍刃幻影', color: '#38bdf8' },
-};
+function resolveMechaBadgeMeta(mechaId: string | undefined, actor?: 'p1' | 'p2'): { label: string; color: string } {
+  const def = mechaId ? MECHA_REGISTRY[mechaId] : undefined;
+  if (def) {
+    return {
+      label: def.voiceProfile?.label ?? def.displayName,
+      color: def.voiceProfile?.color ?? def.themeCss.accentSoft ?? def.themeCss.accent,
+    };
+  }
+  return {
+    label: '胜者',
+    color: actor === 'p2' ? '#fb923c' : '#c084fc',
+  };
+}
 
 export class BattleVoiceEngine {
   private muted: boolean;
@@ -345,8 +346,9 @@ export class BattleVoiceEngine {
     if (this.muted || !readVoiceEnabled()) return;
     const resolveUrl = (battleMap: Record<string, string> | undefined): string | undefined => {
       if (!battleMap) return undefined;
-      const mechaKey = (mechaId ?? '').trim().toLowerCase();
-      return (mechaKey ? battleMap[`${mechaKey}:${text}`] : undefined) ?? battleMap[`default:${text}`];
+      const def = mechaId ? MECHA_REGISTRY[mechaId] : undefined;
+      const voiceKey = (def?.voiceProfile?.voiceKey ?? mechaId ?? '').trim().toLowerCase();
+      return (voiceKey ? battleMap[`${voiceKey}:${text}`] : undefined) ?? battleMap[`default:${text}`];
     };
     const cached = getCachedVoiceManifest();
     if (cached) {
@@ -401,10 +403,7 @@ export class BattleVoiceEngine {
       this.pillTextEl = body;
     }
 
-    const meta = MECHA_BADGE_META[(mechaId ?? '').toLowerCase()] ?? {
-      label: '胜者',
-      color: actor === 'p2' ? '#fb923c' : '#c084fc',
-    };
+    const meta = resolveMechaBadgeMeta(mechaId, actor);
     this.pillSpeakerEl!.textContent = `[${meta.label}]`;
     this.pillSpeakerEl!.style.color = meta.color;
     this.pillEl.style.borderColor = meta.color;

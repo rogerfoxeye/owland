@@ -28,8 +28,9 @@ import type {
   ShoulderStyle,
   SpineStyle,
   TrimMaterialRouting,
+  UltChargePoseId,
 } from '../types/registry';
-import { getMechaDef } from '../config/mechas';
+import { MECHA_REGISTRY, getMechaDef } from '../config/mechas';
 import type { ProceduralTexturePack } from './materials/proceduralTextures';
 import {
   createMechaMaterialSet,
@@ -43,29 +44,14 @@ import {
 
 export type ParryHandSocket = 'leftHand' | 'rightHand';
 
-/** v5.6 分机体大招蓄力英雄姿势 ID（向后兼容旧版 'ult_charge' 回退，不改动 registry.ts 联合类型） */
-export type UltChargePoseId =
-  | 'valk_ult_charge'
-  | 'ronin_ult_charge'
-  | 'titan_ult_charge'
-  | 'phantom_ult_charge';
+export type { UltChargePoseId };
 
 type InternalPoseId = PosePrimitiveId | UltChargePoseId;
 
-/** 根据机甲 ID 解析专属大招蓄力英雄姿势（未知机体安全回退至 'ult_charge'） */
-export function resolveUltChargePoseId(mechaId: string): UltChargePoseId | 'ult_charge' {
-  switch (mechaId) {
-    case 'valkyrie':
-      return 'valk_ult_charge';
-    case 'ronin':
-      return 'ronin_ult_charge';
-    case 'titan':
-      return 'titan_ult_charge';
-    case 'phantom':
-      return 'phantom_ult_charge';
-    default:
-      return 'ult_charge';
-  }
+/** 根据机甲配置解析专属大招蓄力英雄姿势（未配置时安全回退至 'ult_charge'） */
+export function resolveUltChargePoseId(mechaOrId: MechaDef | string): UltChargePoseId {
+  const def = typeof mechaOrId === 'string' ? MECHA_REGISTRY[mechaOrId] : mechaOrId;
+  return def?.ultChargePoseId ?? 'ult_charge';
 }
 
 export interface ParryContactParams {
@@ -3897,7 +3883,7 @@ class MechaRig implements IMechaRig {
 
   private static readonly ULT_CHARGE_POSE_META: Readonly<
     Record<
-      UltChargePoseId,
+      Exclude<UltChargePoseId, 'ult_charge'>,
       {
         readonly spinYaw: boolean;
         readonly snappy: boolean;
@@ -3917,7 +3903,7 @@ class MechaRig implements IMechaRig {
 
   private static getPoseMeta(poseId: InternalPoseId) {
     return (
-      MechaRig.ULT_CHARGE_POSE_META[poseId as UltChargePoseId] ??
+      MechaRig.ULT_CHARGE_POSE_META[poseId as Exclude<UltChargePoseId, 'ult_charge'>] ??
       MechaRig.POSE_PRIMITIVE_META[poseId as PosePrimitiveId] ??
       MechaRig.POSE_PRIMITIVE_META.ult_charge
     );
@@ -3940,7 +3926,7 @@ class MechaRig implements IMechaRig {
       MechaRig.DEFAULT_ACTION_TO_POSE[state.action];
     const poseId: InternalPoseId =
       rawPoseId === 'ult_charge' && state.action === 'ult_startup'
-        ? resolveUltChargePoseId(this.def.id)
+        ? resolveUltChargePoseId(this.def)
         : rawPoseId;
 
     const base = profile.baseModifier;
@@ -7479,7 +7465,7 @@ class MechaRig implements IMechaRig {
       if (entering || (resolved.poseId !== 'ult_dash' && p >= pivot && p < pivot + 0.14)) {
         const from = this.computeTargetPose(
           { ...state, actionProgress: entering ? 1 : pivot - 0.001 }, t,
-          entering ? resolveUltChargePoseId(this.def.id) : resolved.poseId, 1,
+          entering ? resolveUltChargePoseId(this.def) : resolved.poseId, 1,
         );
         const alpha = entering ? THREE.MathUtils.smoothstep(p, 0, 0.13)
           : THREE.MathUtils.smoothstep(p, pivot, pivot + 0.14);
