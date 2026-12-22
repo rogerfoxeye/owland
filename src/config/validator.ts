@@ -986,14 +986,47 @@ export function validateRegistries(
       'id',
       `机甲键名 "${key}" 不符合小写标识符规范`,
     );
+    if (!m || typeof m !== 'object') {
+      push('MECHA', key, 'root', '机甲定义必须为对象');
+      continue;
+    }
     check(m.id === key, 'MECHA', key, 'id', `键名 "${key}" 与 mecha.id "${m.id}" 不一致`);
     check(
-      m.displayName.trim().length > 0 && m.codename.trim().length > 0,
+      typeof m.displayName === 'string' &&
+        m.displayName.trim().length > 0 &&
+        typeof m.codename === 'string' &&
+        m.codename.trim().length > 0,
       'MECHA',
       key,
       'displayName',
       '机甲中文名与英文代号不能为空',
     );
+    const missingSection =
+      !m.loadout || !Array.isArray(m.loadout.offense)
+        ? 'loadout'
+        : !m.stats
+        ? 'stats'
+        : !m.aiProfile || !m.aiProfile.defenseWeights
+        ? 'aiProfile'
+        : !m.assembly || !m.assembly.bodyScale || !m.assembly.armorFinish
+        ? 'assembly'
+        : !m.palette ||
+            !m.palette.primary ||
+            !m.palette.frame ||
+            !m.palette.accent ||
+            !m.palette.silver ||
+            !m.palette.visor ||
+            !m.palette.coreGlow ||
+            !m.palette.secondaryGlow ||
+            !m.palette.fistGlow
+        ? 'palette'
+        : !m.themeCss
+        ? 'themeCss'
+        : null;
+    if (missingSection) {
+      push('MECHA', key, missingSection, `机甲 "${key}" 缺少必填配置段 ${missingSection}`);
+      continue;
+    }
 
     // 1. 严格 5 技能位校验：1 BASIC_COMBO + 1 DEFENSE + 2 OFFENSE + 1 ULTIMATE
     check(

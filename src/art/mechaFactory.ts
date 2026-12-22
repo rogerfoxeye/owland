@@ -3934,6 +3934,7 @@ class MechaRig implements IMechaRig {
     const st = state.poseModifier;
 
     const isUltChargePose =
+      poseId === 'ult_charge' ||
       poseId === 'valk_ult_charge' ||
       poseId === 'ronin_ult_charge' ||
       poseId === 'titan_ult_charge' ||

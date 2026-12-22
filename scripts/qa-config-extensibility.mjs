@@ -125,6 +125,7 @@ try {
     baseSkillsDoc,
   );
   assert.equal(badRes.applied, false, 'Invalid catalog must be rejected');
+  assert.match(badRes.reason ?? '', /缺少必填配置段|不能为空/, 'Should report structured validation error instead of TypeError');
   assert.equal(MECHA_ORDER.length, 4, 'Registry must stay untouched after rejected hydration');
 
   // 2. 纯 JSON 注入第 5 台机甲 emerald_sentinel 与 5 个全新技能

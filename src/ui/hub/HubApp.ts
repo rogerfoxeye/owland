@@ -1024,9 +1024,13 @@ export class HubApp {
   public applyCatalog(catalog: PublicCatalog): void {
     this.catalog = catalog;
     const hydrated = hydrateRuntimeCatalog(catalog.mechas, catalog.skills);
+    const defaultGrade = catalog.quizMeta?.defaultGrade || 'g5';
+    this.populateGradeOptions(this.authGradeSelect, defaultGrade);
+    this.populateOpponentSelect();
     if (hydrated.applied) {
       if (!MECHA_REGISTRY[this.selectedMechaId]) {
         this.selectedMechaId = MECHA_ORDER[0];
+        this.applyMechaTheme(this.selectedMechaId);
       }
       this.renderRosterStrip();
       this.renderEquippedSummary();
@@ -1034,9 +1038,6 @@ export class HubApp {
     } else if (hydrated.reason) {
       console.warn('[HubApp] 服务端目录校验未通过，保持内置配置:', hydrated.reason);
     }
-    const defaultGrade = catalog.quizMeta?.defaultGrade || 'g5';
-    this.populateGradeOptions(this.authGradeSelect, defaultGrade);
-    this.populateOpponentSelect();
     if (catalog.gachaPools?.pools?.length) {
       this.gachaPools = catalog.gachaPools.pools.map((p) => ({ ...p }));
       if (!this.gachaSelectedPoolId) {

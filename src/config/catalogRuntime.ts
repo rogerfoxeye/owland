@@ -38,12 +38,19 @@ export function hydrateRuntimeCatalog(
   mechasPayload: RuntimeCatalogMechasPayload | null | undefined,
   skillsPayload: RuntimeCatalogSkillsPayload | null | undefined,
 ): RuntimeCatalogHydrationResult {
-  if (!mechasPayload?.mechas || !skillsPayload?.skills) {
+  if (
+    !mechasPayload?.mechas ||
+    typeof mechasPayload.mechas !== 'object' ||
+    Array.isArray(mechasPayload.mechas) ||
+    !skillsPayload?.skills ||
+    typeof skillsPayload.skills !== 'object' ||
+    Array.isArray(skillsPayload.skills)
+  ) {
     return {
       applied: false,
       mechaCount: 0,
       skillCount: 0,
-      reason: '目录载荷缺少 mechas 或 skills',
+      reason: '目录载荷缺少合法的 mechas 或 skills 对象',
     };
   }
 
