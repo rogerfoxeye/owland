@@ -80,7 +80,11 @@ export type SfxType =
   | 'blade_parry'
   | 'piston_slam'
   | 'magma_quake'
-  | 'blink_zip';
+  | 'blink_zip'
+  | 'staff_whoosh'
+  | 'cryo_shatter'
+  | 'scythe_reap'
+  | 'thunder_maul';
 
 /** 剧场版 2~4 帧电影冲击帧风格（v5.0 新增 custom_accent 零改 Shader 通用主题色分支） */
 export type ImpactFrameStyle =
@@ -166,7 +170,51 @@ export type PosePrimitiveId =
   | 'mirage_counter'
   | 'twin_scissor_spin'
   | 'phase_dive_xcut'
-  | 'zero_blitz_ult';
+  | 'zero_blitz_ult'
+  // 5号机 翠玉行者 (Wukong)
+  | 'staff_poke'
+  | 'staff_sweep'
+  | 'staff_pillar_slam'
+  | 'staff_vault_thrust'
+  | 'staff_spin_guard'
+  | 'staff_counter_vault'
+  | 'staff_whirlwind'
+  | 'staff_sky_pole'
+  | 'staff_cataclysm_ult'
+  // 6号机 霜穹枪骑 (Glacier)
+  | 'lance_jab'
+  | 'lance_upward_sweep'
+  | 'lance_drill_pierce'
+  | 'lance_joust_charge'
+  | 'lance_shield_brace'
+  | 'lance_riposte'
+  | 'lance_frost_nova'
+  | 'lance_meteor_drop'
+  | 'lance_glacial_ult'
+  // 7号机 绯冥魔镰 (Reaper)
+  | 'scythe_hook_slash'
+  | 'scythe_reverse_rise'
+  | 'scythe_guillotine'
+  | 'scythe_reap_dash'
+  | 'scythe_veil_guard'
+  | 'scythe_reap_counter'
+  | 'scythe_death_spiral'
+  | 'scythe_execution_drop'
+  | 'scythe_eclipse_ult'
+  // 8号机 雷狱金刚 (Raijin)
+  | 'maul_left_hook'
+  | 'maul_right_cross'
+  | 'maul_double_clap'
+  | 'maul_thunder_rush'
+  | 'maul_drum_brace'
+  | 'maul_volt_counter'
+  | 'maul_cyclone_smash'
+  | 'maul_thunder_drop'
+  | 'maul_thunder_ult'
+  | 'wukong_idle'
+  | 'glacier_idle'
+  | 'reaper_idle'
+  | 'raijin_idle';
 
 /** 大招蓄力英雄姿势预设 ID（可由任意机甲在配置中自由选用） */
 export type UltChargePoseId =
@@ -174,7 +222,11 @@ export type UltChargePoseId =
   | 'valk_ult_charge'
   | 'ronin_ult_charge'
   | 'titan_ult_charge'
-  | 'phantom_ult_charge';
+  | 'phantom_ult_charge'
+  | 'wukong_ult_charge'
+  | 'glacier_ult_charge'
+  | 'reaper_ult_charge'
+  | 'raijin_ult_charge';
 
 /** 大招定格阶段背景舞台图腾预设 ID（颜色自适应机甲主题色） */
 export type UltChargeBackdropStyle =
@@ -182,6 +234,10 @@ export type UltChargeBackdropStyle =
   | 'solar_eclipse'
   | 'magma_spires'
   | 'phantom_echoes'
+  | 'jade_nimbus'
+  | 'glacial_sigil'
+  | 'blood_moon'
+  | 'thunder_wheel'
   | 'generic_halo';
 
 /** 机甲徽记样式预设 ID（同步驱动机库图标与大招特写徽章） */
@@ -190,6 +246,10 @@ export type MechaEmblemStyle =
   | 'crescent_blade'
   | 'hex_reactor'
   | 'twin_rift'
+  | 'jade_crown'
+  | 'frost_lance'
+  | 'crimson_scythe'
+  | 'thunder_drum'
   | 'hex_core';
 
 /** 经典导演镜头大招 3 拍分镜预设风格 */
@@ -197,7 +257,11 @@ export type UltDirectorPresetId =
   | 'striker_wings'
   | 'samurai_eclipse'
   | 'siege_bunker'
-  | 'mirage_blitz';
+  | 'mirage_blitz'
+  | 'wukong_pillar'
+  | 'glacier_joust'
+  | 'reaper_moon'
+  | 'raijin_storm';
 
 /** 机甲语音与战报字幕配置 */
 export interface MechaVoiceProfile {
@@ -291,7 +355,43 @@ export type VfxPresetId =
   | 'twin_helix_slash'
   | 'blink_cut_line'
   | 'mirage_scissor_rings'
-  | 'phase_dive_xcrater';
+  | 'phase_dive_xcrater'
+  // Wukong (8)
+  | 'staff_jade_poke'
+  | 'staff_cloud_sweep'
+  | 'staff_pillar_burst'
+  | 'staff_vault_trail'
+  | 'staff_wheel_deflect'
+  | 'staff_whirl_vortex'
+  | 'staff_sky_crater'
+  | 'ult_heaven_pillar'
+  // Glacier (8)
+  | 'lance_frost_pierce'
+  | 'lance_ice_arc'
+  | 'lance_spiral_drill'
+  | 'lance_joust_cone'
+  | 'lance_frost_wall'
+  | 'lance_nova_spires'
+  | 'lance_meteor_glacier'
+  | 'ult_absolute_zero'
+  // Reaper (8)
+  | 'scythe_rose_hook'
+  | 'scythe_crescent_rise'
+  | 'scythe_guillotine_rift'
+  | 'scythe_mist_reap'
+  | 'scythe_thorn_deflect'
+  | 'scythe_spiral_moons'
+  | 'scythe_moon_crater'
+  | 'ult_crimson_eclipse'
+  // Raijin (8)
+  | 'maul_volt_hook'
+  | 'maul_arc_cross'
+  | 'maul_thunder_clap'
+  | 'maul_ram_bolts'
+  | 'maul_faraday_guard'
+  | 'maul_cyclone_bolts'
+  | 'maul_sky_thunder'
+  | 'ult_nine_heavens';
 
 /** 三段普攻单段配置（挂于 BASIC_COMBO 技能下） */
 export interface ComboStepDef {
@@ -503,11 +603,51 @@ export interface SkillDef {
 
 export type MechaArchetype = 'striker' | 'counter' | 'juggernaut' | 'skirmisher';
 
-export type HeadStyle = 'aero_helmet' | 'horned_samurai' | 'flat_siege' | 'sharp_ninja';
-export type ShoulderStyle = 'sleek_pauldrons' | 'layered_blade' | 'heavy_bulk' | 'wing_fin';
-export type ChestStyle = 'streamlined' | 'angular_core' | 'fortress_plate' | 'slim_vector';
-export type SpineStyle = 'titanium_violet' | 'gold_crest' | 'dual_exhaust' | 'thruster_fins';
-export type ForearmStyle = 'gauntlet' | 'bracer_blade' | 'pile_bunker' | 'twin_edge';
+export type HeadStyle =
+  | 'aero_helmet'
+  | 'horned_samurai'
+  | 'flat_siege'
+  | 'sharp_ninja'
+  | 'monkey_crown'
+  | 'knight_visor'
+  | 'reaper_hood'
+  | 'oni_tesla';
+export type ShoulderStyle =
+  | 'sleek_pauldrons'
+  | 'layered_blade'
+  | 'heavy_bulk'
+  | 'wing_fin'
+  | 'cloud_mantle'
+  | 'joust_pauldron'
+  | 'mantle_ribs'
+  | 'tesla_coils';
+export type ChestStyle =
+  | 'streamlined'
+  | 'angular_core'
+  | 'fortress_plate'
+  | 'slim_vector'
+  | 'jade_cuirass'
+  | 'crusader_plate'
+  | 'ribcage_corset'
+  | 'vajra_core';
+export type SpineStyle =
+  | 'titanium_violet'
+  | 'gold_crest'
+  | 'dual_exhaust'
+  | 'thruster_fins'
+  | 'nimbus_ring'
+  | 'cryo_prisms'
+  | 'arachnid_rig'
+  | 'raijin_drums';
+export type ForearmStyle =
+  | 'gauntlet'
+  | 'bracer_blade'
+  | 'pile_bunker'
+  | 'twin_edge'
+  | 'ruyi_staff'
+  | 'cryo_lance'
+  | 'war_scythe'
+  | 'dual_mauls';
 
 /** 非等比烘焙体型比例（由 mechaFactory 在建网阶段烘焙，杜绝关节剪切畸变） */
 export interface BodyScale {

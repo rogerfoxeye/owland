@@ -51,6 +51,10 @@ const SFX_POLICIES: Record<SfxType, SfxPolicy> = {
   piston_slam: { throttleMs: 52, highPriority: true },
   magma_quake: { throttleMs: 70, highPriority: true },
   blink_zip: { throttleMs: 48, highPriority: false },
+  staff_whoosh: { throttleMs: 45, highPriority: false },
+  cryo_shatter: { throttleMs: 48, highPriority: true },
+  scythe_reap: { throttleMs: 46, highPriority: false },
+  thunder_maul: { throttleMs: 56, highPriority: true },
 };
 
 const MAX_CONCURRENT_VOICES = 12;
@@ -2332,6 +2336,143 @@ export class AudioEngine implements IAudioEngine {
         burst.connect(bg);
         bg.connect(zipBp);
         burst.start(t, Math.random() * 1.4, 0.145);
+        break;
+      }
+
+      case 'staff_whoosh': {
+        // wukong 专属：破风长棍呼啸 + 青铜金箍回响 (220ms)
+        if (!this.reserveVoice(0.24, false)) return;
+        const bus = ctx.createGain();
+        bus.gain.setValueAtTime(0.46 * vol, t);
+        bus.connect(out);
+        const noise = this.createNoiseSource(ctx, false);
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.Q.value = 3.2;
+        bp.frequency.setValueAtTime(220, t);
+        bp.frequency.exponentialRampToValueAtTime(980, t + 0.08);
+        bp.frequency.exponentialRampToValueAtTime(260, t + 0.21);
+        const ng = ctx.createGain();
+        ng.gain.setValueAtTime(0.001, t);
+        ng.gain.linearRampToValueAtTime(0.75, t + 0.04);
+        ng.gain.exponentialRampToValueAtTime(0.001, t + 0.21);
+        noise.connect(bp);
+        bp.connect(ng);
+        ng.connect(bus);
+        noise.start(t, Math.random() * 1.2, 0.22);
+        // 铜箍清鸣泛音
+        const chime = ctx.createOscillator();
+        const cg = ctx.createGain();
+        chime.type = 'triangle';
+        chime.frequency.setValueAtTime(520, t + 0.03);
+        chime.frequency.exponentialRampToValueAtTime(340, t + 0.20);
+        cg.gain.setValueAtTime(0.001, t + 0.03);
+        cg.gain.linearRampToValueAtTime(0.28, t + 0.045);
+        cg.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+        chime.connect(cg);
+        cg.connect(bus);
+        chime.start(t + 0.03);
+        chime.stop(t + 0.23);
+        break;
+      }
+
+      case 'cryo_shatter': {
+        // glacier 专属：极冻冰枪穿刺晶裂清脆爆发 (240ms)
+        if (!this.reserveVoice(0.26, true)) return;
+        const bus = ctx.createGain();
+        bus.gain.setValueAtTime(0.42 * vol, t);
+        bus.connect(out);
+        const freqs = [2450, 3680, 5120];
+        for (let i = 0; i < freqs.length; i++) {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freqs[i], t + i * 0.014);
+          osc.frequency.exponentialRampToValueAtTime(freqs[i] * 0.72, t + 0.18 + i * 0.02);
+          g.gain.setValueAtTime(0.001, t + i * 0.014);
+          g.gain.linearRampToValueAtTime(0.24 / (i + 1), t + i * 0.014 + 0.006);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.20 + i * 0.02);
+          osc.connect(g);
+          g.connect(bus);
+          osc.start(t + i * 0.014);
+          osc.stop(t + 0.23 + i * 0.02);
+        }
+        const crack = this.createNoiseSource(ctx, false);
+        const hp = ctx.createBiquadFilter();
+        hp.type = 'highpass';
+        hp.frequency.value = 2800;
+        const ng = ctx.createGain();
+        ng.gain.setValueAtTime(0.001, t);
+        ng.gain.linearRampToValueAtTime(0.55, t + 0.01);
+        ng.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+        crack.connect(hp);
+        hp.connect(ng);
+        ng.connect(bus);
+        crack.start(t, Math.random() * 1.2, 0.17);
+        break;
+      }
+
+      case 'scythe_reap': {
+        // reaper 专属：幽冥巨镰锋锐破空尖啸 + 低沉钟鸣 (250ms)
+        if (!this.reserveVoice(0.26, false)) return;
+        const bus = ctx.createGain();
+        bus.gain.setValueAtTime(0.44 * vol, t);
+        bus.connect(out);
+        const saw = ctx.createOscillator();
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.Q.value = 6.5;
+        bp.frequency.setValueAtTime(1600, t);
+        bp.frequency.exponentialRampToValueAtTime(420, t + 0.22);
+        const sg = ctx.createGain();
+        sg.gain.setValueAtTime(0.001, t);
+        sg.gain.linearRampToValueAtTime(0.48, t + 0.02);
+        sg.gain.exponentialRampToValueAtTime(0.001, t + 0.23);
+        saw.type = 'sawtooth';
+        saw.frequency.setValueAtTime(780, t);
+        saw.frequency.exponentialRampToValueAtTime(195, t + 0.23);
+        saw.connect(bp);
+        bp.connect(sg);
+        sg.connect(bus);
+        saw.start(t);
+        saw.stop(t + 0.24);
+        break;
+      }
+
+      case 'thunder_maul': {
+        // raijin 专属：金刚太鼓低频轰鸣 + 高压电弧噼啪炸裂 (290ms)
+        if (!this.reserveVoice(0.30, true)) return;
+        const bus = ctx.createGain();
+        bus.gain.setValueAtTime(0.52 * vol, t);
+        bus.connect(out);
+        // 太鼓低频重击
+        const drum = ctx.createOscillator();
+        const dg = ctx.createGain();
+        drum.type = 'sine';
+        drum.frequency.setValueAtTime(155, t);
+        drum.frequency.exponentialRampToValueAtTime(46, t + 0.24);
+        dg.gain.setValueAtTime(0.001, t);
+        dg.gain.linearRampToValueAtTime(0.88, t + 0.008);
+        dg.gain.exponentialRampToValueAtTime(0.001, t + 0.26);
+        drum.connect(dg);
+        dg.connect(bus);
+        drum.start(t);
+        drum.stop(t + 0.27);
+        // 电弧高频噼啪
+        const arc = this.createNoiseSource(ctx, false);
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.Q.value = 4.0;
+        bp.frequency.setValueAtTime(3400, t);
+        bp.frequency.exponentialRampToValueAtTime(1100, t + 0.18);
+        const ag = ctx.createGain();
+        ag.gain.setValueAtTime(0.001, t);
+        ag.gain.linearRampToValueAtTime(0.52, t + 0.012);
+        ag.gain.exponentialRampToValueAtTime(0.001, t + 0.19);
+        arc.connect(bp);
+        bp.connect(ag);
+        ag.connect(bus);
+        arc.start(t, Math.random() * 1.2, 0.20);
         break;
       }
     }

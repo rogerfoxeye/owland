@@ -2272,14 +2272,21 @@ class FloorScorchDecalPool {
             float darkAlpha = clamp((scorchCore * 0.44 + cracks * 0.56) * radialFeather, 0.0, 0.56);
             if (darkAlpha <= 0.005) discard;
 
-            vec3 charBase = vec3(0.016, 0.020, 0.028) * (0.75 + 0.5 * nFine);
+            float isCold = smoothstep(0.05, 0.25, vColor.b - vColor.r) * smoothstep(0.0, 0.12, vColor.g - vColor.r);
+            vec3 charBase = mix(
+              vec3(0.016, 0.020, 0.028),
+              vec3(0.045, 0.11, 0.22),
+              isCold
+            ) * (0.75 + 0.5 * nFine);
             vec3 col = charBase;
 
-            // 初生 2.8s 内仅限极细裂纹深处透出炽热余温（稳态 <= 1.45，前 0.4s 瞬峰 <= 1.75）
+            // 初生 2.8s 内仅限极细裂纹深处透出炽热余温或极冻寒芒（稳态 <= 1.45，前 0.4s 瞬峰 <= 1.75）
             if (vHeat > 0.005) {
               float thinCrack = pow(max(cracks, 0.0001), 2.0) * smoothstep(0.78, 0.10, r);
               float peakCap = mix(1.45, 1.75, vFlash);
-              vec3 molten = mix(vec3(1.38, 0.44, 0.06), vColor * 1.28, 0.38);
+              vec3 warmMolten = mix(vec3(1.38, 0.44, 0.06), vColor * 1.28, 0.38);
+              vec3 coldFrost = mix(vec3(0.42, 0.92, 1.45), vColor * 1.32, 0.45);
+              vec3 molten = mix(warmMolten, coldFrost, isCold);
               vec3 hotGlow = min(molten * (0.92 + 0.38 * vFlash), vec3(peakCap));
               col = mix(charBase, hotGlow, clamp(thinCrack * vHeat * 1.15, 0.0, 1.0));
             }
@@ -3885,10 +3892,12 @@ class CraterSpikePool {
           vec3 N = length(vWorldNormal) > 1e-5 ? normalize(vWorldNormal) : vec3(0.0, 1.0, 0.0);
           float keyLit = max(dot(N, normalize(vec3(0.46, 0.80, 0.36))), 0.0);
           float rimLit = pow(1.0 - clamp(dot(N, normalize(vViewDir)), 0.0, 1.0), 3.0);
-          vec3 obsidian = mix(vec3(0.012, 0.009, 0.016), vec3(0.10, 0.082, 0.076), keyLit);
-          obsidian += vec3(0.065, 0.087, 0.12) * rimLit;
+          float isCold = smoothstep(0.05, 0.25, vMagmaColor.b - vMagmaColor.r);
+          vec3 warmRock = mix(vec3(0.012, 0.009, 0.016), vec3(0.10, 0.082, 0.076), keyLit) + vec3(0.065, 0.087, 0.12) * rimLit;
+          vec3 coldCrystal = mix(vec3(0.05, 0.16, 0.34), vec3(0.46, 0.78, 1.06), keyLit) + vec3(0.55, 0.86, 1.28) * rimLit;
+          vec3 obsidian = mix(warmRock, coldCrystal, isCold);
 
-          // 域扭曲 3D fBM 脊线发丝熔岩裂缝（零圆点波纹，仅 razor-thin 裂缝透出深猩红→炽琥珀）
+          // 域扭曲 3D fBM 脊线发丝裂缝（暖色呈熔岩黑曜石，冷色呈极冻晶蓝冰柱！）
           vec3 np = vLocalPos * vec3(2.1, 3.5, 2.1) + vec3(vSeed * 3.1, -vSeed * 1.7, vSeed * 2.3);
           vec3 warp = vec3(fbm3(np), fbm3(np + 5.2), fbm3(np + 11.4)) - 0.5;
           float fn = fbm3(np * 1.45 + warp * 0.75);
@@ -3899,7 +3908,9 @@ class CraterSpikePool {
 
           vec3 deepCrimson = mix(vec3(0.74, 0.032, 0.008), vMagmaColor * 0.72, 0.28);
           vec3 fieryAmber = vec3(1.42, 0.34, 0.016);
-          vec3 magmaCol = mix(deepCrimson, fieryAmber, veinCore);
+          vec3 warmCol = mix(deepCrimson, fieryAmber, veinCore);
+          vec3 coldCol = mix(vMagmaColor * 1.15, vec3(0.95, 0.99, 1.48), veinCore);
+          vec3 magmaCol = mix(warmCol, coldCol, isCold);
 
           vec3 col = obsidian + magmaCol * (thinVein * 0.98 + rootFissure + 0.28 * exp(-4.0 * max(vLocalPos.y, 0.0))) * vHeat;
           col = min(col, vec3(1.52));
@@ -6973,6 +6984,169 @@ export class VfxManager implements IVfxManager {
         break;
       }
 
+      case 'jade_nimbus': {
+        // 5号机 翠玉行者：双层祥云青铜玉环 + 擎天立柱竖光环 + 翠玉电弧
+        this.tmpVfxDir.set(fx, 0, fz);
+        this.solarHaloPool.spawn({
+          px: backX,
+          py: chestY + 0.35,
+          pz: backZ,
+          quat: this.computeForwardQuat(this.tmpVfxDir),
+          radius: 3.35,
+          colorHex: primaryHex,
+          showEclipseDisc: false,
+          duration: dur,
+          realTime: true,
+        });
+        this.solarHaloPool.spawn({
+          px: pos.x - fx * 1.1,
+          py: chestY + 0.35,
+          pz: pos.z - fz * 1.1,
+          quat: this.computeForwardQuat(this.tmpVfxDir),
+          radius: 2.05,
+          colorHex: 0xffd666,
+          showEclipseDisc: false,
+          duration: dur * 0.96,
+          delay: 0.04,
+          realTime: true,
+        });
+        // 垂直向上通天金箍气柱锥环
+        this.tmpVfxDir.set(0, 1, 0);
+        this.shockConePool.spawn({
+          px: pos.x,
+          py: 0.15,
+          pz: pos.z,
+          quat: this.computeForwardQuat(this.tmpVfxDir),
+          mode: 'rings_only',
+          length: 6.2,
+          radius: 2.45,
+          colorHex: primaryHex,
+          duration: dur,
+          showRings: true,
+        });
+        this.spawnFloorScorch({ x: pos.x, y: 0, z: pos.z }, 'crater', primaryHex, 2.8, yaw);
+        break;
+      }
+
+      case 'glacial_sigil': {
+        // 6号机 霜穹枪骑：六芒冰晶法阵 + 6 根外围极冻棱晶尖刺
+        this.tmpVfxDir.set(rx, 0, rz).normalize();
+        for (let i = 0; i < 3; i++) {
+          const roll = (i / 3) * Math.PI;
+          this.riftLinePool.spawn({
+            px: backX,
+            py: chestY + 0.25,
+            pz: backZ,
+            quat: this.computeNeedleQuat(this.tmpVfxDir, roll),
+            length: 7.4,
+            aspect: 36,
+            colorHex: i === 0 ? 0xd8f3ff : primaryHex,
+            glintSize: 0.75,
+            duration: dur,
+            delay: i * 0.03,
+            realTime: true,
+          });
+        }
+        this.tmpVfxDir.set(fx, 0, fz);
+        this.solarHaloPool.spawn({
+          px: backX,
+          py: chestY + 0.25,
+          pz: backZ,
+          quat: this.computeForwardQuat(this.tmpVfxDir),
+          radius: 2.75,
+          colorHex: primaryHex,
+          showEclipseDisc: false,
+          duration: dur,
+          realTime: true,
+        });
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6) * Math.PI * 2 + yaw;
+          this.craterSpikePool.spawn({
+            px: pos.x + Math.sin(a) * 2.4,
+            pz: pos.z + Math.cos(a) * 2.4,
+            radiusXZ: 0.34,
+            height: 1.55 + (i % 2) * 0.55,
+            tiltAngle: THREE.MathUtils.degToRad(16),
+            yaw: a,
+            colorHex: primaryHex,
+            duration: dur,
+            delay: i * 0.025,
+          });
+        }
+        break;
+      }
+
+      case 'blood_moon': {
+        // 7号机 绯冥魔镰：巨大黑核绯红血月日蚀 + 4 道斜切荆棘裂线
+        this.tmpVfxDir.set(fx, 0, fz);
+        this.solarHaloPool.spawn({
+          px: backX,
+          py: chestY + 0.52,
+          pz: backZ,
+          quat: this.computeForwardQuat(this.tmpVfxDir),
+          radius: 3.55,
+          colorHex: primaryHex,
+          showEclipseDisc: true,
+          duration: dur,
+          realTime: true,
+        });
+        this.tmpVfxDir.set(rx, 0, rz).normalize();
+        const slashRolls = [0.48, -0.48, 1.08, -1.08];
+        for (let i = 0; i < slashRolls.length; i++) {
+          this.riftLinePool.spawn({
+            px: backX,
+            py: chestY + 0.42 + (i % 2 === 0 ? 0.25 : -0.25),
+            pz: backZ,
+            quat: this.computeNeedleQuat(this.tmpVfxDir, slashRolls[i]),
+            length: 7.8,
+            aspect: 34,
+            colorHex: i < 2 ? primaryHex : 0xff9ec7,
+            glintSize: 0.65,
+            duration: dur,
+            delay: i * 0.03,
+            realTime: true,
+          });
+        }
+        break;
+      }
+
+      case 'thunder_wheel': {
+        // 8号机 雷狱金刚：五芒落雷柱牢笼 + 高压雷环
+        this.tmpVfxDir.set(fx, 0, fz);
+        this.solarHaloPool.spawn({
+          px: backX,
+          py: chestY + 0.32,
+          pz: backZ,
+          quat: this.computeForwardQuat(this.tmpVfxDir),
+          radius: 3.25,
+          colorHex: primaryHex,
+          showEclipseDisc: false,
+          duration: dur,
+          realTime: true,
+        });
+        for (let i = 0; i < 5; i++) {
+          const a = (i / 5) * Math.PI * 2 + yaw;
+          const bx = pos.x + Math.sin(a) * 2.65;
+          const bz = pos.z + Math.cos(a) * 2.65;
+          this.lightningPool.spawn({
+            sx: bx,
+            sy: 9.2,
+            sz: bz,
+            ex: bx,
+            ey: 0.15,
+            ez: bz,
+            colorHex: i % 2 === 0 ? primaryHex : 0xfff066,
+            segments: 9,
+            forkCount: 2,
+            width: 0.16,
+            jitter: 0.55,
+            duration: Math.min(0.65, dur * 0.55),
+          });
+        }
+        this.spawnShockwave({ x: pos.x, y: 0.18, z: pos.z }, primaryHex, 5.4, 0.45);
+        break;
+      }
+
       case 'generic_halo':
       default: {
         this.tmpVfxDir.set(fx, 0, fz);
@@ -7841,6 +8015,656 @@ export class VfxManager implements IVfxManager {
         this.spawnFloorScorch({ x: tx, y: 0, z: tz }, 'crater', colorHex, Math.min(3.8, 3.3 * s), yaw);
         this.spawnHitSparks(targetPos, { x: -fx, y: 0.4, z: -fz }, colorHex, 20, 1.2 * s);
         this.triggerDynamicLight(tx, 2.0, tz, colorHex, 9.8, 0.34);
+        break;
+      }
+
+      // ======================================================================
+      // v8.0 WUKONG (8 presets: 翠玉金箍棒花 + 祥云旋轮 + 通天定海神针)
+      // ======================================================================
+      case 'staff_jade_poke': {
+        this.shockConePool.spawn({
+          px: origin.x + fx * 0.4, py: origin.y, pz: origin.z + fz * 0.4,
+          quat: this.computeForwardQuat(this.tmpVfxDir),
+          mode: 'rings_only', length: 3.4 * s, radius: 0.58 * s,
+          colorHex, duration: 0.22, showRings: true,
+        });
+        this.riftLinePool.spawn({
+          px: midX, py: atkY, pz: midZ,
+          quat: this.computeNeedleQuat(this.tmpVfxDir, 0),
+          length: 4.2 * s, aspect: 30, colorHex: 0xffd666, glintSize: 0.6, duration: 0.20,
+        });
+        this.spawnMuzzleShockRing(targetPos, this.tmpVfxDir, colorHex, 0.95 * s);
+        this.spawnHitSparks(targetPos, { x: -fx, y: 0.35, z: -fz }, 0xffd666, 12, 0.85 * s);
+        break;
+      }
+
+      case 'staff_cloud_sweep': {
+        this.crescentPool.spawn({
+          px: midX, py: atkY, pz: midZ,
+          quat: this.computeForwardQuat(this.tmpVfxDir, 0.12),
+          radius: 2.85 * s, width: 0.72 * s,
+          arcSweepRad: THREE.MathUtils.degToRad(215),
+          colorHex, duration: 0.28, spinSpeed: 4.2,
+        });
+        this.crescentPool.spawn({
+          px: midX, py: atkY + 0.14, pz: midZ,
+          quat: this.computeForwardQuat(this.tmpVfxDir, -0.08),
+          radius: 2.35 * s, width: 0.36 * s,
+          arcSweepRad: THREE.MathUtils.degToRad(190),
+          colorHex: 0xffd666, duration: 0.25, spinSpeed: -3.2,
+        });
+        this.spawnHitSparks(targetPos, { x: rx, y: 0.35, z: rz }, colorHex, 14, 0.92 * s);
+        break;
+      }
+
+      case 'staff_pillar_burst': {
+        // 立棍劈山：竖直向下翠玉金光柱 + 地面双向云纹波
+        this.tmpVfxDir.set(0, 1, 0);
+        this.shockConePool.spawn({
+          px: tx, py: 0.12, pz: tz,
+          quat: this.computeForwardQuat(this.tmpVfxDir),
+          mode: 'rings_only', length: 5.2 * s, radius: 1.55 * s,
+          colorHex, duration: 0.36, showRings: true,
+        });
+        this.riftLinePool.spawn({
+          px: tx, py: 2.4, pz: tz,
+          quat: this.computeNeedleQuat(this.tmpVfxDir, 0),
+          length: 6.4 * s, aspect: 22, colorHex: 0xffd666, glintSize: 0.9, duration: 0.34,
+        });
+        this.spawnShockwave({ x: tx, y: 0.14, z: tz }, colorHex, 4.8 * s, 0.34);
+        this.spawnFloorScorch({ x: tx, y: 0, z: tz }, 'crater', colorHex, 2.4 * s, yaw);
+        this.spawnHitSparks(targetPos, { x: 0, y: 1, z: 0 }, 0xffd666, 18, 1.05 * s);
+        break;
+      }
+
+      case 'staff_vault_trail': {
+        this.shockConePool.spawn({
+          px: origin.x + fx * 0.5, py: origin.y, pz: origin.z + fz * 0.5,
+          quat: this.computeForwardQuat(this.tmpVfxDir),
+          mode: 'fluted', length: 4.1 * s, radius: 0.72 * s,
+          colorHex, duration: 0.24, showRings: true,
+        });
+        this.spawnMuzzleShockRing(origin, this.tmpVfxDir, 0xffd666, 1.15 * s);
+        this.spawnHitSparks(targetPos, { x: -fx, y: 0.3, z: -fz }, colorHex, 12, 0.9 * s);
+        break;
+      }
+
+      case 'staff_wheel_deflect': {
+        // 棍花御风：正前方高速旋转的翠玉金轮护盾
+        this.solarHaloPool.spawn({
+          px: origin.x + fx * 1.18, py: Math.max(1.45, origin.y), pz: origin.z + fz * 1.18,
+          quat: this.computeForwardQuat(this.tmpVfxDir),
+          radius: 1.75 * s, colorHex, showEclipseDisc: false, duration: 0.38,
+        });
+        this.crescentPool.spawn({
+          px: origin.x + fx * 1.22, py: Math.max(1.45, origin.y), pz: origin.z + fz * 1.22,
+          quat: this.computeForwardQuat(this.tmpVfxDir, Math.PI * 0.5),
+          radius: 1.55 * s, width: 0.44 * s,
+          arcSweepRad: THREE.MathUtils.degToRad(320),
+          colorHex: 0xffd666, duration: 0.32, spinSpeed: 10.5,
+        });
+        this.spawnHitSparks({ x: origin.x + fx * 1.3, y: origin.y, z: origin.z + fz * 1.3 }, { x: fx, y: 0.4, z: fz }, 0xffd666, 10, 0.78 * s);
+        break;
+      }
+
+      case 'staff_whirl_vortex': {
+        // 风火轮棍舞：双层错向 360° 翠玉+鎏金风火轮
+        for (let i = 0; i < 2; i++) {
+          this.crescentPool.spawn({
+            px: origin.x, py: Math.max(1.3, origin.y + i * 0.42), pz: origin.z,
+            quat: this.computeForwardQuat(this.tmpVfxDir, i === 0 ? 0.16 : -0.18),
+            radius: (3.25 - i * 0.45) * s, width: 0.78 * s,
+            arcSweepRad: THREE.MathUtils.degToRad(330),
+            colorHex: i === 0 ? colorHex : 0xffd666,
+            duration: 0.42, spinSpeed: i === 0 ? 8.8 : -7.4,
+          });
+        }
+        this.spawnShockwave({ x: origin.x, y: 0.25, z: origin.z }, colorHex, 5.2 * s, 0.36);
+        this.spawnHitSparks(targetPos, { x: rx, y: 0.5, z: rz }, colorHex, 16, 1.0 * s);
+        break;
+      }
+
+      case 'staff_sky_crater': {
+        this.tmpVfxDir.set(0, 1, 0);
+        this.shockConePool.spawn({
+          px: tx, py: 0.12, pz: tz,
+          quat: this.computeForwardQuat(this.tmpVfxDir),
+          mode: 'fluted', length: 7.4 * s, radius: 1.85 * s,
+          colorHex, duration: 0.46, showRings: true,
+        });
+        this.solarHaloPool.spawn({
+          px: tx, py: 0.25, pz: tz,
+          quat: this.computeForwardQuat(this.tmpVfxDir),
+          radius: 3.4 * s, colorHex: 0xffd666, showEclipseDisc: false, duration: 0.56,
+        });
+        this.spawnShockwave({ x: tx, y: 0.14, z: tz }, colorHex, 6.4 * s, 0.42);
+        this.spawnFloorScorch({ x: tx, y: 0, z: tz }, 'crater', colorHex, Math.min(4.0, 3.6 * s), yaw);
+        this.spawnSmokeBurst({ x: tx, y: 0.25, z: tz }, 8, 1.05 * s);
+        this.triggerDynamicLight(tx, 1.8, tz, colorHex, 9.8, 0.34);
+        break;
+      }
+
+      case 'ult_heaven_pillar': {
+        // 定海神针终极爆发：通天巨型翠玉金柱 + 三层同心祥云光轮 + 放射翠雷
+        this.tmpVfxDir.set(0, 1, 0);
+        this.shockConePool.spawn({
+          px: tx, py: 0.10, pz: tz,
+          quat: this.computeForwardQuat(this.tmpVfxDir),
+          mode: 'fluted', length: 11.5 * s, radius: 2.25 * s,
+          colorHex, duration: 0.72, showRings: true,
+        });
+        this.riftLinePool.spawn({
+          px: tx, py: 4.8, pz: tz,
+          quat: this.computeNeedleQuat(this.tmpVfxDir, 0),
+          length: 12.0 * s, aspect: 16, colorHex: 0xffd666, glintSize: 1.4, duration: 0.68,
+        });
+        for (let i = 0; i < 3; i++) {
+          this.solarHaloPool.spawn({
+            px: tx, py: 0.6 + i * 1.45, pz: tz,
+            quat: this.computeForwardQuat(this.tmpVfxDir),
+            radius: (4.2 - i * 0.75) * s,
+            colorHex: i === 1 ? 0xffd666 : colorHex,
+            showEclipseDisc: false, duration: 0.78, delay: i * 0.04,
+          });
+        }
+        for (let i = 0; i < 4; i++) {
+          const a = (i / 4) * Math.PI * 2 + yaw;
+          this.lightningPool.spawn({
+            sx: tx, sy: 5.5, sz: tz,
+            ex: tx + Math.sin(a) * 4.4 * s, ey: 0.15, ez: tz + Math.cos(a) * 4.4 * s,
+            colorHex, segments: 7, forkCount: 1, width: 0.14 * s, jitter: 0.45 * s, duration: 0.36,
+          });
+        }
+        this.spawnShockwave({ x: tx, y: 0.14, z: tz }, colorHex, 7.6 * s, 0.48);
+        this.spawnFloorScorch({ x: tx, y: 0, z: tz }, 'crater', colorHex, 4.4 * s, yaw);
+        this.spawnHitSparks(targetPos, { x: 0, y: 1, z: 0 }, 0xffd666, 22, 1.3 * s);
+        this.triggerDynamicLight(tx, 2.8, tz, colorHex, 12.0, 0.42);
+        break;
+      }
+
+      // ======================================================================
+      // v8.0 GLACIER (8 presets: 螺旋冰钻音爆 + 棱柱冰晶刺簇 + 六芒霜冻走廊)
+      // ======================================================================
+      case 'lance_frost_pierce': {
+        this.shockConePool.spawn({
+          px: origin.x + fx * 0.3, py: origin.y, pz: origin.z + fz * 0.3,
+          quat: this.computeForwardQuat(this.tmpVfxDir),
+          mode: 'fluted', length: 3.6 * s, radius: 0.46 * s,
+          colorHex, duration: 0.22, showRings: true,
+        });
+        this.riftLinePool.spawn({
+          px: midX, py: atkY, pz: midZ,
+          quat: this.computeNeedleQuat(this.tmpVfxDir, 0),
+          length: 4.8 * s, aspect: 44, colorHex: 0xd8f3ff, glintSize: 0.7, duration: 0.22,
+        });
+        this.spawnHitSparks(targetPos, { x: -fx, y: 0.3, z: -fz }, 0xd8f3ff, 12, 0.85 * s);
+        break;
+      }
+
+      case 'lance_ice_arc': {
+        this.crescentPool.spawn({
+          px: midX, py: atkY, pz: midZ,
+          quat: this.computeForwardQuat(this.tmpVfxDir, 1.15),
+          radius: 2.55 * s, width: 0.54 * s,
+          arcSweepRad: THREE.MathUtils.degToRad(165),
+          colorHex, duration: 0.26, spinSpeed: 3.6,
+        });
+        this.craterSpikePool.spawn({
+          px: tx, pz: tz, radiusXZ: 0.42 * s, height: 1.45 * s,
+          tiltAngle: THREE.MathUtils.degToRad(18), yaw, colorHex: 0xd8f3ff, duration: 0.52,
+        });
+        this.spawnHitSparks(targetPos, { x: -fx, y: 0.6, z: -fz }, colorHex, 12, 0.9 * s);
+        break;
+      }
+
+      case 'lance_spiral_drill': {
+        // 螺旋穿甲钻：高速贯穿音爆双锥 + 三道爆破冰环 + 冰柱突刺
+        this.shockConePool.spawn({
+          px: origin.x + fx * 0.4, py: origin.y, pz: origin.z + fz * 0.4,
+          quat: this.computeForwardQuat(this.tmpVfxDir),
+          mode: 'fluted', length: 5.4 * s, radius: 1.05 * s,
+          colorHex, duration: 0.34, showRings: true,
+        });
+        this.shockConePool.spawn({
+          px: origin.x + fx * 0.7, py: origin.y, pz: origin.z + fz * 0.7,
+          quat: this.computeForwardQuat(this.tmpVfxDir),
+          mode: 'rings_only', length: 4.8 * s, radius: 1.35 * s,
+          colorHex: 0xd8f3ff, duration: 0.30, showRings: true,
+        });
+        for (let i = 0; i < 3; i++) {
+          const a = yaw + (i - 1) * 0.55;
+          this.craterSpikePool.spawn({
+            px: tx + Math.sin(a) * 0.85 * s, pz: tz + Math.cos(a) * 0.85 * s,
+            radiusXZ: 0.38 * s, height: (1.55 - Math.abs(i - 1) * 0.3) * s,
+            tiltAngle: THREE.MathUtils.degToRad(26), yaw: a, colorHex, duration: 0.78,
+          });
+        }
+        this.spawnHitSparks(targetPos, { x: fx, y: 0.4, z: fz }, 0xd8f3ff, 18, 1.1 * s);
+        break;
+      }
+
+      case 'lance_joust_cone': {
+        this.shockConePool.spawn({
+          px: origin.x + fx * 0.35, py: origin.y, pz: origin.z + fz * 0.35,
+          quat: this.computeForwardQuat(this.tmpVfxDir),
+          mode: 'fluted', length: 4.6 * s, radius: 0.88 * s,
+          colorHex, duration: 0.26, showRings: true,
+        });
+        this.spawnMuzzleShockRing(origin, this.tmpVfxDir, 0xd8f3ff, 1.2 * s);
+        this.spawnHitSparks(targetPos, { x: -fx, y: 0.25, z: -fz }, colorHex, 14, 0.92 * s);
+        break;
+      }
+
+      case 'lance_frost_wall': {
+        // 霜盾壁垒：晶面防爆盾 + 六角寒霜冲击环
+        this.barrierPool.spawn({
+          px: origin.x + fx * 1.30, py: Math.max(1.42, origin.y), pz: origin.z + fz * 1.30,
+          quat: this.computeForwardQuat(this.tmpVfxDir),
+          mode: 'fortress_slab', scale: 1.05 * s, colorHex, duration: 0.42,
+        });
+        this.spawnShockwave({ x: origin.x + fx * 1.55, y: Math.max(1.4, origin.y), z: origin.z + fz * 1.55 }, 0xd8f3ff, 3.1 * s, 0.28, this.tmpVfxDir);
+        this.spawnHitSparks({ x: origin.x + fx * 1.4, y: origin.y, z: origin.z + fz * 1.4 }, { x: fx, y: 0.35, z: fz }, 0xd8f3ff, 12, 0.8 * s);
+        break;
+      }
+
+      case 'lance_nova_spires': {
+        // 冰棘回旋刺：8 根放射状极冻水晶棱柱 + 360° 寒霜冲击环
+        for (let i = 0; i < 8; i++) {
+          const a = (i / 8) * Math.PI * 2 + yaw;
+          this.craterSpikePool.spawn({
+            px: origin.x + Math.sin(a) * 2.35 * s,
+            pz: origin.z + Math.cos(a) * 2.35 * s,
+            radiusXZ: 0.36 * s,
+            height: (1.65 + (i % 2) * 0.45) * s,
+            tiltAngle: THREE.MathUtils.degToRad(24),
+            yaw: a,
+            colorHex: i % 2 === 0 ? colorHex : 0xd8f3ff,
+            duration: 0.85,
+            delay: (i % 2) * 0.04,
+          });
+        }
+        this.spawnShockwave({ x: origin.x, y: 0.18, z: origin.z }, colorHex, 5.4 * s, 0.38);
+        this.spawnHitSparks(targetPos, { x: 0, y: 1, z: 0 }, 0xd8f3ff, 16, 1.0 * s);
+        break;
+      }
+
+      case 'lance_meteor_glacier': {
+        for (let i = 0; i < 7; i++) {
+          const a = (i / 7) * Math.PI * 2 + yaw;
+          this.craterSpikePool.spawn({
+            px: tx + Math.sin(a) * 1.75 * s,
+            pz: tz + Math.cos(a) * 1.75 * s,
+            radiusXZ: 0.44 * s,
+            height: (1.95 + (i % 2) * 0.55) * s,
+            tiltAngle: THREE.MathUtils.degToRad(20),
+            yaw: a,
+            colorHex: i % 2 === 0 ? colorHex : 0xd8f3ff,
+            duration: 0.96,
+            delay: i * 0.025,
+          });
+        }
+        this.spawnShockwave({ x: tx, y: 0.14, z: tz }, colorHex, 5.8 * s, 0.40);
+        this.spawnFloorScorch({ x: tx, y: 0, z: tz }, 'crater', colorHex, 3.6 * s, yaw);
+        this.spawnHitSparks(targetPos, { x: 0, y: 1, z: 0 }, 0xd8f3ff, 18, 1.15 * s);
+        this.triggerDynamicLight(tx, 1.6, tz, colorHex, 9.6, 0.34);
+        break;
+      }
+
+      case 'ult_absolute_zero': {
+        // 永冻贯星终极爆发：巨型超音速螺旋钻锥 + 10 根冰川走廊尖刺 + 六芒冰裂光束
+        this.shockConePool.spawn({
+          px: origin.x + fx * 0.5, py: Math.max(1.5, origin.y), pz: origin.z + fz * 0.5,
+          quat: this.computeForwardQuat(this.tmpVfxDir),
+          mode: 'fluted', length: 9.8 * s, radius: 1.95 * s,
+          colorHex, duration: 0.56, showRings: true,
+        });
+        for (let i = 0; i < 10; i++) {
+          const frac = (i % 5) / 4;
+          const side = i < 5 ? 1 : -1;
+          const px = THREE.MathUtils.lerp(origin.x, tx, frac) + rx * side * (1.2 + frac * 1.1) * s;
+          const pz = THREE.MathUtils.lerp(origin.z, tz, frac) + rz * side * (1.2 + frac * 1.1) * s;
+          this.craterSpikePool.spawn({
+            px, pz,
+            radiusXZ: 0.46 * s,
+            height: (1.55 + frac * 1.25) * s,
+            tiltAngle: THREE.MathUtils.degToRad(22),
+            yaw: yaw + side * 0.55,
+            colorHex: i % 2 === 0 ? colorHex : 0xd8f3ff,
+            duration: 0.92,
+            delay: frac * 0.14,
+          });
+        }
+        this.tmpVfxDir.set(rx, 0, rz).normalize();
+        for (let i = 0; i < 3; i++) {
+          this.riftLinePool.spawn({
+            px: tx, py: 2.0, pz: tz,
+            quat: this.computeNeedleQuat(this.tmpVfxDir, (i / 3) * Math.PI),
+            length: 9.5 * s, aspect: 36, colorHex: 0xd8f3ff, glintSize: 1.0, duration: 0.54,
+          });
+        }
+        this.spawnShockwave({ x: tx, y: 0.14, z: tz }, colorHex, 7.2 * s, 0.44);
+        this.spawnFloorScorch({ x: tx, y: 0, z: tz }, 'crater', colorHex, 4.2 * s, yaw);
+        this.spawnHitSparks(targetPos, { x: fx, y: 0.5, z: fz }, 0xd8f3ff, 24, 1.3 * s);
+        this.triggerDynamicLight(tx, 2.2, tz, colorHex, 11.5, 0.40);
+        break;
+      }
+
+      // ======================================================================
+      // v8.0 REAPER (8 presets: 巨型绯红月镰弧 + 血月蚀轮 + 荆棘虚空斩)
+      // ======================================================================
+      case 'scythe_rose_hook': {
+        this.crescentPool.spawn({
+          px: midX, py: atkY, pz: midZ,
+          quat: this.computeForwardQuat(this.tmpVfxDir, -0.26),
+          radius: 3.1 * s, width: 0.82 * s,
+          arcSweepRad: THREE.MathUtils.degToRad(235),
+          colorHex, duration: 0.28, spinSpeed: -4.4,
+        });
+        this.spawnHitSparks(targetPos, { x: -rx, y: 0.3, z: -rz }, colorHex, 12, 0.9 * s);
+        break;
+      }
+
+      case 'scythe_crescent_rise': {
+        this.crescentPool.spawn({
+          px: midX, py: atkY + 0.2, pz: midZ,
+          quat: this.computeForwardQuat(this.tmpVfxDir, 1.28),
+          radius: 3.0 * s, width: 0.78 * s,
+          arcSweepRad: THREE.MathUtils.degToRad(220),
+          colorHex, duration: 0.28, spinSpeed: 4.8,
+        });
+        this.riftLinePool.spawn({
+          px: tx, py: atkY + 0.1, pz: tz,
+          quat: this.computeForwardQuat(this.tmpVfxDir, 1.15),
+          length: 4.4 * s, aspect: 34, colorHex: 0xff9ec7, duration: 0.24,
+        });
+        this.spawnHitSparks(targetPos, { x: 0, y: 0.9, z: 0 }, colorHex, 14, 0.95 * s);
+        break;
+      }
+
+      case 'scythe_guillotine_rift': {
+        // 断首重镰：巨型垂直血月镰弧 + 空间暗核裂痕
+        this.crescentPool.spawn({
+          px: midX, py: atkY + 0.4, pz: midZ,
+          quat: this.computeForwardQuat(this.tmpVfxDir, Math.PI * 0.5),
+          radius: 3.65 * s, width: 0.98 * s,
+          arcSweepRad: THREE.MathUtils.degToRad(200),
+          colorHex, duration: 0.36, spinSpeed: -4.2,
+        });
+        this.riftLinePool.spawn({
+          px: tx, py: atkY, pz: tz,
+          quat: this.computeNeedleQuat(this.tmpVfxDir, Math.PI * 0.5),
+          length: 6.2 * s, aspect: 26, colorHex, glintSize: 0.85, duration: 0.34,
+        });
+        this.spawnShockwave({ x: tx, y: 0.14, z: tz }, colorHex, 4.4 * s, 0.32);
+        this.spawnHitSparks(targetPos, { x: -fx, y: 0.5, z: -fz }, 0xff9ec7, 18, 1.1 * s);
+        break;
+      }
+
+      case 'scythe_mist_reap': {
+        this.crescentPool.spawn({
+          px: midX, py: atkY, pz: midZ,
+          quat: this.computeForwardQuat(this.tmpVfxDir, 0.35),
+          radius: 2.75 * s, width: 0.68 * s,
+          arcSweepRad: THREE.MathUtils.degToRad(205),
+          colorHex, duration: 0.26, spinSpeed: 5.2,
+        });
+        this.diamondEchoPool.spawn({
+          px: origin.x, py: 0, pz: origin.z,
+          yaw, colorHex, scale: 0.94 * s, duration: 0.34,
+        });
+        this.spawnHitSparks(targetPos, { x: -fx, y: 0.3, z: -fz }, colorHex, 12, 0.88 * s);
+        break;
+      }
+
+      case 'scythe_thorn_deflect': {
+        this.barrierPool.spawn({
+          px: origin.x + fx * 1.18, py: Math.max(1.4, origin.y), pz: origin.z + fz * 1.18,
+          quat: this.computeForwardQuat(this.tmpVfxDir),
+          mode: 'phase_veil', scale: 1.12 * s, colorHex, duration: 0.36,
+        });
+        this.crescentPool.spawn({
+          px: origin.x + fx * 1.25, py: Math.max(1.4, origin.y), pz: origin.z + fz * 1.25,
+          quat: this.computeForwardQuat(this.tmpVfxDir, -0.58),
+          radius: 2.2 * s, width: 0.52 * s,
+          arcSweepRad: THREE.MathUtils.degToRad(210),
+          colorHex: 0xff9ec7, duration: 0.28, spinSpeed: 6.2,
+        });
+        this.spawnHitSparks({ x: origin.x + fx * 1.3, y: origin.y, z: origin.z + fz * 1.3 }, { x: fx, y: 0.35, z: fz }, colorHex, 10, 0.8 * s);
+        break;
+      }
+
+      case 'scythe_spiral_moons': {
+        // 绯月回旋镰：三道交错斜角血月镰弧
+        const tilts = [-0.42, 0.42, 0.0];
+        for (let i = 0; i < 3; i++) {
+          this.crescentPool.spawn({
+            px: origin.x, py: Math.max(1.35, origin.y + (i - 1) * 0.35), pz: origin.z,
+            quat: this.computeForwardQuat(this.tmpVfxDir, tilts[i]),
+            radius: (3.35 - i * 0.25) * s, width: 0.72 * s,
+            arcSweepRad: THREE.MathUtils.degToRad(295),
+            colorHex: i === 2 ? 0xff9ec7 : colorHex,
+            duration: 0.40, spinSpeed: i % 2 === 0 ? 7.2 : -7.2,
+          });
+        }
+        this.spawnShockwave({ x: origin.x, y: 0.2, z: origin.z }, colorHex, 4.8 * s, 0.34);
+        this.spawnHitSparks(targetPos, { x: rx, y: 0.45, z: rz }, colorHex, 16, 1.0 * s);
+        break;
+      }
+
+      case 'scythe_moon_crater': {
+        this.crescentPool.spawn({
+          px: tx, py: 1.85, pz: tz,
+          quat: this.computeForwardQuat(this.tmpVfxDir, Math.PI * 0.5),
+          radius: 4.1 * s, width: 1.05 * s,
+          arcSweepRad: THREE.MathUtils.degToRad(220),
+          colorHex, duration: 0.42, spinSpeed: -3.6,
+        });
+        this.solarHaloPool.spawn({
+          px: tx, py: 2.1, pz: tz,
+          quat: this.computeForwardQuat(this.tmpVfxDir),
+          radius: 2.6 * s, colorHex, showEclipseDisc: true, duration: 0.56,
+        });
+        this.spawnShockwave({ x: tx, y: 0.14, z: tz }, colorHex, 5.4 * s, 0.38);
+        this.spawnFloorScorch({ x: tx, y: 0, z: tz }, 'crater', colorHex, 3.4 * s, yaw);
+        this.spawnHitSparks(targetPos, { x: 0, y: 1, z: 0 }, 0xff9ec7, 18, 1.15 * s);
+        this.triggerDynamicLight(tx, 1.8, tz, colorHex, 9.8, 0.36);
+        break;
+      }
+
+      case 'ult_crimson_eclipse': {
+        // 绯月断魂终极爆发：巨型黑核绯红血月 + 4 道交错巨镰月弧 + X 型空间荆棘裂线
+        this.solarHaloPool.spawn({
+          px: tx, py: 2.55, pz: tz,
+          quat: this.computeForwardQuat(this.tmpVfxDir),
+          radius: 4.15 * s, colorHex, showEclipseDisc: true, duration: 0.86,
+        });
+        const angles = [0.55, -0.55, 1.48, -1.48];
+        for (let i = 0; i < 4; i++) {
+          this.crescentPool.spawn({
+            px: tx, py: 2.0 + (i % 2 === 0 ? 0.35 : -0.25), pz: tz,
+            quat: this.computeForwardQuat(this.tmpVfxDir, angles[i]),
+            radius: 4.4 * s, width: 0.92 * s,
+            arcSweepRad: THREE.MathUtils.degToRad(245),
+            colorHex: i < 2 ? colorHex : 0xff9ec7,
+            duration: 0.54, spinSpeed: i % 2 === 0 ? 5.2 : -5.2, delay: i * 0.04,
+          });
+          this.riftLinePool.spawn({
+            px: tx, py: 2.1, pz: tz,
+            quat: this.computeNeedleQuat(this.tmpVfxDir, angles[i]),
+            length: 11.5 * s, aspect: 34, colorHex: i % 2 === 0 ? colorHex : 0xff9ec7,
+            glintSize: 0.9, duration: 0.62, delay: i * 0.04,
+          });
+        }
+        this.spawnShockwave({ x: tx, y: 0.14, z: tz }, colorHex, 7.2 * s, 0.44);
+        this.spawnFloorScorch({ x: tx, y: 0, z: tz }, 'crater', colorHex, 4.1 * s, yaw);
+        this.spawnHitSparks(targetPos, { x: -fx, y: 0.5, z: -fz }, 0xff9ec7, 24, 1.3 * s);
+        this.triggerDynamicLight(tx, 2.5, tz, colorHex, 12.0, 0.42);
+        break;
+      }
+
+      // ======================================================================
+      // v8.0 RAIJIN (8 presets: 擎天分叉落雷柱 + 雷鼓震荡波 + 高压电弧牢笼)
+      // ======================================================================
+      case 'maul_volt_hook': {
+        for (let i = 0; i < 3; i++) {
+          this.lightningPool.spawn({
+            sx: origin.x, sy: origin.y + (i - 1) * 0.35, sz: origin.z,
+            ex: tx + rx * (i - 1) * 0.65 * s, ey: atkY + (i - 1) * 0.35 * s, ez: tz + rz * (i - 1) * 0.65 * s,
+            colorHex: i === 1 ? 0xfff066 : colorHex,
+            segments: 7, forkCount: 1, width: 0.12 * s, jitter: 0.38 * s, duration: 0.24,
+          });
+        }
+        this.spawnShockwave(targetPos, colorHex, 2.8 * s, 0.24, this.tmpVfxDir);
+        this.spawnHitSparks(targetPos, { x: -fx, y: 0.4, z: -fz }, 0xfff066, 14, 0.92 * s);
+        break;
+      }
+
+      case 'maul_arc_cross': {
+        // 右电轰雷：天空劈下一道落雷辅助锤击 + 雷环
+        this.lightningPool.spawn({
+          sx: tx, sy: 8.5, sz: tz,
+          ex: tx, ey: 0.2, ez: tz,
+          colorHex, segments: 9, forkCount: 2, width: 0.18 * s, jitter: 0.52 * s, duration: 0.28,
+        });
+        this.spawnShockwave({ x: tx, y: 0.14, z: tz }, colorHex, 3.8 * s, 0.30);
+        this.spawnHitSparks(targetPos, { x: 0, y: 0.8, z: 0 }, 0xfff066, 16, 1.0 * s);
+        break;
+      }
+
+      case 'maul_thunder_clap': {
+        // 双锤合雷震：中心 3 道落雷 + 6 向爆裂电弧 + 双层高压雷鼓波
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6) * Math.PI * 2 + yaw;
+          this.lightningPool.spawn({
+            sx: tx, sy: atkY, sz: tz,
+            ex: tx + Math.sin(a) * 3.8 * s, ey: 0.25 + (i % 2) * 1.4, ez: tz + Math.cos(a) * 3.8 * s,
+            colorHex: i % 2 === 0 ? colorHex : 0xfff066,
+            segments: 7, forkCount: 1, width: 0.14 * s, jitter: 0.46 * s, duration: 0.30,
+          });
+        }
+        this.shockConePool.spawn({
+          px: tx, py: atkY, pz: tz,
+          quat: this.computeForwardQuat(this.tmpVfxDir),
+          mode: 'rings_only', length: 3.4 * s, radius: 2.35 * s,
+          colorHex, duration: 0.34, showRings: true,
+        });
+        this.spawnShockwave({ x: tx, y: 0.14, z: tz }, colorHex, 5.4 * s, 0.36);
+        this.spawnFloorScorch({ x: tx, y: 0, z: tz }, 'crater', colorHex, 2.8 * s, yaw);
+        this.spawnHitSparks(targetPos, { x: 0, y: 1, z: 0 }, 0xfff066, 20, 1.15 * s);
+        this.triggerDynamicLight(tx, 1.8, tz, colorHex, 10.2, 0.32);
+        break;
+      }
+
+      case 'maul_ram_bolts': {
+        this.shockConePool.spawn({
+          px: origin.x + fx * 0.4, py: origin.y, pz: origin.z + fz * 0.4,
+          quat: this.computeForwardQuat(this.tmpVfxDir),
+          mode: 'wedge', length: 2.8 * s, radius: 1.55 * s,
+          colorHex, duration: 0.26, showRings: true,
+        });
+        for (let i = 0; i < 3; i++) {
+          this.lightningPool.spawn({
+            sx: origin.x + rx * (i - 1) * 0.5, sy: origin.y + 0.3, sz: origin.z + rz * (i - 1) * 0.5,
+            ex: tx, ey: atkY, ez: tz,
+            colorHex, segments: 6, forkCount: 1, width: 0.12 * s, jitter: 0.35 * s, duration: 0.24,
+          });
+        }
+        this.spawnHitSparks(targetPos, { x: -fx, y: 0.3, z: -fz }, 0xfff066, 14, 0.95 * s);
+        break;
+      }
+
+      case 'maul_faraday_guard': {
+        // 雷鼓护体：法拉第高压电笼护壁 + 放射电弧
+        this.barrierPool.spawn({
+          px: origin.x + fx * 1.25, py: Math.max(1.42, origin.y), pz: origin.z + fz * 1.25,
+          quat: this.computeForwardQuat(this.tmpVfxDir),
+          mode: 'hex_dome', scale: 2.15 * s, colorHex, duration: 0.40,
+        });
+        for (let i = 0; i < 3; i++) {
+          const a = yaw + (i - 1) * 0.8;
+          this.lightningPool.spawn({
+            sx: origin.x, sy: origin.y + 0.8, sz: origin.z,
+            ex: origin.x + Math.sin(a) * 2.2 * s, ey: 0.2, ez: origin.z + Math.cos(a) * 2.2 * s,
+            colorHex: 0xfff066, segments: 6, forkCount: 1, width: 0.10 * s, jitter: 0.35 * s, duration: 0.26,
+          });
+        }
+        this.spawnShockwave({ x: origin.x + fx * 1.4, y: origin.y, z: origin.z + fz * 1.4 }, colorHex, 3.4 * s, 0.26, this.tmpVfxDir);
+        break;
+      }
+
+      case 'maul_cyclone_bolts': {
+        // 旋雷双锤舞：双雷圈 + 6 道环绕闪电鞭
+        this.crescentPool.spawn({
+          px: origin.x, py: Math.max(1.4, origin.y), pz: origin.z,
+          quat: this.computeForwardQuat(this.tmpVfxDir, 0.08),
+          radius: 3.4 * s, width: 0.65 * s,
+          arcSweepRad: THREE.MathUtils.degToRad(340),
+          colorHex, duration: 0.40, spinSpeed: 8.5,
+        });
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6) * Math.PI * 2 + yaw;
+          this.lightningPool.spawn({
+            sx: origin.x + Math.sin(a) * 1.2 * s, sy: origin.y + 0.4, sz: origin.z + Math.cos(a) * 1.2 * s,
+            ex: origin.x + Math.sin(a + 0.65) * 4.2 * s, ey: 0.3 + (i % 2) * 1.5, ez: origin.z + Math.cos(a + 0.65) * 4.2 * s,
+            colorHex: i % 2 === 0 ? colorHex : 0xfff066,
+            segments: 7, forkCount: 1, width: 0.13 * s, jitter: 0.44 * s, duration: 0.32,
+          });
+        }
+        this.spawnShockwave({ x: origin.x, y: 0.16, z: origin.z }, colorHex, 5.6 * s, 0.38);
+        break;
+      }
+
+      case 'maul_sky_thunder': {
+        // 天雷轰顶砸：5 道擎天落雷柱环绕目标直劈大地！
+        for (let i = 0; i < 5; i++) {
+          const a = (i / 5) * Math.PI * 2 + yaw;
+          const r = (i === 0 ? 0.2 : 2.35) * s;
+          const bx = tx + Math.sin(a) * r;
+          const bz = tz + Math.cos(a) * r;
+          this.lightningPool.spawn({
+            sx: bx, sy: 10.2, sz: bz,
+            ex: bx, ey: 0.1, ez: bz,
+            colorHex: i % 2 === 0 ? colorHex : 0xfff066,
+            segments: 10, forkCount: 2, width: 0.20 * s, jitter: 0.62 * s, duration: 0.42,
+          });
+        }
+        this.spawnShockwave({ x: tx, y: 0.14, z: tz }, colorHex, 6.2 * s, 0.42);
+        this.spawnFloorScorch({ x: tx, y: 0, z: tz }, 'crater', colorHex, 3.8 * s, yaw);
+        this.spawnMetalDebris({ x: tx, y: 0.3, z: tz }, { x: 0, y: 1, z: 0 }, 14, 0x323b2c);
+        this.triggerDynamicLight(tx, 2.2, tz, colorHex, 10.5, 0.36);
+        break;
+      }
+
+      case 'ult_nine_heavens': {
+        // 九霄雷狱终极爆发：8 道九天落雷柱构成高压雷狱牢笼 + 中心超巨雷柱 + 双层雷鼓大波！
+        this.lightningPool.spawn({
+          sx: tx, sy: 12.0, sz: tz,
+          ex: tx, ey: 0.1, ez: tz,
+          colorHex: 0xfff066, segments: 12, forkCount: 3, width: 0.34 * s, jitter: 0.72 * s, duration: 0.62,
+        });
+        for (let i = 0; i < 8; i++) {
+          const a = (i / 8) * Math.PI * 2 + yaw;
+          const bx = tx + Math.sin(a) * 3.45 * s;
+          const bz = tz + Math.cos(a) * 3.45 * s;
+          this.lightningPool.spawn({
+            sx: bx, sy: 10.5, sz: bz,
+            ex: bx, ey: 0.1, ez: bz,
+            colorHex: i % 2 === 0 ? colorHex : 0xfff066,
+            segments: 10, forkCount: 2, width: 0.20 * s, jitter: 0.58 * s, duration: 0.56,
+          });
+        }
+        this.tmpVfxDir.set(0, 1, 0);
+        this.solarHaloPool.spawn({
+          px: tx, py: 0.32, pz: tz,
+          quat: this.computeForwardQuat(this.tmpVfxDir),
+          radius: 4.5 * s, colorHex, showEclipseDisc: false, duration: 0.78,
+        });
+        this.spawnShockwave({ x: tx, y: 0.14, z: tz }, colorHex, 8.2 * s, 0.48);
+        this.spawnShockwave({ x: tx, y: 0.22, z: tz }, 0xfff066, 5.8 * s, 0.36);
+        this.spawnFloorScorch({ x: tx, y: 0, z: tz }, 'crater', colorHex, 4.6 * s, yaw);
+        this.spawnMetalDebris({ x: tx, y: 0.35, z: tz }, { x: 0, y: 1, z: 0 }, 18, 0x323b2c);
+        this.spawnHitSparks(targetPos, { x: 0, y: 1, z: 0 }, 0xfff066, 26, 1.35 * s);
+        this.triggerDynamicLight(tx, 3.0, tz, colorHex, 12.5, 0.45);
         break;
       }
 

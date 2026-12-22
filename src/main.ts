@@ -45,7 +45,7 @@ import { RoomCheerOverlay } from './ui/hub/RoomCheerOverlay';
 
 interface OwlandReviewApi {
   getRoster(): readonly string[];
-  setLineup(silhouetteMode: boolean): void;
+  setLineup(silhouetteMode: boolean, subsetIds?: readonly string[]): void;
   setLineupYaw(yawRad: number): void;
   stagePose(
     mechaId: string,
@@ -88,11 +88,24 @@ function inferActionFromPoseId(poseId: string): ActionState {
   if (poseId.includes('ult_charge')) return 'ult_startup';
   if (poseId.includes('ult')) return 'ult_active';
   if (poseId.includes('guard') || poseId.includes('brace')) return 'guard';
-  if (poseId.includes('counter')) return 'parry_counter';
-  if (poseId.includes('slam') || poseId.includes('dive') || poseId.includes('meteor')) {
+  if (poseId.includes('counter') || poseId.includes('riposte')) return 'parry_counter';
+  if (
+    poseId.includes('slam') ||
+    poseId.includes('dive') ||
+    poseId.includes('meteor') ||
+    poseId.includes('drop') ||
+    poseId.includes('sky_pole')
+  ) {
     return 'aerial_slam';
   }
-  if (poseId.includes('spin') || poseId.includes('whirl') || poseId.includes('scissor')) {
+  if (
+    poseId.includes('spin') ||
+    poseId.includes('whirl') ||
+    poseId.includes('scissor') ||
+    poseId.includes('spiral') ||
+    poseId.includes('cyclone') ||
+    poseId.includes('nova')
+  ) {
     return 'spin_kick';
   }
   if (poseId.includes('ko')) return 'ko';
@@ -105,21 +118,39 @@ function inferActionFromPoseId(poseId: string): ActionState {
     poseId.includes('dash') ||
     poseId.includes('lunge') ||
     poseId.includes('ram') ||
-    poseId.includes('knee')
+    poseId.includes('knee') ||
+    poseId.includes('vault') ||
+    poseId.includes('joust') ||
+    poseId.includes('rush')
   ) {
     return 'dash_attack';
   }
-  if (poseId.includes('uppercut') || poseId.includes('cleave') || poseId.includes('smash')) {
+  if (
+    poseId.includes('uppercut') ||
+    poseId.includes('cleave') ||
+    poseId.includes('smash') ||
+    poseId.includes('pillar') ||
+    poseId.includes('drill') ||
+    poseId.includes('guillotine') ||
+    poseId.includes('clap')
+  ) {
     return 'melee3';
   }
-  if (poseId.includes('hook') || poseId.includes('sweep') || poseId.includes('slash')) {
+  if (
+    poseId.includes('hook') ||
+    poseId.includes('sweep') ||
+    poseId.includes('slash') ||
+    poseId.includes('rise') ||
+    poseId.includes('cross')
+  ) {
     return 'melee2';
   }
   if (
     poseId.includes('jab') ||
     poseId.includes('hammer') ||
     poseId.includes('hilt') ||
-    poseId.includes('strike')
+    poseId.includes('strike') ||
+    poseId.includes('poke')
   ) {
     return 'melee1';
   }
@@ -132,14 +163,20 @@ function computeReviewAirHeight(poseId: string, progress: number): number {
     poseId === 'aerial_slam' ||
     poseId === 'katana_meteor_cleave' ||
     poseId === 'bunker_quake_slam' ||
-    poseId === 'phase_dive_xcut'
+    poseId === 'phase_dive_xcut' ||
+    poseId === 'staff_sky_pole' ||
+    poseId === 'lance_meteor_drop' ||
+    poseId === 'scythe_execution_drop' ||
+    poseId === 'maul_thunder_drop'
   ) {
     return progress < 0.65 ? Math.sin((progress / 0.65) * Math.PI) * 2.1 : 0;
   }
   if (
     poseId === 'spin_kick' ||
     poseId === 'katana_whirl_slash' ||
-    poseId === 'twin_scissor_spin'
+    poseId === 'twin_scissor_spin' ||
+    poseId === 'staff_whirlwind' ||
+    poseId === 'scythe_death_spiral'
   ) {
     return Math.sin(progress * Math.PI) * 1.05;
   }
@@ -401,22 +438,33 @@ function createReviewController(
     }
   };
 
+  let activeLineupIds: readonly MechaId[] = MECHA_ORDER;
+
   const applyLineupTransforms = (yawRad: number, resetPoses: boolean): THREE.Object3D[] => {
     const roots: THREE.Object3D[] = [];
-    for (let i = 0; i < MECHA_ORDER.length; i++) {
-      const id = MECHA_ORDER[i];
+    const ids = activeLineupIds;
+    for (const [id, rig] of reviewRigs.entries()) {
+      if (!ids.includes(id)) rig.root.visible = false;
+    }
+    const count = ids.length;
+    const spacing = count > 4 ? 3.55 : 4.6;
+    for (let i = 0; i < count; i++) {
+      const id = ids[i];
+      const def = getMechaDef(id);
       const rig = ensureRig(id);
-      const x = REVIEW_LINEUP_XS[i] ?? (i - 1.5) * 4.6;
+      const x = (i - (count - 1) * 0.5) * spacing;
+      const z = count > 4 ? (i % 2 === 0 ? -0.45 : 0.45) : 0;
       rig.root.visible = true;
+      const idlePoseId = def.animProfile.actionOverrides?.idle?.poseId ?? 'idle_stance';
       const state = buildPoseState(
         id,
         x,
-        0,
+        z,
         yawRad,
-        'idle_stance',
+        idlePoseId,
         0,
         x + Math.sin(yawRad) * 6,
-        Math.cos(yawRad) * 6,
+        z + Math.cos(yawRad) * 6,
       );
       if (resetPoses) {
         settleRigPose(rig, state, 14);
@@ -433,9 +481,11 @@ function createReviewController(
   const frameLineupCamera = (): void => {
     const fovRad = THREE.MathUtils.degToRad(directorCam.camera.fov || 41);
     const aspect = Math.max(0.8, directorCam.camera.aspect || 16 / 9);
-    const neededZ = 9.8 / (Math.tan(fovRad * 0.5) * aspect);
-    const camZ = THREE.MathUtils.clamp(neededZ, 14.2, 16.0);
-    directorCam.camera.position.set(0, 2.65, camZ);
+    const count = activeLineupIds.length;
+    const halfSpan = count > 4 ? (count - 1) * 0.5 * 3.55 + 2.4 : 9.8;
+    const neededZ = halfSpan / (Math.tan(fovRad * 0.5) * aspect);
+    const camZ = THREE.MathUtils.clamp(neededZ, 14.2, 26.5);
+    directorCam.camera.position.set(0, count > 4 ? 3.05 : 2.65, camZ);
     directorCam.camera.lookAt(0, 2.45, 0);
     directorCam.camera.updateMatrixWorld(true);
   };
@@ -449,13 +499,14 @@ function createReviewController(
       return [...MECHA_ORDER];
     },
 
-    setLineup(silhouetteMode: boolean): void {
+    setLineup(silhouetteMode: boolean, subsetIds?: readonly string[]): void {
       onFreezeAndHideHud();
       exitSilhouetteMode();
       art.vfx.reset();
       art.pipeline.setOverdrive(false);
       art.pipeline.setUltDim?.(0);
       hideCombatRigs();
+      activeLineupIds = subsetIds && subsetIds.length > 0 ? subsetIds : MECHA_ORDER;
 
       const roots = applyLineupTransforms(0.28, true);
       frameLineupCamera();

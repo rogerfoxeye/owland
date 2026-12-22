@@ -126,6 +126,46 @@ const VALID_POSE_IDS = new Set<PosePrimitiveId>([
   'twin_scissor_spin',
   'phase_dive_xcut',
   'zero_blitz_ult',
+  'staff_poke',
+  'staff_sweep',
+  'staff_pillar_slam',
+  'staff_vault_thrust',
+  'staff_spin_guard',
+  'staff_counter_vault',
+  'staff_whirlwind',
+  'staff_sky_pole',
+  'staff_cataclysm_ult',
+  'lance_jab',
+  'lance_upward_sweep',
+  'lance_drill_pierce',
+  'lance_joust_charge',
+  'lance_shield_brace',
+  'lance_riposte',
+  'lance_frost_nova',
+  'lance_meteor_drop',
+  'lance_glacial_ult',
+  'scythe_hook_slash',
+  'scythe_reverse_rise',
+  'scythe_guillotine',
+  'scythe_reap_dash',
+  'scythe_veil_guard',
+  'scythe_reap_counter',
+  'scythe_death_spiral',
+  'scythe_execution_drop',
+  'scythe_eclipse_ult',
+  'maul_left_hook',
+  'maul_right_cross',
+  'maul_double_clap',
+  'maul_thunder_rush',
+  'maul_drum_brace',
+  'maul_volt_counter',
+  'maul_cyclone_smash',
+  'maul_thunder_drop',
+  'maul_thunder_ult',
+  'wukong_idle',
+  'glacier_idle',
+  'reaper_idle',
+  'raijin_idle',
 ]);
 
 const VALID_VFX_PRESETS = new Set<VfxPresetId>([
@@ -162,6 +202,38 @@ const VALID_VFX_PRESETS = new Set<VfxPresetId>([
   'blink_cut_line',
   'mirage_scissor_rings',
   'phase_dive_xcrater',
+  'staff_jade_poke',
+  'staff_cloud_sweep',
+  'staff_pillar_burst',
+  'staff_vault_trail',
+  'staff_wheel_deflect',
+  'staff_whirl_vortex',
+  'staff_sky_crater',
+  'ult_heaven_pillar',
+  'lance_frost_pierce',
+  'lance_ice_arc',
+  'lance_spiral_drill',
+  'lance_joust_cone',
+  'lance_frost_wall',
+  'lance_nova_spires',
+  'lance_meteor_glacier',
+  'ult_absolute_zero',
+  'scythe_rose_hook',
+  'scythe_crescent_rise',
+  'scythe_guillotine_rift',
+  'scythe_mist_reap',
+  'scythe_thorn_deflect',
+  'scythe_spiral_moons',
+  'scythe_moon_crater',
+  'ult_crimson_eclipse',
+  'maul_volt_hook',
+  'maul_arc_cross',
+  'maul_thunder_clap',
+  'maul_ram_bolts',
+  'maul_faraday_guard',
+  'maul_cyclone_bolts',
+  'maul_sky_thunder',
+  'ult_nine_heavens',
 ]);
 
 const VALID_SFX_PRESETS = new Set<SfxType>([
@@ -188,6 +260,10 @@ const VALID_SFX_PRESETS = new Set<SfxType>([
   'piston_slam',
   'magma_quake',
   'blink_zip',
+  'staff_whoosh',
+  'cryo_shatter',
+  'scythe_reap',
+  'thunder_maul',
 ]);
 
 const VALID_HEAD_STYLES = new Set<HeadStyle>([
@@ -195,6 +271,10 @@ const VALID_HEAD_STYLES = new Set<HeadStyle>([
   'horned_samurai',
   'flat_siege',
   'sharp_ninja',
+  'monkey_crown',
+  'knight_visor',
+  'reaper_hood',
+  'oni_tesla',
 ]);
 
 const VALID_SHOULDER_STYLES = new Set<ShoulderStyle>([
@@ -202,6 +282,10 @@ const VALID_SHOULDER_STYLES = new Set<ShoulderStyle>([
   'layered_blade',
   'heavy_bulk',
   'wing_fin',
+  'cloud_mantle',
+  'joust_pauldron',
+  'mantle_ribs',
+  'tesla_coils',
 ]);
 
 const VALID_CHEST_STYLES = new Set<ChestStyle>([
@@ -209,6 +293,10 @@ const VALID_CHEST_STYLES = new Set<ChestStyle>([
   'angular_core',
   'fortress_plate',
   'slim_vector',
+  'jade_cuirass',
+  'crusader_plate',
+  'ribcage_corset',
+  'vajra_core',
 ]);
 
 const VALID_SPINE_STYLES = new Set<SpineStyle>([
@@ -216,6 +304,10 @@ const VALID_SPINE_STYLES = new Set<SpineStyle>([
   'gold_crest',
   'dual_exhaust',
   'thruster_fins',
+  'nimbus_ring',
+  'cryo_prisms',
+  'arachnid_rig',
+  'raijin_drums',
 ]);
 
 const VALID_FOREARM_STYLES = new Set<ForearmStyle>([
@@ -223,6 +315,10 @@ const VALID_FOREARM_STYLES = new Set<ForearmStyle>([
   'bracer_blade',
   'pile_bunker',
   'twin_edge',
+  'ruyi_staff',
+  'cryo_lance',
+  'war_scythe',
+  'dual_mauls',
 ]);
 
 const VALID_ULT_CHARGE_POSES = new Set<UltChargePoseId>([
@@ -231,6 +327,10 @@ const VALID_ULT_CHARGE_POSES = new Set<UltChargePoseId>([
   'ronin_ult_charge',
   'titan_ult_charge',
   'phantom_ult_charge',
+  'wukong_ult_charge',
+  'glacier_ult_charge',
+  'reaper_ult_charge',
+  'raijin_ult_charge',
 ]);
 
 const VALID_ULT_BACKDROP_STYLES = new Set<UltChargeBackdropStyle>([
@@ -238,6 +338,10 @@ const VALID_ULT_BACKDROP_STYLES = new Set<UltChargeBackdropStyle>([
   'solar_eclipse',
   'magma_spires',
   'phantom_echoes',
+  'jade_nimbus',
+  'glacial_sigil',
+  'blood_moon',
+  'thunder_wheel',
   'generic_halo',
 ]);
 
@@ -246,6 +350,10 @@ const VALID_EMBLEM_STYLES = new Set<MechaEmblemStyle>([
   'crescent_blade',
   'hex_reactor',
   'twin_rift',
+  'jade_crown',
+  'frost_lance',
+  'crimson_scythe',
+  'thunder_drum',
   'hex_core',
 ]);
 
@@ -254,6 +362,10 @@ const VALID_ULT_DIRECTOR_PRESETS = new Set<UltDirectorPresetId>([
   'samurai_eclipse',
   'siege_bunker',
   'mirage_blitz',
+  'wukong_pillar',
+  'glacier_joust',
+  'reaper_moon',
+  'raijin_storm',
 ]);
 
 export class RegistryValidationError extends Error {

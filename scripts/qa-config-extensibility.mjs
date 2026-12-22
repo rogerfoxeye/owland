@@ -118,6 +118,7 @@ try {
 
   const baseMechasDoc = JSON.parse(fs.readFileSync(new URL('../data/mechas.json', import.meta.url), 'utf8'));
   const baseSkillsDoc = JSON.parse(fs.readFileSync(new URL('../data/skills.json', import.meta.url), 'utf8'));
+  const baseMechaCount = baseMechasDoc.order.length;
 
   // 1. 畸形目录应被安全拒绝且不污染当前注册表
   const badRes = hydrateRuntimeCatalog(
@@ -126,7 +127,7 @@ try {
   );
   assert.equal(badRes.applied, false, 'Invalid catalog must be rejected');
   assert.match(badRes.reason ?? '', /缺少必填配置段|不能为空/, 'Should report structured validation error instead of TypeError');
-  assert.equal(MECHA_ORDER.length, 4, 'Registry must stay untouched after rejected hydration');
+  assert.equal(MECHA_ORDER.length, baseMechaCount, 'Registry must stay untouched after rejected hydration');
 
   // 2. 纯 JSON 注入第 5 台机甲 emerald_sentinel 与 5 个全新技能
   const customSkills = {
@@ -155,7 +156,7 @@ try {
   const customMecha = {
     ...baseMechasDoc.mechas.valkyrie,
     id: 'emerald_sentinel',
-    slotIndex: 5,
+    slotIndex: baseMechaCount + 1,
     displayName: '翡翠哨兵',
     shortName: '哨兵',
     codename: 'EMERALD SENTINEL',

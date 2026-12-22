@@ -34,11 +34,11 @@ func TestLoadRealCatalogs(t *testing.T) {
 	if snap.CatalogHash == "" {
 		t.Fatal("expected non-empty catalogHash")
 	}
-	if len(snap.Mechas.Order) != 4 {
-		t.Fatalf("expected 4 mechas, got %d", len(snap.Mechas.Order))
+	if len(snap.Mechas.Order) != 8 {
+		t.Fatalf("expected 8 mechas, got %d", len(snap.Mechas.Order))
 	}
-	if len(snap.Skills.Skills) != 20 {
-		t.Fatalf("expected 20 skills, got %d", len(snap.Skills.Skills))
+	if len(snap.Skills.Skills) != 40 {
+		t.Fatalf("expected 40 skills, got %d", len(snap.Skills.Skills))
 	}
 
 	g5Count := 0

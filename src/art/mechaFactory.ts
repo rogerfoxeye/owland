@@ -954,6 +954,19 @@ class MechaRig implements IMechaRig {
   private curBladeDrawZ = 0;
   private curBunkerExt = 0;
   private curClawSpread = 0;
+  // v8.0 新增 4 机次级武装与背部机构驱动引用（全标 isVisualWeapon = true）
+  private nimbusRingGroup: THREE.Group | null = null;
+  private staffGroup: THREE.Group | null = null;
+  private staffExtendGroup: THREE.Group | null = null;
+  private cryoPrismGroups: THREE.Group[] = [];
+  private lanceDrillGroup: THREE.Group | null = null;
+  private arachnidLimbGroups: THREE.Group[] = [];
+  private raijinWheelGroup: THREE.Group | null = null;
+  private curStaffSpin = 0;
+  private curStaffScale = 1.0;
+  private curLanceSpin = 0;
+  private curArachnidFlare = 0;
+  private curDrumWheelAngle = 0;
 
   private elapsedTime = 0;
   private localHitFlash = 0;
@@ -1694,6 +1707,230 @@ class MechaRig implements IMechaRig {
           );
           break;
         }
+
+        case 'jade_cuirass': {
+          // 5号机 翠玉行者：东方山文甲层叠胸甲 + 玉璧护心镜 + 束腰战带
+          for (const sideX of [-1, 1]) {
+            const pStart = sideX > 0 ? Math.PI * 0.14 : Math.PI * 0.56;
+            const pEnd = sideX > 0 ? Math.PI * 0.44 : Math.PI * 0.86;
+            c.add(
+              'primary',
+              createThickArcShell(
+                [
+                  { y: 0.44, rx: 0.30, rz: 0.22, frontScale: 1.24 },
+                  { y: 0.64, rx: 0.42, rz: 0.27, frontScale: 1.32 },
+                  { y: 0.86, rx: 0.43, rz: 0.26, frontScale: 1.26 },
+                  { y: 1.00, rx: 0.33, rz: 0.22, frontScale: 1.12 },
+                ],
+                pStart,
+                pEnd,
+                0.046,
+                12,
+              ),
+            );
+            c.add(
+              'accent',
+              createSweptHorn(
+                [
+                  [sideX * 0.08, 0.96, 0.24],
+                  [sideX * 0.24, 1.03, 0.19],
+                  [sideX * 0.38, 0.98, 0.06],
+                ],
+                [0.022, 0.028, 0.018],
+                10,
+                6,
+              ),
+            );
+            for (let k = 0; k < 2; k++) {
+              c.add(
+                'accent',
+                createRoundedStrip(0.11, 0.032, 0.036, 0.008),
+                [sideX * (0.20 + k * 0.06), 0.54 + k * 0.14, 0.29 - k * 0.02],
+                [0, sideX * -0.35, sideX * 0.24],
+              );
+            }
+          }
+          c.add('accent', new THREE.TorusGeometry(0.105, 0.022, 8, 20), [0, 0.74, 0.335]);
+          c.add('coreEmissive', new THREE.CylinderGeometry(0.068, 0.068, 0.028, 16), [0, 0.74, 0.33], [Math.PI * 0.5, 0, 0]);
+          for (let row = 0; row < 3; row++) {
+            const y0 = 0.12 + row * 0.105;
+            c.add(
+              row === 1 ? 'accent' : 'primary',
+              createThickArcShell(
+                [
+                  { y: y0, rx: 0.22 + row * 0.022, rz: 0.18 + row * 0.014, frontScale: 1.18 },
+                  { y: y0 + 0.08, rx: 0.24 + row * 0.022, rz: 0.19 + row * 0.014, frontScale: 1.20 },
+                ],
+                Math.PI * 0.24,
+                Math.PI * 0.76,
+                0.032,
+                10,
+              ),
+            );
+          }
+          c.add(
+            'accent',
+            createThickArcShell(
+              [
+                { y: 1.00, rx: 0.22, rz: 0.20 },
+                { y: 1.16, rx: 0.23, rz: 0.21 },
+              ],
+              Math.PI * 0.86,
+              Math.PI * 2.14,
+              0.034,
+              12,
+            ),
+          );
+          break;
+        }
+
+        case 'crusader_plate': {
+          // 6号机 霜穹枪骑：哥特尖脊胸甲 + 六棱冰芯窗 + 重装护喉领
+          for (const sideX of [-1, 1]) {
+            const pStart = sideX > 0 ? Math.PI * 0.12 : Math.PI * 0.54;
+            const pEnd = sideX > 0 ? Math.PI * 0.46 : Math.PI * 0.88;
+            c.add(
+              'primary',
+              createThickArcShell(
+                [
+                  { y: 0.42, rx: 0.34, rz: 0.25, frontScale: 1.32 },
+                  { y: 0.68, rx: 0.48, rz: 0.31, frontScale: 1.44 },
+                  { y: 0.92, rx: 0.47, rz: 0.29, frontScale: 1.34 },
+                  { y: 1.04, rx: 0.35, rz: 0.23, frontScale: 1.14 },
+                ],
+                pStart,
+                pEnd,
+                0.056,
+                10,
+              ),
+            );
+            c.add(
+              'accent',
+              createRoundedStrip(0.24, 0.055, 0.09, 0.010),
+              [sideX * 0.24, 0.99, 0.24],
+              [0.24, sideX * -0.28, sideX * 0.18],
+            );
+          }
+          c.add('accent', createRoundedStrip(0.075, 0.54, 0.12, 0.012), [0, 0.72, 0.38]);
+          c.add('coreEmissive', new THREE.OctahedronGeometry(0.088, 0), [0, 0.76, 0.42], [0, 0, Math.PI * 0.25], [0.75, 1.35, 0.42]);
+          c.add(
+            'primary',
+            createThickArcShell(
+              [
+                { y: 0.98, rx: 0.26, rz: 0.25, frontScale: 1.24 },
+                { y: 1.18, rx: 0.29, rz: 0.27, frontScale: 1.30 },
+              ],
+              Math.PI * 0.15,
+              Math.PI * 0.85,
+              0.040,
+              12,
+            ),
+          );
+          for (let row = 0; row < 3; row++) {
+            const y0 = 0.08 + row * 0.11;
+            c.add(
+              row === 0 ? 'accent' : 'primary',
+              createThickArcShell(
+                [
+                  { y: y0, rx: 0.25 + row * 0.025, rz: 0.20 + row * 0.015, frontScale: 1.24 },
+                  { y: y0 + 0.085, rx: 0.27 + row * 0.025, rz: 0.21 + row * 0.015, frontScale: 1.26 },
+                ],
+                Math.PI * 0.22,
+                Math.PI * 0.78,
+                0.036,
+                10,
+              ),
+            );
+          }
+          break;
+        }
+
+        case 'ribcage_corset': {
+          // 7号机 绯冥魔镰：瘦腰骸骨肋甲 + 镂空绯红核心炉
+          c.add('coreEmissive', createLathePart([[0.042, 0.18], [0.068, 0.56], [0.052, 0.92]], 10), [0, 0, 0.17]);
+          for (let r = 0; r < 4; r++) {
+            const ry = 0.34 + r * 0.18;
+            const rw = 0.24 + r * 0.055;
+            const rd = 0.20 + r * 0.022;
+            for (const sideX of [-1, 1]) {
+              c.add(
+                r % 2 === 0 ? 'primary' : 'accent',
+                createSweptHorn(
+                  [
+                    [sideX * 0.06, ry - 0.03, rd + 0.08],
+                    [sideX * (rw * 0.85), ry + 0.02, rd * 0.45],
+                    [sideX * rw, ry + 0.07, -0.06],
+                    [sideX * 0.10, ry + 0.05, -0.22],
+                  ],
+                  [0.022, 0.032, 0.028, 0.018],
+                  10,
+                  6,
+                ),
+              );
+            }
+          }
+          c.add(
+            'primary',
+            createThickArcShell(
+              [
+                { y: 0.94, rx: 0.32, rz: 0.24 },
+                { y: 1.18, rx: 0.38, rz: 0.29 },
+              ],
+              Math.PI * 0.95,
+              Math.PI * 2.05,
+              0.036,
+              12,
+            ),
+          );
+          c.add('accent', createRoundedStrip(0.18, 0.26, 0.06, 0.014), [0, 0.20, 0.22]);
+          break;
+        }
+
+        case 'vajra_core': {
+          // 8号机 雷狱金刚：宽阔金刚胸甲 + 交叉铜质高压束带 + 胸口涡轮电弧核
+          for (const sideX of [-1, 1]) {
+            const pStart = sideX > 0 ? Math.PI * 0.08 : Math.PI * 0.54;
+            const pEnd = sideX > 0 ? Math.PI * 0.46 : Math.PI * 0.92;
+            c.add(
+              'primary',
+              createThickArcShell(
+                [
+                  { y: 0.38, rx: 0.40, rz: 0.29, frontScale: 1.34 },
+                  { y: 0.68, rx: 0.52, rz: 0.34, frontScale: 1.44 },
+                  { y: 0.96, rx: 0.50, rz: 0.32, frontScale: 1.32 },
+                ],
+                pStart,
+                pEnd,
+                0.068,
+                10,
+              ),
+            );
+            c.add(
+              'accent',
+              createRoundedStrip(0.085, 0.72, 0.055, 0.012),
+              [sideX * 0.18, 0.66, 0.39],
+              [0.08, sideX * -0.18, sideX * 0.46],
+            );
+          }
+          c.add('accent', new THREE.TorusGeometry(0.145, 0.032, 8, 18), [0, 0.72, 0.41]);
+          c.add('silver', new THREE.TorusGeometry(0.095, 0.018, 6, 16), [0, 0.72, 0.425]);
+          c.add('coreEmissive', new THREE.CylinderGeometry(0.078, 0.078, 0.042, 14), [0, 0.72, 0.41], [Math.PI * 0.5, 0, 0]);
+          c.add(
+            'primary',
+            createThickArcShell(
+              [
+                { y: 0.08, rx: 0.33, rz: 0.25, frontScale: 1.24 },
+                { y: 0.38, rx: 0.39, rz: 0.28, frontScale: 1.30 },
+              ],
+              Math.PI * 0.18,
+              Math.PI * 0.82,
+              0.055,
+              10,
+            ),
+          );
+          c.add('accent', new THREE.TorusGeometry(0.24, 0.042, 8, 18), [0, 1.04, 0.02], [Math.PI * 0.5, 0, 0]);
+          break;
+        }
       }
 
       // 3. 脊背与微喷口模块分派（4 种 spineStyle；微喷口位置同步乘 torsoBake 防埋胸/悬空！）
@@ -2184,6 +2421,213 @@ class MechaRig implements IMechaRig {
           }
           break;
         }
+
+        case 'nimbus_ring': {
+          // 5号机 翠玉行者：背后悬浮东方祥云光环（半径 0.92m + 6 枚云纹刃鳍，动态缓转）+ 双肩微喷口
+          for (const sideX of [-1, 1]) {
+            c.add(
+              'primary',
+              createRoundedStrip(0.20, 0.46, 0.14, 0.020),
+              [sideX * 0.18, 0.66, -0.27],
+              [0.10, sideX * -0.18, sideX * 0.10],
+            );
+            this.attachMicroThruster(
+              torso,
+              [sideX * 0.20, 0.54, -0.34],
+              [0.44, 0, sideX * 0.16],
+              0.046,
+              0.72,
+              torsoBake,
+            );
+          }
+          const halo = new THREE.Group();
+          halo.name = 'WukongNimbusRing';
+          halo.position.set(0, 0.88 * sy, -0.44 * sz);
+          const hc = new PartCollector([1, 1, 1]);
+          hc.add('accent', new THREE.TorusGeometry(0.92, 0.044, 10, 32));
+          hc.add('primary', new THREE.TorusGeometry(0.80, 0.026, 8, 28));
+          hc.add('coreEmissive', new THREE.TorusGeometry(0.86, 0.014, 8, 32));
+          for (let i = 0; i < 6; i++) {
+            const a = (i / 6) * Math.PI * 2 + Math.PI / 6;
+            const cx = Math.cos(a) * 0.95;
+            const cy = Math.sin(a) * 0.95;
+            const finPts: [number, number][] = [
+              [-0.08, -0.04],
+              [0.08, -0.04],
+              [0.16, 0.24],
+              [0.02, 0.36],
+              [-0.12, 0.18],
+            ];
+            hc.add('accent', createAirfoilBlade(finPts, 0.032, 0.008), [cx, cy, 0], [0, 0, a - Math.PI * 0.5]);
+            hc.add('coreEmissive', createRoundedStrip(0.026, 0.22, 0.022, 0.006), [Math.cos(a) * 1.08, Math.sin(a) * 1.08, 0], [0, 0, a - Math.PI * 0.5]);
+          }
+          hc.add('silver', new THREE.CylinderGeometry(0.06, 0.08, 0.24, 10), [0, -0.18, 0.12], [Math.PI * 0.5, 0, 0]);
+          hc.buildInto(halo, this.materials, SHADOW_SLOTS, this.geometries, true);
+          tagVisualWeaponTree(halo);
+          torso.add(halo);
+          this.nimbusRingGroup = halo;
+
+          this.capeTailSegLen = 0.58;
+          for (const sideX of [-1, 1]) {
+            const chain: THREE.Group[] = [];
+            let parentObj: THREE.Object3D = torso;
+            for (let s = 0; s < 3; s++) {
+              const seg = new THREE.Group();
+              seg.name = `WukongRibbon_${sideX > 0 ? 'L' : 'R'}_${s}`;
+              if (s === 0) {
+                seg.position.set(sideX * 0.30 * sx, 0.86 * sy, -0.32 * sz);
+              } else {
+                seg.position.set(0, -this.capeTailSegLen, 0);
+              }
+              const tc = new PartCollector([1, 1, 1]);
+              const wTop = 0.16 - s * 0.02;
+              const wBot = 0.14 - s * 0.03;
+              const ribbonXY: [number, number][] = [
+                [-wTop * 0.5, 0.02],
+                [wTop * 0.5, 0.02],
+                [wBot * 0.5, -this.capeTailSegLen],
+                [-wBot * 0.5, -this.capeTailSegLen],
+              ];
+              tc.add('accent', createAirfoilBlade(ribbonXY, 0.018, 0.004));
+              tc.add('coreEmissive', createRoundedStrip(0.018, this.capeTailSegLen * 0.85, 0.020, 0.004), [0, -this.capeTailSegLen * 0.5, 0]);
+              tc.buildInto(seg, this.materials, SHADOW_SLOTS, this.geometries, true);
+              tagVisualWeaponTree(seg);
+              parentObj.add(seg);
+              chain.push(seg);
+              parentObj = seg;
+            }
+            this.capeTailChains.push(chain);
+          }
+          break;
+        }
+
+        case 'cryo_prisms': {
+          // 6号机 霜穹枪骑：5 根放射状极冻水晶棱柱冠刺
+          for (const sideX of [-1, 1]) {
+            c.add('primary', createRoundedStrip(0.24, 0.56, 0.18, 0.020), [sideX * 0.22, 0.66, -0.29]);
+            this.attachMicroThruster(
+              torso,
+              [sideX * 0.24, 0.44, -0.36],
+              [0.42, 0, sideX * 0.14],
+              0.052,
+              0.78,
+              torsoBake,
+            );
+          }
+          const prismSpecs: readonly [number, number, number, number][] = [
+            [0.0, 1.52, 0.16, 0.94],
+            [0.44, 1.28, 0.14, 0.88],
+            [-0.44, 1.28, 0.14, 0.88],
+            [0.92, 1.02, 0.12, 0.78],
+            [-0.92, 1.02, 0.12, 0.78],
+          ];
+          for (let i = 0; i < prismSpecs.length; i++) {
+            const [angZ, len, w, yOff] = prismSpecs[i];
+            const pg = new THREE.Group();
+            pg.name = `GlacierPrism_${i}`;
+            pg.position.set(Math.sin(angZ) * 0.26 * sx, yOff * sy, -0.34 * sz);
+            pg.rotation.set(-0.24, 0, -angZ);
+            const pc = new PartCollector([1, 1, 1]);
+            pc.add('primary', createBionicLoft([
+              { y: 0.0, rx: w * 0.65, rz: w * 0.55 },
+              { y: len * 0.22, rx: w * 1.0, rz: w * 0.80 },
+              { y: len * 0.78, rx: w * 0.72, rz: w * 0.58 },
+              { y: len, rx: 0.012, rz: 0.012 },
+            ], 6));
+            pc.add('accent', new THREE.CylinderGeometry(w * 0.95, w * 1.05, 0.18, 6), [0, 0.08, 0]);
+            pc.add('coreEmissive', createRoundedStrip(0.022, len * 0.72, 0.028, 0.005), [0, len * 0.48, w * 0.52]);
+            pc.buildInto(pg, this.materials, SHADOW_SLOTS, this.geometries, true);
+            tagVisualWeaponTree(pg);
+            torso.add(pg);
+            this.cryoPrismGroups.push(pg);
+          }
+          break;
+        }
+
+        case 'arachnid_rig': {
+          // 7号机 绯冥魔镰：4 根高耸关节式机械蛛足骨翼
+          c.add('accent', createSculptedSphere(0.22, 0.30, 0.18, 12, 10), [0, 0.70, -0.28]);
+          for (const sideX of [-1, 1]) {
+            this.attachMicroThruster(
+              torso,
+              [sideX * 0.20, 0.50, -0.34],
+              [0.45, 0, sideX * 0.18],
+              0.044,
+              0.74,
+              torsoBake,
+            );
+          }
+          const limbDefs: readonly [1 | -1, number, number, number][] = [
+            [-1, 0.88, -0.22, 1.15],
+            [1, 0.88, -0.22, 1.15],
+            [-1, 0.58, 0.16, 0.96],
+            [1, 0.58, 0.16, 0.96],
+          ];
+          for (let i = 0; i < limbDefs.length; i++) {
+            const [sideX, yOff, pitchX, lenS] = limbDefs[i];
+            const lg = new THREE.Group();
+            lg.name = `ReaperArachnidLimb_${i}`;
+            lg.position.set(sideX * 0.20 * sx, yOff * sy, -0.30 * sz);
+            lg.rotation.set(pitchX, sideX * -0.28, 0);
+            const lc = new PartCollector([1, 1, 1]);
+            const p0: [number, number, number] = [0, 0, 0];
+            const p1: [number, number, number] = [sideX * 0.78 * lenS, 0.86 * lenS, -0.24 * lenS];
+            const p2: [number, number, number] = [sideX * 1.48 * lenS, 0.42 * lenS, 0.16 * lenS];
+            const p3: [number, number, number] = [sideX * 1.72 * lenS, -0.46 * lenS, 0.48 * lenS];
+            lc.add('primary', createSweptHorn([p0, p1], [0.068, 0.052], 8, 6));
+            lc.add('silver', createSculptedSphere(0.072, 0.072, 0.072, 10, 8), p1);
+            lc.add('accent', createSweptHorn([p1, p2], [0.056, 0.044], 8, 6));
+            lc.add('silver', createSculptedSphere(0.056, 0.056, 0.056, 10, 8), p2);
+            lc.add('primary', createSweptHorn([p2, p3], [0.048, 0.010], 10, 6));
+            lc.add('coreEmissive', createSweptHorn([
+              [p2[0], p2[1] - 0.03, p2[2] + 0.03],
+              [p3[0], p3[1], p3[2] + 0.02],
+            ], [0.012, 0.005], 8, 6));
+            lc.buildInto(lg, this.materials, SHADOW_SLOTS, this.geometries, true);
+            tagVisualWeaponTree(lg);
+            torso.add(lg);
+            this.arachnidLimbGroups.push(lg);
+          }
+          break;
+        }
+
+        case 'raijin_drums': {
+          // 8号机 雷狱金刚：巨型五面雷神连鼓大轮
+          for (const sideX of [-1, 1]) {
+            c.add('primary', createRoundedStrip(0.28, 0.58, 0.22, 0.024), [sideX * 0.24, 0.64, -0.34]);
+            this.attachMicroThruster(
+              torso,
+              [sideX * 0.28, 0.42, -0.42],
+              [0.42, 0, sideX * 0.16],
+              0.062,
+              0.84,
+              torsoBake,
+            );
+          }
+          const wheel = new THREE.Group();
+          wheel.name = 'RaijinDrumWheel';
+          wheel.position.set(0, 0.96 * sy, -0.50 * sz);
+          const wc = new PartCollector([1, 1, 1]);
+          wc.add('accent', new THREE.TorusGeometry(1.16, 0.052, 10, 32));
+          wc.add('silver', new THREE.TorusGeometry(1.04, 0.024, 8, 28));
+          for (let d = 0; d < 5; d++) {
+            const ang = (d / 5) * Math.PI * 2 + Math.PI * 0.5;
+            const dx = Math.cos(ang) * 1.16;
+            const dy = Math.sin(ang) * 1.16;
+            wc.add('primary', new THREE.CylinderGeometry(0.28, 0.28, 0.22, 16), [dx, dy, 0], [Math.PI * 0.5, 0, 0]);
+            wc.add('accent', new THREE.TorusGeometry(0.285, 0.036, 8, 18), [dx, dy, 0.095]);
+            wc.add('accent', new THREE.TorusGeometry(0.285, 0.036, 8, 18), [dx, dy, -0.095]);
+            wc.add('coreEmissive', new THREE.TorusGeometry(0.16, 0.022, 6, 16), [dx, dy, 0.115]);
+            wc.add('coreEmissive', new THREE.TorusGeometry(0.16, 0.022, 6, 16), [dx, dy, -0.115]);
+            wc.add('silver', new THREE.ConeGeometry(0.038, 0.22, 6), [Math.cos(ang) * 1.50, Math.sin(ang) * 1.50, 0], [0, 0, ang - Math.PI * 0.5]);
+          }
+          wc.add('frame', new THREE.CylinderGeometry(0.14, 0.16, 0.26, 12), [0, -0.24, 0.16], [Math.PI * 0.5, 0, 0]);
+          wc.buildInto(wheel, this.materials, SHADOW_SLOTS, this.geometries, true);
+          tagVisualWeaponTree(wheel);
+          torso.add(wheel);
+          this.raijinWheelGroup = wheel;
+          break;
+        }
       }
 
       c.buildInto(torso, this.materials, SHADOW_SLOTS, this.geometries);
@@ -2647,6 +3091,187 @@ class MechaRig implements IMechaRig {
           }
           break;
         }
+
+        case 'monkey_crown': {
+          // 5号机 翠玉行者：凤翅紫金冠双长翎（1.18m S形双雉鸡翎）+ 战猴面甲
+          visorLocalPos = [0, 0.295, 0.225];
+          c.add(
+            'primary',
+            createBionicLoft(
+              [
+                { y: 0.14, rx: 0.14, rz: 0.16, oz: 0.01 },
+                { y: 0.24, rx: 0.185, rz: 0.205, frontScale: 1.12 },
+                { y: 0.36, rx: 0.190, rz: 0.215, backScale: 1.14 },
+                { y: 0.47, rx: 0.145, rz: 0.170 },
+                { y: 0.53, rx: 0.08, rz: 0.10 },
+              ],
+              16,
+            ),
+          );
+          c.add('accent', new THREE.TorusGeometry(0.195, 0.024, 8, 22), [0, 0.38, 0.01], [Math.PI * 0.5 + 0.14, 0, 0]);
+          c.add('accent', createRoundedStrip(0.10, 0.14, 0.07, 0.014), [0, 0.46, 0.14], [-0.22, 0, 0]);
+          c.add('coreEmissive', new THREE.OctahedronGeometry(0.036, 0), [0, 0.44, 0.19], [0, 0, 0], [0.8, 1.3, 0.6]);
+          c.add('visorGlass', createSculptedSphere(0.165, 0.095, 0.145, 14, 10), [0, 0.295, 0.105]);
+          for (const sideX of [-1, 1]) {
+            c.add('coreEmissive', createRoundedStrip(0.068, 0.022, 0.024, 0.006), [sideX * 0.072, 0.305, 0.222], [0, sideX * -0.26, sideX * 0.24]);
+            c.add('accent', createRoundedStrip(0.055, 0.13, 0.12, 0.010), [sideX * 0.16, 0.24, 0.06], [0.12, sideX * 0.22, sideX * -0.14]);
+          }
+          {
+            const pc = new PartCollector([1, 1, 1]);
+            for (const sideX of [-1, 1]) {
+              pc.add(
+                'accent',
+                createSweptHorn(
+                  [
+                    [sideX * 0.08 * hs, 0.48 * hs, 0.06 * hs],
+                    [sideX * 0.26 * hs, 0.92 * hs, -0.16 * hs],
+                    [sideX * 0.52 * hs, 1.18 * hs, -0.58 * hs],
+                    [sideX * 0.72 * hs, 0.96 * hs, -1.04 * hs],
+                  ],
+                  [0.026, 0.036, 0.024, 0.008],
+                  16,
+                  6,
+                ),
+              );
+              pc.add(
+                'coreEmissive',
+                createSweptHorn(
+                  [
+                    [sideX * 0.14 * hs, 0.64 * hs, -0.02 * hs],
+                    [sideX * 0.38 * hs, 1.06 * hs, -0.36 * hs],
+                    [sideX * 0.64 * hs, 1.04 * hs, -0.84 * hs],
+                  ],
+                  [0.009, 0.011, 0.004],
+                  12,
+                  6,
+                ),
+              );
+            }
+            pc.buildInto(head, this.materials, SHADOW_SLOTS, this.geometries, true);
+          }
+          break;
+        }
+
+        case 'knight_visor': {
+          // 6号机 霜穹枪骑：哥特尖锋骑士大盔 + 中央高耸冰晶羽冠
+          visorLocalPos = [0, 0.295, 0.255];
+          c.add(
+            'primary',
+            createBionicLoft(
+              [
+                { y: 0.12, rx: 0.16, rz: 0.20, oz: 0.02, frontScale: 1.24 },
+                { y: 0.26, rx: 0.20, rz: 0.25, oz: 0.03, frontScale: 1.32 },
+                { y: 0.40, rx: 0.19, rz: 0.24, frontScale: 1.20, backScale: 1.16 },
+                { y: 0.54, rx: 0.12, rz: 0.18 },
+                { y: 0.62, rx: 0.04, rz: 0.10 },
+              ],
+              8,
+            ),
+          );
+          c.add('visorGlass', createRoundedStrip(0.28, 0.052, 0.16, 0.008), [0, 0.30, 0.215]);
+          c.add('coreEmissive', createRoundedStrip(0.24, 0.022, 0.028, 0.005), [0, 0.30, 0.285]);
+          c.add('accent', createRoundedStrip(0.036, 0.24, 0.09, 0.006), [0, 0.28, 0.275]);
+          {
+            // Fix #3: 骑士冰晶羽冠流线向后掠起（rotY = +PI/2 时 +X 映射至 -Z 后脑，-X 映射至 +Z 前额！）
+            const kc = new PartCollector([1, 1, 1]);
+            const crestPts: [number, number][] = [
+              [-0.18, 0.02],
+              [0.10, 0.0],
+              [0.32, 0.08],
+              [0.52, 0.36],
+              [0.24, 0.50],
+              [-0.08, 0.24],
+            ];
+            kc.add('accent', createAirfoilBlade(crestPts, 0.040, 0.010), [0, 0.45 * hs, 0.0], [0, Math.PI * 0.5, 0]);
+            kc.add('coreEmissive', createSweptHorn([
+              [0, 0.58 * hs, 0.12 * hs],
+              [0, 0.86 * hs, -0.14 * hs],
+              [0, 0.80 * hs, -0.46 * hs],
+            ], [0.011, 0.015, 0.005], 10, 6));
+            kc.buildInto(head, this.materials, SHADOW_SLOTS, this.geometries, true);
+          }
+          break;
+        }
+
+        case 'reaper_hood': {
+          // 7号机 绯冥魔镰：深邃尖顶死神兜帽 + 暗黑骷髅面具 + 三枚绯红目镜
+          visorLocalPos = [0, 0.285, 0.230];
+          c.add('visorGlass', createSculptedSphere(0.145, 0.165, 0.165, 12, 10), [0, 0.29, 0.05]);
+          c.add('silver', createRoundedStrip(0.13, 0.10, 0.08, 0.016), [0, 0.18, 0.165]);
+          c.add('coreEmissive', createRoundedStrip(0.062, 0.020, 0.020, 0.005), [-0.066, 0.295, 0.205], [0, 0.26, -0.28]);
+          c.add('coreEmissive', createRoundedStrip(0.062, 0.020, 0.020, 0.005), [0.066, 0.295, 0.205], [0, -0.26, 0.28]);
+          c.add('coreEmissive', createRoundedStrip(0.020, 0.056, 0.020, 0.005), [0, 0.355, 0.212]);
+          {
+            const hc = new PartCollector([1, 1, 1]);
+            hc.add(
+              'primary',
+              createThickArcShell(
+                [
+                  { y: 0.10 * hs, rx: 0.25 * hs, rz: 0.27 * hs, frontScale: 1.15, backScale: 1.28 },
+                  { y: 0.30 * hs, rx: 0.27 * hs, rz: 0.30 * hs, frontScale: 1.24, backScale: 1.38 },
+                  { y: 0.48 * hs, rx: 0.22 * hs, rz: 0.28 * hs, oz: -0.05 * hs, frontScale: 1.32, backScale: 1.48 },
+                  { y: 0.62 * hs, rx: 0.09 * hs, rz: 0.18 * hs, oz: -0.16 * hs },
+                ],
+                Math.PI * 0.72,
+                Math.PI * 2.28,
+                0.044,
+                14,
+              ),
+            );
+            hc.add('accent', createSweptHorn([
+              [0, 0.56 * hs, 0.24 * hs],
+              [0, 0.64 * hs, -0.06 * hs],
+              [0, 0.54 * hs, -0.44 * hs],
+            ], [0.024, 0.042, 0.010], 10, 6));
+            hc.buildInto(head, this.materials, SHADOW_SLOTS, this.geometries, true);
+          }
+          break;
+        }
+
+        case 'oni_tesla': {
+          // 8号机 雷狱金刚：阔面鬼角金刚盔 + 粗壮牛魔鬼角 + 避雷电弧额钉
+          visorLocalPos = [0, 0.295, 0.245];
+          c.add(
+            'primary',
+            createBionicLoft(
+              [
+                { y: 0.12, rx: 0.20, rz: 0.20, frontScale: 1.14 },
+                { y: 0.26, rx: 0.24, rz: 0.23, frontScale: 1.18 },
+                { y: 0.40, rx: 0.23, rz: 0.22, backScale: 1.12 },
+                { y: 0.50, rx: 0.17, rz: 0.17 },
+              ],
+              10,
+            ),
+          );
+          c.add('accent', createRoundedStrip(0.24, 0.12, 0.14, 0.014), [0, 0.18, 0.185]);
+          c.add('visorGlass', createRoundedStrip(0.30, 0.075, 0.10, 0.010), [0, 0.30, 0.205]);
+          for (const sideX of [-1, 1]) {
+            c.add('coreEmissive', createRoundedStrip(0.088, 0.028, 0.026, 0.006), [sideX * 0.082, 0.305, 0.252], [0, sideX * -0.18, sideX * 0.20]);
+            c.add('accent', new THREE.CylinderGeometry(0.052, 0.052, 0.14, 10), [sideX * 0.25, 0.28, 0.0], [0, 0, Math.PI * 0.5]);
+          }
+          {
+            const hc = new PartCollector([1, 1, 1]);
+            for (const sideX of [-1, 1]) {
+              hc.add(
+                'accent',
+                createSweptHorn(
+                  [
+                    [sideX * 0.16 * hs, 0.40 * hs, 0.10 * hs],
+                    [sideX * 0.38 * hs, 0.52 * hs, 0.18 * hs],
+                    [sideX * 0.48 * hs, 0.78 * hs, 0.12 * hs],
+                    [sideX * 0.38 * hs, 0.96 * hs, 0.22 * hs],
+                  ],
+                  [0.062, 0.052, 0.036, 0.012],
+                  12,
+                  8,
+                ),
+              );
+              hc.add('coreEmissive', new THREE.TorusGeometry(0.044 * hs, 0.011, 6, 12), [sideX * 0.44 * hs, 0.66 * hs, 0.14 * hs], [0.4, 0, sideX * -0.3]);
+            }
+            hc.buildInto(head, this.materials, SHADOW_SLOTS, this.geometries, true);
+          }
+          break;
+        }
       }
 
       c.buildInto(head, this.materials, SHADOW_SLOTS, this.geometries);
@@ -2899,6 +3524,141 @@ class MechaRig implements IMechaRig {
                 6,
               ),
             );
+            break;
+          }
+
+          case 'cloud_mantle': {
+            // 5号机 翠玉行者：东方卷云叠层披膊肩甲
+            c.add(
+              'primary',
+              createThickArcShell(
+                [
+                  { y: -0.24, rx: 0.19, rz: 0.18 },
+                  { y: -0.02, rx: 0.24, rz: 0.22 },
+                  { y: 0.14, rx: 0.20, rz: 0.18 },
+                ],
+                shStart,
+                shEnd,
+                0.046,
+                12,
+              ),
+            );
+            const sc = new PartCollector([1, 1, 1]);
+            const cloudPts: [number, number][] = sideX > 0
+              ? [[0.0, -0.18], [0.36, -0.08], [0.48, 0.18], [0.30, 0.26], [0.16, 0.12], [-0.04, 0.14]]
+              : [[0.0, -0.18], [-0.04, 0.14], [-0.16, 0.12], [-0.30, 0.26], [-0.48, 0.18], [-0.36, -0.08]];
+            sc.add('accent', createAirfoilBlade(cloudPts, 0.042, 0.010), [sideX * 0.10, 0.08, 0.0], [0, 0, sideX * 0.12]);
+            sc.add('coreEmissive', createSweptHorn([
+              [sideX * 0.18, 0.14, 0.03],
+              [sideX * 0.44, 0.24, 0.02],
+            ], [0.012, 0.006], 6, 6));
+            sc.buildInto(shoulder, this.materials, SHADOW_SLOTS, this.geometries, true);
+            break;
+          }
+
+          case 'joust_pauldron': {
+            // 6号机 霜穹枪骑：非对称骑士比武肩甲
+            c.add(
+              'primary',
+              createThickArcShell(
+                [
+                  { y: -0.26, rx: 0.20, rz: 0.19 },
+                  { y: -0.02, rx: 0.26, rz: 0.24 },
+                  { y: 0.18, rx: 0.21, rz: 0.19 },
+                ],
+                shStart,
+                shEnd,
+                0.052,
+                10,
+              ),
+            );
+            const jc = new PartCollector([1, 1, 1]);
+            if (side === 'left') {
+              const shieldPts: [number, number][] = [
+                [-0.14, -0.18],
+                [0.24, -0.22],
+                [0.32, 0.34],
+                [0.10, 0.56],
+                [-0.12, 0.30],
+              ];
+              jc.add('primary', createAirfoilBlade(shieldPts, 0.068, 0.014), [0.16, 0.12, 0.04], [0, -0.22, -0.08]);
+              jc.add('accent', createRoundedStrip(0.05, 0.54, 0.09, 0.008), [0.24, 0.18, 0.08], [0, -0.22, -0.08]);
+              jc.add('coreEmissive', createRoundedStrip(0.018, 0.42, 0.03, 0.004), [0.26, 0.20, 0.12], [0, -0.22, -0.08]);
+            } else {
+              jc.add('accent', new THREE.CylinderGeometry(0.18, 0.22, 0.06, 8), [-0.18, 0.06, 0.14], [Math.PI * 0.5, 0, 0.24]);
+              jc.add('primary', new THREE.ConeGeometry(0.12, 0.46, 6), [-0.26, 0.22, -0.04], [-0.24, 0, 0.62]);
+            }
+            jc.buildInto(shoulder, this.materials, SHADOW_SLOTS, this.geometries, true);
+            break;
+          }
+
+          case 'mantle_ribs': {
+            // 7号机 绯冥魔镰：蝠翼骸骨尖刺披肩
+            c.add(
+              'primary',
+              createThickArcShell(
+                [
+                  { y: -0.22, rx: 0.17, rz: 0.16 },
+                  { y: 0.0, rx: 0.22, rz: 0.20 },
+                  { y: 0.16, rx: 0.17, rz: 0.16 },
+                ],
+                shStart,
+                shEnd,
+                0.040,
+                10,
+              ),
+            );
+            const mc = new PartCollector([1, 1, 1]);
+            for (let k = 0; k < 3; k++) {
+              const ang = -0.25 + k * 0.26;
+              mc.add(
+                k === 1 ? 'accent' : 'primary',
+                createSweptHorn(
+                  [
+                    [sideX * 0.12, 0.10 - k * 0.06, 0.06 - k * 0.08],
+                    [sideX * 0.42, 0.26 - k * 0.08, -0.04 - k * 0.08],
+                    [sideX * 0.62, 0.14 - k * 0.14, -0.14 - k * 0.08],
+                  ],
+                  [0.044, 0.036, 0.008],
+                  8,
+                  6,
+                ),
+                [0, 0, 0],
+                [ang * 0.3, 0, 0],
+              );
+            }
+            mc.add('coreEmissive', createSweptHorn([
+              [sideX * 0.16, 0.08, 0.0],
+              [sideX * 0.56, 0.16, -0.14],
+            ], [0.010, 0.004], 6, 6));
+            mc.buildInto(shoulder, this.materials, SHADOW_SLOTS, this.geometries, true);
+            break;
+          }
+
+          case 'tesla_coils': {
+            // 8号机 雷狱金刚：巨型铜绕泰斯拉高压电容肩炮
+            c.add(
+              'primary',
+              createThickArcShell(
+                [
+                  { y: -0.28, rx: 0.25, rz: 0.24 },
+                  { y: 0.0, rx: 0.32, rz: 0.30 },
+                  { y: 0.22, rx: 0.26, rz: 0.24 },
+                ],
+                shStart,
+                shEnd,
+                0.064,
+                10,
+              ),
+            );
+            const tc = new PartCollector([1, 1, 1]);
+            tc.add('frame', new THREE.CylinderGeometry(0.11, 0.14, 0.58, 12), [sideX * 0.26, 0.16, 0.0], [0, 0, sideX * -0.22]);
+            for (let r = 0; r < 3; r++) {
+              tc.add('accent', new THREE.TorusGeometry(0.135 - r * 0.01, 0.024, 8, 16), [sideX * (0.24 + r * 0.03), 0.04 + r * 0.15, 0.0], [Math.PI * 0.5, sideX * -0.22, 0]);
+            }
+            tc.add('silver', createSculptedSphere(0.10, 0.10, 0.10, 12, 10), [sideX * 0.33, 0.48, 0.0]);
+            tc.add('coreEmissive', new THREE.TorusGeometry(0.105, 0.014, 6, 14), [sideX * 0.33, 0.48, 0.0], [Math.PI * 0.5, 0, 0]);
+            tc.buildInto(shoulder, this.materials, SHADOW_SLOTS, this.geometries, true);
             break;
           }
         }
@@ -3404,6 +4164,312 @@ class MechaRig implements IMechaRig {
             forearm.add(tb);
             break;
           }
+
+          case 'ruyi_staff': {
+            // 5号机 翠玉行者：东方护臂 + 右手 3.15m 如意双头金箍机械长棍
+            c.add(
+              'primary',
+              createBionicLoft(
+                [
+                  { y: -0.54, rx: 0.106, rz: 0.112, oz: -0.01 },
+                  { y: -0.30, rx: 0.144, rz: 0.148, frontScale: 1.06, backScale: 1.16 },
+                  { y: -0.08, rx: 0.148, rz: 0.154, backScale: 1.22 },
+                  { y: 0.04, rx: 0.102, rz: 0.118, oz: -0.04 },
+                ],
+                14,
+              ),
+            );
+            c.add('accent', new THREE.TorusGeometry(0.125, 0.018, 6, 16), [0, -0.46, 0], [Math.PI * 0.5, 0, 0]);
+            c.add('accent', new THREE.TorusGeometry(0.145, 0.018, 6, 16), [0, -0.16, 0], [Math.PI * 0.5, 0, 0]);
+            c.add(
+              'fistGlowMat',
+              createSweptHorn(
+                [
+                  [sideX * 0.11, -0.14, 0.068],
+                  [sideX * 0.124, -0.34, 0.074],
+                  [sideX * 0.098, -0.50, 0.060],
+                ],
+                [0.012, 0.015, 0.012],
+                8,
+                6,
+              ),
+            );
+            if (side === 'right') {
+              const sg = new THREE.Group();
+              sg.name = 'WukongRuyiStaff';
+              sg.position.set(-0.08, -0.56, 0.08);
+              sg.rotation.set(0.18, 0.0, -0.22);
+
+              const extGroup = new THREE.Group();
+              extGroup.name = 'WukongRuyiStaffBody';
+              const sc = new PartCollector([1, 1, 1]);
+              sc.add('primary', new THREE.CylinderGeometry(0.052, 0.052, 2.75, 14), [0, -0.28, 0]);
+              for (const endY of [-1.72, 1.18]) {
+                sc.add('accent', new THREE.CylinderGeometry(0.092, 0.082, 0.42, 14), [0, endY, 0]);
+                sc.add('silver', new THREE.TorusGeometry(0.096, 0.018, 8, 16), [0, endY + (endY < 0 ? 0.18 : -0.18), 0], [Math.PI * 0.5, 0, 0]);
+                sc.add('coreEmissive', new THREE.TorusGeometry(0.094, 0.014, 6, 16), [0, endY, 0], [Math.PI * 0.5, 0, 0]);
+                sc.add('accent', createSculptedSphere(0.088, 0.065, 0.088, 12, 10), [0, endY + (endY < 0 ? -0.22 : 0.22), 0]);
+              }
+              for (const ringY of [-0.95, -0.45, 0.35, 0.72]) {
+                sc.add('accent', new THREE.TorusGeometry(0.064, 0.014, 6, 14), [0, ringY, 0], [Math.PI * 0.5, 0, 0]);
+              }
+              sc.add('coreEmissive', createRoundedStrip(0.022, 1.95, 0.022, 0.006), [0, -0.28, 0.052]);
+              sc.buildInto(extGroup, this.materials, SHADOW_SLOTS, this.geometries, true);
+              tagVisualWeaponTree(extGroup);
+              sg.add(extGroup);
+              tagVisualWeaponTree(sg);
+              forearm.add(sg);
+              this.staffGroup = sg;
+              this.staffExtendGroup = extGroup;
+            }
+            break;
+          }
+
+          case 'cryo_lance': {
+            // 6号机 霜穹枪骑：左臂哥特冰晶鸢盾 + 右臂 3.05m 螺旋钻头重型骑枪
+            c.add(
+              'primary',
+              createBionicLoft(
+                [
+                  { y: -0.54, rx: 0.114, rz: 0.118, oz: -0.01 },
+                  { y: -0.30, rx: 0.154, rz: 0.158, frontScale: 1.06, backScale: 1.18 },
+                  { y: -0.08, rx: 0.158, rz: 0.164, backScale: 1.24 },
+                  { y: 0.04, rx: 0.110, rz: 0.124, oz: -0.04 },
+                ],
+                12,
+              ),
+            );
+            c.add(
+              'fistGlowMat',
+              createSweptHorn(
+                [
+                  [sideX * 0.12, -0.14, 0.072],
+                  [sideX * 0.132, -0.34, 0.078],
+                  [sideX * 0.105, -0.50, 0.064],
+                ],
+                [0.013, 0.016, 0.013],
+                8,
+                6,
+              ),
+            );
+            if (side === 'right') {
+              const lg = new THREE.Group();
+              lg.name = 'GlacierCryoLance';
+              lg.position.set(-0.04, -0.56, 0.08);
+              const vc = new PartCollector([1, 1, 1]);
+              vc.add('accent', new THREE.ConeGeometry(0.28, 0.34, 8), [0, -0.18, 0], [Math.PI, 0, 0]);
+              vc.add('silver', new THREE.TorusGeometry(0.275, 0.022, 6, 8), [0, -0.02, 0], [Math.PI * 0.5, 0, 0]);
+              vc.add('primary', new THREE.CylinderGeometry(0.068, 0.095, 0.52, 8), [0, 0.26, 0]);
+              vc.add('accent', new THREE.ConeGeometry(0.085, 0.18, 8), [0, 0.58, 0]);
+              vc.buildInto(lg, this.materials, SHADOW_SLOTS, this.geometries, true);
+
+              const drill = new THREE.Group();
+              drill.name = 'GlacierLanceDrill';
+              drill.position.set(0, -0.26, 0);
+              const dc = new PartCollector([1, 1, 1]);
+              dc.add('primary', new THREE.ConeGeometry(0.20, 2.48, 6), [0, -1.24, 0], [Math.PI, 0, 0]);
+              // Fix #4: 螺旋棱 100% 贴合圆锥母线并锐利收束至枪尖，杜绝枪尖散丝！
+              for (let s = 0; s < 3; s++) {
+                const baseA = (s / 3) * Math.PI * 2;
+                const pts: [number, number, number][] = [];
+                const rads: number[] = [];
+                for (let k = 0; k <= 12; k++) {
+                  const f = (k / 12) * 0.94;
+                  const ang = baseA + f * Math.PI * 2.15;
+                  const r = 0.202 * (1 - f);
+                  pts.push([Math.cos(ang) * r, -f * 2.48, Math.sin(ang) * r]);
+                  rads.push(Math.max(0.004, 0.024 * (1 - f * 0.86)));
+                }
+                dc.add(s === 0 ? 'coreEmissive' : 'silver', createSweptHorn(pts, rads, 14, 6));
+              }
+              dc.buildInto(drill, this.materials, SHADOW_SLOTS, this.geometries, true);
+              tagVisualWeaponTree(drill);
+              lg.add(drill);
+              tagVisualWeaponTree(lg);
+              forearm.add(lg);
+              this.lanceDrillGroup = drill;
+            } else {
+              const sh = new THREE.Group();
+              sh.name = 'GlacierKiteShield';
+              sh.position.set(0.20, -0.32, 0.04);
+              sh.rotation.set(0.0, 0.34, 0.06);
+              const shc = new PartCollector([1, 1, 1]);
+              const kiteXY: [number, number][] = [
+                [0.0, 0.56],
+                [0.36, 0.38],
+                [0.32, -0.18],
+                [0.0, -0.68],
+                [-0.32, -0.18],
+                [-0.36, 0.38],
+              ];
+              // 银色外框基底 + 内嵌极冻瓷白盾面 + 精工十字脊
+              const rimXY: [number, number][] = [
+                [0.0, 0.61],
+                [0.40, 0.41],
+                [0.36, -0.20],
+                [0.0, -0.74],
+                [-0.36, -0.20],
+                [-0.40, 0.41],
+              ];
+              shc.add('silver', createAirfoilBlade(rimXY, 0.044, 0.012), [-0.012, 0, 0], [0, Math.PI * 0.5, 0]);
+              shc.add('primary', createAirfoilBlade(kiteXY, 0.064, 0.014), [0.008, 0, 0], [0, Math.PI * 0.5, 0]);
+              shc.add('accent', createRoundedStrip(0.048, 1.06, 0.048, 0.008), [0.044, -0.04, 0], [0, Math.PI * 0.5, 0]);
+              shc.add('accent', createRoundedStrip(0.52, 0.048, 0.048, 0.008), [0.044, 0.16, 0], [0, Math.PI * 0.5, 0]);
+              shc.add('coreEmissive', new THREE.OctahedronGeometry(0.092, 0), [0.062, 0.16, 0], [0, 0, 0], [0.45, 1.35, 0.85]);
+              shc.buildInto(sh, this.materials, SHADOW_SLOTS, this.geometries, true);
+              tagVisualWeaponTree(sh);
+              forearm.add(sh);
+            }
+            break;
+          }
+
+          case 'war_scythe': {
+            // 7号机 绯冥魔镰：右手 3.15m 巨型死神弯月战镰 + 左手双联猎魂钩爪
+            c.add(
+              'primary',
+              createBionicLoft(
+                [
+                  { y: -0.54, rx: 0.098, rz: 0.104, oz: -0.01 },
+                  { y: -0.30, rx: 0.134, rz: 0.140, frontScale: 1.04, backScale: 1.18 },
+                  { y: -0.08, rx: 0.140, rz: 0.146, backScale: 1.24 },
+                  { y: 0.04, rx: 0.094, rz: 0.114, oz: -0.04 },
+                ],
+                14,
+              ),
+            );
+            c.add(
+              'fistGlowMat',
+              createSweptHorn(
+                [
+                  [sideX * 0.104, -0.14, 0.066],
+                  [sideX * 0.118, -0.34, 0.072],
+                  [sideX * 0.094, -0.50, 0.058],
+                ],
+                [0.011, 0.014, 0.011],
+                8,
+                6,
+              ),
+            );
+            if (side === 'right') {
+              // Fix #1: 战镰弯刃与发光刃带 100% 严丝合缝对齐 + 34° 外展角使 0° 正面剪影清晰呈现巨型弯月镰首！
+              const scy = new THREE.Group();
+              scy.name = 'ReaperWarScythe';
+              scy.position.set(-0.06, -0.56, 0.06);
+              scy.rotation.set(0.08, 0.58, -0.14);
+              const sc = new PartCollector([1, 1, 1]);
+              sc.add('primary', new THREE.CylinderGeometry(0.044, 0.048, 2.95, 10), [0, -0.64, 0]);
+              sc.add('accent', new THREE.ConeGeometry(0.068, 0.34, 6), [0, 0.96, 0]);
+              sc.add('accent', createRoundedStrip(0.14, 0.24, 0.28, 0.016), [0, -2.08, 0.06]);
+              // rotY = +PI/2 时：局部 (x, y) -> 世界 (0, y, -x)！因此 -x 映射到 +Z！
+              const bladeXY: [number, number][] = [
+                [0.06, 0.10],
+                [-0.36, 0.18],
+                [-0.98, 0.04],
+                [-1.46, -0.34],
+                [-1.62, -0.78],
+                [-1.24, -0.44],
+                [-0.78, -0.18],
+                [-0.24, -0.12],
+                [0.04, -0.14],
+              ];
+              sc.add('silver', createAirfoilBlade(bladeXY, 0.044, 0.010), [0, -2.08, 0], [0, Math.PI * 0.5, 0]);
+              const spineXY: [number, number][] = [
+                [0.06, 0.10],
+                [-0.42, 0.20],
+                [-1.08, 0.02],
+                [-1.42, -0.26],
+                [-1.04, -0.06],
+                [-0.38, 0.08],
+              ];
+              sc.add('primary', createAirfoilBlade(spineXY, 0.062, 0.010), [0, -2.08, 0], [0, Math.PI * 0.5, 0]);
+              // 严丝合缝沿内弯锋口 (-0.24,-0.12)->(-0.78,-0.18)->(-1.24,-0.44)->(-1.62,-0.78) 经 rotY=+PI/2 映射至 +Z！
+              sc.add(
+                'coreEmissive',
+                createSweptHorn(
+                  [
+                    [0, -2.20, 0.24],
+                    [0, -2.26, 0.78],
+                    [0, -2.52, 1.24],
+                    [0, -2.86, 1.62],
+                  ],
+                  [0.015, 0.018, 0.015, 0.006],
+                  14,
+                  6,
+                ),
+              );
+              sc.buildInto(scy, this.materials, SHADOW_SLOTS, this.geometries, true);
+              tagVisualWeaponTree(scy);
+              forearm.add(scy);
+            } else {
+              const cg = new THREE.Group();
+              cg.name = 'ReaperLeftClaws';
+              cg.position.set(0.10, -0.52, 0.04);
+              const cc = new PartCollector([1, 1, 1]);
+              for (const zOff of [-0.06, 0.06]) {
+                cc.add('accent', createSweptHorn([
+                  [0.0, 0.04, zOff],
+                  [0.06, -0.28, zOff + 0.04],
+                  [0.02, -0.60, zOff - 0.06],
+                ], [0.026, 0.022, 0.005], 10, 6));
+                cc.add('coreEmissive', createSweptHorn([
+                  [0.03, -0.10, zOff + 0.02],
+                  [0.05, -0.34, zOff + 0.03],
+                  [0.02, -0.58, zOff - 0.05],
+                ], [0.007, 0.008, 0.003], 8, 6));
+              }
+              cc.buildInto(cg, this.materials, SHADOW_SLOTS, this.geometries, true);
+              tagVisualWeaponTree(cg);
+              forearm.add(cg);
+            }
+            break;
+          }
+
+          case 'dual_mauls': {
+            // 8号机 雷狱金刚：双手成对巨型八角金刚雷锤
+            c.add(
+              'primary',
+              createBionicLoft(
+                [
+                  { y: -0.54, rx: 0.130, rz: 0.134, oz: -0.01 },
+                  { y: -0.30, rx: 0.176, rz: 0.180, frontScale: 1.08, backScale: 1.20 },
+                  { y: -0.08, rx: 0.182, rz: 0.186, backScale: 1.24 },
+                  { y: 0.04, rx: 0.128, rz: 0.142, oz: -0.04 },
+                ],
+                12,
+              ),
+            );
+            c.add('accent', new THREE.TorusGeometry(0.155, 0.024, 6, 12), [0, -0.32, 0], [Math.PI * 0.5, 0, 0]);
+            c.add(
+              'fistGlowMat',
+              createSweptHorn(
+                [
+                  [sideX * 0.14, -0.14, 0.08],
+                  [sideX * 0.155, -0.34, 0.088],
+                  [sideX * 0.125, -0.50, 0.072],
+                ],
+                [0.016, 0.020, 0.016],
+                8,
+                6,
+              ),
+            );
+            const mg = new THREE.Group();
+            mg.name = `RaijinMaul_${side === 'left' ? 'L' : 'R'}`;
+            mg.position.set(sideX * 0.06, -0.56, 0.08);
+            const mc = new PartCollector([1, 1, 1]);
+            mc.add('silver', new THREE.CylinderGeometry(0.054, 0.060, 1.12, 10), [0, -0.30, 0]);
+            mc.add('accent', new THREE.CylinderGeometry(0.082, 0.082, 0.14, 8), [0, 0.28, 0]);
+            mc.add('primary', new THREE.CylinderGeometry(0.22, 0.22, 0.62, 8), [0, -0.92, 0], [Math.PI * 0.5, 0, 0]);
+            mc.add('accent', new THREE.CylinderGeometry(0.245, 0.245, 0.20, 8), [0, -0.92, 0], [Math.PI * 0.5, 0, 0]);
+            for (const fz of [-0.32, 0.32]) {
+              mc.add('silver', new THREE.CylinderGeometry(0.18, 0.21, 0.06, 8), [0, -0.92, fz], [Math.PI * 0.5, 0, 0]);
+              mc.add('coreEmissive', new THREE.TorusGeometry(0.15, 0.020, 6, 8), [0, -0.92, fz + Math.sign(fz) * 0.032]);
+            }
+            mc.add('accent', new THREE.ConeGeometry(0.075, 0.24, 6), [0, -1.24, 0], [Math.PI, 0, 0]);
+            mc.buildInto(mg, this.materials, SHADOW_SLOTS, this.geometries, true);
+            tagVisualWeaponTree(mg);
+            forearm.add(mg);
+            break;
+          }
         }
 
         c.buildInto(forearm, this.materials, SHADOW_SLOTS, this.geometries);
@@ -3879,6 +4945,50 @@ class MechaRig implements IMechaRig {
     twin_scissor_spin: { spinYaw: true, snappy: true, leaping: true, burstJet: { minP: 0.08, maxP: 0.85 }, defaultFistGlow: 0.88, useClashIk: false, wholeBodyGround: false },
     phase_dive_xcut: { spinYaw: false, snappy: true, leaping: true, burstJet: { minP: 0.0, maxP: 0.74 }, defaultFistGlow: 0.95, useClashIk: false, wholeBodyGround: false },
     zero_blitz_ult: { spinYaw: false, snappy: true, leaping: false, burstJet: true, defaultFistGlow: 1.0, useClashIk: false, wholeBodyGround: false },
+    // v8.0 Wukong (9)
+    staff_poke: { spinYaw: false, snappy: true, leaping: false, burstJet: false, defaultFistGlow: 0.55, useClashIk: false, wholeBodyGround: false },
+    staff_sweep: { spinYaw: false, snappy: true, leaping: false, burstJet: false, defaultFistGlow: 0.72, useClashIk: false, wholeBodyGround: false },
+    staff_pillar_slam: { spinYaw: false, snappy: true, leaping: true, burstJet: { minP: 0.16, maxP: 0.66 }, defaultFistGlow: 0.92, useClashIk: false, wholeBodyGround: false },
+    staff_vault_thrust: { spinYaw: false, snappy: true, leaping: true, burstJet: true, defaultFistGlow: 0.78, useClashIk: false, wholeBodyGround: false },
+    staff_spin_guard: { spinYaw: false, snappy: false, leaping: false, burstJet: false, defaultFistGlow: 0.42, useClashIk: false, wholeBodyGround: false },
+    staff_counter_vault: { spinYaw: false, snappy: true, leaping: true, burstJet: true, defaultFistGlow: 0.95, useClashIk: false, wholeBodyGround: false },
+    staff_whirlwind: { spinYaw: true, snappy: true, leaping: true, burstJet: { minP: 0.08, maxP: 0.86 }, defaultFistGlow: 0.88, useClashIk: false, wholeBodyGround: false },
+    staff_sky_pole: { spinYaw: false, snappy: true, leaping: true, burstJet: { minP: 0.0, maxP: 0.74 }, defaultFistGlow: 0.96, useClashIk: false, wholeBodyGround: false },
+    staff_cataclysm_ult: { spinYaw: false, snappy: true, leaping: true, burstJet: true, defaultFistGlow: 1.0, useClashIk: false, wholeBodyGround: false },
+    // v8.0 Glacier (9)
+    lance_jab: { spinYaw: false, snappy: true, leaping: false, burstJet: false, defaultFistGlow: 0.55, useClashIk: false, wholeBodyGround: false },
+    lance_upward_sweep: { spinYaw: false, snappy: true, leaping: false, burstJet: false, defaultFistGlow: 0.70, useClashIk: false, wholeBodyGround: false },
+    lance_drill_pierce: { spinYaw: false, snappy: true, leaping: false, burstJet: { minP: 0.14, maxP: 0.72 }, defaultFistGlow: 0.94, useClashIk: false, wholeBodyGround: false },
+    lance_joust_charge: { spinYaw: false, snappy: true, leaping: false, burstJet: true, defaultFistGlow: 0.84, useClashIk: false, wholeBodyGround: false },
+    lance_shield_brace: { spinYaw: false, snappy: false, leaping: false, burstJet: false, defaultFistGlow: 0.36, useClashIk: false, wholeBodyGround: false },
+    lance_riposte: { spinYaw: false, snappy: true, leaping: false, burstJet: true, defaultFistGlow: 0.95, useClashIk: false, wholeBodyGround: false },
+    lance_frost_nova: { spinYaw: true, snappy: true, leaping: false, burstJet: { minP: 0.14, maxP: 0.78 }, defaultFistGlow: 0.88, useClashIk: false, wholeBodyGround: false },
+    lance_meteor_drop: { spinYaw: false, snappy: true, leaping: true, burstJet: { minP: 0.0, maxP: 0.74 }, defaultFistGlow: 0.96, useClashIk: false, wholeBodyGround: false },
+    lance_glacial_ult: { spinYaw: false, snappy: true, leaping: false, burstJet: true, defaultFistGlow: 1.0, useClashIk: false, wholeBodyGround: false },
+    // v8.0 Reaper (9)
+    scythe_hook_slash: { spinYaw: false, snappy: true, leaping: false, burstJet: false, defaultFistGlow: 0.62, useClashIk: false, wholeBodyGround: false },
+    scythe_reverse_rise: { spinYaw: false, snappy: true, leaping: false, burstJet: false, defaultFistGlow: 0.76, useClashIk: false, wholeBodyGround: false },
+    scythe_guillotine: { spinYaw: false, snappy: true, leaping: true, burstJet: { minP: 0.12, maxP: 0.68 }, defaultFistGlow: 0.94, useClashIk: false, wholeBodyGround: false },
+    scythe_reap_dash: { spinYaw: false, snappy: true, leaping: false, burstJet: true, defaultFistGlow: 0.82, useClashIk: false, wholeBodyGround: false },
+    scythe_veil_guard: { spinYaw: false, snappy: true, leaping: false, burstJet: false, defaultFistGlow: 0.38, useClashIk: false, wholeBodyGround: false },
+    scythe_reap_counter: { spinYaw: false, snappy: true, leaping: false, burstJet: true, defaultFistGlow: 0.96, useClashIk: false, wholeBodyGround: false },
+    scythe_death_spiral: { spinYaw: true, snappy: true, leaping: true, burstJet: { minP: 0.08, maxP: 0.86 }, defaultFistGlow: 0.90, useClashIk: false, wholeBodyGround: false },
+    scythe_execution_drop: { spinYaw: false, snappy: true, leaping: true, burstJet: { minP: 0.0, maxP: 0.74 }, defaultFistGlow: 0.96, useClashIk: false, wholeBodyGround: false },
+    scythe_eclipse_ult: { spinYaw: false, snappy: true, leaping: false, burstJet: true, defaultFistGlow: 1.0, useClashIk: false, wholeBodyGround: false },
+    // v8.0 Raijin (9)
+    maul_left_hook: { spinYaw: false, snappy: true, leaping: false, burstJet: false, defaultFistGlow: 0.68, useClashIk: false, wholeBodyGround: false },
+    maul_right_cross: { spinYaw: false, snappy: true, leaping: false, burstJet: false, defaultFistGlow: 0.76, useClashIk: false, wholeBodyGround: false },
+    maul_double_clap: { spinYaw: false, snappy: true, leaping: false, burstJet: { minP: 0.20, maxP: 0.66 }, defaultFistGlow: 0.95, useClashIk: false, wholeBodyGround: false },
+    maul_thunder_rush: { spinYaw: false, snappy: true, leaping: false, burstJet: true, defaultFistGlow: 0.86, useClashIk: false, wholeBodyGround: false },
+    maul_drum_brace: { spinYaw: false, snappy: false, leaping: false, burstJet: false, defaultFistGlow: 0.42, useClashIk: false, wholeBodyGround: false },
+    maul_volt_counter: { spinYaw: false, snappy: true, leaping: false, burstJet: true, defaultFistGlow: 0.96, useClashIk: false, wholeBodyGround: false },
+    maul_cyclone_smash: { spinYaw: true, snappy: true, leaping: false, burstJet: { minP: 0.12, maxP: 0.82 }, defaultFistGlow: 0.90, useClashIk: false, wholeBodyGround: false },
+    maul_thunder_drop: { spinYaw: false, snappy: true, leaping: true, burstJet: { minP: 0.0, maxP: 0.74 }, defaultFistGlow: 0.98, useClashIk: false, wholeBodyGround: false },
+    maul_thunder_ult: { spinYaw: false, snappy: true, leaping: false, burstJet: true, defaultFistGlow: 1.0, useClashIk: false, wholeBodyGround: false },
+    wukong_idle: { spinYaw: false, snappy: false, leaping: false, burstJet: false, defaultFistGlow: 'none', useClashIk: false, wholeBodyGround: false },
+    glacier_idle: { spinYaw: false, snappy: false, leaping: false, burstJet: false, defaultFistGlow: 'none', useClashIk: false, wholeBodyGround: false },
+    reaper_idle: { spinYaw: false, snappy: false, leaping: false, burstJet: false, defaultFistGlow: 'none', useClashIk: false, wholeBodyGround: false },
+    raijin_idle: { spinYaw: false, snappy: false, leaping: false, burstJet: false, defaultFistGlow: 'none', useClashIk: false, wholeBodyGround: false },
   };
 
   private static readonly ULT_CHARGE_POSE_META: Readonly<
@@ -3899,6 +5009,10 @@ class MechaRig implements IMechaRig {
     ronin_ult_charge: { spinYaw: false, snappy: false, leaping: false, burstJet: false, defaultFistGlow: 'charge', useClashIk: false, wholeBodyGround: false },
     titan_ult_charge: { spinYaw: false, snappy: false, leaping: false, burstJet: { minP: 0.45, maxP: 1.0 }, defaultFistGlow: 'charge', useClashIk: false, wholeBodyGround: false },
     phantom_ult_charge: { spinYaw: false, snappy: true, leaping: false, burstJet: { minP: 0.68, maxP: 1.0 }, defaultFistGlow: 'charge', useClashIk: false, wholeBodyGround: false },
+    wukong_ult_charge: { spinYaw: false, snappy: false, leaping: true, burstJet: { minP: 0.42, maxP: 1.0 }, defaultFistGlow: 'charge', useClashIk: false, wholeBodyGround: false },
+    glacier_ult_charge: { spinYaw: false, snappy: false, leaping: false, burstJet: { minP: 0.50, maxP: 1.0 }, defaultFistGlow: 'charge', useClashIk: false, wholeBodyGround: false },
+    reaper_ult_charge: { spinYaw: false, snappy: true, leaping: true, burstJet: { minP: 0.55, maxP: 1.0 }, defaultFistGlow: 'charge', useClashIk: false, wholeBodyGround: false },
+    raijin_ult_charge: { spinYaw: false, snappy: false, leaping: false, burstJet: { minP: 0.45, maxP: 1.0 }, defaultFistGlow: 'charge', useClashIk: false, wholeBodyGround: false },
   };
 
   private static getPoseMeta(poseId: InternalPoseId) {
@@ -3938,7 +5052,11 @@ class MechaRig implements IMechaRig {
       poseId === 'valk_ult_charge' ||
       poseId === 'ronin_ult_charge' ||
       poseId === 'titan_ult_charge' ||
-      poseId === 'phantom_ult_charge';
+      poseId === 'phantom_ult_charge' ||
+      poseId === 'wukong_ult_charge' ||
+      poseId === 'glacier_ult_charge' ||
+      poseId === 'reaper_ult_charge' ||
+      poseId === 'raijin_ult_charge';
 
     return {
       poseId,
@@ -4803,6 +5921,142 @@ class MechaRig implements IMechaRig {
         target.rLegZ = -0.26;
         target.rKneeX = 0.94;
         target.rAnkleX = -0.20;
+        break;
+      }
+
+      case 'wukong_ult_charge': {
+        // 齐天大圣经典单脚独立、斜扛如意金箍棒、左手搭凉棚远眺蓄势！（极具黑神话悟空神韵！）
+        const rise = easeInOutQuad(Math.min(1, p / 0.55));
+        const vib = Math.sin(t * 54.0) * (0.012 + p * 0.022);
+        target.pelvisY = THREE.MathUtils.lerp(1.66, 1.96, rise);
+        target.pelvisPitch = 0.06;
+        target.torsoPitch = -0.14 + vib * 0.3;
+        target.torsoYaw = THREE.MathUtils.lerp(-0.48, -0.78, rise);
+        target.torsoRoll = 0.10;
+        target.headPitch = 0.08;
+        target.headYaw = 0.62 * rise;
+        // 右臂扛棍横架肩后，长棍斜贯云天
+        target.rShX = -1.62 + vib;
+        target.rShY = 0.52;
+        target.rShZ = -0.42;
+        target.rElX = -1.35;
+        target.rElY = 0.65;
+        // 左臂屈肘挑指护眉（猴王搭凉棚起手式）
+        target.lShX = -1.52;
+        target.lShY = -0.35;
+        target.lShZ = 0.48;
+        target.lElX = -1.78;
+        target.lElY = -0.55;
+        // 右脚金鸡独立踩云，左膝高提蓄力！
+        target.lLegX = -1.28 * rise - 0.20;
+        target.lLegZ = 0.24;
+        target.lKneeX = 1.95 * rise + 0.35;
+        target.lAnkleX = 0.38;
+        target.rLegX = 0.16;
+        target.rLegZ = -0.12;
+        target.rKneeX = 0.22;
+        target.rAnkleX = -0.28;
+        break;
+      }
+
+      case 'glacier_ult_charge': {
+        // 霜穹枪骑骑士决斗冲锋起手：低重心压鸢盾护胸，螺旋长枪水平夹肋锁死目标！
+        const lock = easeOutExpo(Math.min(1, p / 0.58));
+        const vib = Math.sin(t * 64.0) * (0.014 + p * 0.025);
+        target.pelvisY = THREE.MathUtils.lerp(1.80, 1.48, lock);
+        target.pelvisPitch = 0.24 * lock;
+        target.torsoPitch = 0.16 * lock;
+        target.torsoYaw = -0.82 * lock;
+        target.headPitch = -0.18 * lock;
+        target.headYaw = 0.72 * lock;
+        // 左鸢盾紧贴前胸竖立如城墙
+        target.lShX = -1.08;
+        target.lShY = -0.68;
+        target.lShZ = 0.12;
+        target.lElX = -1.62;
+        target.lElY = -0.42;
+        // 右骑枪深沉拉回肋下蓄能，螺旋钻头对准正前方
+        target.rShX = 0.38 + vib;
+        target.rShY = -0.22;
+        target.rShZ = -0.24;
+        target.rElX = -1.48;
+        target.rElY = 0.12;
+        // 骑士重装大弓步稳扎甲板
+        target.lLegX = -0.84 * lock - 0.20;
+        target.lLegZ = 0.22;
+        target.lKneeX = 1.08 * lock + 0.24;
+        target.lAnkleX = -0.24;
+        target.rLegX = 0.68 * lock + 0.12;
+        target.rLegZ = -0.24;
+        target.rKneeX = 0.36;
+        target.rAnkleX = -0.36;
+        break;
+      }
+
+      case 'reaper_ult_charge': {
+        // 绯冥魔镰幽冥悬浮蓄势：反身侧仰，巨型钩月战镰横举过顶如血月悬空，左爪虚握猎魂！
+        const hover = easeInOutQuad(Math.min(1, p / 0.60));
+        const vib = Math.sin(t * 58.0) * (0.012 + p * 0.020);
+        target.pelvisY = THREE.MathUtils.lerp(1.78, 2.08, hover);
+        target.pelvisPitch = -0.14 * hover;
+        target.torsoPitch = -0.18 * hover;
+        target.torsoYaw = 0.72 * hover;
+        target.torsoRoll = -0.16 * hover;
+        target.headPitch = 0.24 * hover;
+        target.headYaw = -0.60 * hover;
+        // 右臂高举向后斜展巨镰
+        target.rShX = -2.38 + vib;
+        target.rShY = 0.42;
+        target.rShZ = -0.58;
+        target.rElX = -0.48;
+        target.rElY = 0.55;
+        // 左钩爪横探身前张开
+        target.lShX = -1.24;
+        target.lShY = 0.36;
+        target.lShZ = 0.52;
+        target.lElX = -0.56;
+        target.lElY = -0.38;
+        // 死神凌空虚踏双腿垂落
+        target.lLegX = -0.46;
+        target.lLegZ = 0.16;
+        target.lKneeX = 0.88;
+        target.lAnkleX = 0.42;
+        target.rLegX = 0.24;
+        target.rLegZ = -0.18;
+        target.rKneeX = 0.52;
+        target.rAnkleX = 0.46;
+        break;
+      }
+
+      case 'raijin_ult_charge': {
+        // 雷狱金刚怒目擂鼓：双膝外扩相扑四股踏地，双巨型雷锤高举过头相互撞击引爆九霄天雷！
+        const slam = easeOutBack(Math.min(1, p / 0.62));
+        const vib = Math.sin(t * 72.0) * (0.018 + p * 0.032);
+        target.pelvisY = THREE.MathUtils.lerp(1.76, 1.38, slam);
+        target.pelvisPitch = 0.12;
+        target.torsoPitch = -0.22 * slam + vib * 0.4;
+        target.torsoYaw = 0.0;
+        target.headPitch = -0.32 * slam;
+        // 双巨锤高擎于头顶两侧向中撞击蓄电
+        target.rShX = -2.52 + vib;
+        target.rShY = 0.32;
+        target.rShZ = -0.56;
+        target.rElX = -0.78;
+        target.rElY = 0.45;
+        target.lShX = -2.52 - vib;
+        target.lShY = -0.32;
+        target.lShZ = 0.56;
+        target.lElX = -0.78;
+        target.lElY = -0.45;
+        // 金刚力士扎稳马步（双膝大外展）
+        target.lLegX = -0.66;
+        target.lLegZ = 0.48;
+        target.lKneeX = 1.18;
+        target.lAnkleX = -0.42;
+        target.rLegX = -0.66;
+        target.rLegZ = -0.48;
+        target.rKneeX = 1.18;
+        target.rAnkleX = -0.42;
         break;
       }
 
@@ -6006,6 +7260,1203 @@ class MechaRig implements IMechaRig {
           target.rLegX = 0.34;
           target.rKneeX = 0.24;
         }
+        break;
+      }
+
+      // ======================================================================
+      // v8.0 5号机 翠玉行者 (Wukong) — 9 套东方棍法动作原语
+      // ======================================================================
+      case 'staff_poke': {
+        // 点云刺棍：沉腰拉棍蓄势 -> 疾速直刺长棍点破敌阵！
+        const thrust = p < 0.28 ? -easeInOutQuad(p / 0.28) * 0.35 : easeOutExpo((p - 0.28) / 0.42);
+        const rec = p > 0.72 ? (p - 0.72) / 0.28 : 0;
+        const k = THREE.MathUtils.lerp(thrust, 0.2, rec);
+        target.pelvisY = 1.66 - Math.max(0, k) * 0.14;
+        target.pelvisPitch = 0.16 + Math.max(0, k) * 0.18;
+        target.torsoPitch = 0.14 + Math.max(0, k) * 0.14;
+        target.torsoYaw = THREE.MathUtils.lerp(-0.92, 0.78, Math.max(0, k));
+        target.headPitch = -0.14;
+        target.rShX = THREE.MathUtils.lerp(0.45, -1.58, Math.max(0, k));
+        target.rShY = 0.18;
+        target.rShZ = -0.16;
+        target.rElX = THREE.MathUtils.lerp(-1.65, -0.08, Math.max(0, k));
+        target.rElY = 0.24;
+        target.lShX = THREE.MathUtils.lerp(-1.12, -0.96, Math.max(0, k));
+        target.lShY = -0.35;
+        target.lShZ = 0.28;
+        target.lElX = -0.92;
+        target.lLegX = -0.68 - Math.max(0, k) * 0.22;
+        target.lKneeX = 0.92 + Math.max(0, k) * 0.18;
+        target.rLegX = 0.56 + Math.max(0, k) * 0.24;
+        target.rKneeX = 0.28;
+        break;
+      }
+
+      case 'staff_sweep': {
+        // 横扫千军：腰马拧转 200° 宽幅水平横扫长棍！
+        if (p < 0.26) {
+          const w = easeInOutQuad(p / 0.26);
+          target.pelvisY = 1.68;
+          target.torsoYaw = THREE.MathUtils.lerp(-0.38, -1.28, w);
+          target.rShX = -1.24;
+          target.rShY = -0.58 * w;
+          target.rShZ = -0.82 * w;
+          target.rElX = -0.52;
+          target.lShX = -1.10;
+          target.lShZ = 0.45;
+          target.lElX = -1.05;
+        } else {
+          const sw = easeOutExpo(Math.min(1, (p - 0.26) / 0.42));
+          target.pelvisY = 1.62;
+          target.pelvisPitch = 0.16;
+          target.torsoPitch = 0.18;
+          target.torsoYaw = THREE.MathUtils.lerp(-1.28, 1.38, sw);
+          target.torsoRoll = -0.16 * sw;
+          target.rShX = -1.42;
+          target.rShY = THREE.MathUtils.lerp(-0.58, 1.18, sw);
+          target.rShZ = THREE.MathUtils.lerp(-0.82, 0.36, sw);
+          target.rElX = -0.12;
+          target.lShX = -0.64;
+          target.lShZ = 0.78;
+          target.lElX = -0.62;
+          target.lLegX = -0.54;
+          target.lKneeX = 0.74;
+          target.rLegX = 0.48;
+          target.rKneeX = 0.38;
+        }
+        break;
+      }
+
+      case 'staff_pillar_slam': {
+        // 劈山立棍：凌空高举伸长金箍棒蓄满千钧之势 -> 垂直霹雳劈下！
+        if (p < 0.36) {
+          const c = easeInOutQuad(p / 0.36);
+          target.pelvisY = THREE.MathUtils.lerp(1.74, 2.02, c);
+          target.pelvisPitch = -0.22 * c;
+          target.torsoPitch = -0.34 * c;
+          target.torsoYaw = -0.45 * c;
+          target.headPitch = 0.26 * c;
+          target.rShX = THREE.MathUtils.lerp(-0.8, -2.85, c);
+          target.rShZ = -0.24;
+          target.rElX = -0.45;
+          target.lShX = THREE.MathUtils.lerp(-1.0, -2.55, c);
+          target.lShZ = 0.24;
+          target.lElX = -0.55;
+          target.lLegX = -0.58 * c;
+          target.lKneeX = 0.96 * c;
+          target.rLegX = 0.32 * c;
+          target.rKneeX = 0.64 * c;
+        } else {
+          // Fix #6: 校准砸击肩角，金箍棒猛然劈入正前方焦坑核心！
+          const slam = easeOutExpo(Math.min(1, (p - 0.36) / 0.32));
+          target.pelvisY = THREE.MathUtils.lerp(2.02, 1.44, slam);
+          target.pelvisPitch = THREE.MathUtils.lerp(-0.22, 0.42, slam);
+          target.torsoPitch = THREE.MathUtils.lerp(-0.34, 0.34, slam);
+          target.torsoYaw = THREE.MathUtils.lerp(-0.45, 0.38, slam);
+          target.headPitch = -0.34;
+          target.rShX = THREE.MathUtils.lerp(-2.85, -1.32, slam);
+          target.rShZ = -0.10;
+          target.rElX = -0.18;
+          target.lShX = THREE.MathUtils.lerp(-2.55, -0.92, slam);
+          target.lShZ = 0.34;
+          target.lElX = -0.52;
+          target.lLegX = -0.84;
+          target.lKneeX = 1.24;
+          target.rLegX = 0.58;
+          target.rKneeX = 0.46;
+        }
+        break;
+      }
+
+      case 'staff_vault_thrust': {
+        // 筋斗突刺：低伏撑棍滑翔直插敌胸
+        const s = easeOutExpo(Math.min(1, p / 0.45));
+        target.pelvisY = 1.54;
+        target.pelvisPitch = 0.48 * s;
+        target.torsoPitch = 0.26 * s;
+        target.torsoYaw = THREE.MathUtils.lerp(-0.62, 0.54, s);
+        target.headPitch = -0.48 * s;
+        target.rShX = -1.62;
+        target.rShZ = -0.14;
+        target.rElX = -0.06;
+        target.lShX = 0.42;
+        target.lShZ = 0.66;
+        target.lElX = -0.45;
+        target.lLegX = -0.96;
+        target.lKneeX = 1.24;
+        target.rLegX = 0.88;
+        target.rKneeX = 0.24;
+        break;
+      }
+
+      case 'staff_spin_guard': {
+        // 棍花御风：单臂平探高速舞动棍花光盾，沉马步稳守中线！
+        const b = easeOutExpo(Math.min(1, p / 0.25));
+        target.pelvisY = 1.58;
+        target.pelvisPitch = 0.14;
+        target.torsoPitch = 0.10;
+        target.torsoYaw = -0.34;
+        target.rShX = -1.48 * b - 0.2;
+        target.rShY = 0.24;
+        target.rShZ = 0.16;
+        target.rElX = -0.42;
+        target.lShX = -0.88;
+        target.lShZ = 0.62;
+        target.lElX = -1.24;
+        target.lLegX = -0.62;
+        target.lLegZ = 0.28;
+        target.lKneeX = 0.94;
+        target.rLegX = 0.34;
+        target.rLegZ = -0.28;
+        target.rKneeX = 0.56;
+        break;
+      }
+
+      case 'staff_counter_vault': {
+        // 破势挑棍反击：挑开来招顺势腾身反抽！
+        const c = easeOutExpo(Math.min(1, p / 0.42));
+        target.pelvisY = 1.78 + Math.sin(p * Math.PI) * 0.24;
+        target.torsoPitch = THREE.MathUtils.lerp(0.24, -0.18, c);
+        target.torsoYaw = THREE.MathUtils.lerp(-0.98, 1.22, c);
+        target.rShX = THREE.MathUtils.lerp(-0.42, -2.05, c);
+        target.rShY = THREE.MathUtils.lerp(-0.45, 0.96, c);
+        target.rElX = -0.16;
+        target.lShX = -0.82;
+        target.lShZ = 0.72;
+        target.lElX = -0.78;
+        target.lLegX = -0.58;
+        target.lKneeX = 0.82;
+        target.rLegX = 0.44;
+        target.rKneeX = 0.32;
+        break;
+      }
+
+      case 'staff_whirlwind': {
+        // 风火轮棍舞：凌空水平展臂高速回旋横扫（配合 spinYaw 全身 360° 旋风！）
+        target.pelvisY = 1.88;
+        target.pelvisPitch = 0.14;
+        target.torsoPitch = 0.12;
+        target.torsoYaw = 0.38;
+        target.torsoRoll = 0.16;
+        target.rShX = -1.48;
+        target.rShZ = -0.68;
+        target.rElX = -0.10;
+        target.lShX = -1.32;
+        target.lShZ = 0.88;
+        target.lElX = -0.45;
+        target.lLegX = -0.68;
+        target.lKneeX = 1.15;
+        target.rLegX = 0.52;
+        target.rKneeX = 0.84;
+        break;
+      }
+
+      case 'staff_sky_pole': {
+        // 立棍擎天砸：腾跃高空缩身抱棍 -> 垂直轰然重劈停机坪！
+        if (p < 0.48) {
+          const leap = easeInOutQuad(p / 0.48);
+          target.pelvisY = 1.92;
+          target.pelvisPitch = -0.26 * leap;
+          target.torsoPitch = -0.36 * leap;
+          target.headPitch = 0.24 * leap;
+          target.rShX = -2.86 * leap;
+          target.rShZ = -0.22;
+          target.rElX = -0.42;
+          target.lShX = -2.42 * leap;
+          target.lShZ = 0.28;
+          target.lElX = -0.68;
+          target.lLegX = -1.12 * leap;
+          target.lKneeX = 1.65 * leap;
+          target.rLegX = -0.35 * leap;
+          target.rKneeX = 1.18 * leap;
+        } else {
+          const drop = easeOutExpo(Math.min(1, (p - 0.48) / 0.26));
+          target.pelvisY = THREE.MathUtils.lerp(1.92, 1.40, drop);
+          target.pelvisPitch = THREE.MathUtils.lerp(-0.26, 0.44, drop);
+          target.torsoPitch = THREE.MathUtils.lerp(-0.36, 0.34, drop);
+          target.headPitch = -0.36;
+          target.rShX = THREE.MathUtils.lerp(-2.86, -1.36, drop);
+          target.rShZ = -0.08;
+          target.rElX = -0.14;
+          target.lShX = THREE.MathUtils.lerp(-2.42, -0.82, drop);
+          target.lShZ = 0.46;
+          target.lElX = -0.48;
+          target.lLegX = -0.88;
+          target.lKneeX = 1.32;
+          target.rLegX = 0.62;
+          target.rKneeX = 0.44;
+        }
+        break;
+      }
+
+      case 'staff_cataclysm_ult': {
+        // 定海神针终极必杀：飞身擎天举棍（棍体 1.42× 暴涨）-> 裂地重砸 -> 大圣立棍残心收势！
+        if (p < 0.26) {
+          const up = easeInOutQuad(p / 0.26);
+          target.pelvisY = THREE.MathUtils.lerp(1.96, 2.15, up);
+          target.pelvisPitch = -0.28 * up;
+          target.torsoPitch = -0.38 * up;
+          target.torsoYaw = -0.48 * up;
+          target.rShX = -2.92;
+          target.rShZ = -0.18;
+          target.rElX = -0.32;
+          target.lShX = -2.65;
+          target.lShZ = 0.22;
+          target.lElX = -0.44;
+          target.lLegX = -0.96;
+          target.lKneeX = 1.45;
+          target.rLegX = 0.24;
+          target.rKneeX = 0.78;
+        } else if (p < 0.62) {
+          const smash = easeOutExpo(Math.min(1, (p - 0.26) / 0.22));
+          target.pelvisY = THREE.MathUtils.lerp(2.15, 1.40, smash);
+          target.pelvisPitch = THREE.MathUtils.lerp(-0.28, 0.46, smash);
+          target.torsoPitch = THREE.MathUtils.lerp(-0.38, 0.36, smash);
+          target.torsoYaw = THREE.MathUtils.lerp(-0.48, 0.48, smash);
+          target.headPitch = -0.38;
+          target.rShX = THREE.MathUtils.lerp(-2.92, -1.34, smash);
+          target.rShZ = -0.06;
+          target.rElX = -0.12;
+          target.lShX = THREE.MathUtils.lerp(-2.65, -0.78, smash);
+          target.lShZ = 0.48;
+          target.lElX = -0.42;
+          target.lLegX = -0.90;
+          target.lKneeX = 1.36;
+          target.rLegX = 0.64;
+          target.rKneeX = 0.40;
+        } else {
+          // 齐天大圣残心定势：起身侧身扛棍、左手垂展，余韵极佳
+          const z = easeInOutQuad((p - 0.62) / 0.38);
+          target.pelvisY = THREE.MathUtils.lerp(1.32, 1.84, z);
+          target.pelvisPitch = THREE.MathUtils.lerp(0.62, 0.04, z);
+          target.torsoPitch = THREE.MathUtils.lerp(0.48, -0.08, z);
+          target.torsoYaw = THREE.MathUtils.lerp(0.56, 0.78, z);
+          target.headPitch = THREE.MathUtils.lerp(-0.38, 0.04, z);
+          target.rShX = THREE.MathUtils.lerp(-0.36, -1.78, z);
+          target.rShY = THREE.MathUtils.lerp(0, 0.45, z);
+          target.rShZ = THREE.MathUtils.lerp(-0.06, -0.58, z);
+          target.rElX = THREE.MathUtils.lerp(-0.08, -1.12, z);
+          target.lShX = THREE.MathUtils.lerp(-0.52, -0.32, z);
+          target.lShZ = THREE.MathUtils.lerp(0.48, 0.86, z);
+          target.lElX = THREE.MathUtils.lerp(-0.38, -0.42, z);
+          target.lLegX = THREE.MathUtils.lerp(-0.98, -0.44, z);
+          target.lKneeX = THREE.MathUtils.lerp(1.48, 0.58, z);
+          target.rLegX = THREE.MathUtils.lerp(0.72, 0.34, z);
+          target.rKneeX = THREE.MathUtils.lerp(0.42, 0.24, z);
+        }
+        break;
+      }
+
+      // ======================================================================
+      // v8.0 6号机 霜穹枪骑 (Glacier) — 9 套重枪骑士动作原语
+      // ======================================================================
+      case 'lance_jab': {
+        // Fix #7: 寒锋点刺校准 rShX=-1.96，螺旋骑枪笔直水平贯入音爆锥正中！
+        const ext = p < 0.26 ? 0 : easeOutExpo(Math.min(1, (p - 0.26) / 0.36));
+        const rec = p > 0.72 ? (p - 0.72) / 0.28 : 0;
+        const k = THREE.MathUtils.lerp(ext, 0.12, rec);
+        target.pelvisY = 1.72 - k * 0.12;
+        target.pelvisPitch = 0.12 + k * 0.16;
+        target.torsoPitch = 0.12 + k * 0.12;
+        target.torsoYaw = THREE.MathUtils.lerp(-0.78, 0.44, k);
+        target.rShX = THREE.MathUtils.lerp(0.24, -1.96, k);
+        target.rShY = 0.08;
+        target.rShZ = -0.08;
+        target.rElX = THREE.MathUtils.lerp(-1.55, -0.04, k);
+        target.lShX = -1.12;
+        target.lShY = -0.58;
+        target.lShZ = 0.16;
+        target.lElX = -1.52;
+        target.lLegX = -0.66 - k * 0.22;
+        target.lKneeX = 0.88 + k * 0.20;
+        target.rLegX = 0.52 + k * 0.24;
+        target.rKneeX = 0.24;
+        break;
+      }
+
+      case 'lance_upward_sweep': {
+        // 霜翼横挑：低沉斜挑上扬破防！
+        const sw = p < 0.24 ? 0 : easeOutExpo(Math.min(1, (p - 0.24) / 0.44));
+        target.pelvisY = THREE.MathUtils.lerp(1.58, 1.84, sw);
+        target.torsoPitch = THREE.MathUtils.lerp(0.24, -0.16, sw);
+        target.torsoYaw = THREE.MathUtils.lerp(-0.88, 0.94, sw);
+        target.rShX = THREE.MathUtils.lerp(-0.55, -2.28, sw);
+        target.rShY = THREE.MathUtils.lerp(-0.35, 0.86, sw);
+        target.rShZ = THREE.MathUtils.lerp(-0.42, 0.24, sw);
+        target.rElX = -0.14;
+        target.lShX = -0.98;
+        target.lShY = -0.45;
+        target.lElX = -1.48;
+        target.lLegX = -0.52;
+        target.lKneeX = 0.68;
+        target.rLegX = 0.44;
+        target.rKneeX = 0.34;
+        break;
+      }
+
+      case 'lance_drill_pierce': {
+        // Fix #7: 螺旋穿甲钻校准 rShX=-2.08 抵消前倾角，令冰枪笔直水平钻刺！
+        const drill = p < 0.22 ? 0 : easeOutExpo(Math.min(1, (p - 0.22) / 0.32));
+        const vib = p > 0.22 && p < 0.78 ? Math.sin(t * 74.0) * 0.025 : 0;
+        target.pelvisY = 1.52;
+        target.pelvisPitch = 0.28 * drill;
+        target.torsoPitch = 0.20 * drill;
+        target.torsoYaw = THREE.MathUtils.lerp(-0.96, 0.52, drill);
+        target.headPitch = -0.26 * drill;
+        target.rShX = THREE.MathUtils.lerp(0.36, -2.06, drill) + vib;
+        target.rShY = 0.12;
+        target.rShZ = -0.06;
+        target.rElX = THREE.MathUtils.lerp(-1.68, -0.03, drill);
+        target.lShX = -1.22;
+        target.lShY = -0.66;
+        target.lElX = -1.46;
+        target.lLegX = -0.92;
+        target.lKneeX = 1.24;
+        target.rLegX = 0.78;
+        target.rKneeX = 0.26;
+        break;
+      }
+
+      case 'lance_joust_charge': {
+        // 骑枪冲锋：经典中世纪重骑兵平枪突刺姿势！
+        const s = easeOutExpo(Math.min(1, p / 0.40));
+        target.pelvisY = 1.56;
+        target.pelvisPitch = 0.46 * s;
+        target.torsoPitch = 0.22 * s;
+        target.torsoYaw = -0.42;
+        target.headPitch = -0.44 * s;
+        target.rShX = -1.58;
+        target.rShY = 0.08;
+        target.rShZ = -0.08;
+        target.rElX = -0.05;
+        target.lShX = -1.16;
+        target.lShY = -0.68;
+        target.lElX = -1.58;
+        target.lLegX = -0.88;
+        target.lKneeX = 1.12;
+        target.rLegX = 0.86;
+        target.rKneeX = 0.22;
+        break;
+      }
+
+      case 'lance_shield_brace': {
+        // 霜盾壁垒：左臂哥特鸢盾正前封锁，右骑枪斜指前方伺机反刺！
+        target.pelvisY = 1.54;
+        target.pelvisPitch = 0.14;
+        target.torsoPitch = 0.10;
+        target.torsoYaw = -0.58;
+        target.lShX = -1.28;
+        target.lShY = -0.78;
+        target.lShZ = 0.08;
+        target.lElX = -1.54;
+        target.lElY = -0.35;
+        target.rShX = 0.18;
+        target.rShY = 0.18;
+        target.rShZ = -0.22;
+        target.rElX = -1.62;
+        target.lLegX = -0.64;
+        target.lLegZ = 0.26;
+        target.lKneeX = 0.96;
+        target.rLegX = 0.46;
+        target.rLegZ = -0.26;
+        target.rKneeX = 0.48;
+        break;
+      }
+
+      case 'lance_riposte': {
+        // 霜盾弹反直刺：左盾狠掀震开，右枪瞬间雷霆贯刺！
+        const c = easeOutExpo(Math.min(1, p / 0.34));
+        target.pelvisY = 1.62;
+        target.torsoPitch = 0.20;
+        target.torsoYaw = THREE.MathUtils.lerp(-0.85, 0.78, c);
+        target.lShX = -0.92;
+        target.lShZ = 0.82 * c;
+        target.lElX = -0.76;
+        target.rShX = THREE.MathUtils.lerp(0.32, -1.64, c);
+        target.rShY = 0.18;
+        target.rElX = THREE.MathUtils.lerp(-1.58, -0.04, c);
+        target.lLegX = -0.82;
+        target.lKneeX = 1.06;
+        target.rLegX = 0.68;
+        target.rKneeX = 0.28;
+        break;
+      }
+
+      case 'lance_frost_nova': {
+        // 冰棘回旋刺：平展骑枪与鸢盾 360° 极冰旋刺！
+        target.pelvisY = 1.66;
+        target.pelvisPitch = 0.16;
+        target.torsoPitch = 0.14;
+        target.torsoYaw = 0.42;
+        target.rShX = -1.48;
+        target.rShZ = -0.78;
+        target.rElX = -0.08;
+        target.lShX = -1.16;
+        target.lShZ = 0.68;
+        target.lElX = -0.86;
+        target.lLegX = -0.52;
+        target.lKneeX = 0.76;
+        target.rLegX = 0.46;
+        target.rKneeX = 0.62;
+        break;
+      }
+
+      case 'lance_meteor_drop': {
+        // 坠星冰枪落：高跃凌空倒执长枪 -> 化作寒冰流星枪尖朝下垂直俯冲贯地！
+        if (p < 0.46) {
+          const up = easeInOutQuad(p / 0.46);
+          target.pelvisY = 1.92;
+          target.pelvisPitch = -0.22 * up;
+          target.torsoPitch = -0.28 * up;
+          target.rShX = -2.72 * up;
+          target.rShZ = -0.20;
+          target.rElX = -0.46;
+          target.lShX = -1.35 * up;
+          target.lShY = -0.58;
+          target.lElX = -1.42;
+          target.lLegX = -0.96 * up;
+          target.lKneeX = 1.48 * up;
+          target.rLegX = 0.24 * up;
+          target.rKneeX = 0.78 * up;
+        } else {
+          const drop = easeOutExpo(Math.min(1, (p - 0.46) / 0.28));
+          target.pelvisY = THREE.MathUtils.lerp(1.92, 1.38, drop);
+          target.pelvisPitch = THREE.MathUtils.lerp(-0.22, 0.56, drop);
+          target.torsoPitch = THREE.MathUtils.lerp(-0.28, 0.44, drop);
+          target.headPitch = -0.34;
+          target.rShX = THREE.MathUtils.lerp(-2.72, -0.46, drop);
+          target.rShZ = -0.08;
+          target.rElX = -0.06;
+          target.lShX = -1.12;
+          target.lShZ = 0.56;
+          target.lElX = -0.94;
+          target.lLegX = -0.94;
+          target.lKneeX = 1.38;
+          target.rLegX = 0.72;
+          target.rKneeX = 0.44;
+        }
+        break;
+      }
+
+      case 'lance_glacial_ult': {
+        // Fix #7: 永冻贯星终极必杀校准水平冲锋枪尖！
+        if (p < 0.58) {
+          const charge = easeOutExpo(Math.min(1, p / 0.26));
+          target.pelvisY = THREE.MathUtils.lerp(1.48, 1.56, charge);
+          target.pelvisPitch = 0.40 * charge;
+          target.torsoPitch = 0.20 * charge;
+          target.torsoYaw = THREE.MathUtils.lerp(-0.82, 0.42, charge);
+          target.headPitch = -0.44 * charge;
+          target.rShX = THREE.MathUtils.lerp(0.28, -2.14, charge);
+          target.rShY = 0.12;
+          target.rShZ = -0.06;
+          target.rElX = -0.03;
+          target.lShX = -1.18;
+          target.lShY = -0.64;
+          target.lElX = -1.52;
+          target.lLegX = -0.88;
+          target.lKneeX = 1.12;
+          target.rLegX = 0.92;
+          target.rKneeX = 0.20;
+        } else {
+          // 霜穹骑士残心定势：昂首斜压长枪于外侧、左盾横护胸前
+          const z = easeInOutQuad((p - 0.58) / 0.42);
+          target.pelvisY = THREE.MathUtils.lerp(1.56, 1.86, z);
+          target.pelvisPitch = THREE.MathUtils.lerp(0.52, 0.04, z);
+          target.torsoPitch = THREE.MathUtils.lerp(0.24, -0.08, z);
+          target.torsoYaw = THREE.MathUtils.lerp(0.46, 0.68, z);
+          target.headPitch = THREE.MathUtils.lerp(-0.48, 0.02, z);
+          target.rShX = THREE.MathUtils.lerp(-1.62, -0.32, z);
+          target.rShY = THREE.MathUtils.lerp(0.14, -0.25, z);
+          target.rShZ = THREE.MathUtils.lerp(-0.06, -0.86, z);
+          target.rElX = THREE.MathUtils.lerp(-0.04, -0.24, z);
+          target.lShX = THREE.MathUtils.lerp(-1.18, -1.36, z);
+          target.lShY = THREE.MathUtils.lerp(-0.64, -0.82, z);
+          target.lElX = THREE.MathUtils.lerp(-1.52, -1.68, z);
+          target.lLegX = THREE.MathUtils.lerp(-0.88, -0.44, z);
+          target.lKneeX = THREE.MathUtils.lerp(1.12, 0.56, z);
+          target.rLegX = THREE.MathUtils.lerp(0.92, 0.36, z);
+          target.rKneeX = THREE.MathUtils.lerp(0.20, 0.24, z);
+        }
+        break;
+      }
+
+      // ======================================================================
+      // v8.0 7号机 绯冥魔镰 (Reaper) — 9 套死神大镰收割动作原语
+      // ======================================================================
+      case 'scythe_hook_slash': {
+        // 钩魂斜镰：右镰大弧度外摆向内回勾收割！
+        if (p < 0.24) {
+          const w = easeInOutQuad(p / 0.24);
+          target.pelvisY = 1.72;
+          target.torsoYaw = THREE.MathUtils.lerp(-0.38, -1.16, w);
+          target.rShX = -1.18;
+          target.rShY = -0.62 * w;
+          target.rShZ = -0.92 * w;
+          target.rElX = -0.26;
+        } else {
+          const cut = easeOutExpo(Math.min(1, (p - 0.24) / 0.42));
+          target.pelvisY = 1.64;
+          target.pelvisPitch = 0.20;
+          target.torsoPitch = 0.18;
+          target.torsoYaw = THREE.MathUtils.lerp(-1.16, 1.32, cut);
+          target.torsoRoll = -0.18 * cut;
+          target.rShX = -1.36;
+          target.rShY = THREE.MathUtils.lerp(-0.62, 1.24, cut);
+          target.rShZ = THREE.MathUtils.lerp(-0.92, 0.42, cut);
+          target.rElX = -0.16;
+          target.lShX = -0.78;
+          target.lShZ = 0.64;
+          target.lElX = -0.58;
+          target.lLegX = -0.58;
+          target.lKneeX = 0.78;
+          target.rLegX = 0.48;
+          target.rKneeX = 0.36;
+        }
+        break;
+      }
+
+      case 'scythe_reverse_rise': {
+        // 逆刃撩月：矮身低掠反手斜挑上撩，钩刃划出升月绯红弧！
+        const rise = p < 0.22 ? 0 : easeOutExpo(Math.min(1, (p - 0.22) / 0.44));
+        target.pelvisY = THREE.MathUtils.lerp(1.48, 1.88, rise);
+        target.pelvisPitch = THREE.MathUtils.lerp(0.32, -0.14, rise);
+        target.torsoPitch = THREE.MathUtils.lerp(0.28, -0.22, rise);
+        target.torsoYaw = THREE.MathUtils.lerp(0.96, -0.92, rise);
+        target.rShX = THREE.MathUtils.lerp(-0.32, -2.42, rise);
+        target.rShY = THREE.MathUtils.lerp(0.84, -0.56, rise);
+        target.rShZ = THREE.MathUtils.lerp(0.38, -0.68, rise);
+        target.rElX = -0.14;
+        target.lShX = -1.38;
+        target.lShZ = 0.44;
+        target.lElX = -0.34;
+        target.lLegX = -0.52;
+        target.lKneeX = 0.64;
+        target.rLegX = 0.36;
+        target.rKneeX = 0.32;
+        break;
+      }
+
+      case 'scythe_guillotine': {
+        // 断首重镰：凌空扬镰过顶如断头台悬落 -> 势大力沉竖劈收割！
+        if (p < 0.34) {
+          const c = easeInOutQuad(p / 0.34);
+          target.pelvisY = THREE.MathUtils.lerp(1.76, 1.98, c);
+          target.pelvisPitch = -0.24 * c;
+          target.torsoPitch = -0.34 * c;
+          target.torsoYaw = -0.64 * c;
+          target.rShX = THREE.MathUtils.lerp(-0.78, -2.88, c);
+          target.rShZ = -0.34;
+          target.rElX = -0.32;
+          target.lShX = -1.24;
+          target.lShZ = 0.56;
+          target.lElX = -0.42;
+        } else {
+          // Fix #6: 断首重镰向前劈入前方垂直裂隙！
+          const drop = easeOutExpo(Math.min(1, (p - 0.34) / 0.32));
+          target.pelvisY = THREE.MathUtils.lerp(1.98, 1.46, drop);
+          target.pelvisPitch = THREE.MathUtils.lerp(-0.24, 0.42, drop);
+          target.torsoPitch = THREE.MathUtils.lerp(-0.34, 0.34, drop);
+          target.torsoYaw = THREE.MathUtils.lerp(-0.64, 0.72, drop);
+          target.headPitch = -0.32;
+          target.rShX = THREE.MathUtils.lerp(-2.88, -1.32, drop);
+          target.rShY = 0.48 * drop;
+          target.rShZ = 0.22 * drop;
+          target.rElX = -0.14;
+          target.lShX = 0.36;
+          target.lShZ = 0.72;
+          target.lElX = -0.48;
+          target.lLegX = -0.88;
+          target.lKneeX = 1.32;
+          target.rLegX = 0.62;
+          target.rKneeX = 0.40;
+        }
+        break;
+      }
+
+      case 'scythe_reap_dash': {
+        // 鬼影曳镰：极低前倾掠地滑行，大镰拖于身侧准备瞬斩！
+        const d = easeOutExpo(Math.min(1, p / 0.42));
+        target.pelvisY = 1.48;
+        target.pelvisPitch = 0.56 * d;
+        target.torsoPitch = 0.26 * d;
+        target.torsoYaw = THREE.MathUtils.lerp(-0.88, 0.96, d);
+        target.headPitch = -0.52 * d;
+        target.rShX = THREE.MathUtils.lerp(0.68, -1.44, d);
+        target.rShY = THREE.MathUtils.lerp(-0.55, 1.05, d);
+        target.rShZ = -0.45;
+        target.rElX = -0.14;
+        target.lShX = -1.42;
+        target.lShZ = 0.36;
+        target.lElX = -0.24;
+        target.lLegX = -0.94;
+        target.lKneeX = 1.24;
+        target.rLegX = 0.90;
+        target.rKneeX = 0.20;
+        break;
+      }
+
+      case 'scythe_veil_guard': {
+        // 冥翼折影：战镰斜横胸前，背后四根机械蛛足前拢如荆棘牢笼！
+        target.pelvisY = 1.62;
+        target.pelvisPitch = 0.16;
+        target.torsoPitch = 0.18;
+        target.torsoYaw = 0.48;
+        target.rShX = -1.24;
+        target.rShY = 0.68;
+        target.rShZ = 0.24;
+        target.rElX = -1.42;
+        target.lShX = -1.32;
+        target.lShY = -0.56;
+        target.lShZ = -0.18;
+        target.lElX = -1.36;
+        target.lLegX = -0.48;
+        target.lKneeX = 0.74;
+        target.rLegX = 0.36;
+        target.rKneeX = 0.48;
+        break;
+      }
+
+      case 'scythe_reap_counter': {
+        // 断魂反镰：旋身大弧回勾反斩！
+        const c = easeOutExpo(Math.min(1, p / 0.38));
+        target.pelvisY = 1.68;
+        target.torsoPitch = 0.14;
+        target.torsoYaw = THREE.MathUtils.lerp(1.12, -1.28, c);
+        target.rShX = -1.48;
+        target.rShY = THREE.MathUtils.lerp(1.12, -0.88, c);
+        target.rShZ = THREE.MathUtils.lerp(0.45, -0.86, c);
+        target.rElX = -0.10;
+        target.lShX = -1.16;
+        target.lShZ = 0.62;
+        target.lElX = -0.46;
+        target.lLegX = -0.62;
+        target.lKneeX = 0.84;
+        target.rLegX = 0.48;
+        target.rKneeX = 0.34;
+        break;
+      }
+
+      case 'scythe_death_spiral': {
+        // 绯月回旋镰：凌空舒展大镰与左钩爪 360° 死亡圆舞！
+        target.pelvisY = 1.88;
+        target.pelvisPitch = 0.12;
+        target.torsoPitch = 0.14;
+        target.torsoYaw = 0.46;
+        target.torsoRoll = -0.20;
+        target.rShX = -1.44;
+        target.rShZ = -0.96;
+        target.rElX = -0.08;
+        target.lShX = -1.36;
+        target.lShZ = 0.84;
+        target.lElX = -0.22;
+        target.lLegX = -0.64;
+        target.lKneeX = 1.08;
+        target.rLegX = 0.56;
+        target.rKneeX = 0.86;
+        break;
+      }
+
+      case 'scythe_execution_drop': {
+        // 陨镰镇魂坠：腾空如弯月悬顶 -> 垂直斩裂地面！
+        if (p < 0.46) {
+          const up = easeInOutQuad(p / 0.46);
+          target.pelvisY = 1.96;
+          target.pelvisPitch = -0.26 * up;
+          target.torsoPitch = -0.36 * up;
+          target.rShX = -2.88 * up;
+          target.rShZ = -0.36;
+          target.rElX = -0.28;
+          target.lShX = -1.62 * up;
+          target.lShZ = 0.64;
+          target.lElX = -0.44;
+          target.lLegX = -1.04 * up;
+          target.lKneeX = 1.56 * up;
+          target.rLegX = 0.24 * up;
+          target.rKneeX = 0.92 * up;
+        } else {
+          const drop = easeOutExpo(Math.min(1, (p - 0.46) / 0.26));
+          target.pelvisY = THREE.MathUtils.lerp(1.96, 1.36, drop);
+          target.pelvisPitch = THREE.MathUtils.lerp(-0.26, 0.60, drop);
+          target.torsoPitch = THREE.MathUtils.lerp(-0.36, 0.48, drop);
+          target.torsoYaw = 0.64 * drop;
+          target.headPitch = -0.34;
+          target.rShX = THREE.MathUtils.lerp(-2.88, -0.32, drop);
+          target.rShZ = 0.24 * drop;
+          target.rElX = -0.06;
+          target.lShX = 0.52;
+          target.lShZ = 0.72;
+          target.lElX = -0.42;
+          target.lLegX = -0.96;
+          target.lKneeX = 1.44;
+          target.rLegX = 0.70;
+          target.rKneeX = 0.42;
+        }
+        break;
+      }
+
+      case 'scythe_eclipse_ult': {
+        // 绯月断魂终极必杀：死神掠影交错大镰收割 -> 血月悬镰残心归位！
+        if (p < 0.56) {
+          const blitz = easeOutExpo(Math.min(1, p / 0.28));
+          target.pelvisY = THREE.MathUtils.lerp(2.02, 1.56, blitz);
+          target.pelvisPitch = 0.46 * blitz;
+          target.torsoPitch = 0.22 * blitz;
+          target.torsoYaw = THREE.MathUtils.lerp(-0.96, 1.34, blitz);
+          target.headPitch = -0.42 * blitz;
+          target.rShX = THREE.MathUtils.lerp(-2.38, -1.42, blitz);
+          target.rShY = THREE.MathUtils.lerp(-0.42, 1.24, blitz);
+          target.rShZ = THREE.MathUtils.lerp(-0.62, 0.44, blitz);
+          target.rElX = -0.08;
+          target.lShX = -1.46;
+          target.lShY = -0.84 * blitz;
+          target.lShZ = 0.52;
+          target.lElX = -0.18;
+          target.lLegX = -0.86;
+          target.lKneeX = 1.06;
+          target.rLegX = 0.88;
+          target.rKneeX = 0.22;
+        } else {
+          // 绯冥死神残心定势：镰刃斜拖外展、左爪悬颌冷睨
+          const z = easeInOutQuad((p - 0.56) / 0.44);
+          target.pelvisY = THREE.MathUtils.lerp(1.56, 1.86, z);
+          target.pelvisPitch = THREE.MathUtils.lerp(0.46, 0.06, z);
+          target.torsoPitch = THREE.MathUtils.lerp(0.22, -0.08, z);
+          target.torsoYaw = THREE.MathUtils.lerp(1.34, -0.78, z);
+          target.headPitch = THREE.MathUtils.lerp(-0.42, 0.06, z);
+          target.rShX = THREE.MathUtils.lerp(-1.42, -0.24, z);
+          target.rShY = THREE.MathUtils.lerp(1.24, -0.32, z);
+          target.rShZ = THREE.MathUtils.lerp(0.44, -0.94, z);
+          target.rElX = THREE.MathUtils.lerp(-0.08, -0.24, z);
+          target.lShX = THREE.MathUtils.lerp(-1.46, -1.48, z);
+          target.lShY = THREE.MathUtils.lerp(-0.84, -0.72, z);
+          target.lShZ = THREE.MathUtils.lerp(0.52, 0.34, z);
+          target.lElX = THREE.MathUtils.lerp(-0.18, -1.68, z);
+          target.lLegX = THREE.MathUtils.lerp(-0.86, -0.44, z);
+          target.lKneeX = THREE.MathUtils.lerp(1.06, 0.58, z);
+          target.rLegX = THREE.MathUtils.lerp(0.88, 0.36, z);
+          target.rKneeX = THREE.MathUtils.lerp(0.22, 0.24, z);
+        }
+        break;
+      }
+
+      // ======================================================================
+      // v8.0 8号机 雷狱金刚 (Raijin) — 9 套双雷锤金刚力士动作原语
+      // ======================================================================
+      case 'maul_left_hook': {
+        // 左雷碎岳：沉腰蓄力左巨型雷锤大摆抡砸！
+        if (p < 0.28) {
+          const w = easeInOutQuad(p / 0.28);
+          target.pelvisY = 1.62;
+          target.torsoYaw = THREE.MathUtils.lerp(-0.38, 1.04, w);
+          target.lShX = -1.16;
+          target.lShZ = 0.88 * w;
+          target.lElX = -0.58;
+          target.rShX = -0.62;
+          target.rElX = -1.62;
+        } else {
+          const sw = easeOutExpo(Math.min(1, (p - 0.28) / 0.40));
+          target.pelvisY = 1.56;
+          target.pelvisPitch = 0.20;
+          target.torsoPitch = 0.22;
+          target.torsoYaw = THREE.MathUtils.lerp(1.04, -1.18, sw);
+          target.torsoRoll = 0.16 * sw;
+          target.lShX = -1.48;
+          target.lShY = THREE.MathUtils.lerp(0.45, -1.12, sw);
+          target.lShZ = THREE.MathUtils.lerp(0.88, -0.28, sw);
+          target.lElX = -0.18;
+          target.rShX = 0.24;
+          target.rShZ = -0.52;
+          target.rElX = -1.12;
+          target.lLegX = -0.64;
+          target.lLegZ = 0.30;
+          target.lKneeX = 0.96;
+          target.rLegX = 0.42;
+          target.rLegZ = -0.30;
+          target.rKneeX = 0.56;
+        }
+        break;
+      }
+
+      case 'maul_right_cross': {
+        // 右电轰雷：右巨锤高举斜劈重锤轰下！
+        if (p < 0.30) {
+          const w = easeInOutQuad(p / 0.30);
+          target.pelvisY = 1.64;
+          target.torsoPitch = -0.18 * w;
+          target.torsoYaw = THREE.MathUtils.lerp(-0.38, -1.08, w);
+          target.rShX = -2.38 * w - 0.32;
+          target.rShZ = -0.56 * w;
+          target.rElX = -0.62;
+          target.lShX = -0.94;
+          target.lElX = -1.46;
+        } else {
+          const hit = easeOutExpo(Math.min(1, (p - 0.30) / 0.36));
+          target.pelvisY = 1.50;
+          target.pelvisPitch = 0.32 * hit;
+          target.torsoPitch = 0.30 * hit;
+          target.torsoYaw = THREE.MathUtils.lerp(-1.08, 1.02, hit);
+          target.rShX = THREE.MathUtils.lerp(-2.70, -0.54, hit);
+          target.rShY = 0.62 * hit;
+          target.rShZ = THREE.MathUtils.lerp(-0.56, 0.24, hit);
+          target.rElX = -0.16;
+          target.lShX = 0.32;
+          target.lShZ = 0.62;
+          target.lElX = -0.98;
+          target.lLegX = -0.78;
+          target.lLegZ = 0.28;
+          target.lKneeX = 1.12;
+          target.rLegX = 0.54;
+          target.rLegZ = -0.28;
+          target.rKneeX = 0.48;
+        }
+        break;
+      }
+
+      case 'maul_double_clap': {
+        // 双锤合雷震：双巨锤大开双臂蓄满雷电 -> 雷霆万钧向中合击轰爆！
+        if (p < 0.36) {
+          const open = easeInOutQuad(p / 0.36);
+          target.pelvisY = 1.66;
+          target.pelvisPitch = -0.14 * open;
+          target.torsoPitch = -0.26 * open;
+          target.torsoYaw = 0.0;
+          target.rShX = -1.44;
+          target.rShZ = -1.24 * open;
+          target.rElX = -0.32;
+          target.lShX = -1.44;
+          target.lShZ = 1.24 * open;
+          target.lElX = -0.32;
+          target.lLegX = -0.56;
+          target.lLegZ = 0.36;
+          target.lKneeX = 0.92;
+          target.rLegX = -0.56;
+          target.rLegZ = -0.36;
+          target.rKneeX = 0.92;
+        } else {
+          const clap = easeOutExpo(Math.min(1, (p - 0.36) / 0.26));
+          target.pelvisY = THREE.MathUtils.lerp(1.66, 1.38, clap);
+          target.pelvisPitch = THREE.MathUtils.lerp(-0.14, 0.44, clap);
+          target.torsoPitch = THREE.MathUtils.lerp(-0.26, 0.36, clap);
+          target.headPitch = -0.24;
+          target.rShX = -1.48;
+          target.rShY = 0.88 * clap;
+          target.rShZ = THREE.MathUtils.lerp(-1.24, 0.44, clap);
+          target.rElX = -0.28;
+          target.lShX = -1.48;
+          target.lShY = -0.88 * clap;
+          target.lShZ = THREE.MathUtils.lerp(1.24, -0.44, clap);
+          target.lElX = -0.28;
+          target.lLegX = -0.76;
+          target.lLegZ = 0.40;
+          target.lKneeX = 1.24;
+          target.rLegX = -0.76;
+          target.rLegZ = -0.40;
+          target.rKneeX = 1.24;
+        }
+        break;
+      }
+
+      case 'maul_thunder_rush': {
+        // 奔雷双撞：双巨锤前顶如蛮牛犁阵冲撞！
+        const r = easeOutExpo(Math.min(1, p / 0.38));
+        target.pelvisY = 1.48;
+        target.pelvisPitch = 0.44 * r;
+        target.torsoPitch = 0.28 * r;
+        target.torsoYaw = 0.0;
+        target.headPitch = -0.44 * r;
+        target.rShX = -1.44;
+        target.rShY = 0.32;
+        target.rShZ = -0.24;
+        target.rElX = -0.78;
+        target.lShX = -1.44;
+        target.lShY = -0.32;
+        target.lShZ = 0.24;
+        target.lElX = -0.78;
+        target.lLegX = -0.86;
+        target.lKneeX = 1.18;
+        target.rLegX = 0.78;
+        target.rKneeX = 0.34;
+        break;
+      }
+
+      case 'maul_drum_brace': {
+        // 雷鼓护体：双巨锤十字交叉架于胸前，稳如磐石！
+        target.pelvisY = 1.46;
+        target.pelvisPitch = 0.14;
+        target.torsoPitch = 0.12;
+        target.torsoYaw = 0.0;
+        target.rShX = -1.32;
+        target.rShY = 0.64;
+        target.rShZ = 0.28;
+        target.rElX = -1.48;
+        target.lShX = -1.32;
+        target.lShY = -0.64;
+        target.lShZ = -0.28;
+        target.lElX = -1.48;
+        target.lLegX = -0.62;
+        target.lLegZ = 0.42;
+        target.lKneeX = 1.06;
+        target.rLegX = -0.62;
+        target.rLegZ = -0.42;
+        target.rKneeX = 1.06;
+        break;
+      }
+
+      case 'maul_volt_counter': {
+        // 雷霆反震：双巨锤骤然向外猛推爆开高压电弧！
+        const c = easeOutExpo(Math.min(1, p / 0.36));
+        target.pelvisY = THREE.MathUtils.lerp(1.46, 1.72, c);
+        target.torsoPitch = THREE.MathUtils.lerp(0.18, -0.24, c);
+        target.rShX = -1.46;
+        target.rShZ = THREE.MathUtils.lerp(0.28, -1.16, c);
+        target.rElX = THREE.MathUtils.lerp(-1.48, -0.18, c);
+        target.lShX = -1.46;
+        target.lShZ = THREE.MathUtils.lerp(-0.28, 1.16, c);
+        target.lElX = THREE.MathUtils.lerp(-1.48, -0.18, c);
+        target.lLegX = -0.58;
+        target.lLegZ = 0.38;
+        target.lKneeX = 0.92;
+        target.rLegX = -0.58;
+        target.rLegZ = -0.38;
+        target.rKneeX = 0.92;
+        break;
+      }
+
+      case 'maul_cyclone_smash': {
+        // 旋雷双锤舞：双巨锤平展如风车 360° 暴力狂旋！
+        target.pelvisY = 1.58;
+        target.pelvisPitch = 0.16;
+        target.torsoPitch = 0.14;
+        target.torsoYaw = 0.32;
+        target.rShX = -1.48;
+        target.rShZ = -1.12;
+        target.rElX = -0.12;
+        target.lShX = -1.48;
+        target.lShZ = 1.12;
+        target.lElX = -0.12;
+        target.lLegX = -0.54;
+        target.lLegZ = 0.34;
+        target.lKneeX = 0.88;
+        target.rLegX = -0.54;
+        target.rLegZ = -0.34;
+        target.rKneeX = 0.88;
+        break;
+      }
+
+      case 'maul_thunder_drop': {
+        // 天雷轰顶砸：跃起双巨锤合举过顶 -> 势若崩山轰塌大地！
+        if (p < 0.48) {
+          const up = easeInOutQuad(p / 0.48);
+          target.pelvisY = 1.90;
+          target.pelvisPitch = -0.22 * up;
+          target.torsoPitch = -0.34 * up;
+          target.rShX = -2.84 * up;
+          target.rShZ = -0.24;
+          target.rElX = -0.42;
+          target.lShX = -2.84 * up;
+          target.lShZ = 0.24;
+          target.lElX = -0.42;
+          target.lLegX = -0.88 * up;
+          target.lKneeX = 1.42 * up;
+          target.rLegX = -0.88 * up;
+          target.rKneeX = 1.42 * up;
+        } else {
+          // Fix #6: 天雷轰顶双巨锤狠狠砸向正前方雷坑！
+          const drop = easeOutExpo(Math.min(1, (p - 0.48) / 0.26));
+          target.pelvisY = THREE.MathUtils.lerp(1.90, 1.38, drop);
+          target.pelvisPitch = THREE.MathUtils.lerp(-0.22, 0.44, drop);
+          target.torsoPitch = THREE.MathUtils.lerp(-0.34, 0.34, drop);
+          target.headPitch = -0.34;
+          target.rShX = THREE.MathUtils.lerp(-2.84, -1.42, drop);
+          target.rShZ = -0.18;
+          target.rElX = -0.18;
+          target.lShX = THREE.MathUtils.lerp(-2.84, -1.42, drop);
+          target.lShZ = 0.18;
+          target.lElX = -0.18;
+          target.lLegX = -0.82;
+          target.lLegZ = 0.40;
+          target.lKneeX = 1.32;
+          target.rLegX = -0.82;
+          target.rLegZ = -0.40;
+          target.rKneeX = 1.32;
+        }
+        break;
+      }
+
+      case 'maul_thunder_ult': {
+        // 九霄雷狱终极必杀：双巨锤冲锋轰地召唤雷狱牢笼 -> 金刚归势！
+        if (p < 0.28) {
+          const up = easeInOutQuad(p / 0.28);
+          target.pelvisY = THREE.MathUtils.lerp(1.38, 1.88, up);
+          target.pelvisPitch = -0.20 * up;
+          target.torsoPitch = -0.34 * up;
+          target.rShX = -2.86;
+          target.rShZ = -0.32;
+          target.rElX = -0.48;
+          target.lShX = -2.86;
+          target.lShZ = 0.32;
+          target.lElX = -0.48;
+          target.lLegX = -0.78;
+          target.lLegZ = 0.42;
+          target.lKneeX = 1.24;
+          target.rLegX = -0.78;
+          target.rLegZ = -0.42;
+          target.rKneeX = 1.24;
+        } else if (p < 0.62) {
+          // Fix #6: 九霄雷狱终极砸地双雷锤贯入正前方雷池！
+          const smash = easeOutExpo(Math.min(1, (p - 0.28) / 0.22));
+          target.pelvisY = THREE.MathUtils.lerp(1.88, 1.36, smash);
+          target.pelvisPitch = THREE.MathUtils.lerp(-0.20, 0.46, smash);
+          target.torsoPitch = THREE.MathUtils.lerp(-0.34, 0.36, smash);
+          target.headPitch = -0.34;
+          target.rShX = THREE.MathUtils.lerp(-2.86, -1.44, smash);
+          target.rShZ = -0.18;
+          target.rElX = -0.16;
+          target.lShX = THREE.MathUtils.lerp(-2.86, -1.44, smash);
+          target.lShZ = 0.18;
+          target.lElX = -0.16;
+          target.lLegX = -0.84;
+          target.lLegZ = 0.42;
+          target.lKneeX = 1.34;
+          target.rLegX = -0.84;
+          target.rLegZ = -0.42;
+          target.rKneeX = 1.34;
+        } else {
+          // 雷狱金刚残心定势：怒目挺胸、双雷锤大开外展震慑四方！
+          const z = easeInOutQuad((p - 0.62) / 0.38);
+          target.pelvisY = THREE.MathUtils.lerp(1.26, 1.78, z);
+          target.pelvisPitch = THREE.MathUtils.lerp(0.62, -0.04, z);
+          target.torsoPitch = THREE.MathUtils.lerp(0.48, -0.18, z);
+          target.torsoYaw = 0.0;
+          target.headPitch = THREE.MathUtils.lerp(-0.34, -0.12, z);
+          target.rShX = THREE.MathUtils.lerp(-0.36, -1.24, z);
+          target.rShY = THREE.MathUtils.lerp(0, -0.25, z);
+          target.rShZ = THREE.MathUtils.lerp(-0.18, -1.04, z);
+          target.rElX = THREE.MathUtils.lerp(-0.10, -0.42, z);
+          target.lShX = THREE.MathUtils.lerp(-0.36, -1.24, z);
+          target.lShY = THREE.MathUtils.lerp(0, 0.25, z);
+          target.lShZ = THREE.MathUtils.lerp(0.18, 1.04, z);
+          target.lElX = THREE.MathUtils.lerp(-0.10, -0.42, z);
+          target.lLegX = THREE.MathUtils.lerp(-0.92, -0.48, z);
+          target.lLegZ = THREE.MathUtils.lerp(0.44, 0.32, z);
+          target.lKneeX = THREE.MathUtils.lerp(1.46, 0.72, z);
+          target.rLegX = THREE.MathUtils.lerp(-0.92, -0.48, z);
+          target.rLegZ = THREE.MathUtils.lerp(-0.44, -0.32, z);
+          target.rKneeX = THREE.MathUtils.lerp(1.46, 0.72, z);
+        }
+        break;
+      }
+
+      // ======================================================================
+      // Fix #5: 新增 4 机专属武道待机架势（头雕/胸甲/武装 100% 零遮挡、剪影立判！）
+      // ======================================================================
+      case 'wukong_idle': {
+        const b = Math.sin(t * 2.8 + phaseOff);
+        target.pelvisY = 1.80 + b * 0.028;
+        target.pelvisPitch = 0.08;
+        target.torsoPitch = 0.08 + b * 0.014;
+        target.torsoYaw = -0.32;
+        target.headPitch = -0.06;
+        // 右手斜外展持金箍棒，左手虚掌护腰，头冠与玉璧胸甲完全露明
+        target.rShX = -0.42;
+        target.rShY = 0.22;
+        target.rShZ = -0.46;
+        target.rElX = -1.24 + b * 0.04;
+        target.rElY = 0.35;
+        target.lShX = -0.68;
+        target.lShY = -0.16;
+        target.lShZ = 0.32;
+        target.lElX = -1.16 - b * 0.03;
+        target.lLegX = -0.36;
+        target.lLegZ = 0.18;
+        target.lKneeX = 0.52;
+        target.lAnkleX = -0.22;
+        target.rLegX = 0.16;
+        target.rLegZ = -0.18;
+        target.rKneeX = 0.18;
+        target.rAnkleX = -0.34;
+        break;
+      }
+
+      case 'glacier_idle': {
+        const b = Math.sin(t * 2.2 + phaseOff);
+        target.pelvisY = 1.82 + b * 0.022;
+        target.pelvisPitch = 0.06;
+        target.torsoPitch = 0.06 + b * 0.010;
+        target.torsoYaw = -0.28;
+        target.headPitch = -0.04;
+        // 右手外展竖持螺旋骑枪，左臂斜护冰晶鸢盾，骑士大盔与羽冠完全清晰！
+        target.rShX = -0.48;
+        target.rShY = 0.14;
+        target.rShZ = -0.42;
+        target.rElX = -1.48 + b * 0.03;
+        target.lShX = -0.78;
+        target.lShY = -0.32;
+        target.lShZ = 0.26;
+        target.lElX = -1.32 - b * 0.02;
+        target.lLegX = -0.32;
+        target.lLegZ = 0.16;
+        target.lKneeX = 0.46;
+        target.lAnkleX = -0.20;
+        target.rLegX = 0.14;
+        target.rLegZ = -0.16;
+        target.rKneeX = 0.14;
+        target.rAnkleX = -0.32;
+        break;
+      }
+
+      case 'reaper_idle': {
+        const b = Math.sin(t * 2.6 + phaseOff);
+        target.pelvisY = 1.80 + b * 0.030;
+        target.pelvisPitch = 0.10;
+        target.torsoPitch = 0.10 + b * 0.016;
+        target.torsoYaw = -0.36;
+        target.headPitch = -0.04;
+        // 右手斜外展高持死神弯月巨镰，左爪微垂蓄势，兜帽与四蛛翼清晰舒展！
+        target.rShX = -0.52;
+        target.rShY = 0.18;
+        target.rShZ = -0.48;
+        target.rElX = -1.42 + b * 0.04;
+        target.lShX = -0.56;
+        target.lShY = -0.14;
+        target.lShZ = 0.36;
+        target.lElX = -0.88 - b * 0.03;
+        target.lLegX = -0.34;
+        target.lLegZ = 0.16;
+        target.lKneeX = 0.48;
+        target.lAnkleX = -0.22;
+        target.rLegX = 0.16;
+        target.rLegZ = -0.16;
+        target.rKneeX = 0.16;
+        target.rAnkleX = -0.34;
+        break;
+      }
+
+      case 'raijin_idle': {
+        const b = Math.sin(t * 2.3 + phaseOff);
+        target.pelvisY = 1.72 + b * 0.024;
+        target.pelvisPitch = 0.08;
+        target.torsoPitch = 0.06 + b * 0.012;
+        target.torsoYaw = -0.12;
+        target.headPitch = -0.04;
+        // 金刚宽马步，双巨型雷锤低展于身体两侧外扩，鬼角盔与五面雷鼓大轮 100% 通透无遮挡！
+        target.rShX = -0.38;
+        target.rShY = 0.10;
+        target.rShZ = -0.56;
+        target.rElX = -0.88 + b * 0.03;
+        target.lShX = -0.38;
+        target.lShY = -0.10;
+        target.lShZ = 0.56;
+        target.lElX = -0.88 - b * 0.03;
+        target.lLegX = -0.42;
+        target.lLegZ = 0.32;
+        target.lKneeX = 0.72;
+        target.lAnkleX = -0.30;
+        target.rLegX = -0.32;
+        target.rLegZ = -0.32;
+        target.rKneeX = 0.62;
+        target.rAnkleX = -0.30;
         break;
       }
     }
@@ -7483,9 +9934,14 @@ class MechaRig implements IMechaRig {
     const ultimate = state.action === 'ult_active' || recovering;
     const phase = recovering ? 1 : THREE.MathUtils.clamp(state.actionProgress, 0, 1);
     if (ultimate && phase > 0.36) {
+      const idlePoseId = this.def.animProfile.actionOverrides?.idle?.poseId ?? 'idle_stance';
       const idle = this.applyPoseModifier(
-        this.computeTargetPose(state, t, 'idle_stance', 1), 'idle_stance',
-        { amplitude: 1, pelvisYOffset: this.def.animProfile.baseModifier.pelvisYOffset ?? 0, mirror: resolved.mirror },
+        this.computeTargetPose(state, t, idlePoseId, 1), idlePoseId,
+        {
+          amplitude: this.def.animProfile.baseModifier.amplitude ?? 1,
+          pelvisYOffset: this.def.animProfile.baseModifier.pelvisYOffset ?? 0,
+          mirror: resolved.mirror,
+        },
       );
       const recovery = recovering ? THREE.MathUtils.smoothstep(state.actionProgress, 0, 0.96) : 0;
       const releaseAt = resolved.poseId === 'ult_dash' ? 0.36 : resolved.poseId === 'pile_cataclysm_ult' ? 0.72 : 0.59;
@@ -7829,6 +10285,97 @@ class MechaRig implements IMechaRig {
       }
     }
 
+    // v8.0 新增 4 机专属次级动态驱动（零 GC）
+    if (this.nimbusRingGroup) {
+      const spinRate =
+        pid === 'wukong_ult_charge' || pid === 'staff_cataclysm_ult'
+          ? 2.8
+          : pid === 'staff_whirlwind' || pid === 'staff_spin_guard'
+            ? 4.2
+            : 0.45;
+      this.nimbusRingGroup.rotation.z += spinRate * dt;
+    }
+
+    if (this.staffGroup && this.staffExtendGroup) {
+      const spinning = pid === 'staff_spin_guard' || pid === 'staff_whirlwind';
+      if (spinning) {
+        this.curStaffSpin += 18.0 * dt;
+      } else {
+        this.curStaffSpin = damp(this.curStaffSpin, 0, 14, dt);
+      }
+      const targetExt =
+        pid === 'staff_cataclysm_ult'
+          ? 1.42
+          : pid === 'staff_sky_pole' || pid === 'staff_pillar_slam' || pid === 'wukong_ult_charge'
+            ? 1.24
+            : 1.0;
+      this.curStaffScale = damp(this.curStaffScale, targetExt, 16, dt);
+      this.staffGroup.rotation.set(0.18 + this.curStaffSpin, 0.0, -0.22);
+      this.staffExtendGroup.scale.set(1, this.curStaffScale, 1);
+    }
+
+    if (this.lanceDrillGroup) {
+      const drilling =
+        pid === 'lance_drill_pierce' ||
+        pid === 'lance_glacial_ult' ||
+        pid === 'glacier_ult_charge' ||
+        pid === 'lance_joust_charge';
+      if (drilling) {
+        this.curLanceSpin += (pid === 'lance_glacial_ult' ? 24.0 : 16.0) * dt;
+      }
+      this.lanceDrillGroup.rotation.y = this.curLanceSpin;
+    }
+
+    if (this.cryoPrismGroups.length > 0) {
+      const flare =
+        pid === 'glacier_ult_charge' || pid === 'lance_glacial_ult' || pid === 'lance_frost_nova'
+          ? 0.24
+          : Math.sin(t * 2.2) * 0.025;
+      for (let i = 0; i < this.cryoPrismGroups.length; i++) {
+        const sign = i === 0 ? 0 : i % 2 === 1 ? 1 : -1;
+        this.cryoPrismGroups[i].rotation.x = -0.24 - flare * (i === 0 ? 1.1 : 0.8);
+        if (sign !== 0) {
+          const baseZ = i <= 2 ? 0.44 : 0.92;
+          this.cryoPrismGroups[i].rotation.z = -sign * (baseZ + flare * 0.5);
+        }
+      }
+    }
+
+    if (this.arachnidLimbGroups.length > 0) {
+      let targetFlare = Math.sin(t * 2.5) * 0.06;
+      if (pid === 'scythe_veil_guard') {
+        targetFlare = -0.52;
+      } else if (
+        pid === 'reaper_ult_charge' ||
+        pid === 'scythe_eclipse_ult' ||
+        pid === 'scythe_death_spiral' ||
+        pid === 'scythe_guillotine'
+      ) {
+        targetFlare = 0.46;
+      }
+      this.curArachnidFlare = damp(this.curArachnidFlare, targetFlare, 14, dt);
+      for (let i = 0; i < this.arachnidLimbGroups.length; i++) {
+        const sideSign = i % 2 === 0 ? -1 : 1;
+        const basePitch = i < 2 ? -0.22 : 0.16;
+        this.arachnidLimbGroups[i].rotation.set(
+          basePitch + Math.sin(t * 3.1 + i * 1.4) * 0.05,
+          sideSign * (-0.28 + this.curArachnidFlare),
+          sideSign * this.curArachnidFlare * 0.35,
+        );
+      }
+    }
+
+    if (this.raijinWheelGroup) {
+      const wheelRate =
+        pid === 'raijin_ult_charge' || pid === 'maul_thunder_ult'
+          ? 5.2
+          : pid === 'maul_cyclone_smash' || pid === 'maul_thunder_drop'
+            ? 3.4
+            : 0.55;
+      this.curDrumWheelAngle += wheelRate * dt;
+      this.raijinWheelGroup.rotation.z = this.curDrumWheelAngle;
+    }
+
     // 3. 极度克制微喷口尾焰：严格由 POSE_PRIMITIVE_META.burstJet 驱动（硬帽 <= 1.38）
     const isAirBurst = airH > 0.35 || state.position.y > 0.55;
     const poseBurstJet =
@@ -7953,6 +10500,11 @@ class MechaRig implements IMechaRig {
     this.curBladeDrawZ = 0;
     this.curBunkerExt = 0;
     this.curClawSpread = 0;
+    this.curStaffSpin = 0;
+    this.curStaffScale = 1.0;
+    this.curLanceSpin = 0;
+    this.curArachnidFlare = 0;
+    this.curDrumWheelAngle = 0;
 
     if (this.wingLeftGroup && this.wingRightGroup) {
       const baseSweep = this.def.assembly.spineStyle === 'thruster_fins' ? 0.34 : 0.52;

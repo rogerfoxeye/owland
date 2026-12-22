@@ -198,6 +198,102 @@ function createMechaEmblemSvg(style: MechaEmblemStyle): SVGSVGElement {
       );
       break;
     }
+    case 'jade_crown': {
+      // 齐天双翎祥云环与如意金箍棍徽记
+      svg.append(
+        createSvgEl('circle', {
+          cx: '24',
+          cy: '24',
+          r: '16',
+          fill: 'none',
+          stroke: 'currentColor',
+          'stroke-width': '2.6',
+          'stroke-dasharray': '18 6',
+        }),
+        createSvgEl('path', {
+          d: 'M18 16 C12 8, 6 9, 5 18 C9 14, 13 15, 16 20 Z M30 16 C36 8, 42 9, 43 18 C39 14, 35 15, 32 20 Z',
+          fill: 'currentColor',
+          opacity: '0.94',
+        }),
+        createSvgEl('polygon', {
+          points: '8,36 37,7 41,11 12,40',
+          fill: '#ffffff',
+        }),
+        createSvgEl('circle', {
+          cx: '24',
+          cy: '24',
+          r: '4',
+          fill: 'currentColor',
+        }),
+      );
+      break;
+    }
+    case 'frost_lance': {
+      // 霜穹六芒冰晶与螺旋骑枪徽记
+      svg.append(
+        createSvgEl('polygon', {
+          points: '24,3 31,15 44,24 31,33 24,45 17,33 4,24 17,15',
+          fill: 'currentColor',
+          opacity: '0.24',
+          stroke: 'currentColor',
+          'stroke-width': '2.2',
+        }),
+        createSvgEl('polygon', {
+          points: '24,4 28,28 24,44 20,28',
+          fill: '#ffffff',
+        }),
+        createSvgEl('polygon', {
+          points: '12,26 36,26 32,31 16,31',
+          fill: 'currentColor',
+          opacity: '0.95',
+        }),
+      );
+      break;
+    }
+    case 'crimson_scythe': {
+      // 绯冥血月钩镰与蛛翼徽记
+      svg.append(
+        createSvgEl('path', {
+          d: 'M10 10 C24 3, 41 11, 41 26 C35 16, 23 13, 12 18 Z',
+          fill: '#ffffff',
+        }),
+        createSvgEl('path', {
+          d: 'M12 14 L22 43 L26 42 L17 15 Z',
+          fill: 'currentColor',
+          opacity: '0.94',
+        }),
+        createSvgEl('path', {
+          d: 'M6 25 L16 29 L9 36 M42 32 L30 31 L36 41',
+          fill: 'none',
+          stroke: 'currentColor',
+          'stroke-width': '2.4',
+        }),
+      );
+      break;
+    }
+    case 'thunder_drum': {
+      // 雷狱五连雷鼓环与双电弧徽记
+      svg.append(
+        createSvgEl('circle', {
+          cx: '24',
+          cy: '24',
+          r: '15.5',
+          fill: 'none',
+          stroke: 'currentColor',
+          'stroke-width': '2.4',
+        }),
+        createSvgEl('circle', { cx: '24', cy: '7', r: '3.6', fill: 'currentColor' }),
+        createSvgEl('circle', { cx: '39', cy: '18', r: '3.6', fill: 'currentColor' }),
+        createSvgEl('circle', { cx: '34', cy: '36', r: '3.6', fill: 'currentColor' }),
+        createSvgEl('circle', { cx: '14', cy: '36', r: '3.6', fill: 'currentColor' }),
+        createSvgEl('circle', { cx: '9', cy: '18', r: '3.6', fill: 'currentColor' }),
+        createSvgEl('polygon', {
+          points: '26,11 16,25 23,25 21,37 32,22 25,22',
+          fill: '#ffffff',
+        }),
+      );
+      break;
+    }
     case 'hex_core':
     default: {
       // 通用六边形核心纹章
@@ -455,6 +551,10 @@ export class HudOverlay {
       'crescent_blade',
       'hex_reactor',
       'twin_rift',
+      'jade_crown',
+      'frost_lance',
+      'crimson_scythe',
+      'thunder_drum',
       'hex_core',
     ];
     for (const style of emblemStyles) {

@@ -37,7 +37,11 @@
       },
       "featuredMechaIds": [
         "titan",
-        "phantom"
+        "phantom",
+        "wukong",
+        "glacier",
+        "reaper",
+        "raijin"
       ],
       "featuredRateUpShare": 0.6,
       "entries": [
@@ -47,7 +51,7 @@
           "refId": "titan",
           "name": "赤铸泰坦",
           "rarity": "SSR",
-          "weight": 35,
+          "weight": 15,
           "amount": 1
         },
         {
@@ -56,7 +60,43 @@
           "refId": "phantom",
           "name": "苍刃幻影",
           "rarity": "SSR",
-          "weight": 35,
+          "weight": 15,
+          "amount": 1
+        },
+        {
+          "id": "mecha_wukong",
+          "itemType": "mecha",
+          "refId": "wukong",
+          "name": "翠玉行者",
+          "rarity": "SSR",
+          "weight": 15,
+          "amount": 1
+        },
+        {
+          "id": "mecha_glacier",
+          "itemType": "mecha",
+          "refId": "glacier",
+          "name": "霜穹枪骑",
+          "rarity": "SSR",
+          "weight": 15,
+          "amount": 1
+        },
+        {
+          "id": "mecha_reaper",
+          "itemType": "mecha",
+          "refId": "reaper",
+          "name": "绯冥魔镰",
+          "rarity": "SSR",
+          "weight": 15,
+          "amount": 1
+        },
+        {
+          "id": "mecha_raijin",
+          "itemType": "mecha",
+          "refId": "raijin",
+          "name": "雷狱金刚",
+          "rarity": "SSR",
+          "weight": 15,
           "amount": 1
         },
         {
@@ -65,7 +105,7 @@
           "refId": "ronin",
           "name": "黑金暗影",
           "rarity": "SSR",
-          "weight": 15,
+          "weight": 5,
           "amount": 1
         },
         {
@@ -74,7 +114,7 @@
           "refId": "chip_ssr_singularity_core",
           "name": "SSR 奇点核心芯片",
           "rarity": "SSR",
-          "weight": 15,
+          "weight": 5,
           "amount": 1
         },
         {
@@ -294,6 +334,151 @@
         },
         {
           "id": "pack_r_credits_up",
+          "itemType": "credits",
+          "refId": "credits",
+          "name": "信用点补给包",
+          "rarity": "R",
+          "weight": 20,
+          "amount": 300
+        }
+      ]
+    },
+    {
+      "id": "mythic_up_four_kings",
+      "name": "神铸限定 · 四极战神",
+      "subtitle": "翠玉行者/霜穹枪骑/绯冥魔镰/雷狱金刚 UP · 40 抽必出 SSR",
+      "active": true,
+      "ticketCost": 1,
+      "crystalCost": 160,
+      "pity": {
+        "srGuaranteeInterval": 10,
+        "ssrSoftPityStart": 30,
+        "ssrSoftPityStepRate": 0.08,
+        "ssrHardPity": 40
+      },
+      "rates": {
+        "SSR": 0.025,
+        "SR": 0.155,
+        "R": 0.82
+      },
+      "featuredMechaIds": [
+        "wukong",
+        "glacier",
+        "reaper",
+        "raijin"
+      ],
+      "featuredRateUpShare": 0.8,
+      "entries": [
+        {
+          "id": "mecha_wukong_up",
+          "itemType": "mecha",
+          "refId": "wukong",
+          "name": "翠玉行者",
+          "rarity": "SSR",
+          "weight": 23,
+          "amount": 1
+        },
+        {
+          "id": "mecha_glacier_up",
+          "itemType": "mecha",
+          "refId": "glacier",
+          "name": "霜穹枪骑",
+          "rarity": "SSR",
+          "weight": 23,
+          "amount": 1
+        },
+        {
+          "id": "mecha_reaper_up",
+          "itemType": "mecha",
+          "refId": "reaper",
+          "name": "绯冥魔镰",
+          "rarity": "SSR",
+          "weight": 23,
+          "amount": 1
+        },
+        {
+          "id": "mecha_raijin_up",
+          "itemType": "mecha",
+          "refId": "raijin",
+          "name": "雷狱金刚",
+          "rarity": "SSR",
+          "weight": 23,
+          "amount": 1
+        },
+        {
+          "id": "chip_ssr_singularity_myth",
+          "itemType": "chip",
+          "refId": "chip_ssr_singularity_core",
+          "name": "SSR 奇点核心芯片",
+          "rarity": "SSR",
+          "weight": 8,
+          "amount": 1
+        },
+        {
+          "id": "mecha_ronin_myth_sr",
+          "itemType": "mecha",
+          "refId": "ronin",
+          "name": "黑金暗影",
+          "rarity": "SR",
+          "weight": 25,
+          "amount": 1
+        },
+        {
+          "id": "mecha_valkyrie_myth_sr",
+          "itemType": "mecha",
+          "refId": "valkyrie",
+          "name": "珍珠女武神",
+          "rarity": "SR",
+          "weight": 25,
+          "amount": 1
+        },
+        {
+          "id": "chip_sr_aegis_myth",
+          "itemType": "chip",
+          "refId": "chip_sr_aegis_core",
+          "name": "SR 苍穹壁垒芯片",
+          "rarity": "SR",
+          "weight": 25,
+          "amount": 1
+        },
+        {
+          "id": "chip_sr_overclock_myth",
+          "itemType": "chip",
+          "refId": "chip_sr_overclock_edge",
+          "name": "SR 极光过载芯片",
+          "rarity": "SR",
+          "weight": 25,
+          "amount": 1
+        },
+        {
+          "id": "chip_r_hull_myth",
+          "itemType": "chip",
+          "refId": "chip_r_titanium_plate",
+          "name": "R 钛钢装甲芯片",
+          "rarity": "R",
+          "weight": 25,
+          "amount": 1
+        },
+        {
+          "id": "chip_r_striker_myth",
+          "itemType": "chip",
+          "refId": "chip_r_pulse_coil",
+          "name": "R 脉冲线圈芯片",
+          "rarity": "R",
+          "weight": 25,
+          "amount": 1
+        },
+        {
+          "id": "pack_r_alloy_myth",
+          "itemType": "alloy",
+          "refId": "alloy",
+          "name": "强化合金补给",
+          "rarity": "R",
+          "weight": 30,
+          "amount": 16
+        },
+        {
+          "id": "pack_r_credits_myth",
           "itemType": "credits",
           "refId": "credits",
           "name": "信用点补给包",

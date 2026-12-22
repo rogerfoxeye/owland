@@ -423,6 +423,13 @@
   pointer-events: auto;
 }
 
+.hub-roster-strip {
+  max-height: min(56vh, 430px);
+  overflow-y: auto;
+  padding-right: 2px;
+  scrollbar-width: thin;
+}
+
 .hub-nav-item {
   display: flex;
   align-items: center;
@@ -4260,10 +4267,11 @@ body.hub-quiz-active .hub-portrait-guard {
   .hub-hero-emblem-card { width: 44px; height: 44px; }
   .hub-hero-emblem-card .hub-mecha-emblem { width: 30px; height: 30px; }
   .hub-hero-cta { min-height: 44px; font-size: 14px; }
-  .hub-roster-card { width: calc(50% - 2px); padding: 3px; justify-content: center; }
+  .hub-roster-strip { max-height: 82px; gap: 3px; }
+  .hub-roster-card { width: calc(25% - 3px); min-height: 32px; padding: 2px; justify-content: center; }
   .hub-roster-card .hub-roster-meta,
   .hub-roster-card > .hub-icon { display: none; }
-  .hub-roster-card .hub-mecha-emblem { width: 28px; height: 28px; }
+  .hub-roster-card .hub-mecha-emblem { width: 22px; height: 22px; }
 
   .hub-panel-header { padding: 4px 10px; }
   .hub-panel-header .hub-panel-subtitle { display: none; }
