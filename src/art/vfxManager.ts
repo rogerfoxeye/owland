@@ -3830,10 +3830,13 @@ class CraterSpikePool {
           vSeed = aSeed;
 
           vec4 worldPos = instanceMatrix * vec4(position, 1.0);
-          vec3 wn = mat3(instanceMatrix) * normal;
+          // Correct for non-uniform growth. Inactive instances have zero scale.
+          mat3 basis = mat3(instanceMatrix);
+          vec3 scaleSq = vec3(dot(basis[0], basis[0]), dot(basis[1], basis[1]), dot(basis[2], basis[2]));
+          vec3 wn = basis * (normal / max(scaleSq, vec3(1e-6)));
           vWorldNormal = length(wn) > 1e-5 ? normalize(wn) : vec3(0.0, 1.0, 0.0);
           vec4 mvPos = modelViewMatrix * worldPos;
-          vec3 vd = -mvPos.xyz;
+          vec3 vd = cameraPosition - worldPos.xyz;
           vViewDir = length(vd) > 1e-5 ? normalize(vd) : vec3(0.0, 0.0, 1.0);
           gl_Position = projectionMatrix * mvPos;
         }
@@ -3878,15 +3881,15 @@ class CraterSpikePool {
 
         void main() {
           vec3 N = length(vWorldNormal) > 1e-5 ? normalize(vWorldNormal) : vec3(0.0, 1.0, 0.0);
-          // 80%+ 深哑光焦黑玄武岩 (#141218 ~ #241d22)，强棱面明暗 + 极克制冷钢背光
-          float keyLit = clamp(dot(N, normalize(vec3(0.46, 0.80, 0.36))) * 0.5 + 0.5, 0.0, 1.0);
-          float rimLit = pow(max(1.0 - clamp(N.y, 0.0, 1.0), 0.0001), 2.6) * 0.055;
-          vec3 obsidian = mix(vec3(0.009, 0.007, 0.013), vec3(0.026, 0.019, 0.024), keyLit) + vec3(0.04, 0.055, 0.08) * rimLit;
+          float keyLit = max(dot(N, normalize(vec3(0.46, 0.80, 0.36))), 0.0);
+          float rimLit = pow(1.0 - clamp(dot(N, normalize(vViewDir)), 0.0, 1.0), 3.0);
+          vec3 obsidian = mix(vec3(0.012, 0.009, 0.016), vec3(0.10, 0.082, 0.076), keyLit);
+          obsidian += vec3(0.065, 0.087, 0.12) * rimLit;
 
           // 域扭曲 3D fBM 脊线发丝熔岩裂缝（零圆点波纹，仅 razor-thin 裂缝透出深猩红→炽琥珀）
-          vec3 np = vLocalPos * vec3(4.2, 5.8, 4.2) + vec3(vSeed * 3.1, -vSeed * 1.7, vSeed * 2.3);
+          vec3 np = vLocalPos * vec3(2.1, 3.5, 2.1) + vec3(vSeed * 3.1, -vSeed * 1.7, vSeed * 2.3);
           vec3 warp = vec3(fbm3(np), fbm3(np + 5.2), fbm3(np + 11.4)) - 0.5;
-          float fn = fbm3(np * 1.45 + warp * 1.65);
+          float fn = fbm3(np * 1.45 + warp * 0.75);
           float ridge = 1.0 - abs(fn * 2.0 - 1.0);
           float thinVein = smoothstep(0.90, 0.985, ridge);
           float veinCore = smoothstep(0.952, 0.995, ridge);
@@ -3896,7 +3899,7 @@ class CraterSpikePool {
           vec3 fieryAmber = vec3(1.42, 0.34, 0.016);
           vec3 magmaCol = mix(deepCrimson, fieryAmber, veinCore);
 
-          vec3 col = obsidian + magmaCol * (thinVein * 1.05 + rootFissure) * vHeat;
+          vec3 col = obsidian + magmaCol * (thinVein * 0.98 + rootFissure + 0.28 * exp(-4.0 * max(vLocalPos.y, 0.0))) * vHeat;
           col = min(col, vec3(1.52));
           gl_FragColor = vec4(col, 1.0);
         }
@@ -3935,35 +3938,29 @@ class CraterSpikePool {
   }
 
   private createBasaltSpireGeo(): THREE.BufferGeometry {
-    // 粗犷锯齿断折玄武岩岩柱簇 (底面贴 y=0，断折碎顶 y=1.0) + 2 根高低错落侧岩齿
-    const main = new THREE.ConeGeometry(0.54, 1.0, 6, 5, false);
-    main.translate(0, 0.5, 0);
-    const mp = main.attributes.position as THREE.BufferAttribute;
-    for (let i = 0; i < mp.count; i++) {
-      const x = mp.getX(i);
-      const y = mp.getY(i);
-      const z = mp.getZ(i);
-      const ang = Math.atan2(z, x);
-      const stepTier = Math.floor(y * 5.0);
-      const crag = 0.76 + 0.36 * Math.abs(Math.sin(ang * 3.0 + stepTier * 1.35)) + (stepTier % 2 === 0 ? 0.08 : -0.06);
-      const skewX = y * 0.14 + Math.sin(y * 7.5 + ang) * 0.05;
-      const skewZ = -y * 0.08 + Math.cos(y * 6.2 - ang) * 0.04;
-      mp.setXYZ(i, x * crag + skewX, y > 0.94 ? y - 0.04 * Math.abs(Math.sin(ang * 2.0)) : y, z * crag + skewZ);
-    }
-
-    const toothA = new THREE.ConeGeometry(0.28, 0.58, 5, 2, false);
-    toothA.translate(0, 0.29, 0);
-    toothA.rotateZ(-0.36);
-    toothA.rotateY(0.55);
-    toothA.translate(0.28, 0, 0.14);
-
-    const toothB = new THREE.ConeGeometry(0.22, 0.42, 5, 1, false);
-    toothB.translate(0, 0.21, 0);
-    toothB.rotateZ(0.42);
-    toothB.rotateY(-1.2);
-    toothB.translate(-0.24, 0, -0.16);
-
-    return mergeSimpleGeometries([main, toothA, toothB]);
+    // Closed fractured columns. Transform cap and side vertices identically.
+    const column = (radius: number, height: number, seed: number) => {
+      const rock = new THREE.CylinderGeometry(radius * 0.59, radius, height, 8, 4);
+      rock.translate(0, height * 0.5, 0);
+      const pos = rock.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i);
+        const z = pos.getZ(i);
+        const y = pos.getY(i) / height;
+        const a = Math.atan2(z, x);
+        const fracture = 1 + 0.14 * Math.sin(3 * a + seed) + 0.09 * Math.cos(y * 15 + a * 2);
+        const bevel = y * y * (x * 0.25 + z * 0.18) / radius;
+        pos.setXYZ(i, x * fracture + y * radius * 0.19,
+          height * (y * 0.91 + bevel), z * fracture + radius * 0.09 * Math.sin(y * 5));
+      }
+      return rock;
+    };
+    const core = column(0.60, 1, 0);
+    const left = column(0.33, 0.57, 1.8).rotateZ(-0.31).translate(0.38, -0.05, 0.12);
+    const right = column(0.30, 0.42, 4.2).rotateX(-0.34).translate(-0.29, -0.03, -0.30);
+    const cluster = mergeSimpleGeometries([core, left, right]);
+    cluster.computeVertexNormals();
+    return cluster;
   }
 
   public spawn(params: {
@@ -6877,7 +6874,7 @@ export class VfxManager implements IVfxManager {
           duration: dur,
           realTime: true,
         });
-        const spikeCount = 9;
+        const spikeCount = 7;
         for (let i = 0; i < spikeCount; i++) {
           const frac = i / (spikeCount - 1) - 0.5;
           const ang = yaw + Math.PI + frac * THREE.MathUtils.degToRad(230);
@@ -6887,7 +6884,7 @@ export class VfxManager implements IVfxManager {
             px: pos.x + Math.sin(ang) * dist,
             pz: pos.z + Math.cos(ang) * dist,
             radiusXZ: 0.52 + centerBias * 0.24,
-            height: 1.55 + centerBias * 1.35,
+            height: 0.44 + centerBias * 0.86,
             tiltAngle: 0.26 + (i % 3) * 0.08,
             yaw: ang,
             colorHex: 0xff3b30,
@@ -7528,7 +7525,7 @@ export class VfxManager implements IVfxManager {
             px: tx + Math.sin(ang) * dist,
             pz: tz + Math.cos(ang) * dist,
             radiusXZ: (0.46 + (i % 2) * 0.14) * s,
-            height: (1.95 + (i % 3) * 0.48) * s,
+            height: (0.76 + (i % 3) * 0.25) * s,
             tiltAngle: THREE.MathUtils.degToRad(24 + (i % 3) * 9),
             yaw: ang, colorHex, duration: 0.92, delay: i * 0.02,
           });
@@ -7588,7 +7585,7 @@ export class VfxManager implements IVfxManager {
           this.craterSpikePool.spawn({
             px: tx + Math.sin(ang) * 1.15 * s,
             pz: tz + Math.cos(ang) * 1.15 * s,
-            radiusXZ: 0.62 * s, height: (2.85 + (i % 2) * 0.90) * s,
+            radiusXZ: 0.62 * s, height: (0.92 + (i % 2) * 0.48) * s,
             tiltAngle: THREE.MathUtils.degToRad(22 + (i % 2) * 12),
             yaw: ang, colorHex, duration: 1.08,
           });
@@ -7598,7 +7595,7 @@ export class VfxManager implements IVfxManager {
           this.craterSpikePool.spawn({
             px: tx + Math.sin(ang) * 2.55 * s,
             pz: tz + Math.cos(ang) * 2.55 * s,
-            radiusXZ: 0.50 * s, height: (1.85 + (i % 2) * 0.75) * s,
+            radiusXZ: 0.50 * s, height: (0.67 + (i % 2) * 0.36) * s,
             tiltAngle: THREE.MathUtils.degToRad(36 + (i % 3) * 8),
             yaw: ang, colorHex, duration: 0.98, delay: 0.055,
           });
@@ -7613,46 +7610,23 @@ export class VfxManager implements IVfxManager {
       }
 
       case 'ult_molten_quake': {
-        // 14 根双环巍峨熔岩尖刺 + 中空垂直排气柱环 + 低空星盘热环（零过曝白球！）
-        for (let i = 0; i < 6; i++) {
-          const ang = (i / 6) * Math.PI * 2 + yaw;
+        // A low outward fracture wave leaves both torsos and the recovery visible.
+        for (let i = 0; i < 9; i++) {
+          const ang = (i / 9) * Math.PI * 2 + yaw + 0.14 * Math.sin(i * 4.5);
+          const dist = (1.65 + (i % 3) * 0.58) * s;
           this.craterSpikePool.spawn({
-            px: tx + Math.sin(ang) * 1.65 * s,
-            pz: tz + Math.cos(ang) * 1.65 * s,
-            radiusXZ: 0.74 * s, height: (3.85 + (i % 2) * 1.35) * s,
-            tiltAngle: THREE.MathUtils.degToRad(22 + (i % 2) * 11),
-            yaw: ang, colorHex, duration: 1.24,
+            px: tx + Math.sin(ang) * dist,
+            pz: tz + Math.cos(ang) * dist,
+            radiusXZ: (0.49 + (i % 2) * 0.18) * s,
+            height: (1.26 - (i % 3) * 0.26) * s,
+            tiltAngle: THREE.MathUtils.degToRad(24 + (i % 3) * 9),
+            yaw: ang, colorHex, duration: 0.66, delay: (i % 3) * 0.052,
           });
         }
-        for (let i = 0; i < 8; i++) {
-          const ang = (i / 8) * Math.PI * 2 + yaw + 0.25;
-          this.craterSpikePool.spawn({
-            px: tx + Math.sin(ang) * 3.45 * s,
-            pz: tz + Math.cos(ang) * 3.45 * s,
-            radiusXZ: 0.58 * s, height: (2.65 + (i % 3) * 0.65) * s,
-            tiltAngle: THREE.MathUtils.degToRad(40 + (i % 3) * 9),
-            yaw: ang, colorHex, duration: 1.12, delay: 0.075,
-          });
-        }
-        // 中空垂直喷流隧道环（绝非实心白球！）
-        this.tmpVfxDir.set(0, 1, 0);
-        this.shockConePool.spawn({
-          px: tx, py: 0.15, pz: tz,
-          quat: this.computeForwardQuat(this.tmpVfxDir),
-          mode: 'fluted', length: 5.8 * s, radius: 2.15 * s,
-          colorHex, duration: 0.58, expandRate: 0.34, showRings: true,
-        });
-        // 贴地精密熔热星盘环 (无黑日蚀盘)
-        this.solarHaloPool.spawn({
-          px: tx, py: 0.22, pz: tz,
-          quat: this.computeForwardQuat(this.tmpVfxDir),
-          radius: 4.35 * s, colorHex, showEclipseDisc: false, duration: 0.92,
-        });
-        this.spawnShockwave({ x: tx, y: 0.12, z: tz }, colorHex, 6.2 * s, 0.40);
-        this.spawnShockwave({ x: tx, y: 0.18, z: tz }, 0xff9224, 8.8 * s, 0.52);
+        this.spawnShockwave({ x: tx, y: 0.12, z: tz }, 0xff9224, 5.4 * s, 0.36);
         this.spawnFloorScorch({ x: tx, y: 0, z: tz }, 'crater', colorHex, Math.min(4.2, 4.0 * s), yaw);
         this.spawnMetalDebris({ x: tx, y: 0.35, z: tz }, { x: 0, y: 1, z: 0 }, 20, 0x3b3532);
-        this.spawnSmokeBurst({ x: tx, y: 0.30, z: tz }, 13, 1.25 * s);
+        this.spawnSmokeBurst({ x: tx, y: 0.30, z: tz }, 5, 0.68 * s);
         this.triggerDynamicLight(tx, 1.4, tz, colorHex, 11.0, 0.36);
         break;
       }

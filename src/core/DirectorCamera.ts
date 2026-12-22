@@ -1,19 +1,12 @@
 /**
- * IRON CLASH // 赛博楼顶机甲对拳 — 《杀破狼》2005 巷战级防眩晕电影运镜系统 (`src/core/DirectorCamera.ts`)
- *
- * 严格遵循 v4.2 唯一统一黄金裁决表（稳 · 准 · 狠 · 零眩晕）：
- * 1. 彻底清除 6 大致晕病灶：废除 storyboard 逐帧 hardCut、删除 ±8.5° 正弦漂移、删除 lastAttacker 焦点乒乓、
- *    删除 openingSpeed 弹性抽拉、禁用 aerial_slam 切镜与 90° 垂直俯拍、归口单一 masterAxisAzimuth；
- * 2. 180° 轴线墙 + 滞后极性锁 (`sepDist < 3.2m` 严格 0°/s 冻结；`> 105°` 翻极性；`±24°` 死区 + `<= 18°/s` 慢修)；
- * 3. 目标软死区 (`0.55m ~ 0.90m` smoothstep) + 限速 Dolly (`targetLambda=4.2`, `posLambda=3.2`, `<= 7.5~9.5 m/s`)；
- * 4. 圆交点切线滑轨约束 (`r <= 17.5m`，绝不径向硬推糊脸，沿切线 `<= 22°/s` 滑轨，必要时缓抬 Y<=2.6m & FOV<=43°)；
- * 5. 归一化单峰单向顿震 (`g_norm(u) = 3.147 * sin(pi*u) * exp(-3.2*u)`, 投影去 Z 轴 `camLocalZ === 0`, 冷却 0.22s)；
- * 6. 全程 `Roll === 0°`、`FOV` 稳控（主镜 41° [39.5°~42.0°] `<=10°/s`，事件 [37°~43°] `<=12°/s`）、全链路 `unscaledDt`；
- * 7. 衔接 0.40s 爆拳预兆 (`ULT_TELEGRAPH`) 锁轨微推 `-0.6m` & FOV `41.0° -> 39.2°`。
+ * 自动观战按双机躯干包围盒构图，蓄力时单人取景，结算时转至胜方正面。
+ * 保留 auto_cinematic 标识以兼容已有控制接口。环绕和跟随需要手动选择。
  */
 
 import * as THREE from 'three';
-import { CAMERA_CONFIG } from '../config/balance';
+import { getSkillDef } from '../config/skills';
+import { getMechaDef } from '../config/mechas';
+import { CAMERA_CONFIG, MATCH_CONFIG } from '../config/balance';
 import type {
   CameraMode,
   DirectorCameraEvent,
@@ -48,8 +41,10 @@ const L0_FOV_MAX_RATE_DEG = 10.0;
 const EVENT_FOV_MAX_RATE_DEG = 12.0;
 const ULT_FOV_MAX_RATE_DEG = 54.0;
 
-const L0_DIST_MIN = 8.0;
-const L0_DIST_MAX = 10.6;
+const ARENA_FOV_DEG = 30;
+const IMPACT_DISTANCE_SCALE = 1.06;
+const L0_DIST_MIN = 13.5;
+const L0_DIST_MAX = 16.5;
 const L0_Y_MIN = 1.75;
 const L0_Y_MAX = 2.05;
 const CORNER_Y_MAX = 2.60;
@@ -484,7 +479,18 @@ export class DirectorCamera {
   private freeReturnBlendTimer = 0;
   private userAzimuth = 0;
   private userPitchRad = 12 * DEG2RAD;
-  private userDistance = 9.5;
+  private userDistance = 36;
+  private portrait: MatchSlot | null = null;
+  private readonly previousSide = new THREE.Vector3(0, 0, 1);
+  private readonly side = new THREE.Vector3();
+  private readonly focus = new THREE.Vector3();
+  private framingActive = false;
+  private resultOffset = 0;
+  private victoryElapsed = 0;
+
+  public get portraitSlot(): MatchSlot | null {
+    return this.portrait;
+  }
   private modeOrbitAzimuth = 0;
 
   // 归一化单峰单向顿震（Zero Z-axis）
@@ -562,6 +568,10 @@ export class DirectorCamera {
 
   public setMode(mode: CameraMode): void {
     this.mode = mode;
+    if (this.framingActive) this.currentCamY = this.currentPos.y;
+    this.framingActive = false;
+    this.storyboard = null;
+    this.portrait = null;
     this.userOverrideTimer = 0;
     this.isDragging = false;
     this.freeReturnBlendTimer = 0;
@@ -628,7 +638,7 @@ export class DirectorCamera {
    * - 全局最小间隔 0.22s，绝不叠加延寿；输出阶段经距离自适应护栏硬钳 Peak α_shake <= 1.65°
    */
   public addShake(amplitude: number, duration = 0.1, impactDir?: ReadonlyVec3): void {
-    if (!Number.isFinite(amplitude) || amplitude <= 0.03) {
+    if (this.mode === 'auto_cinematic' || !Number.isFinite(amplitude) || amplitude <= 0.03) {
       return;
     }
 
@@ -690,6 +700,13 @@ export class DirectorCamera {
   }
 
   public triggerEvent(event: DirectorCameraEventInput): void {
+    if (this.mode === 'auto_cinematic' && event.type !== 'ult_startup') {
+      if (event.type === 'ko') {
+        this.storyboard = null;
+        this.pendingImpactFrame = { style: 'crimson_flash', durationSec: 0.033 };
+      }
+      return;
+    }
     // 1. 彻底禁用 aerial_slam 切镜与垂直俯拍（留在 L0 轨道平滑仰跟！）
     if (event.type === 'aerial_slam') {
       return;
@@ -757,6 +774,11 @@ export class DirectorCamera {
   }
 
   public reset(): void {
+    this.framingActive = false;
+    this.previousSide.set(0, 0, 1);
+    this.resultOffset = 0;
+    this.victoryElapsed = 0;
+    this.portrait = null;
     this.storyboard = null;
     this.pendingImpactFrame = null;
     this.letterboxRatio = 0;
@@ -837,7 +859,7 @@ export class DirectorCamera {
   private syncUserAnglesFromCurrent(): void {
     this.tmpVecA.subVectors(this.currentPos, this.currentTarget);
     const dist = Math.max(5.5, this.tmpVecA.length());
-    this.userDistance = clamp(dist, 5.5, 24);
+    this.userDistance = clamp(dist, 28, 65);
     this.userAzimuth = Math.atan2(this.tmpVecA.x, this.tmpVecA.z);
     const horiz = Math.max(0.01, Math.hypot(this.tmpVecA.x, this.tmpVecA.z));
     this.userPitchRad = clamp(
@@ -891,13 +913,181 @@ export class DirectorCamera {
     if (!this.isUserOverriding()) {
       this.syncUserAnglesFromCurrent();
     }
-    this.userDistance = clamp(this.userDistance + e.deltaY * 0.014, 5.5, 24.0);
+    this.userDistance = clamp(this.userDistance + e.deltaY * 0.014, 28, 65);
     this.userOverrideTimer = CAMERA_CONFIG.freeLookReturnDelaySec;
   }
 
   // ============================================================================
   // 主帧更新（全链路严格使用真实壁钟 unscaledDt，钳制 <= 0.05s 防切后台跳帧）
   // ============================================================================
+
+  // 用机体尺寸构造世界空间躯干包围盒，避开刀光、喷焰等瞬态子节点。
+  private frameAutomatic(input: DirectorCameraFrameInput, dt: number, portrait: MatchSlot | null): void {
+    const { p1, p2, phase } = input;
+    const a = getMechaDef(p1.id);
+    const b = getMechaDef(p2.id);
+    const h1 = a.stats.height;
+    const h2 = b.stats.height;
+    const y1 = getMechaVisualY(p1);
+    const y2 = getMechaVisualY(p2);
+    const dx = p2.position.x - p1.position.x;
+    const dz = p2.position.z - p1.position.z;
+    const gap = Math.hypot(dx, dz);
+    if (gap > 1e-4) {
+      this.side.set(-dz / gap, 0, dx / gap);
+      if (this.side.dot(this.previousSide) < 0) this.side.negate();
+      this.previousSide.copy(this.side);
+    }
+    const intro = phase === 'intro';
+    const result = phase === 'result';
+    const elapsed = input.introProgress * MATCH_CONFIG.dropInDuration;
+    const entry = intro ? 1 - smoothstep(1.05, 1.70, elapsed) : 0;
+    const aspect = Math.max(0.1, this.camera.aspect);
+    const tan = Math.tan(this.camera.fov * DEG2RAD / 2);
+    const pad = 1.35 * (a.assembly.bodyScale.width + b.assembly.bodyScale.width);
+    const height = Math.max(h1, h2, 4);
+    const distV = height / (2 * 0.48 * tan);
+    const distH = (gap + pad) / (2 * 0.65 * tan * aspect);
+    // 腾空时额外容纳两机的高度差。中心落在屏幕高度约 52%。
+    const bottom = intro ? Math.min(y1, y2) : 0;
+    const top = Math.max(y1 + h1, y2 + h2);
+    const rising = (p1.action === 'aerial_slam' && p1.actionProgress < 0.32)
+      || (p2.action === 'aerial_slam' && p2.actionProgress < 0.32);
+    const apex = rising ? Math.max(
+      p1.action === 'aerial_slam' ? getSkillDef(a.loadout.offense[1]).airApex : 0,
+      p2.action === 'aerial_slam' ? getSkillDef(b.loadout.offense[1]).airApex : 0,
+    ) : 0;
+    const airSpan = Math.max(top - bottom, height + apex);
+    const distAir = airSpan / (2 * 0.56 * tan);
+    let distance = clamp(Math.max(distV, distH, distAir), 9, Math.max(36, 72 / aspect));
+    const midY = (y1 + h1 / 2 + y2 + h2 / 2) / 2;
+    const aim = this.desiredTarget.set(
+      (p1.position.x + p2.position.x) / 2,
+      Math.min(midY + 0.04 * distance * tan, bottom + distance * tan * 0.59),
+      (p1.position.z + p2.position.z) / 2,
+    );
+    let yaw = Math.atan2(this.previousSide.x, this.previousSide.z);
+    let elevation = 0.65;
+    let offset = 0;
+    let fov = BASE_FOV_DEG;
+    let bars = 0;
+    if (intro) {
+      distance += 3 * entry;
+      elevation -= 1.65 * entry;
+      fov += 3 * entry;
+      bars = entry;
+    } else if (result) {
+      const slot = resolveMatchSlot(input.winnerSlot, input.winnerId, input);
+      const winner = input[slot];
+      const h = slot === 'p1' ? h1 : h2;
+      // 避开右臂护甲，胜者与前方倒地的对手留在左侧战报之外。
+      yaw = winner.yaw - 35 * DEG2RAD;
+      const torso = (winner.id === 'titan' ? 0.58 : 0.5) * h;
+      aim.set(winner.position.x, getMechaVisualY(winner) + torso, winner.position.z);
+      fov = 38;
+      distance = Math.max(h / (1.14 * tan), 5.4 / (tan * aspect));
+      elevation = CAMERA_CONFIG.minHeightY + 0.08 - torso;
+      offset = -distance * tan * aspect * (aspect < 1 ? 0.46 : 0.32);
+    } else if (portrait) {
+      const hero = input[portrait];
+      const titan = hero.id === 'titan';
+      const winged = hero.id === 'phantom';
+      // 蓄力尾段提前恢复双人构图，让突进的第一帧同时看见双方。
+      const weight = 1 - smoothstep(0.69, 0.96, hero.actionProgress);
+      this.tmpVecA.set(hero.position.x, getMechaVisualY(hero) + (titan ? 2.65 : winged ? 2.55 : 2.15), hero.position.z);
+      aim.lerp(this.tmpVecA, weight);
+      yaw += wrapAngle(hero.yaw + (titan ? -25 : 28) * DEG2RAD - yaw) * weight;
+      distance = lerp(distance, (titan ? 11.6 : winged ? 11.5 : 10.2) * Math.max(1, 1.15 / aspect), weight);
+      elevation = lerp(elevation, 0.15, weight);
+      bars = 1;
+    }
+
+    if (!this.framingActive) {
+      // 首个入场帧以空中的机甲为初始锚点，避免从地面追赶造成反向拉远。
+      this.focus.copy(intro ? aim : this.currentTarget);
+      this.tmpVecA.subVectors(this.currentPos, this.currentTarget);
+      this.currentAzimuth = Math.atan2(this.tmpVecA.x, this.tmpVecA.z);
+      this.currentDist = intro ? distance : Math.hypot(this.tmpVecA.x, this.tmpVecA.z);
+      this.currentCamY = this.tmpVecA.y;
+      this.resultOffset = 0;
+      this.framingActive = true;
+    }
+    // 极坐标阻尼让结算绕过胜者，不会沿直线穿过胸甲。
+    this.victoryElapsed = result ? this.victoryElapsed + dt : 0;
+    const easeIn = result ? smoothstep(0, 0.6, this.victoryElapsed - dt / 2) : 1;
+    const speed = result ? 2.9 * easeIn : portrait ? 13 : intro ? 14 : 10;
+    const alpha = 1 - Math.exp(-speed * dt);
+    const landing = !intro && !portrait && !result && this.focus.y > aim.y + 0.15;
+    const focusY = damp(this.focus.y, aim.y, rising ? 22 : landing ? 18 : speed, dt);
+    this.focus.lerp(aim, alpha);
+    this.focus.y = focusY;
+    const turn = wrapAngle(yaw - this.currentAzimuth);
+    const yawRate = result ? 2.8 * easeIn : portrait ? 10 : 5.2;
+    const turnLimit = (result ? 72 * easeIn : portrait ? 230 : 100) * DEG2RAD;
+    this.currentAzimuth = wrapAngle(this.currentAzimuth + clamp(turn * (1 - Math.exp(-yawRate * dt)), -turnLimit * dt, turnLimit * dt));
+    const sin = Math.sin(this.currentAzimuth);
+    const cos = Math.cos(this.currentAzimuth);
+    if (!result && !portrait) {
+      // 冲刺后焦点与方位仍在追赶。按两机在当前相机轴上的深度补足近侧空间。
+      for (const unit of [p1, p2]) {
+        const x = unit.position.x - this.focus.x;
+        const z = unit.position.z - this.focus.z;
+        const depth = x * sin + z * cos;
+        const width = Math.abs(x * cos - z * sin) + pad / 2;
+        const extent = Math.max(top - this.focus.y, this.focus.y - bottom);
+        distance = Math.max(distance, depth + Math.max(width / (0.84 * tan * aspect), extent / (0.61 * tan)));
+      }
+    }
+    const zoomRate = result ? 2.7 * easeIn : distance > this.currentDist ? 25 : speed;
+    const nextDistance = damp(this.currentDist, distance, zoomRate, dt);
+    // Cap the dolly velocity on narrow displays during a high-speed knockback.
+    this.currentDist += clamp(nextDistance - this.currentDist, -28 * dt, 45 * dt);
+    this.currentCamY = damp(this.currentCamY, elevation, speed, dt);
+    this.resultOffset = damp(this.resultOffset, offset, speed, dt);
+    this.currentPos.set(this.focus.x + sin * this.currentDist, Math.max(CAMERA_CONFIG.minHeightY, this.focus.y + this.currentCamY),
+      this.focus.z + cos * this.currentDist);
+    this.currentTarget.set(this.focus.x + cos * this.resultOffset, this.focus.y, this.focus.z - sin * this.resultOffset);
+    this.activeViewAzimuth = this.currentAzimuth;
+    this.currentFov = damp(this.currentFov, fov, speed, dt);
+    this.letterboxRatio = damp(this.letterboxRatio, bars, 12, dt);
+    this.camera.position.copy(this.currentPos);
+    this.camera.up.set(0, 1, 0);
+    this.camera.lookAt(this.currentTarget);
+    this.camera.fov = this.currentFov;
+    this.camera.updateProjectionMatrix();
+    this.recordFrameTelemetry(dt, false);
+  }
+
+  // 用户拖拽时保留全场自由视角。
+  private frameFreeLook(dt: number): void {
+    const yaw = this.userAzimuth;
+    const pitch = clamp(this.userPitchRad, 14 * DEG2RAD, 72 * DEG2RAD);
+    const sin = Math.sin(pitch);
+    const cos = Math.cos(pitch);
+    const tan = Math.tan(ARENA_FOV_DEG * DEG2RAD / 2);
+    // 机体活动圆盘外留出肩甲和武器。用透视投影的近侧边界约束画面下沿。
+    const radius = 16.4;
+    const aimY = 1.45;
+    const horizontal = radius * Math.hypot(cos, 1 / (tan * this.camera.aspect * 0.88)) + 3 * sin;
+    const vertical = radius * cos + (radius * sin + aimY * cos) / (tan * 0.82);
+    const distance = Math.max(horizontal, vertical, this.userDistance);
+    this.userDistance = distance;
+    this.currentTarget.set(0, aimY, 0);
+    this.currentPos.set(Math.sin(yaw) * distance * cos, aimY + distance * sin, Math.cos(yaw) * distance * cos);
+    this.currentAzimuth = this.activeViewAzimuth = yaw;
+    this.currentDist = distance * cos;
+    this.currentCamY = this.currentPos.y;
+    this.currentRollRad = this.targetRollRad = this.letterboxRatio = 0;
+    this.currentFov = ARENA_FOV_DEG;
+    this.camera.position.copy(this.currentPos);
+    this.camera.up.set(0, 1, 0);
+    this.camera.lookAt(this.currentTarget);
+    if (this.camera.fov !== ARENA_FOV_DEG) {
+      this.camera.fov = ARENA_FOV_DEG;
+      this.camera.updateProjectionMatrix();
+    }
+    this.recordFrameTelemetry(dt, false);
+  }
 
   public update(input: DirectorCameraFrameInput, unscaledDt: number): void {
     if (!Number.isFinite(unscaledDt)) return;
@@ -947,7 +1137,26 @@ export class DirectorCamera {
       this.telegraphFocusSlot = null;
     }
 
-    if (isPaused && !this.isUserOverriding()) {
+    const combat = input.phase === 'fighting' || input.phase === 'overdrive' || input.phase === 'ko_slowmo';
+    if (this.mode === 'auto_cinematic' && !this.isUserOverriding() && input.phase !== 'title') {
+      const event = this.storyboard?.event;
+      const slot = event?.type === 'ult_startup'
+        ? resolveMatchSlot(event.focusSlot, event.focusUnit, input, event.focusPos) : null;
+      this.portrait = slot && input[slot].action === 'ult_startup' ? slot : null;
+      if (!this.portrait) this.storyboard = null;
+      if (!isPaused || !this.framingActive) this.frameAutomatic(input, dt, this.portrait);
+      return;
+    }
+    if (this.framingActive) this.currentCamY = this.currentPos.y;
+    this.framingActive = false;
+    this.portrait = null;
+    if (combat && this.isUserOverriding()) {
+      this.storyboard = null;
+      this.frameFreeLook(dt);
+      return;
+    }
+
+    if (isPaused && !this.isUserOverriding() && !this.portrait) {
       // 暂停且无鼠标手动拖拽时：严格冻结机位与目标（零漂移！）
       this.computeDirectionalShake(0);
       this.camera.position.copy(this.currentPos).add(this.tmpShake);
@@ -1107,7 +1316,8 @@ export class DirectorCamera {
       hardCutThisFrame = firstFrame;
     } else if (this.storyboard) {
       this.resultEntered = false;
-      const sbRes = this.stepStoryboard(this.storyboard, input, dt, isPaused);
+      const shot = this.storyboard;
+      const sbRes = this.stepStoryboard(shot, input, dt, isPaused);
       desiredFov = sbRes.fovDeg;
       desiredRollRad = sbRes.rollRad ?? 0;
       desiredLetterbox = sbRes.letterbox;
@@ -1129,6 +1339,7 @@ export class DirectorCamera {
       railBaseAzimuth = sbRes.azimuthRad;
       railDesiredDist = sbRes.dist;
       railDesiredY = sbRes.camY;
+
     } else if (this.mode === 'orbital') {
       // 绝对零晕动低速鸟瞰 (6°/s)，r > 17.5m 时保证高空 Y >= 6.5m
       this.modeOrbitAzimuth = wrapAngle(this.modeOrbitAzimuth + ORBITAL_SPEED_RAD_PER_SEC * dt);
@@ -1653,9 +1864,8 @@ export class DirectorCamera {
 
     this.desiredTarget.set(this.trackFocusX, this.trackFocusY, this.trackFocusZ);
 
-    // 仅基于低通 smoothedSepDist 计算中全身景别距离 [8.0m, 10.6m]（零 openingSpeed 抽拉！）
-    // 窄画幅（如 16:9）基础近距留足构图余量（9.0~10.6m，严格落于 [8.0, 10.6] 内）
-    const aspectMinDist = this.camera.aspect < 1.9 ? 9.0 : L0_DIST_MIN;
+    // Use a wider baseline and reserve space for the next few frames of knockback.
+    const aspectMinDist = this.camera.aspect < 1.5 ? 14.5 : L0_DIST_MIN;
     const sepT = clamp((this.smoothedSepDist - 2.0) / 7.2, 0, 1);
     let dist = lerp(aspectMinDist, L0_DIST_MAX, sepT);
 
@@ -1665,10 +1875,10 @@ export class DirectorCamera {
     // 保证双机完整落入安全画框 [0.06..0.94, 0.12..0.90]（取平滑值与瞬时 100% 的较大值防轰飞出框）
     const maxAir = Math.max(p1.airHeight ?? 0, p2.airHeight ?? 0);
     const frameSep = Math.max(this.smoothedSepDist, liveSep);
-    const halfWidth = frameSep * 0.5 + 1.7;
+    const halfWidth = frameSep * 0.5 + (fastAction ? 3.3 : 2.0);
     const halfHeight = 2.35 + maxAir * 0.38;
     const fitDist = this.fitDistance(halfHeight, halfWidth, BASE_FOV_DEG, 0);
-    dist = clamp(Math.max(dist, fitDist), L0_DIST_MIN - 0.6, L0_DIST_MAX);
+    dist = clamp(Math.max(dist, fitDist), L0_DIST_MIN, L0_DIST_MAX);
 
     // 机位高度稳控 Y = 1.75 ~ 2.05m（凌空下砸不切镜，仅随高跃轻微仰跟）
     const airCamLift = maxAir > 0.8 ? Math.min(0.45, (maxAir - 0.8) * 0.14) : 0;
@@ -1795,7 +2005,7 @@ export class DirectorCamera {
 
       return {
         azimuthRad: shot.lockedAzimuth,
-        dist: clamp(Math.max(desiredDist, fitDist), 6.6, 9.6),
+        dist: clamp(Math.max(desiredDist, fitDist), 6.6, 9.6) * IMPACT_DISTANCE_SCALE,
         camY: lerp(1.88, 1.72, blend),
         fovDeg: lerp(BASE_FOV_DEG, 38.8, blend),
         letterbox: 0, // 零黑边抽动
@@ -1845,7 +2055,7 @@ export class DirectorCamera {
 
       return {
         azimuthRad: shot.lockedAzimuth,
-        dist: clamp(Math.max(clashDist, fitDist), 6.6, 9.8),
+        dist: clamp(Math.max(clashDist, fitDist), 6.6, 9.8) * IMPACT_DISTANCE_SCALE,
         camY: lerp(1.88, 1.65, blend),
         fovDeg: lerp(BASE_FOV_DEG, 37.8, blend),
         letterbox: 0,
@@ -2054,7 +2264,7 @@ export class DirectorCamera {
           hero.position.z * 0.42 + other.position.z * 0.58,
         );
         const cFit = this.fitDistance(2.4, pairDist * 0.55 + 1.35, rel.fovStart, 0.85);
-        const cDist = clamp(Math.max(rel.distMin, cFit), rel.distMin, rel.distMax);
+        const cDist = clamp(Math.max(rel.distMin, cFit), rel.distMin, rel.distMax) * IMPACT_DISTANCE_SCALE;
         const cFov = lerp(rel.fovStart, rel.fovPeak, easeOutExpo(cT));
         const cRoll = lerp(rel.impactRollDeg, rel.impactRollDeg * 0.45, cT) * DEG2RAD;
 
@@ -2089,7 +2299,7 @@ export class DirectorCamera {
         lerp(hero.position.z, other.position.z, otherWeight),
       );
       const dFit = this.fitDistance(2.35, pairDist * 0.56 + 1.3, lerp(rel.fovPeak, BASE_FOV_DEG, dBlend), 0.5);
-      const dDist = clamp(Math.max(rel.distMin + 0.3, dFit), rel.distMin, rel.distMax);
+      const dDist = clamp(Math.max(rel.distMin + 0.3, dFit), rel.distMin, rel.distMax) * IMPACT_DISTANCE_SCALE;
       const dFov = lerp(rel.fovPeak, BASE_FOV_DEG, easeOutExpo(dRaw));
       const dRoll = lerp(rel.impactRollDeg * 0.45, 0, smoothstep(0, 0.75, dRaw)) * DEG2RAD;
 
@@ -2150,8 +2360,8 @@ export class DirectorCamera {
       lerp(1.78, 1.32, clamp(shot.elapsed / 1.55, 0, 1)),
       hero.position.z * 0.62 + other.position.z * 0.38,
     );
-    const koFit = this.fitDistance(2.35, pairDist * 0.55 + 1.2, 39.5, 1.0);
-    const koDist = clamp(Math.max(7.6, koFit), 7.4, 10.2);
+    const koFit = this.fitDistance(1.7, pairDist * 0.62 + 1.8, 39.5, 1.0);
+    const koDist = Math.max(7.6, koFit);
 
     return {
       azimuthRad: shot.lockedAzimuth,

@@ -189,7 +189,9 @@ export function createMechaMaterialSet(
   const pg = ((p.primary.hex >> 8) & 0xff) / 255;
   const pb = (p.primary.hex & 0xff) / 255;
   const primaryLuma = 0.2126 * pr + 0.7152 * pg + 0.0722 * pb;
-  const primaryEnvMult = primaryLuma < 0.22 ? 1.42 : 1.0;
+  // Continuous weighting leaves bright enamel unchanged.
+  const darkMetal = 1 - THREE.MathUtils.smoothstep(primaryLuma, 0.10, 0.30);
+  const primaryEnvMult = 1 + 0.64 * darkMetal;
   const primary = buildSolidPhysicalArmor(p.primary, textures, {
     metalness: finish.metalness,
     roughness: finish.roughness,
@@ -200,6 +202,10 @@ export function createMechaMaterialSet(
     useDetailMap: finish.useDetailMap,
     useRoughnessMap: true,
   });
+
+  // Preserve the red chassis hue while lifting near-black armor above the floor.
+  primary.color.multiplyScalar(1 + 0.68 * darkMetal);
+  primary.color.add(new THREE.Color(0x344361).multiplyScalar(0.52 * darkMetal));
 
   // 2. 机械肌纤维内构骨架（恒定零自发光）
   const frame = buildSolidStandardArmor(p.frame, textures, {

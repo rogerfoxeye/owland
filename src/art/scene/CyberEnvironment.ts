@@ -181,7 +181,7 @@ export class CyberEnvironment {
     );
     const floorDomeMat = track(
       new THREE.MeshBasicMaterial({
-        color: new THREE.Color(0x1b232f).multiplyScalar(0.75),
+        color: new THREE.Color(0x49586c).multiplyScalar(0.88),
         side: THREE.BackSide,
       }),
     );
@@ -241,21 +241,21 @@ export class CyberEnvironment {
     const od = THREE.MathUtils.clamp(arenaState.overdriveIntensity, 0, 1);
     const ultDim = THREE.MathUtils.clamp(arenaState.ultDimIntensity, 0, 1);
 
-    this.keyLight.intensity = THREE.MathUtils.lerp(2.1, 1.15, ultDim);
-    this.hemiLight.intensity = THREE.MathUtils.lerp(0.55, 0.16, ultDim);
-    // 反向提亮冷白背光至 1.45，在大招暗场中切出锋利刀锋银边！
-    this.coolRimLight.intensity = THREE.MathUtils.lerp(1.25, 1.45, ultDim);
-    this.warmRimLight.intensity = THREE.MathUtils.lerp(0.42 + od * 0.10, 0.22, ultDim);
+    this.keyLight.intensity = THREE.MathUtils.lerp(2.1, 1.88, ultDim);
+    this.hemiLight.intensity = THREE.MathUtils.lerp(0.55, 0.46, ultDim);
+    // 双侧轮廓光随镜头旋转，避免绕到背光面时深色装甲消失。
+    this.coolRimLight.intensity = THREE.MathUtils.lerp(1.25, 2.05, ultDim);
+    this.warmRimLight.intensity = THREE.MathUtils.lerp(0.42 + od * 0.10, 0.78, ultDim);
     this.warmRimLight.color.copy(this.baseWarmColor).lerp(this.overdriveWarmColor, od);
 
-    // 城市雨雾与背景色：ultDim = 1 时压暗至 0x0a0f18，environmentIntensity 压至 0.60；ultDim = 0 完全恢复原值
+    // 城市雨雾与背景色：ultDim = 1 时压暗至 0x0a0f18，保留环境反射；ultDim = 0 完全恢复原值
     this.fog.color
       .copy(this.baseFogColor)
       .lerp(this.overdriveFogColor, od)
       .lerp(this.ultFogColor, ultDim);
     this.fog.density = THREE.MathUtils.lerp(0.0082, 0.0092, od);
     this.sceneBackground.copy(this.baseBgColor).lerp(this.ultBgColor, ultDim);
-    this.scene.environmentIntensity = THREE.MathUtils.lerp(1.0, 0.60, ultDim);
+    this.scene.environmentIntensity = THREE.MathUtils.lerp(1.0, 0.92, ultDim);
   }
 
   /** 局间重置舞台光照、雾色、背景色与环境反射强度至常规初始值 */

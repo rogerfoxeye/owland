@@ -847,6 +847,66 @@ function createCombatStancePose(): PoseTarget {
   };
 }
 
+// Shared impact track. Do not apply attack amplitude or tempo to contact poses:
+// the back must reach the floor at the same point in every chassis' clip.
+const guardPose = { ...createCombatStancePose(), headYaw: 0 };
+const recoilPose = {
+  ...guardPose, pelvisPitch: -0.42, torsoPitch: -0.34, torsoYaw: 0.16, headPitch: -0.24,
+  rShX: -0.12, rShZ: -0.94, rElX: -0.62, lShX: -0.35, lShZ: 0.82, lElX: -0.75,
+  lLegX: -0.78, lKneeX: 1.12, rLegX: -0.12, rKneeX: 0.72,
+};
+const downPose = {
+  ...guardPose, pelvisY: 0.46, pelvisPitch: -1.49, pelvisRoll: 0.1,
+  torsoPitch: -0.07, torsoYaw: 0.1, torsoRoll: 0.06,
+  headPitch: 0.13, headRoll: -0.12, headYaw: 0.36,
+  rShX: 0.23, rShY: -0.1, rShZ: -1.12, rElX: -0.36, rElY: -0.15,
+  lShX: 0.06, lShY: 0.12, lShZ: 0.69, lElX: -0.44, lElY: 0.1,
+  lLegX: -0.16, lLegZ: 0.19, lKneeX: 0.19, lAnkleX: 0.32,
+  rLegX: -0.37, rLegZ: -0.28, rKneeX: 0.56, rAnkleX: 0.14,
+};
+const propPose = {
+  ...downPose, pelvisPitch: -0.96, torsoPitch: 0.48, torsoYaw: 0.42,
+  headPitch: 0.26, headYaw: -0.24, rShX: 0.85, rShZ: -0.48, rElX: -0.77,
+  lShX: -1.18, lShZ: 0.18, lElX: -0.74,
+  lLegX: -1.24, lKneeX: 1.38, rLegX: -0.85, rKneeX: 1.15,
+};
+const crouchPose = {
+  ...guardPose, pelvisY: 1.04, pelvisPitch: 0.26, torsoPitch: 0.38, headPitch: -0.46,
+  rShX: -0.28, rElX: -0.47, rShZ: -0.46, lShX: -1.22, lElX: -0.82,
+  lLegX: -1.63, lKneeX: 1.84, lAnkleX: -0.55, rLegX: -0.72, rKneeX: 2.04,
+};
+const fallChannels = Object.keys(guardPose) as (keyof typeof guardPose)[];
+
+function sampleFall(progress: number, recover: boolean): PoseTarget {
+  const target = { ...guardPose };
+  const mix = (from: typeof guardPose, to: typeof guardPose, weight: number) => {
+    for (const key of fallChannels) target[key] = THREE.MathUtils.lerp(from[key], to[key], weight);
+  };
+  const p = recover ? progress : progress * 0.78;
+  if (p < 0.1) {
+    mix(guardPose, recoilPose, easeOutExpo(p / 0.1));
+  } else if (p < 0.36) {
+    const u = (p - 0.1) / 0.26;
+    mix(recoilPose, downPose, u * u);
+    target.lLegX -= Math.sin(Math.PI * u) * 0.56;
+  } else if (!recover || p < 0.55) {
+    Object.assign(target, downPose);
+    const impact = Math.min(1, (p - 0.36) / 0.19);
+    const rebound = Math.sin(impact * Math.PI) * (1 - impact);
+    target.torsoPitch += rebound * 0.16;
+    target.headPitch += rebound * 0.2;
+    target.lLegX -= rebound * 0.46;
+    target.rElX -= rebound * 0.48;
+  } else if (p < 0.71) {
+    mix(downPose, propPose, easeInOutQuad((p - 0.55) / 0.16));
+  } else if (p < 0.86) {
+    mix(propPose, crouchPose, easeInOutQuad((p - 0.71) / 0.15));
+  } else {
+    mix(crouchPose, guardPose, easeInOutQuad((p - 0.86) / 0.14));
+  }
+  return target;
+}
+
 // ============================================================================
 // 3. MechaRig 实现 (IMechaRig)
 // ============================================================================
@@ -919,7 +979,6 @@ class MechaRig implements IMechaRig {
   private currentThrust = 0.0;
   private lastAction: ActionState = 'idle';
   private lastPoseId: InternalPoseId = 'idle_stance';
-  private koPostImpactTime = 0;
 
   private readonly tmpVec = new THREE.Vector3();
   private readonly tmpLocalDir = new THREE.Vector3();
@@ -3750,6 +3809,7 @@ class MechaRig implements IMechaRig {
     parry_counter: 'parry_counter',
     ult_startup: 'ult_charge',
     ult_active: 'ult_dash',
+    ult_recovery: 'ult_dash',
     hitstun: 'hitstun',
     armor_break: 'armor_break',
     core_shatter: 'core_shatter',
@@ -3873,7 +3933,7 @@ class MechaRig implements IMechaRig {
     readonly mirror: boolean;
   } {
     const profile = this.def.animProfile;
-    const override = profile.actionOverrides?.[state.action];
+    const override = profile.actionOverrides?.[state.action === 'ult_recovery' ? 'ult_active' : state.action];
     const rawPoseId: InternalPoseId =
       (state.poseId as InternalPoseId | undefined) ??
       override?.poseId ??
@@ -3895,7 +3955,7 @@ class MechaRig implements IMechaRig {
 
     return {
       poseId,
-      tempoScale: isUltChargePose
+      tempoScale: isUltChargePose || state.action === 'ult_active' || state.action === 'ult_recovery'
         ? 1.0
         : (st?.tempoScale ?? ov?.tempoScale ?? base.tempoScale ?? 1.0),
       amplitude: st?.amplitude ?? ov?.amplitude ?? base.amplitude ?? 1.0,
@@ -4011,7 +4071,7 @@ class MechaRig implements IMechaRig {
     poseId: InternalPoseId,
     tempoScale: number,
   ): PoseTarget {
-    const rawP = Math.min(1, Math.max(0, state.actionProgress));
+    const rawP = state.action === 'ult_recovery' ? 1 : Math.min(1, Math.max(0, state.actionProgress));
     const p =
       Math.abs(tempoScale - 1.0) < 1e-6 || rawP <= 0 || rawP >= 1
         ? rawP
@@ -4567,6 +4627,7 @@ class MechaRig implements IMechaRig {
       }
 
       case 'skid_knockback': {
+        if (state.isKnockdown) return sampleFall(rawP, true);
         const skidVib = Math.sin(t * 58.0) * 0.025 * (1 - p * 0.5);
         const brace = Math.sin(Math.min(1, p / 0.85) * Math.PI * 0.5);
 
@@ -4917,85 +4978,8 @@ class MechaRig implements IMechaRig {
         break;
       }
 
-      case 'ko_collapse': {
-        if (p < 0.44) {
-          const kneel = easeOutExpo(p / 0.44);
-          target.pelvisY = THREE.MathUtils.lerp(1.88, 1.38, kneel);
-          target.pelvisPitch = THREE.MathUtils.lerp(0.10, 0.38, kneel);
-          target.pelvisRoll = 0.08 * kneel;
-          target.torsoPitch = THREE.MathUtils.lerp(0.12, 0.58, kneel);
-          target.torsoYaw = -0.20 * kneel;
-          target.headPitch = 0.54 * kneel;
-
-          target.rShX = 0.38 * kneel;
-          target.rShZ = -0.48;
-          target.rElX = -0.45;
-          target.lShX = 0.44 * kneel;
-          target.lShZ = 0.48;
-          target.lElX = -0.42;
-
-          target.lLegX = -1.24 * kneel;
-          target.lKneeX = 1.66 * kneel;
-          target.lAnkleX = -0.40 * kneel;
-          target.rLegX = 0.22 * kneel;
-          target.rKneeX = 1.54 * kneel;
-          target.rAnkleX = 0.28 * kneel;
-        } else {
-          const u = (p - 0.44) / 0.56;
-          const bodyFall = easeInOutQuad(Math.min(1, u / 0.74));
-          const impactU = Math.max(0, (u - 0.70) / 0.30);
-          const bodyBounce =
-            impactU > 0 ? Math.sin(impactU * Math.PI) * Math.exp(-impactU * 1.45) : 0;
-
-          const armFall = easeInOutQuad(Math.min(1, u / 0.80));
-          const armImpactU = Math.max(0, (u - 0.76) / 0.24);
-          const armBounce =
-            armImpactU > 0 ? Math.sin(armImpactU * Math.PI) * Math.exp(-armImpactU * 1.25) : 0;
-
-          const settle = 1 - Math.exp(-this.koPostImpactTime * 2.5);
-          const legSwingT = Math.min(1, u / 0.42);
-          const legSwing = 1 - (1 - legSwingT) * (1 - legSwingT);
-          const midTuck = Math.sin(Math.min(1, u / 0.78) * Math.PI);
-
-          target.pelvisY =
-            THREE.MathUtils.lerp(1.26, 0.415, bodyFall) + bodyBounce * 0.045 - settle * 0.032;
-          target.pelvisPitch =
-            THREE.MathUtils.lerp(0.38, -1.36, bodyFall) + bodyBounce * 0.065 - settle * 0.03;
-          target.pelvisRoll =
-            THREE.MathUtils.lerp(0.08, 0.34, bodyFall) - bodyBounce * 0.035 + settle * 0.06;
-          target.torsoPitch =
-            THREE.MathUtils.lerp(0.58, -0.14, bodyFall) + bodyBounce * 0.065 - settle * 0.02;
-          target.torsoYaw = THREE.MathUtils.lerp(-0.20, 0.24, bodyFall) + settle * 0.04;
-          target.torsoRoll = 0.02 * bodyFall + settle * 0.02;
-
-          target.headPitch =
-            THREE.MathUtils.lerp(0.54, 0.10, bodyFall) - bodyBounce * 0.12 + settle * 0.04;
-          target.headYaw = THREE.MathUtils.lerp(0.0, 0.22, armFall) + settle * 0.14;
-          target.headRoll = THREE.MathUtils.lerp(0.0, -0.14, armFall) - settle * 0.08;
-
-          target.rShX = THREE.MathUtils.lerp(0.38, 1.26, armFall) - armBounce * 0.14 - settle * 0.10;
-          target.rShY = THREE.MathUtils.lerp(0.30, -0.96, armFall) + armBounce * 0.08 - settle * 0.08;
-          target.rShZ = THREE.MathUtils.lerp(-0.48, -1.36, armFall) - armBounce * 0.08 + settle * 0.09;
-          target.rElX = THREE.MathUtils.lerp(-0.45, -1.04, armFall) - armBounce * 0.14 + settle * 0.30;
-          target.rElY = THREE.MathUtils.lerp(0.35, -0.14, armFall) - settle * 0.14;
-          target.rFistX = THREE.MathUtils.lerp(0.06, -0.04, armFall) + settle * 0.18;
-
-          target.lShX = THREE.MathUtils.lerp(0.44, 0.88, armFall) - armBounce * 0.14 + settle * 0.54;
-          target.lShY = THREE.MathUtils.lerp(-0.24, -1.22, armFall) - armBounce * 0.06 - settle * 0.03;
-          target.lShZ = THREE.MathUtils.lerp(0.48, 0.96, armFall) + armBounce * 0.08 + settle * 0.40;
-          target.lElX = THREE.MathUtils.lerp(-0.42, -0.44, armFall) - armBounce * 0.14 + settle * 0.11;
-          target.lElY = THREE.MathUtils.lerp(-0.32, 0.16, armFall) + settle * 0.16;
-          target.lFistX = THREE.MathUtils.lerp(0.06, -0.04, armFall) + settle * 0.18;
-
-          target.lLegX = THREE.MathUtils.lerp(-1.24, -0.275, bodyFall) + settle * 0.042;
-          target.lKneeX = THREE.MathUtils.lerp(1.66, 0.32, bodyFall) - settle * 0.03;
-          target.lAnkleX = THREE.MathUtils.lerp(-0.40, 0.44, bodyFall) + settle * 0.06;
-          target.rLegX = THREE.MathUtils.lerp(0.22, -0.355, legSwing) - midTuck * 0.62 + settle * 0.046;
-          target.rKneeX = THREE.MathUtils.lerp(1.54, 0.40, bodyFall) - settle * 0.03;
-          target.rAnkleX = THREE.MathUtils.lerp(0.28, 0.48, bodyFall) + settle * 0.06;
-        }
-        break;
-      }
+      case 'ko_collapse':
+        return sampleFall(rawP, false);
 
       // ======================================================================
       // v5.5 Ronin — 8 Distinct Iaido & Katana Pose Primitives
@@ -7477,11 +7461,6 @@ class MechaRig implements IMechaRig {
       if (wrapped > Math.PI) wrapped -= twoPi;
       this.pose.pelvisYaw = wrapped;
     }
-    if (!meta.wholeBodyGround || !prevMeta.wholeBodyGround) {
-      this.koPostImpactTime = 0;
-    } else if (state.actionProgress >= 0.999) {
-      this.koPostImpactTime += dt;
-    }
     this.lastAction = state.action;
     this.lastPoseId = resolved.poseId;
 
@@ -7492,9 +7471,54 @@ class MechaRig implements IMechaRig {
 
     // 2. 爆发力阻尼驱动 15 关节武术骨骼（原语解算 + 修饰器合成与解剖学限位）
     const rawTarget = this.computeTargetPose(state, t, resolved.poseId, resolved.tempoScale);
-    const target = this.applyPoseModifier(rawTarget, resolved.poseId, resolved);
+    if (state.action === 'ult_active') {
+      // Bridge the charged silhouette and the follow-through instead of snapping between keyframes.
+      const p = state.actionProgress;
+      const pivot = resolved.poseId === 'pile_cataclysm_ult' ? 0.60 : 0.56;
+      const entering = p < 0.13;
+      if (entering || (resolved.poseId !== 'ult_dash' && p >= pivot && p < pivot + 0.14)) {
+        const from = this.computeTargetPose(
+          { ...state, actionProgress: entering ? 1 : pivot - 0.001 }, t,
+          entering ? resolveUltChargePoseId(this.def.id) : resolved.poseId, 1,
+        );
+        const alpha = entering ? THREE.MathUtils.smoothstep(p, 0, 0.13)
+          : THREE.MathUtils.smoothstep(p, pivot, pivot + 0.14);
+        for (const name in rawTarget) {
+          const key = name as keyof PoseTarget;
+          rawTarget[key] = THREE.MathUtils.lerp(from[key] ?? 0, rawTarget[key] ?? 0, alpha);
+        }
+      }
+    }
+    const falling = meta.wholeBodyGround || (resolved.poseId === 'skid_knockback' && state.isKnockdown);
+    const target = this.applyPoseModifier(rawTarget, falling ? 'ko_collapse' : resolved.poseId, resolved);
+    // Release the arms first, then settle the hips. Recovery samples the final attack pose.
+    const recovering = state.action === 'ult_recovery';
+    const ultimate = state.action === 'ult_active' || recovering;
+    const phase = recovering ? 1 : THREE.MathUtils.clamp(state.actionProgress, 0, 1);
+    if (ultimate && phase > 0.36) {
+      const idle = this.applyPoseModifier(
+        this.computeTargetPose(state, t, 'idle_stance', 1), 'idle_stance',
+        { amplitude: 1, pelvisYOffset: this.def.animProfile.baseModifier.pelvisYOffset ?? 0, mirror: resolved.mirror },
+      );
+      const recovery = recovering ? THREE.MathUtils.smoothstep(state.actionProgress, 0, 0.96) : 0;
+      const releaseAt = resolved.poseId === 'ult_dash' ? 0.36 : resolved.poseId === 'pile_cataclysm_ult' ? 0.72 : 0.59;
+      const arms = THREE.MathUtils.smoothstep(phase, releaseAt, 1) * 0.58;
+      const body = THREE.MathUtils.smoothstep(phase, releaseAt + 0.05, 1) * 0.66;
+      for (const name in target) {
+        const key = name as keyof PoseTarget;
+        const lead = /^[lr](Sh|El|Fist)/.test(key) ? arms : body;
+        target[key] = THREE.MathUtils.lerp(target[key] ?? 0, idle[key] ?? 0, lead + (1 - lead) * recovery);
+      }
+      // Cushion the stop with both knees and guide the blades clear of the torso.
+      const plant = Math.sin(Math.PI * body) * (1 - recovery);
+      target.pelvisY -= plant * 0.10;
+      target.lKneeX += plant * 0.17;
+      target.rKneeX += plant * 0.13;
+      if (resolved.poseId === 'iaido_moon_ult') target.rShX += plant * 0.43;
+      if (resolved.poseId === 'zero_blitz_ult') target.rShZ -= plant * 0.28;
+    }
     const baseLambda = meta.snappy ? 30.0 : 16.0;
-    const snapLambda = baseLambda * resolved.snapScale;
+    const snapLambda = falling ? 34 : baseLambda * resolved.snapScale;
 
     this.pose.pelvisY = damp(this.pose.pelvisY, target.pelvisY, snapLambda, dt);
     this.pose.pelvisPitch = damp(this.pose.pelvisPitch, target.pelvisPitch, snapLambda, dt);
@@ -7598,7 +7622,7 @@ class MechaRig implements IMechaRig {
     const GROUND_TARGET_Y = 0.0001;
     this.root.updateMatrixWorld(true);
     const isAirborne = airH > 0.001 || state.position.y > 0.001;
-    if (meta.wholeBodyGround) {
+    if (falling) {
       const wholeMinY = this.measureWholeBodyMinY();
       if (Number.isFinite(wholeMinY)) {
         if (!isAirborne || wholeMinY < GROUND_TARGET_Y) {
@@ -7628,7 +7652,7 @@ class MechaRig implements IMechaRig {
     if (meta.useClashIk) this.poseClashArm(state);
 
     // 2.9 v5.5 Zero-GC 次级外挂武装与翼尾动态驱动（翼展张开、太刀抽刀角、打桩尖锥爆伸、攻城钳开合、斗篷波浪防穿地）
-    const pNorm = THREE.MathUtils.clamp(state.actionProgress, 0, 1);
+    const pNorm = phase;
     const hSpeed = Math.hypot(state.velocity.x, state.velocity.z);
     const pid = resolved.poseId;
 
@@ -7651,7 +7675,7 @@ class MechaRig implements IMechaRig {
         airH > 0.2;
       const targetFlare = state.isKo
         ? -0.35
-        : flarePose
+        : flarePose && (!ultimate || phase < 0.61)
           ? 1.0
           : THREE.MathUtils.clamp(hSpeed / 14.0, 0, 0.55);
       this.curWingFlare = damp(this.curWingFlare, targetFlare, 12, dt);
@@ -7667,14 +7691,19 @@ class MechaRig implements IMechaRig {
       let targetDrawX = -0.24;
       let targetDrawZ = 0.0;
       if (state.isKo) {
-        targetDrawX = -0.45;
+        targetDrawX = THREE.MathUtils.lerp(-0.45, 0.48, THREE.MathUtils.smoothstep(pNorm, 0.46, 0.78));
+      } else if (state.isKnockdown) {
+        const resting = THREE.MathUtils.smoothstep(pNorm, 0.28, 0.43)
+          * (1 - THREE.MathUtils.smoothstep(pNorm, 0.55, 0.75));
+        targetDrawX = THREE.MathUtils.lerp(-0.24, 0.45, resting);
       } else if (pid === 'iaido_hilt_check') {
         targetDrawX = 0.84;
       } else if (pid === 'ronin_ult_charge') {
         targetDrawX = THREE.MathUtils.lerp(0.84, 0.34, pNorm);
         targetDrawZ = 0.20;
       } else if (pid === 'iaido_moon_ult') {
-        targetDrawX = pNorm < 0.18 ? 0.78 : -0.04;
+        targetDrawX = 0.34 - 0.38 * THREE.MathUtils.smoothstep(pNorm, 0.08, 0.2)
+          - 0.20 * THREE.MathUtils.smoothstep(pNorm, 0.67, 1);
       } else if (pid === 'low_lunge') {
         targetDrawX = 0.0;
       } else if (pid === 'iaido_guard') {
@@ -7819,7 +7848,7 @@ class MechaRig implements IMechaRig {
       typeof meta.burstJet === 'boolean'
         ? meta.burstJet
         : state.actionProgress > meta.burstJet.minP && state.actionProgress < meta.burstJet.maxP;
-    const isBurstJet = state.isDashing || poseBurstJet || isAirBurst;
+    const isBurstJet = ultimate ? phase < 0.48 : state.isDashing || poseBurstJet || isAirBurst;
 
     const targetThrust = state.isKo ? 0.0 : isBurstJet ? Math.min(1.38, 1.08 + state.boostIntensity * 0.30) : 0.0;
     this.currentThrust = damp(this.currentThrust, targetThrust, isBurstJet ? 28 : 22, dt);
@@ -7849,7 +7878,7 @@ class MechaRig implements IMechaRig {
       phaseTwo: state.isPhaseTwo,
       overclocked: state.isOverclocked,
       chargeRatio: state.chargeRatio,
-      fistChargeGlow: fistGlow,
+      fistChargeGlow: ultimate ? fistGlow * (1 - THREE.MathUtils.smoothstep(phase, 0.52, 0.96)) : fistGlow,
       phaseShiftAlpha: state.phaseShiftAlpha,
       isKo: state.isKo,
       time: t,
@@ -7931,7 +7960,6 @@ class MechaRig implements IMechaRig {
     this.currentThrust = 0.0;
     this.lastAction = 'idle';
     this.lastPoseId = 'idle_stance';
-    this.koPostImpactTime = 0;
     this.shieldMesh.visible = false;
     this.curWingFlare = 0;
     this.curBladeDrawX = -0.24;

@@ -46,6 +46,7 @@ export type ActionState =
   | 'parry_counter'
   | 'ult_startup'
   | 'ult_active'
+  | 'ult_recovery'
   | 'hitstun'
   | 'armor_break'
   | 'core_shatter'

@@ -166,6 +166,7 @@ export interface MechaRenderState {
   readonly isOverdrive: boolean;
   /** 是否处于 KO 败北态 */
   readonly isKo: boolean;
+  readonly isKnockdown?: boolean;
   /** 机身可见度 [0, 1]（浪人量子相位瞬步时短时半透明闪现） */
   readonly phaseShiftAlpha: number;
   /** 当前是否处于有效挥砍帧（驱动刀光 Ribbon 采样） */

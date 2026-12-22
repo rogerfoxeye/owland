@@ -96,6 +96,7 @@ const SPARK_HOT_GOLD = 0xffb844;
 const AIR_SHOCK_WHITE = 0xeef5ff;
 
 /** 爆拳必杀释放前预兆持续时长 (s) 与取消/接力冷却 */
+export const ULT_RECOVERY_SEC = 0.40;
 const ULT_TELEGRAPH_DURATION = 0.40;
 const ULT_TELEGRAPH_BREAK_RETRY_CD = 0.85;
 
@@ -156,6 +157,7 @@ interface KungFuExt {
   skidScorchTimer: number;
   skidPower: number;
   skidAutoDashAfter: boolean;
+  skidKnockdown: boolean;
   // v4.3 Hold-Then-Snap 白块滞留 & 重创徽记字段
   hpDelayHoldTimer: number;
   lastDamageSeq: number;
@@ -578,6 +580,7 @@ export class BattleEngine implements SpectatorControls {
       skidScorchTimer: 0,
       skidPower: 2.8,
       skidAutoDashAfter: false,
+      skidKnockdown: false,
       hpDelayHoldTimer: 0,
       lastDamageSeq: 0,
       lastDamageAmount: 0,
@@ -1055,6 +1058,7 @@ export class BattleEngine implements SpectatorControls {
     this.fistClashCooldown = 14.0 + this.rng() * 5.0;
     this.fistClashCount = 0;
 
+    this.art.audio.stopBgm();
     this.art.audio.setOverdrive(false);
     this.art.audio.setBgmStage('normal');
     this.art.audio.startBgm();
@@ -1231,8 +1235,10 @@ export class BattleEngine implements SpectatorControls {
     }
 
     // 1. 驱动双机骨骼、拳锋能量发光与离地腾空高度（严格按席位 p1 / p2 索引）
-    this.getRig('p1').updatePose(p1State, scaledDt, this.isPaused ? 0 : unscaledDt);
-    this.getRig('p2').updatePose(p2State, scaledDt, this.isPaused ? 0 : unscaledDt);
+    // The KO choreography advances in presentation time for both fighters.
+    const rigDt = this.phase === 'ko_slowmo' && scaledDt > 0 ? unscaledDt : scaledDt;
+    this.getRig('p1').updatePose(p1State, rigDt, this.isPaused ? 0 : unscaledDt);
+    this.getRig('p2').updatePose(p2State, rigDt, this.isPaused ? 0 : unscaledDt);
     this.updateParryContact(scaledDt > 0 ? unscaledDt * this.playbackSpeed : 0);
 
     // 2. 更新拳风轨迹与单拳蓄能电弧 VFX
@@ -1252,7 +1258,16 @@ export class BattleEngine implements SpectatorControls {
     this.art.updateEnvironment(this.directorCam.camera, arenaState, envDt);
 
     // 4. HDR 后处理渲染
-    this.art.pipeline.render(this.isPaused ? 0 : unscaledDt);
+    // 蓄力特写独立取景，避免对手的身体和武器遮住施法者。只影响本次绘制。
+    const portrait = this.directorCam.portraitSlot;
+    const foreground = portrait ? this.getRig(portrait === 'p1' ? 'p2' : 'p1').root : null;
+    const visible = foreground?.visible;
+    if (foreground) foreground.visible = false;
+    try {
+      this.art.pipeline.render(this.isPaused ? 0 : unscaledDt);
+    } finally {
+      if (foreground) foreground.visible = visible ?? true;
+    }
   }
 
   private updateIntro(dt: number): void {
@@ -1314,6 +1329,27 @@ export class BattleEngine implements SpectatorControls {
     const loserKf = this.kungFu[loserSlot];
 
     if (!inHitstop) {
+      // Advance the finishing pose without running AI or resolving a second hit.
+      const winKf = this.kungFu[winnerSlot];
+      winKf.airHeight = Math.max(0, winKf.airHeight - unscaledDt * 5);
+      winKf.fistChargeGlow = Math.max(0, winKf.fistChargeGlow - unscaledDt * 1.6);
+      if (winKf.subAction !== 'NONE') {
+        winKf.subElapsed += unscaledDt;
+        winKf.subTimer = Math.max(0, winKf.subTimer - unscaledDt);
+        if (winKf.subTimer === 0) winKf.subAction = 'NONE';
+      } else if (winner.action !== 'IDLE') {
+        winner.actionTimer = Math.max(0, winner.actionTimer - unscaledDt);
+        if (winner.actionTimer === 0) {
+          if (winner.action === 'ULTIMATE_ACTIVE') {
+            winner.action = 'ULTIMATE_RECOVERY';
+            winner.actionDuration = winner.actionTimer = ULT_RECOVERY_SEC;
+          } else {
+            winner.action = 'IDLE';
+            winner.actionDuration = 0;
+          }
+          winner.actionMeta = null;
+        }
+      }
       loser.actionTimer = Math.max(0, loser.actionTimer - unscaledDt);
       // 败者在慢放前段顺势被轰飞滑倒在湿润停机坪上
       if (loser.knockbackRemaining > 0) {
@@ -1343,7 +1379,7 @@ export class BattleEngine implements SpectatorControls {
       this.spawnKoImpactBurst(loser, false);
     }
 
-    if (!this.koWinnerSettled && this.koSlowMoElapsed >= 1.55) {
+    if (!this.koWinnerSettled && this.koSlowMoElapsed >= 2.05) {
       this.koWinnerSettled = true;
       const winKf = this.kungFu[winnerSlot];
       winKf.subAction = 'NONE';
@@ -1856,6 +1892,7 @@ export class BattleEngine implements SpectatorControls {
     duration = 0.65,
     autoDashBack = true,
     skidPower = 2.8,
+    fall: 'heavy' | 'ultimate' | null = null,
   ): void {
     const kf = this.kungFu[target.slot];
     if (kf.subAction === 'ULT_TELEGRAPH') {
@@ -1877,6 +1914,12 @@ export class BattleEngine implements SpectatorControls {
     target.facingZ = -dir.z;
 
     kf.subAction = 'SKID_KNOCKBACK';
+    kf.skidKnockdown = fall !== null;
+    if (fall) {
+      // 大招落地更重。撑起上身前免受追打，避免躺地时被轻击直接拉回站姿。
+      duration = Math.max(duration, fall === 'ultimate' ? 1.45 : 1.1);
+      target.invincibleTimer = Math.max(target.invincibleTimer, duration * 0.71);
+    }
     kf.subDuration = duration;
     kf.subTimer = duration;
     kf.subElapsed = 0;
@@ -1889,7 +1932,7 @@ export class BattleEngine implements SpectatorControls {
     kf.skidSparkTimer = 0;
     kf.skidScorchTimer = 0;
     kf.skidPower = skidPower;
-    kf.skidAutoDashAfter = autoDashBack;
+    kf.skidAutoDashAfter = autoDashBack && !fall;
 
     // 起始落地滑行扬尘与火星
     this.tmpPosA.set(target.x, 0.14, target.z);
@@ -2124,6 +2167,7 @@ export class BattleEngine implements SpectatorControls {
           skidDuration,
           true,
           skidPower,
+          'ultimate',
         );
       } else {
         targetKf.subAction = 'NONE';
@@ -2203,6 +2247,7 @@ export class BattleEngine implements SpectatorControls {
             skidDuration,
             true,
             skidPower,
+            'ultimate',
           );
         } else {
           targetKf.subAction = 'NONE';
@@ -2282,6 +2327,7 @@ export class BattleEngine implements SpectatorControls {
           skidDuration,
           true,
           skidPower,
+          isUltimate ? 'ultimate' : isHeavyKnockdown ? 'heavy' : null,
         );
         if (isHeavyKnockdown && target.armorBreakStunTimer <= 0) {
           target.invincibleTimer = Math.max(
@@ -3641,7 +3687,9 @@ export class BattleEngine implements SpectatorControls {
 
     // 4. 重击轰飞 + 双脚犁地火星滑行 (SKID_KNOCKBACK): 高初速爆发减速（常规 2.8 / 大招 3.0）+ 持久犁地焦痕！
     if (kf.subAction === 'SKID_KNOCKBACK') {
-      const easedFrac = 1 - Math.pow(1 - p, kf.skidPower);
+      // Stop sliding before the fighter plants a hand and rises.
+      const slide = kf.skidKnockdown ? Math.min(1, p / 0.56) : p;
+      const easedFrac = 1 - Math.pow(1 - slide, kf.skidPower);
       const deltaDist = (easedFrac - kf.skidPrevFrac) * kf.skidTotalDist;
       kf.skidPrevFrac = easedFrac;
       m.x += kf.skidDirX * deltaDist;
@@ -3649,7 +3697,7 @@ export class BattleEngine implements SpectatorControls {
 
       // 持续喷溅金属犁地火星与白雾 (参考片 00:10!)
       kf.skidSparkTimer -= simDt;
-      if (kf.skidSparkTimer <= 0 && p < 0.88) {
+      if (kf.skidSparkTimer <= 0 && slide < 0.88 && kf.skidTotalDist > 0) {
         kf.skidSparkTimer = 0.045;
         const rightX = -kf.skidDirZ;
         const rightZ = kf.skidDirX;
@@ -3663,7 +3711,7 @@ export class BattleEngine implements SpectatorControls {
       }
       // 高速犁地在停机坪甲板留下永久熔融拖痕 (skid scorch)
       kf.skidScorchTimer -= simDt;
-      if (kf.skidScorchTimer <= 0 && p < 0.80 && kf.skidTotalDist >= 6.5) {
+      if (kf.skidScorchTimer <= 0 && slide < 0.80 && kf.skidTotalDist >= 6.5) {
         kf.skidScorchTimer = 0.11;
         this.tmpPosB.set(m.x, 0.04, m.z);
         const skidYaw = Math.atan2(kf.skidDirX, kf.skidDirZ);
@@ -4019,8 +4067,9 @@ export class BattleEngine implements SpectatorControls {
 
         // 0 ~ hitAt 超音速突进逼近目标
         if (meta.activeElapsed <= hitAt + 0.02 && dist > 2.15) {
-          m.x += dir.x * rushSpeed * simDt;
-          m.z += dir.z * rushSpeed * simDt;
+          const travel = Math.min(dist - 2.15, rushSpeed * simDt);
+          m.x += dir.x * travel;
+          m.z += dir.z * travel;
 
           // 高速贯穿空气音爆环 + 克制残影（间距 >= 1.45m 防糊脸；断界零闪改走 5 段环绕闪袭残影）
           if (!isZeroBlitz) {
@@ -4088,13 +4137,13 @@ export class BattleEngine implements SpectatorControls {
           }
         }
 
-        // 抵达拳距或突进满时：终极爆裂直拳轰中！（Stage C 爆裂当帧立即切 isUltCinematicCharge = false！）
-        const ultImpactReady = isZeroBlitz
-          ? meta.activeElapsed >= hitAt
-          : dist <= 3.35 || meta.activeElapsed >= hitAt;
-        if (ultImpactReady) {
+        // Close-range casts still need their windup before contact.
+        if (meta.activeElapsed >= hitAt) {
           kf.ultHitLanded = true;
           this.isUltCinematicCharge = false;
+          // 取消落空时黏在对手身上的爆炸、裂屏和震屏，保留招式自身的收势。
+          const contactDist = dist2D(m.x, m.z, opp.x, opp.z);
+          if (contactDist > 5.4 || opp.invincibleTimer > 0 || opp.hp <= 0) return;
           // 在拳锋实际命中的精准当帧触发 68ms 通用主题色一文字裂屏冲击帧
           this.art.pipeline.triggerImpactFrame?.('custom_accent', 0.068, {
             accentHex: m.def.ultImpactAccent,
@@ -4145,34 +4194,32 @@ export class BattleEngine implements SpectatorControls {
               : m.skills.basicCombo.sfxPreset;
           this.art.audio.playSfx(ultSigSfx, 0.96);
 
-          if (dist <= 5.4) {
-            this.applyDamage(m, opp, {
-              baseDamage: ultSkill.damage,
-              shieldMultiplier: ultSkill.shieldMultiplier,
-              shieldPierceRatio: ultSkill.shieldPierceRatio,
-              knockback: ultSkill.knockback,
-              hitstun: ultSkill.hitstunSec,
-              isHeavyKnockdown: true,
-              triggerSkid: ultSkill.triggerSkid,
-              skidDuration: ultSkill.skidDurationSec,
-              skidPower: ultSkill.skidPower,
-              isUltimate: true,
-              sourceType: 'ultimate',
-              attackOriginX: m.x,
-              attackOriginZ: m.z,
-              impactY: 2.1,
-              hitstopKey: ultSkill.hitstopKey,
-              hitstopSec: ultSkill.hitstopOverrideSec,
-              slowMoScale:
-                ultSkill.slowMoScaleOverride ?? COMBAT_FEEL_CONFIG.ultimateImpact.slowMoScale,
-              slowMoDurationSec:
-                ultSkill.slowMoDurationOverrideSec ??
-                COMBAT_FEEL_CONFIG.ultimateImpact.slowMoDurationSec,
-              guardDamageReductionOverride: ultSpec?.guardDamageReduction,
-              allowCrit: ultSkill.allowCrit,
-              suppressShake: true,
-            });
-          }
+          this.applyDamage(m, opp, {
+            baseDamage: ultSkill.damage,
+            shieldMultiplier: ultSkill.shieldMultiplier,
+            shieldPierceRatio: ultSkill.shieldPierceRatio,
+            knockback: ultSkill.knockback,
+            hitstun: ultSkill.hitstunSec,
+            isHeavyKnockdown: true,
+            triggerSkid: ultSkill.triggerSkid,
+            skidDuration: ultSkill.skidDurationSec,
+            skidPower: ultSkill.skidPower,
+            isUltimate: true,
+            sourceType: 'ultimate',
+            attackOriginX: m.x,
+            attackOriginZ: m.z,
+            impactY: 2.1,
+            hitstopKey: ultSkill.hitstopKey,
+            hitstopSec: ultSkill.hitstopOverrideSec,
+            slowMoScale:
+              ultSkill.slowMoScaleOverride ?? COMBAT_FEEL_CONFIG.ultimateImpact.slowMoScale,
+            slowMoDurationSec:
+              ultSkill.slowMoDurationOverrideSec ??
+              COMBAT_FEEL_CONFIG.ultimateImpact.slowMoDurationSec,
+            guardDamageReductionOverride: ultSpec?.guardDamageReduction,
+            allowCrit: ultSkill.allowCrit,
+            suppressShake: true,
+          });
           if (opp.hp > 0) {
             this.tmpShakeDir.set(dir.x, 0.15, dir.z).normalize();
             this.triggerCameraShake(
@@ -4189,8 +4236,7 @@ export class BattleEngine implements SpectatorControls {
 
       if (m.actionTimer <= 0) {
         m.action = 'ULTIMATE_RECOVERY';
-        m.actionTimer = 0.25;
-        m.actionDuration = 0.25;
+        m.actionTimer = m.actionDuration = ULT_RECOVERY_SEC;
         m.actionMeta = null;
         kf.fistChargeGlow = 0;
         this.isUltCinematicCharge = false;
@@ -4317,6 +4363,8 @@ export class BattleEngine implements SpectatorControls {
     const winner = this.getMechaBySlot(winnerSlot);
 
     this.phase = 'ko_slowmo';
+    winner.vx = winner.vz = 0;
+    winner.moveDirX = winner.moveDirZ = 0;
     this.koWinnerSlot = winnerSlot;
     this.koLoserSlot = loserSlot;
     this.koSlowMoElapsed = 0;
@@ -4631,7 +4679,7 @@ export class BattleEngine implements SpectatorControls {
         return { action: 'ult_active', actionProgress, comboStep: 0, isSlashActive: slashOn };
       }
       case 'ULTIMATE_RECOVERY':
-        return { action: 'idle', actionProgress: 0, comboStep: 0, isSlashActive: false };
+        return { action: 'ult_recovery', actionProgress, comboStep: 0, isSlashActive: false };
       case 'KO':
         return { action: 'ko', actionProgress, comboStep: 0, isSlashActive: false };
     }
@@ -4664,7 +4712,7 @@ export class BattleEngine implements SpectatorControls {
     } else if (m.action === 'PARRY_COUNTER') {
       poseId = m.skills.defense.defenseSpec?.counterPoseId;
       skillMod = m.skills.defense.poseModifier;
-    } else if (m.action === 'ULTIMATE_ACTIVE') {
+    } else if (m.action === 'ULTIMATE_ACTIVE' || m.action === 'ULTIMATE_RECOVERY') {
       poseId = m.skills.ultimate.poseId;
       skillMod = m.skills.ultimate.poseModifier;
     } else {
@@ -4729,6 +4777,7 @@ export class BattleEngine implements SpectatorControls {
       isOverclocked: false,
       isOverdrive: this.overdriveActive,
       isKo: m.action === 'KO',
+      isKnockdown: kf.subAction === 'SKID_KNOCKBACK' && kf.skidKnockdown,
       phaseShiftAlpha: m.phaseShiftAlpha,
       isSlashActive: mapped.isSlashActive,
       targetPos: { x: oppRx, y: oppRy + oppAir + 1.9, z: oppRz },

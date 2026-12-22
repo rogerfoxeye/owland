@@ -1508,6 +1508,7 @@ export class HudOverlay {
     this.directorBar.classList.toggle('hidden', isTitle);
     this.cornerDock.classList.toggle('hidden', isTitle);
     this.resultPanel.classList.toggle('hidden', !isResult);
+    this.resultPanel.classList.toggle('result-left', isResult && snap.cameraMode === 'auto_cinematic');
 
     const lbRatio = isTitle ? 0 : Math.max(0, Math.min(1, snap.letterboxRatio));
     const lbStr = lbRatio.toFixed(3);

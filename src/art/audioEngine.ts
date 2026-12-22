@@ -1,5 +1,5 @@
 /**
- * 纯 Web Audio API 硬核机甲对拳打击音效 & 工业战鼓/Taiko 动作配乐引擎 (IAudioEngine)
+ * 纯 Web Audio API 硬核机甲对拳打击音效 & 温暖明快原创城镇/原野风配乐引擎 (IAudioEngine)
  * v4.0《IRON CLASH // 赛博楼顶机甲对拳》重铸版：
  * - 拳拳到肉物理打击 SFX：
  *   · melee_swing：干脆疾速的低中频拳风/鞭腿破空呼啸（bandpass 滤波扫频噪声 + 轻液压伺服惯性）
@@ -7,9 +7,10 @@
  *   · shield_block / perfect_parry：沉重清脆的双臂铁甲硬架金属铿锵撞击（金铁交鸣）
  *   · dash_boost / wall_impact：雨地蹬地爆发气浪 + 金属靴底摩擦水泥犁地嘶鸣
  *   · ult_startup / laser_fire / ko_explosion：低频电流蓄能嘶鸣 → 撕裂空气的超音速音爆重锤 (Sub Drop + 冲击波轰鸣)
- * - 强节奏工业打击乐 BGM（告别轻飘飘合成器琶音）：
- *   · 工业重击底鼓 + 战鼓 Taiko/War-Tom 齐奏 + 铁砧金属军鼓 + 紧绷低音贝斯脉冲
- *   · 128 BPM (normal) → 134 BPM (intense) → 142 BPM (overdrive，小节首拍无痕提速升调 +2 半音，60ms 平滑淡出旧长音)
+ * - 温暖明快原创城镇/原野风程序化 BGM（零锯齿波/零方波/零铁砧刺耳敲击，久听不累）：
+ *   · F 大调 8 小节原创温暖和声进行：Fmaj7 → Cadd9/E → Dm7 → Am7 → Bbmaj7 → Am7 → Gm7 → C9sus4
+ *   · 温暖 Rhodes 电钢长音 + 八音盒/木琴/软笛主旋律 + 玩具竖琴/钢片琴琶音 + 圆润指弹贝斯 + 轻柔木质敲击与沙锤
+ *   · 116 BPM (normal, F 大调) → 122 BPM (intense, F 大调＋清澈八度闪烁与竖琴增强) → 128 BPM (overdrive, 升 +2 半音至 G 大调) → ko (Fmaj9 上行八音盒尾奏留白给嘲讽语音)
  * - 工程护栏：iOS Safari 1-sample 静音缓冲解锁、isRunning()、visibilitychange 挂起与时钟重置、
  *   12 并发声部软限幅保护、masterGain 后终级软限幅器、同类防抖、严禁总 sfxGain 挂载 WaveShaper（仅单音色轻度过载）。
  */
@@ -53,35 +54,107 @@ const SFX_POLICIES: Record<SfxType, SfxPolicy> = {
 };
 
 const MAX_CONCURRENT_VOICES = 12;
+const BGM_BASE_GAIN = 0.26;
+const BGM_VACUUM_PEAK_GAIN = 0.29;
 
-/** D Phrygian / Minor 紧绷工业低音贝斯脉冲频率表 (16 步 / 小节，0 表示休止符以留出重鼓呼吸空间) */
-const INDUSTRIAL_BASS_NOTES: readonly number[] = [
-  73.42, 0, 73.42, 77.78, 73.42, 0, 87.31, 73.42,
-  65.41, 0, 73.42, 0, 82.41, 77.78, 73.42, 65.41,
+/** MIDI 音高转 Hz 预计算查表 (0..127)，避免调度热路径重复 Math.pow 且杜绝 NaN */
+const MIDI_HZ_TABLE: readonly number[] = Array.from({ length: 128 }, (_, midi) =>
+  440 * 2 ** ((midi - 69) / 12),
+);
+
+function midiToHz(midi: number): number {
+  const clamped = Math.max(0, Math.min(127, Math.round(midi)));
+  return MIDI_HZ_TABLE[clamped] ?? 440;
+}
+
+/** [起始 16 分步, 音符 MIDI, 持续 16 分步数, 力度 0..1] */
+type BgmNoteEvent = readonly [step: number, midi: number, lenSteps: number, velocity: number];
+
+/**
+ * 100% 原创 F 大调 8 小节温暖怀旧和弦进行（Rhodes 电钢铺底，严格处于 F G A Bb C D E 自然大调内）
+ * Bar 0: Fmaj7   (F3 A3 C4 E4)
+ * Bar 1: Cadd9/E (E3 G3 C4 D4)
+ * Bar 2: Dm7     (D3 F3 A3 C4)
+ * Bar 3: Am7     (A2 C3 E3 G3)
+ * Bar 4: Bbmaj7  (Bb2 D3 F3 A3)
+ * Bar 5: Am7     (A2 C3 E3 G3)
+ * Bar 6: Gm7     (G2 Bb2 D3 F3)
+ * Bar 7: C9sus4  (C3 F3 G3 Bb3 D4)
+ */
+const BGM_PAD_CHORDS: readonly (readonly number[])[] = [
+  [53, 57, 60, 64],     // Fmaj7
+  [52, 55, 60, 62],     // Cadd9/E
+  [50, 53, 57, 60],     // Dm7
+  [45, 48, 52, 55],     // Am7 (低八度顺滑衔接 Dm7 → Am7 → Bbmaj7)
+  [46, 50, 53, 57],     // Bbmaj7
+  [45, 48, 52, 55],     // Am7
+  [43, 46, 50, 53],     // Gm7
+  [48, 53, 55, 58, 62], // C9sus4
 ];
 
-/** 工业战鼓 Taiko / War-Tom 16 步强节奏型：0=休止, 1=低沉战鼓, 2=中音重击战鼓, 3=齐奏强音重锤 */
-const TAIKO_PATTERN_BASE: readonly number[] = [
-  3, 0, 1, 2, 0, 1, 2, 0,
-  3, 0, 2, 1, 0, 2, 1, 2,
+/** 8 小节轻盈玩具竖琴 / 钢片琴 8 分音符分解琶音 (严格 F 大调音域 C4..F5，避开与 Rhodes 长音及其八度泛音的小二度碰撞) */
+const BGM_HARP_ARPS: readonly (readonly number[])[] = [
+  [60, 69, 72, 76, 72, 69, 72, 69], // Fmaj7:   C4 A4 C5 E5 C5 A4 C5 A4 (避开 F4 vs Pad E4 / F5 vs Pad E5)
+  [64, 67, 72, 74, 72, 67, 72, 67], // Cadd9/E: E4 G4 C5 D5 C5 G4 C5 G4
+  [62, 65, 69, 72, 69, 65, 69, 65], // Dm7:     D4 F4 A4 C5 A4 F4 A4 F4
+  [60, 64, 67, 72, 76, 72, 67, 64], // Am7:     C4 E4 G4 C5 E5 C5 G4 E4
+  [62, 65, 69, 74, 77, 74, 69, 65], // Bbmaj7:  D4 F4 A4 D5 F5 D5 A4 F4 (避开 Bb4 vs Pad A3 八度泛音 A4)
+  [64, 67, 69, 72, 76, 72, 69, 67], // Am7:     E4 G4 A4 C5 E5 C5 A4 G4
+  [62, 65, 67, 70, 74, 70, 67, 65], // Gm7:     D4 F4 G4 Bb4 D5 Bb4 G4 F4
+  [65, 67, 70, 72, 74, 72, 70, 67], // C9sus4:  F4 G4 Bb4 C5 D5 C5 Bb4 G4
 ];
 
-const TAIKO_PATTERN_FILL: readonly number[] = [
-  3, 0, 2, 2, 1, 2, 3, 1,
-  3, 2, 1, 2, 3, 2, 3, 3,
+/** 8 小节原创明亮可哼唱主旋律（A - A' - A2 - 转折 - 三连下行模进 B/B'/C - 柔和解决，留有呼吸感） */
+const BGM_MELODY_BARS: readonly (readonly BgmNoteEvent[])[] = [
+  // Bar 0 (Fmaj7): A4 - C5 - E5 D5 C5
+  [[0, 69, 3, 0.95], [3, 72, 3, 0.85], [6, 76, 2, 0.82], [8, 74, 2, 0.78], [10, 72, 4, 0.90]],
+  // Bar 1 (Cadd9/E): D5 C5 G4 - A4 C5 D5
+  [[0, 74, 2, 0.88], [2, 72, 2, 0.78], [4, 67, 4, 0.86], [8, 69, 2, 0.76], [10, 72, 2, 0.82], [12, 74, 3, 0.88]],
+  // Bar 2 (Dm7): F5 - E5 - D5 C5 A4 G4
+  [[0, 77, 3, 0.96], [3, 76, 3, 0.82], [6, 74, 2, 0.80], [8, 72, 2, 0.78], [10, 69, 4, 0.90], [14, 67, 2, 0.68]],
+  // Bar 3 (Am7): C5 - G4 A4 C5 E5
+  [[0, 72, 4, 0.92], [4, 67, 2, 0.76], [6, 69, 2, 0.80], [8, 72, 2, 0.84], [10, 76, 4, 0.88]],
+  // Bar 4 (Bbmaj7): F5 - D5 - F5 G5 F5 D5
+  [[0, 77, 3, 0.96], [3, 74, 3, 0.86], [6, 77, 2, 0.88], [8, 79, 2, 0.86], [10, 77, 2, 0.82], [12, 74, 3, 0.84]],
+  // Bar 5 (Am7): E5 - C5 - E5 D5 C5
+  [[0, 76, 3, 0.92], [3, 72, 3, 0.82], [6, 76, 2, 0.82], [8, 74, 2, 0.78], [10, 72, 4, 0.88]],
+  // Bar 6 (Gm7): D5 - Bb4 - D5 C5 Bb4 A4 Bb4
+  [[0, 74, 3, 0.90], [3, 70, 3, 0.80], [6, 74, 2, 0.82], [8, 72, 2, 0.80], [10, 70, 2, 0.78], [12, 69, 2, 0.78], [14, 70, 2, 0.80]],
+  // Bar 7 (C9sus4): C5 D5 F5 - D5 C5 G4 (轻巧全音级进上行无冲突衔接回 Bar 0 A4)
+  [[0, 72, 2, 0.88], [2, 74, 2, 0.82], [4, 77, 4, 0.94], [8, 74, 2, 0.80], [10, 72, 2, 0.82], [12, 67, 2, 0.78]],
 ];
 
-/** 暗黑压迫低音铜管/工业低频和弦长音（每小节首拍铺底，紧绷厚重不轻飘） */
-const DARK_DRONE_CHORDS: readonly [number, number][] = [
-  [73.42, 110.0],  // D5 强力五度
-  [69.30, 110.0],  // 低沉半音张力
-  [65.41, 98.0],   // C5 强力五度
-  [77.78, 116.54], // Eb5 弗里吉亚压迫感
+/** 8 小节温暖行走旋律贝斯线（根音＋五音＋顺滑级进经过音，严格 F 大调 D2..E3 清晰低音区） */
+const BGM_BASS_BARS: readonly (readonly BgmNoteEvent[])[] = [
+  // Bar 0 (Fmaj7): F2 C3 A2 C3 A2 G2 F2 -> 步进 E2
+  [[0, 41, 3, 1.0], [4, 48, 2, 0.72], [6, 45, 2, 0.68], [8, 48, 2, 0.82], [10, 45, 2, 0.68], [12, 43, 2, 0.74], [14, 41, 2, 0.70]],
+  // Bar 1 (Cadd9/E): E2 C3 G2 C3 G2 E2 -> 步进 D2
+  [[0, 40, 3, 0.96], [4, 48, 2, 0.72], [6, 43, 2, 0.68], [8, 48, 2, 0.80], [12, 43, 2, 0.72], [14, 40, 2, 0.70]],
+  // Bar 2 (Dm7): D2 A2 F2 A2 C3 A2 G2 -> 步进 A2
+  [[0, 38, 3, 0.98], [4, 45, 2, 0.72], [6, 41, 2, 0.68], [8, 45, 2, 0.78], [10, 48, 2, 0.74], [12, 45, 2, 0.72], [14, 43, 2, 0.68]],
+  // Bar 3 (Am7): A2 E3 C3 A2 G2 A2 C3 -> 步进 Bb2
+  [[0, 45, 3, 0.96], [4, 52, 2, 0.70], [6, 48, 2, 0.68], [8, 45, 2, 0.80], [10, 43, 2, 0.68], [12, 45, 2, 0.74], [14, 48, 2, 0.76]],
+  // Bar 4 (Bbmaj7): Bb2 F2 Bb2 D3 C3 Bb2 -> 步进 A2
+  [[0, 46, 3, 0.98], [4, 41, 2, 0.72], [6, 46, 2, 0.70], [8, 50, 3, 0.82], [12, 48, 2, 0.72], [14, 46, 2, 0.70]],
+  // Bar 5 (Am7): A2 E2 G2 A2 C3 A2 -> 步进 G2
+  [[0, 45, 3, 0.94], [4, 40, 2, 0.68], [6, 43, 2, 0.68], [8, 45, 3, 0.82], [12, 48, 2, 0.72], [14, 45, 2, 0.68]],
+  // Bar 6 (Gm7): G2 D3 Bb2 G2 Bb2 D3 Bb2 -> 步进 C3
+  [[0, 43, 3, 0.96], [4, 50, 2, 0.72], [6, 46, 2, 0.68], [8, 43, 2, 0.80], [10, 46, 2, 0.70], [12, 50, 2, 0.76], [14, 46, 2, 0.72]],
+  // Bar 7 (C9sus4): C3 G2 Bb2 C3 G2 F2 G2 -> 温暖回落 F2
+  [[0, 48, 3, 1.0], [4, 43, 2, 0.72], [6, 46, 2, 0.72], [8, 48, 2, 0.86], [10, 43, 2, 0.70], [12, 41, 2, 0.74], [14, 43, 2, 0.78]],
 ];
+
+/** KO 终局温暖上行 Fmaj9 / Gmaj9 八音盒泛音尾奏基准音高 (随终局前调性匹配 +0 或 +2) */
+const KO_CHIME_MIDI: readonly number[] = [65, 69, 72, 76, 79, 84];
+
+interface ActivePadOsc {
+  readonly osc: OscillatorNode;
+  readonly startAt: number;
+}
 
 interface ActivePadHandle {
   readonly gain: GainNode;
-  readonly oscs: OscillatorNode[];
+  readonly oscs: ActivePadOsc[];
   readonly stopAt: number;
 }
 
@@ -97,6 +170,7 @@ export class AudioEngine implements IAudioEngine {
   private sfxGain: GainNode | null = null;
   private bgmGain: GainNode | null = null;
   private bgmFilter: BiquadFilterNode | null = null;
+  private bgmReverbSend: GainNode | null = null;
   private reverbNode: ConvolverNode | null = null;
   private reverbGain: GainNode | null = null;
 
@@ -119,6 +193,9 @@ export class AudioEngine implements IAudioEngine {
   private barIndex = 0;
   private currentStage: BgmStage = 'normal';
   private pendingStage: BgmStage = 'normal';
+  private koCadencePlayed = false;
+  private koTranspose = 0;
+  private vacuumUntil = 0;
   private activePads: ActivePadHandle[] = [];
 
   private readonly onVisibilityChange: () => void;
@@ -199,18 +276,26 @@ export class AudioEngine implements IAudioEngine {
     this.reverbNode = reverbNode;
     this.reverbGain = reverbGain;
 
-    // BGM 滤波与总线（突出工业战鼓与低音贝斯，不抢拳脚金属高频瞬态）
+    // BGM 滤波与总线（温暖低通与舒适余量，柔和烘托氛围且不遮挡战斗音效与获胜嘲讽语音）
     const bgmFilter = ctx.createBiquadFilter();
     bgmFilter.type = 'lowpass';
-    bgmFilter.frequency.value = 2800;
-    bgmFilter.Q.value = 0.9;
+    bgmFilter.frequency.value = 2500;
+    bgmFilter.Q.value = 0.65;
 
     const bgmGain = ctx.createGain();
-    bgmGain.gain.value = 0.36;
+    bgmGain.gain.value = BGM_BASE_GAIN;
     bgmFilter.connect(bgmGain);
     bgmGain.connect(compressor);
+
+    // 静态 BGM 混响发送总线（挂载于 bgmFilter 与 bgmGain 之后，零每音符分配且湿声随 Audio Vacuum 同步受控）
+    const bgmReverbSend = ctx.createGain();
+    bgmReverbSend.gain.value = 0.65; // × reverbGain(0.24) ≈ 15.6% 湿干比
+    bgmGain.connect(bgmReverbSend);
+    bgmReverbSend.connect(reverbNode);
+
     this.bgmFilter = bgmFilter;
     this.bgmGain = bgmGain;
+    this.bgmReverbSend = bgmReverbSend;
 
     // 预生成 2s 白噪声、2s 粉红噪声与轻度硬朗过载曲线
     this.whiteNoiseBuffer = this.generateWhiteNoise(ctx, 2.0);
@@ -371,6 +456,33 @@ export class AudioEngine implements IAudioEngine {
   }
 
   public setBgmStage(stage: BgmStage): void {
+    if (stage === 'ko' && this.bgmRunning && this.currentStage !== 'ko') {
+      const priorTranspose = this.currentStage === 'overdrive' ? 2 : 0;
+      this.koTranspose = priorTranspose;
+      this.currentStage = 'ko';
+      this.pendingStage = 'ko';
+
+      if (this.ctx && this.bgmFilter && this.bgmGain && this.ctx.state === 'running') {
+        const now = this.ctx.currentTime;
+        this.fadeOutOldPads(now, 0.12);
+        this.resetAudioVacuumImmediate(false);
+        try {
+          const curFreq = Number.isFinite(this.bgmFilter.frequency.value)
+            ? Math.max(40, this.bgmFilter.frequency.value)
+            : 2000;
+          this.bgmFilter.frequency.cancelScheduledValues(now);
+          this.bgmFilter.frequency.setValueAtTime(curFreq, now);
+          this.bgmFilter.frequency.exponentialRampToValueAtTime(2000, now + 0.12);
+        } catch {
+          // 忽略 AudioContext 关闭态异常
+        }
+        if (!this.koCadencePlayed) {
+          this.koCadencePlayed = true;
+          this.scheduleKoCadence(now, priorTranspose);
+        }
+      }
+      return;
+    }
     this.pendingStage = stage;
   }
 
@@ -396,6 +508,9 @@ export class AudioEngine implements IAudioEngine {
     this.stepIndex = 0;
     this.barIndex = 0;
     this.currentStage = this.pendingStage;
+    this.koCadencePlayed = false;
+    this.koTranspose = 0;
+    this.vacuumUntil = 0;
     this.resetAudioVacuumImmediate();
     this.nextNoteTime = ctx.currentTime + 0.05;
     this.startSchedulerTimer();
@@ -403,6 +518,13 @@ export class AudioEngine implements IAudioEngine {
 
   public stopBgm(): void {
     this.bgmRunning = false;
+    this.currentStage = 'normal';
+    this.pendingStage = 'normal';
+    this.koCadencePlayed = false;
+    this.koTranspose = 0;
+    this.stepIndex = 0;
+    this.barIndex = 0;
+    this.vacuumUntil = 0;
     this.pauseSchedulerOnly();
     this.stopUltTelegraphCharge();
     this.battleVoice.cancel();
@@ -412,31 +534,34 @@ export class AudioEngine implements IAudioEngine {
     }
   }
 
-  /** 返回当前 BGM 情绪阶段对应的基准低通滤波频点 */
+  /** 返回当前 BGM 情绪阶段对应的温暖低通滤波频点 */
   private getStageFilterCutoff(stage: BgmStage): number {
     switch (stage) {
       case 'overdrive':
-        return 5200;
+        return 3300;
       case 'intense':
-        return 3800;
+        return 2900;
       case 'ko':
-        return 580;
+        return 2000;
       case 'normal':
       default:
-        return 2800;
+        return 2500;
     }
   }
 
   /** 立即取消任何 Audio Vacuum 排期并复位 BGM/混响增益与滤波，防止切页或停播导致永久闷死 */
-  private resetAudioVacuumImmediate(): void {
+  private resetAudioVacuumImmediate(snapFilter = true): void {
+    this.vacuumUntil = 0;
     if (!this.ctx || !this.bgmGain || !this.bgmFilter || !this.reverbGain) return;
     const now = this.ctx.currentTime;
     try {
       this.bgmGain.gain.cancelScheduledValues(now);
-      this.bgmGain.gain.setValueAtTime(0.36, now);
+      this.bgmGain.gain.setValueAtTime(BGM_BASE_GAIN, now);
 
-      this.bgmFilter.frequency.cancelScheduledValues(now);
-      this.bgmFilter.frequency.setValueAtTime(this.getStageFilterCutoff(this.currentStage), now);
+      if (snapFilter) {
+        this.bgmFilter.frequency.cancelScheduledValues(now);
+        this.bgmFilter.frequency.setValueAtTime(this.getStageFilterCutoff(this.currentStage), now);
+      }
 
       this.reverbGain.gain.cancelScheduledValues(now);
       this.reverbGain.gain.setValueAtTime(0.24, now);
@@ -464,7 +589,7 @@ export class AudioEngine implements IAudioEngine {
     const now = this.ctx.currentTime;
     const dur = Math.min(0.65, Math.max(0.08, durationSec));
     const d = Math.min(0.95, Math.max(0.2, depth));
-    const duckBgm = Math.max(0.03, 0.36 * (1 - d * 1.015)); // depth=0.85 -> ~0.05
+    const duckBgm = Math.max(0.025, BGM_BASE_GAIN * (1 - d * 1.015)); // depth=0.85 -> ~0.036
     const duckRev = Math.max(0.04, 0.24 * (1 - d * 0.88));  // depth=0.85 -> ~0.06
     const duckFreq = 240;
 
@@ -491,17 +616,20 @@ export class AudioEngine implements IAudioEngine {
     bgmF.setValueAtTime(duckFreq, holdEnd);
     revG.setValueAtTime(duckRev, holdEnd);
 
-    // ko 阶段跳过弹回，保持终局闷沉氛围；常规/激战/过载 40ms 猛弹回当前阶段基准频点 + 0.40 瞬冲 80ms 后回 0.36
+    // ko 阶段跳过弹回，保持终局宁静氛围；常规/激战/过载 40ms 柔和弹回当前阶段基准频点
     if (this.currentStage !== 'ko' && this.pendingStage !== 'ko') {
       const snapEnd = holdEnd + 0.04;
       const targetCutoff = this.getStageFilterCutoff(this.currentStage);
 
-      bgmG.exponentialRampToValueAtTime(0.40, snapEnd);
-      bgmG.setValueAtTime(0.40, snapEnd + 0.08);
-      bgmG.exponentialRampToValueAtTime(0.36, snapEnd + 0.16);
+      bgmG.exponentialRampToValueAtTime(BGM_VACUUM_PEAK_GAIN, snapEnd);
+      bgmG.setValueAtTime(BGM_VACUUM_PEAK_GAIN, snapEnd + 0.08);
+      bgmG.exponentialRampToValueAtTime(BGM_BASE_GAIN, snapEnd + 0.16);
 
       bgmF.exponentialRampToValueAtTime(targetCutoff, snapEnd);
       revG.exponentialRampToValueAtTime(0.24, snapEnd);
+      this.vacuumUntil = snapEnd + 0.16;
+    } else {
+      this.vacuumUntil = holdEnd;
     }
   }
 
@@ -519,34 +647,41 @@ export class AudioEngine implements IAudioEngine {
     }
   }
 
-  /** 切调瞬间 60ms 平滑淡出旧低音长音，彻底防止新旧调性半音打架 */
-  private fadeOutOldPads(now: number, fadeSec = 0.06): void {
-    for (const pad of this.activePads) {
+  /** 切调/终局/停播时平滑淡出旧长音与尾奏泛音，彻底防止新旧调性打架或挂起节点泄漏 */
+  private fadeOutOldPads(now: number, fadeSec = 0.08): void {
+    const pads = this.activePads;
+    this.activePads = [];
+    for (const pad of pads) {
       try {
         pad.gain.gain.cancelScheduledValues(now);
-        pad.gain.gain.setValueAtTime(Math.max(0.0001, pad.gain.gain.value), now);
+        const curVal = Number.isFinite(pad.gain.gain.value) ? Math.max(0.0001, pad.gain.gain.value) : 0.0001;
+        pad.gain.gain.setValueAtTime(curVal, now);
         pad.gain.gain.exponentialRampToValueAtTime(0.0001, now + fadeSec);
-        for (const osc of pad.oscs) {
-          osc.stop(now + fadeSec + 0.01);
-        }
       } catch {
-        // 忽略已停止的节点
+        // 忽略已结束或关闭态的增益异常
+      }
+      for (const entry of pad.oscs) {
+        const stopTime = Math.max(entry.startAt + 0.005, now + fadeSec + 0.015);
+        try {
+          entry.osc.stop(stopTime);
+        } catch {
+          // 忽略已停止的振荡器
+        }
       }
     }
-    this.activePads = [];
   }
 
-  /** 参考片同款硬核工业动作节奏：128 BPM 起步 → 134 BPM 激战 → 142 BPM 终局过载 */
+  /** 明快悠闲的城镇/原野律动：116 BPM (normal) → 122 BPM (intense) → 128 BPM (overdrive) */
   private getStageBpm(stage: BgmStage): number {
     switch (stage) {
       case 'overdrive':
-        return 142;
+        return 128;
       case 'intense':
-        return 134;
+        return 122;
       case 'normal':
       case 'ko':
       default:
-        return 128;
+        return 116;
     }
   }
 
@@ -561,17 +696,25 @@ export class AudioEngine implements IAudioEngine {
     while (this.nextNoteTime < this.ctx.currentTime + lookaheadSec) {
       const stepInBar = this.stepIndex % 16;
 
-      // 严格在小节首拍 (stepIndex % 16 === 0) 无痕切换速度与调性
+      // 严格在小节首拍 (stepIndex % 16 === 0) 无痕切换速度、滤波与调性 (F 大调 <-> G 大调 +2 半音)
       if (stepInBar === 0 && this.pendingStage !== this.currentStage) {
         const oldTranspose = this.currentStage === 'overdrive' ? 2 : 0;
         const newTranspose = this.pendingStage === 'overdrive' ? 2 : 0;
-        if (oldTranspose !== newTranspose || this.pendingStage === 'ko') {
-          this.fadeOutOldPads(this.nextNoteTime, 0.06);
+        if (oldTranspose !== newTranspose || this.pendingStage === 'ko' || this.currentStage === 'ko') {
+          this.fadeOutOldPads(this.nextNoteTime, 0.08);
+        }
+        if (this.pendingStage === 'ko') {
+          this.koTranspose = oldTranspose;
+        } else {
+          this.koCadencePlayed = false;
+          this.koTranspose = 0;
         }
         this.currentStage = this.pendingStage;
 
-        const cutoff = this.getStageFilterCutoff(this.currentStage);
-        this.bgmFilter.frequency.setTargetAtTime(cutoff, this.nextNoteTime, 0.18);
+        if (this.nextNoteTime >= this.vacuumUntil) {
+          const cutoff = this.getStageFilterCutoff(this.currentStage);
+          this.bgmFilter.frequency.setTargetAtTime(cutoff, this.nextNoteTime, 0.18);
+        }
       }
 
       this.scheduleStep(this.nextNoteTime, stepInBar, this.barIndex);
@@ -591,220 +734,316 @@ export class AudioEngine implements IAudioEngine {
     }
   }
 
-  /** 强节奏工业战鼓 / Taiko 打击乐 + 紧绷低音贝斯脉冲调度 */
+  /** KO 终局单次温暖上行 Fmaj9 / Gmaj9 八音盒尾奏（轻柔消散，为获胜机甲嘲讽 MP3 留足清晰空间） */
+  private scheduleKoCadence(time: number, transpose: number): void {
+    const ctx = this.ctx!;
+    const out = this.bgmFilter!;
+    const chimeGain = ctx.createGain();
+    chimeGain.gain.setValueAtTime(1.0, time);
+    chimeGain.connect(out);
+
+    const oscs: ActivePadOsc[] = [];
+    let latestStop = time + 0.1;
+    KO_CHIME_MIDI.forEach((midi, idx) => {
+      const start = time + idx * 0.075;
+      const decay = 1.9 + idx * 0.14;
+      const freq = midiToHz(midi + transpose);
+
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0.0001, start);
+      env.gain.linearRampToValueAtTime(0.062 - idx * 0.002, start + 0.012);
+      env.gain.exponentialRampToValueAtTime(0.0001, start + decay);
+      env.connect(chimeGain);
+
+      // 纯净基音 sine + 柔和木琴三角波泛音 (0.16x)
+      const oscFund = ctx.createOscillator();
+      oscFund.type = 'sine';
+      oscFund.frequency.setValueAtTime(freq, start);
+      oscFund.connect(env);
+      oscFund.start(start);
+      oscFund.stop(start + decay + 0.03);
+      oscs.push({ osc: oscFund, startAt: start });
+
+      const oscTri = ctx.createOscillator();
+      const triG = ctx.createGain();
+      oscTri.type = 'triangle';
+      oscTri.frequency.setValueAtTime(freq, start);
+      triG.gain.value = 0.16;
+      oscTri.connect(triG);
+      triG.connect(env);
+      oscTri.start(start);
+      oscTri.stop(start + decay + 0.03);
+      oscs.push({ osc: oscTri, startAt: start });
+
+      if (start + decay + 0.04 > latestStop) {
+        latestStop = start + decay + 0.04;
+      }
+    });
+
+    this.activePads.push({
+      gain: chimeGain,
+      oscs,
+      stopAt: latestStop,
+    });
+  }
+
+  /** 温暖明快原创城镇/原野 BGM 分步调度（零锯齿波/零方波/零高频白噪嘶声） */
   private scheduleStep(time: number, step: number, bar: number): void {
     const ctx = this.ctx!;
     const out = this.bgmFilter!;
     const stage = this.currentStage;
-    const pitchMul = stage === 'overdrive' ? Math.pow(2, 2 / 12) : 1.0;
+    const barSlot = bar % 8;
+    const transpose = stage === 'overdrive' ? 2 : 0;
+    const bpm = this.getStageBpm(stage);
+    const sixteenthDur = 60 / bpm / 4;
+    const barDur = sixteenthDur * 16;
 
-    // 1. 暗黑压迫低音铜管/工业低频铺底 (每小节首拍触发，低通克制烘托雨夜张力)
+    // KO 终局：只播放一次温暖 Fmaj9 / Gmaj9 八音盒上行尾奏，随后宁静留白
+    if (stage === 'ko') {
+      if (step === 0 && !this.koCadencePlayed) {
+        this.koCadencePlayed = true;
+        this.scheduleKoCadence(time, this.koTranspose);
+      }
+      return;
+    }
+
+    // 1. 温暖 Rhodes 电钢长音铺底 (sine 基音 + 0.20x 高八度柔和泛音，低通 1500Hz Q:0.5)
     if (step === 0) {
-      const chord = DARK_DRONE_CHORDS[bar % DARK_DRONE_CHORDS.length];
-      const barDur = (60 / this.getStageBpm(stage)) * 4;
+      const chord = BGM_PAD_CHORDS[barSlot] ?? BGM_PAD_CHORDS[0];
       const padLpf = ctx.createBiquadFilter();
       padLpf.type = 'lowpass';
-      padLpf.frequency.setValueAtTime(stage === 'overdrive' ? 540 : 380, time);
-      padLpf.Q.value = 1.4;
+      padLpf.frequency.setValueAtTime(1500, time);
+      padLpf.Q.value = 0.5;
 
       const padGain = ctx.createGain();
+      const targetAmp = stage === 'normal' ? 0.15 : 0.16;
+      const perVoice = targetAmp / Math.max(1, chord.length);
       padGain.gain.setValueAtTime(0.0001, time);
-      padGain.gain.linearRampToValueAtTime(stage === 'ko' ? 0.14 : 0.10, time + 0.12);
-      padGain.gain.setValueAtTime(stage === 'ko' ? 0.11 : 0.085, time + barDur * 0.78);
-      padGain.gain.exponentialRampToValueAtTime(0.0001, time + barDur + 0.06);
+      padGain.gain.linearRampToValueAtTime(1.0, time + 0.06);
+      padGain.gain.exponentialRampToValueAtTime(0.62, time + barDur * 0.85);
+      padGain.gain.exponentialRampToValueAtTime(0.0001, time + barDur + 0.12);
 
       padLpf.connect(padGain);
       padGain.connect(out);
-      if (this.reverbNode) padGain.connect(this.reverbNode);
 
-      const oscs: OscillatorNode[] = [];
-      for (const freq of chord) {
-        const osc = ctx.createOscillator();
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(freq * pitchMul, time);
-        osc.detune.value = (Math.random() - 0.5) * 9;
-        osc.connect(padLpf);
-        osc.start(time);
-        osc.stop(time + barDur + 0.08);
-        oscs.push(osc);
+      const oscs: ActivePadOsc[] = [];
+      for (const midi of chord) {
+        const freq = midiToHz(midi + transpose);
+        const noteGain = ctx.createGain();
+        noteGain.gain.value = perVoice;
+        noteGain.connect(padLpf);
+
+        const oscFund = ctx.createOscillator();
+        oscFund.type = 'sine';
+        oscFund.frequency.setValueAtTime(freq, time);
+        oscFund.connect(noteGain);
+        oscFund.start(time);
+        oscFund.stop(time + barDur + 0.14);
+        oscs.push({ osc: oscFund, startAt: time });
+
+        const oscOct = ctx.createOscillator();
+        const octGain = ctx.createGain();
+        oscOct.type = 'sine';
+        oscOct.frequency.setValueAtTime(freq * 2, time);
+        octGain.gain.value = 0.2;
+        oscOct.connect(octGain);
+        octGain.connect(noteGain);
+        oscOct.start(time);
+        oscOct.stop(time + barDur + 0.14);
+        oscs.push({ osc: oscOct, startAt: time });
       }
-      this.activePads.push({ gain: padGain, oscs, stopAt: time + barDur + 0.1 });
+
+      this.activePads.push({
+        gain: padGain,
+        oscs,
+        stopAt: time + barDur + 0.16,
+      });
     }
 
-    if (stage === 'ko') return;
+    // 2. 轻盈玩具竖琴 / 钢片琴 8 分音符分解琶音 (纯 sine，清脆短尾拨弦)
+    if (step % 2 === 0) {
+      const arp = BGM_HARP_ARPS[barSlot] ?? BGM_HARP_ARPS[0];
+      const harpMidi = arp[(step >> 1) % arp.length];
+      const harpFreq = midiToHz(harpMidi + transpose);
+      const harpPeak =
+        (stage === 'overdrive' ? 0.064 : stage === 'intense' ? 0.054 : 0.042) *
+        (step % 4 === 0 ? 1.12 : 0.92);
 
-    // 2. 重型工业底鼓 Kick（四拍强重锤 + 格斗切分双踩）
-    const isKickStep =
-      step % 4 === 0 ||
-      (step === 10 && (bar % 2 === 1 || stage !== 'normal')) ||
-      (step === 14 && (bar % 4 === 3 || stage === 'overdrive'));
-    if (isKickStep) {
-      const accent = step === 0 || step === 8 ? 1.0 : 0.84;
       const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
+      const g = ctx.createGain();
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(165, time);
-      osc.frequency.exponentialRampToValueAtTime(38, time + 0.085);
-      gain.gain.setValueAtTime(0.64 * accent, time);
-      gain.gain.exponentialRampToValueAtTime(0.001, time + 0.18);
-      osc.connect(gain);
-      gain.connect(out);
+      osc.frequency.setValueAtTime(harpFreq, time);
+      g.gain.setValueAtTime(0.0001, time);
+      g.gain.linearRampToValueAtTime(harpPeak, time + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, time + 0.24);
+      osc.connect(g);
+      g.connect(out);
       osc.start(time);
-      osc.stop(time + 0.19);
-
-      // 鼓槌硬击瞬态 Click（让底鼓在手机与电脑扬声器都能拳拳炸响）
-      const click = this.createNoiseSource(ctx, false);
-      const cbp = ctx.createBiquadFilter();
-      cbp.type = 'bandpass';
-      cbp.frequency.setValueAtTime(2200, time);
-      cbp.Q.value = 1.6;
-      const cg = ctx.createGain();
-      cg.gain.setValueAtTime(0.14 * accent, time);
-      cg.gain.exponentialRampToValueAtTime(0.001, time + 0.022);
-      click.connect(cbp);
-      cbp.connect(cg);
-      cg.connect(out);
-      click.start(time, Math.random() * 1.4, 0.026);
+      osc.stop(time + 0.26);
     }
 
-    // 3. 战鼓 Taiko / War-Tom 强力律动（参考片核心动作鼓点！）
-    const isFillBar = bar % 4 === 3 || stage === 'overdrive';
-    const taikoHit = isFillBar ? TAIKO_PATTERN_FILL[step] : TAIKO_PATTERN_BASE[step];
-    if (taikoHit > 0) {
-      const isStrong = taikoHit === 3;
-      const startFreq = taikoHit === 1 ? 112 : taikoHit === 2 ? 156 : 128;
-      const endFreq = taikoHit === 1 ? 54 : taikoHit === 2 ? 78 : 56;
-      const amp = (isStrong ? 0.42 : taikoHit === 2 ? 0.30 : 0.24) * (stage === 'overdrive' ? 1.12 : 1.0);
+    // 3. 八音盒 / 木琴 / 软笛主旋律 (sine 基音 + 0.18x 柔和三角波泛音 + 14ms 软起音；高能态轻叠高八度纯正闪烁)
+    const melodyBar = BGM_MELODY_BARS[barSlot];
+    for (const [noteStep, midi, lenSteps, vel] of melodyBar) {
+      if (noteStep !== step) continue;
+      const freq = midiToHz(midi + transpose);
+      const dur = Math.min(0.76, Math.max(0.20, lenSteps * sixteenthDur * 1.18));
+      const peak = (stage === 'overdrive' ? 0.175 : stage === 'intense' ? 0.165 : 0.155) * vel;
 
-      const tom = ctx.createOscillator();
-      const tg = ctx.createGain();
-      tom.type = 'triangle';
-      tom.frequency.setValueAtTime(startFreq * (stage === 'overdrive' ? 1.04 : 1.0), time);
-      tom.frequency.exponentialRampToValueAtTime(endFreq, time + 0.14);
-      tg.gain.setValueAtTime(amp, time);
-      tg.gain.exponentialRampToValueAtTime(0.001, time + (isStrong ? 0.22 : 0.16));
-      tom.connect(tg);
-      tg.connect(out);
-      if (this.reverbNode && isStrong) tg.connect(this.reverbNode);
-      tom.start(time);
-      tom.stop(time + 0.24);
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0.0001, time);
+      env.gain.linearRampToValueAtTime(peak, time + 0.014);
+      env.gain.exponentialRampToValueAtTime(peak * 0.56, time + Math.min(0.09, dur * 0.35));
+      env.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+      env.connect(out);
 
-      // 战鼓鼓皮拍击木质感（中频瞬态拍打噪声）
-      const slap = this.createNoiseSource(ctx, true);
-      const sbp = ctx.createBiquadFilter();
-      sbp.type = 'bandpass';
-      sbp.frequency.setValueAtTime(isStrong ? 720 : 980, time);
-      sbp.Q.value = 1.4;
-      const sg = ctx.createGain();
-      sg.gain.setValueAtTime(amp * 0.58, time);
-      sg.gain.exponentialRampToValueAtTime(0.001, time + 0.065);
-      slap.connect(sbp);
-      sbp.connect(sg);
-      sg.connect(out);
-      slap.start(time, Math.random() * 1.2, 0.07);
+      const oscFund = ctx.createOscillator();
+      oscFund.type = 'sine';
+      oscFund.frequency.setValueAtTime(freq, time);
+      oscFund.connect(env);
+      oscFund.start(time);
+      oscFund.stop(time + dur + 0.025);
+
+      const oscBody = ctx.createOscillator();
+      const bodyG = ctx.createGain();
+      oscBody.type = 'triangle';
+      oscBody.frequency.setValueAtTime(freq, time);
+      bodyG.gain.value = 0.18;
+      oscBody.connect(bodyG);
+      bodyG.connect(env);
+      oscBody.start(time);
+      oscBody.stop(time + dur + 0.025);
+
+      if (stage === 'intense' || stage === 'overdrive') {
+        const oscShimmer = ctx.createOscillator();
+        const shimG = ctx.createGain();
+        oscShimmer.type = 'sine';
+        oscShimmer.frequency.setValueAtTime(freq * 2, time);
+        shimG.gain.value = stage === 'overdrive' ? 0.13 : 0.11;
+        oscShimmer.connect(shimG);
+        shimG.connect(env);
+        oscShimmer.start(time);
+        oscShimmer.stop(time + dur + 0.025);
+      }
     }
 
-    // 4. 铁砧工业金属军鼓 Snare + Anvil Clang（2、4 拍重锤，intense/overdrive 增加切分铁击）
-    const isSnareMain = step === 4 || step === 12;
-    const isAnvilGhost = (stage === 'intense' || stage === 'overdrive') && (step === 7 || step === 15);
-    if (isSnareMain || isAnvilGhost) {
-      const sAmp = isSnareMain ? 1.0 : 0.45;
-      const noise = this.createNoiseSource(ctx, false);
+    // 4. 圆润指弹/木贝斯行走低音 (triangle 0.18 + 0.45x sine 同频厚底 ~0.08，温和 lowpass 480..580Hz Q:0.7)
+    const bassBar = BGM_BASS_BARS[barSlot];
+    for (const [noteStep, midi, lenSteps, vel] of bassBar) {
+      if (noteStep !== step) continue;
+      const freq = midiToHz(midi + transpose);
+      const decay = Math.min(0.32, Math.max(0.18, lenSteps * sixteenthDur * 0.96));
+      const amp = (stage === 'overdrive' ? 0.18 : 0.165) * vel;
+
+      const lpf = ctx.createBiquadFilter();
+      lpf.type = 'lowpass';
+      lpf.frequency.setValueAtTime(
+        stage === 'overdrive' ? 580 : stage === 'intense' ? 530 : 480,
+        time,
+      );
+      lpf.Q.value = 0.7;
+
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, time);
+      g.gain.linearRampToValueAtTime(amp, time + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, time + decay);
+
+      lpf.connect(g);
+      g.connect(out);
+
+      const oscTri = ctx.createOscillator();
+      oscTri.type = 'triangle';
+      oscTri.frequency.setValueAtTime(freq, time);
+      oscTri.connect(lpf);
+      oscTri.start(time);
+      oscTri.stop(time + decay + 0.02);
+
+      const oscSub = ctx.createOscillator();
+      const subG = ctx.createGain();
+      oscSub.type = 'sine';
+      oscSub.frequency.setValueAtTime(freq, time);
+      subG.gain.value = 0.45;
+      oscSub.connect(subG);
+      subG.connect(lpf);
+      oscSub.start(time);
+      oscSub.stop(time + decay + 0.02);
+    }
+
+    // 5. 软暖轻盈底鼓 Kick (纯 sine 112Hz -> 42Hz，峰值 <= 0.20，零高频硬点击)
+    const isSoftKick =
+      step === 0 ||
+      step === 8 ||
+      (step === 10 && (bar % 2 === 1 || stage !== 'normal'));
+    if (isSoftKick) {
+      const accent = step === 0 ? 1.0 : step === 8 ? 0.92 : 0.76;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(112, time);
+      osc.frequency.exponentialRampToValueAtTime(42, time + 0.095);
+      g.gain.setValueAtTime(0.0001, time);
+      g.gain.linearRampToValueAtTime(0.20 * accent, time + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0001, time + 0.185);
+      osc.connect(g);
+      g.connect(out);
+      osc.start(time);
+      osc.stop(time + 0.2);
+    }
+
+    // 6. 柔和木质边击 / 闷军鼓 (2、4 拍，triangle 260->165Hz + 轻粉红噪声 bandpass 1200Hz Q:0.9)
+    if (step === 4 || step === 12) {
+      const rim = ctx.createOscillator();
+      const rg = ctx.createGain();
+      rim.type = 'triangle';
+      rim.frequency.setValueAtTime(260, time);
+      rim.frequency.exponentialRampToValueAtTime(165, time + 0.055);
+      rg.gain.setValueAtTime(0.0001, time);
+      rg.gain.linearRampToValueAtTime(0.08, time + 0.004);
+      rg.gain.exponentialRampToValueAtTime(0.0001, time + 0.09);
+      rim.connect(rg);
+      rg.connect(out);
+      rim.start(time);
+      rim.stop(time + 0.1);
+
+      const brush = this.createNoiseSource(ctx, true);
       const bp = ctx.createBiquadFilter();
       bp.type = 'bandpass';
-      bp.frequency.setValueAtTime(1750, time);
-      bp.Q.value = 1.2;
+      bp.frequency.setValueAtTime(1200, time);
+      bp.Q.value = 0.9;
       const ng = ctx.createGain();
-      ng.gain.setValueAtTime(0.28 * sAmp, time);
-      ng.gain.exponentialRampToValueAtTime(0.001, time + (isSnareMain ? 0.14 : 0.065));
-      noise.connect(bp);
+      ng.gain.setValueAtTime(0.0001, time);
+      ng.gain.linearRampToValueAtTime(0.035, time + 0.004);
+      ng.gain.exponentialRampToValueAtTime(0.0001, time + 0.075);
+      brush.connect(bp);
       bp.connect(ng);
       ng.connect(out);
-      if (this.reverbNode && isSnareMain) ng.connect(this.reverbNode);
-      noise.start(time, Math.random() * 1.2, 0.15);
-
-      // 工业重铁敲击泛音（模拟打铁/钢梁撞击节奏）
-      const metalA = ctx.createOscillator();
-      const metalB = ctx.createOscillator();
-      const mg = ctx.createGain();
-      metalA.type = 'square';
-      metalB.type = 'triangle';
-      metalA.frequency.setValueAtTime(560, time);
-      metalB.frequency.setValueAtTime(884, time);
-      mg.gain.setValueAtTime(0.11 * sAmp, time);
-      mg.gain.exponentialRampToValueAtTime(0.001, time + (isSnareMain ? 0.095 : 0.045));
-      metalA.connect(mg);
-      metalB.connect(mg);
-      mg.connect(out);
-      metalA.start(time);
-      metalB.start(time);
-      metalA.stop(time + 0.105);
-      metalB.stop(time + 0.105);
+      brush.start(time, Math.random() * 1.2, 0.085);
     }
 
-    // 5. 紧凑金属 Hi-Hat 脉冲（维持高速格斗压迫推进感）
-    const playHat =
-      stage === 'overdrive'
-        ? true
-        : stage === 'intense'
-          ? step % 2 === 0 || step % 4 === 3
-          : step % 2 === 0;
-    if (playHat) {
-      const noise = this.createNoiseSource(ctx, false);
-      const hp = ctx.createBiquadFilter();
-      hp.type = 'highpass';
-      hp.frequency.setValueAtTime(7200, time);
-      const g = ctx.createGain();
-      const hatAmp = step % 4 === 2 ? 0.085 : 0.045;
-      g.gain.setValueAtTime(hatAmp, time);
-      g.gain.exponentialRampToValueAtTime(0.001, time + 0.038);
-      noise.connect(hp);
-      hp.connect(g);
-      g.connect(out);
-      noise.start(time, Math.random() * 1.4, 0.042);
-    }
-
-    // 6. 紧绷工业低音贝斯脉冲（绝非花哨琶音，而是沉重咬合鼓点的低频锯齿脉冲）
-    const bassFreq = INDUSTRIAL_BASS_NOTES[step];
-    if (bassFreq > 0) {
-      const freq = bassFreq * pitchMul;
-      const osc = ctx.createOscillator();
-      const lpf = ctx.createBiquadFilter();
-      const g = ctx.createGain();
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(freq, time);
-      lpf.type = 'lowpass';
-      lpf.Q.value = stage === 'overdrive' ? 5.2 : 3.6;
-      lpf.frequency.setValueAtTime(stage === 'overdrive' ? 1150 : 780, time);
-      lpf.frequency.exponentialRampToValueAtTime(145, time + 0.11);
-      g.gain.setValueAtTime(0.24, time);
-      g.gain.exponentialRampToValueAtTime(0.001, time + 0.125);
-      osc.connect(lpf);
-      lpf.connect(g);
-      g.connect(out);
-      osc.start(time);
-      osc.stop(time + 0.135);
-    }
-
-    // 7. 激战/过载态工业低音铜管短促重音 Stab（强化动作高潮张力，绝不轻飘）
-    if ((stage === 'intense' || stage === 'overdrive') && (step === 0 || step === 6 || step === 12)) {
-      const stabFreq = (step === 6 ? 155.56 : step === 12 ? 130.81 : 146.83) * pitchMul;
-      const osc = ctx.createOscillator();
-      const lpf = ctx.createBiquadFilter();
-      const g = ctx.createGain();
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(stabFreq, time);
-      lpf.type = 'lowpass';
-      lpf.frequency.setValueAtTime(1600, time);
-      lpf.frequency.exponentialRampToValueAtTime(360, time + 0.12);
-      lpf.Q.value = 2.2;
-      g.gain.setValueAtTime(stage === 'overdrive' ? 0.11 : 0.075, time);
-      g.gain.exponentialRampToValueAtTime(0.001, time + 0.13);
-      osc.connect(lpf);
-      lpf.connect(g);
-      g.connect(out);
-      osc.start(time);
-      osc.stop(time + 0.14);
+    // 7. 极轻沙锤刷拍 (粉红噪声 bandpass 3200Hz Q:1.2；normal/intense 八分，overdrive 轻十六分)
+    const playShaker = stage === 'overdrive' ? true : step % 2 === 0;
+    if (playShaker) {
+      const shaker = this.createNoiseSource(ctx, true);
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(3200, time);
+      bp.Q.value = 1.2;
+      const sg = ctx.createGain();
+      const shakerAmp =
+        step % 4 === 2
+          ? stage === 'overdrive'
+            ? 0.028
+            : 0.024
+          : stage === 'overdrive'
+            ? 0.017
+            : 0.015;
+      sg.gain.setValueAtTime(0.0001, time);
+      sg.gain.linearRampToValueAtTime(shakerAmp, time + 0.005);
+      sg.gain.exponentialRampToValueAtTime(0.0001, time + 0.038);
+      shaker.connect(bp);
+      bp.connect(sg);
+      sg.connect(out);
+      shaker.start(time, Math.random() * 1.4, 0.044);
     }
   }
 
@@ -2244,6 +2483,7 @@ export class AudioEngine implements IAudioEngine {
     this.sfxGain = null;
     this.bgmGain = null;
     this.bgmFilter = null;
+    this.bgmReverbSend = null;
     this.reverbNode = null;
     this.reverbGain = null;
   }

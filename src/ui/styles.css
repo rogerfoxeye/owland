@@ -1581,7 +1581,7 @@ body,
   top: 50%;
   right: max(22px, env(safe-area-inset-right));
   transform: translateY(-50%);
-  width: min(92vw, 396px);
+  width: min(35vw, 396px);
   max-height: calc(100vh - 140px);
   overflow-y: auto;
   z-index: 22;
@@ -1603,6 +1603,12 @@ body,
   transform: translate(24px, -50%);
   pointer-events: none;
   visibility: hidden;
+}
+
+.result-panel.result-left {
+  left: max(clamp(8px, 1.3vw, 22px), env(safe-area-inset-left));
+  right: auto;
+  transition-delay: 0.35s;
 }
 
 .result-header {
@@ -2056,7 +2062,7 @@ body,
   .result-panel {
     right: max(10px, env(safe-area-inset-right));
     top: 54%;
-    width: min(50vw, 320px);
+    width: min(39vw, 320px);
     max-height: calc(100vh - 60px);
     padding: 10px 14px;
     gap: 6px;
@@ -2132,14 +2138,22 @@ body,
   }
 
   .result-panel {
-    right: 50%;
-    width: min(92vw, 360px);
-    transform: translate(50%, -50%);
+    right: max(6px, env(safe-area-inset-right));
+    width: 43vw;
+    padding: 8px;
+    max-height: 76vh;
   }
 
-  .result-panel.hidden {
-    transform: translate(50%, -44%);
+  .result-panel .stats-head,
+  .result-panel .stats-row {
+    grid-template-columns: minmax(0, 1fr) 38% minmax(0, 1fr);
+    overflow-wrap: anywhere;
   }
+
+  .result-panel .result-meta {
+    flex-wrap: wrap;
+  }
+
 }
 
 /* ==========================================================================

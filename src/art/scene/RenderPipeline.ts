@@ -143,7 +143,7 @@ const VignetteChromaticShader = {
         col = texture2D(tDiffuse, vUv).rgb;
       }
 
-      // 电影暗角（常规 0.22，大招舞台聚光时拉升至 0.62）
+      // 电影暗角（常规 0.22，大招时限制边缘压暗幅度）
       float vig = smoothstep(0.40, 0.95, dist);
       float vigFactor = 1.0 - vig * uVignetteStrength;
       col *= vigFactor;
@@ -151,7 +151,7 @@ const VignetteChromaticShader = {
         col += vec3(0.032, 0.006, 0.010) * vig * uOverdriveTint;
       }
 
-      // v5.6 大招舞台去饱和 (50%) + 深化压暗 (34%)：严格保护高饱和电弧区 (chroma > 0.40 豁免去饱和)，让主题能量色炸亮！
+      // 大招保留暗部材质层次，避免和舞台灯光重复压黑。
       if (uUltDim > 0.005) {
         float cMax = max(col.r, max(col.g, col.b));
         float cMin = min(col.r, min(col.g, col.b));
@@ -160,8 +160,9 @@ const VignetteChromaticShader = {
         float affect = uUltDim * (1.0 - arcExempt);
 
         float stageLuma = dot(col, vec3(0.2126, 0.7152, 0.0722));
-        col = mix(col, vec3(stageLuma), 0.50 * affect);
-        col *= (1.0 - 0.34 * affect);
+        affect *= mix(0.25, 1.0, smoothstep(0.015, 0.18, stageLuma));
+        col = mix(col, vec3(stageLuma), 0.30 * affect);
+        col *= (1.0 - 0.22 * affect);
         // 聚光外圈大招主题色冷光氛围晕
         col += uUltAccent * (vig * 0.055 * uUltDim);
       }
@@ -231,7 +232,9 @@ const VignetteChromaticShader = {
           impactCol = mix(impactCol, customHot, scar.x);
         }
 
-        col = mix(col, impactCol, clamp(uImpactAmount, 0.0, 1.0) * 0.82);
+        // Preserve body motion behind the accent slash during ultimate contact.
+        float inkWeight = uImpactMode > 4.5 ? 0.54 : 0.82;
+        col = mix(col, impactCol, clamp(uImpactAmount, 0.0, 1.0) * inkWeight);
       }
 
       gl_FragColor = vec4(col, 1.0);
@@ -551,7 +554,7 @@ export class RenderPipeline implements IRenderPipeline {
     vu.uOverdriveTint.value = this.overdriveBlend;
     vu.uUltDim.value = this.ultDimBlend;
     (vu.uUltAccent.value as THREE.Color).copy(this.ultAccentColor);
-    vu.uVignetteStrength.value = THREE.MathUtils.lerp(baseVignette, 0.72, this.ultDimBlend);
+    vu.uVignetteStrength.value = THREE.MathUtils.lerp(baseVignette, 0.44, this.ultDimBlend);
     vu.uImpactMode.value = impactMode;
     vu.uImpactAmount.value = impactAmount;
     vu.uImpactPhase.value = impactPhase;

@@ -8,13 +8,13 @@
  * - `src/config/balance.ts`
  *
  * 完整执行：
- * 1. 真实引擎 20 局连跑 (intro -> fighting -> overdrive -> ko_slowmo -> result -> restart)
+ * 1. 真实引擎默认 100 局连跑 (intro -> fighting -> overdrive -> ko_slowmo -> result -> restart)
  * 2. 开放停机坪 (R=15.5m -> 9.5m) 边界防穿透、无屏障柱/无中央水晶球确认、四维资源值域、零 NaN / 零异常 / 零泄漏
  * 3. v4.0 近身功夫对拳专项回归断言：
  *    - 四大新动作真实触发并闭环：`fist_clash` / `aerial_slam` / `spin_kick` / `skid_knockback`
  *    - `airHeight` 全帧有限且非负 (`>= 0`)、腾空峰值有效、结算严格归 `0`
  *    - `fistChargeGlow` 全帧有限且严格落于 `[0, 1]`、单拳紫电/炽金蓄力爆拳视觉链路有效触发
- *    - 单局时长 60~90s 达标率、均时与双机胜率监控
+ *    - 单局时长 配置窗口 达标率、均时与双机胜率监控
  *    - 大招 `0.72s` 停表真冻结 + `2.40s` KO 慢动作完整倒地 + 2.35:1 电影黑边 + 物理级 VFX 联动
  * 4. 极端边缘压测（超大 dt + NaN/±Inf 防御 + Headless dispose + 战中 5 次 restart + 倍速/暂停/4 镜头 + AudioEngine.isRunning()）
  * 5. 新版 `dist/` 生产构建产物一致性与零外部 CDN 校验
@@ -479,6 +479,14 @@ function verifyDistArtifacts() {
       errors.push(`dist/index.html references missing asset: assets/${ref}`);
     }
   }
+  // Vite emits imported audio and other dependencies next to the entry module.
+  for (const ref of refSet) {
+    if (!actualAssets.includes(ref) || !/\.(js|css)$/.test(ref)) continue;
+    const source = fs.readFileSync(path.join(assetsDir, ref), 'utf8');
+    for (const asset of actualAssets) {
+      if (source.includes(asset)) refSet.add(asset);
+    }
+  }
   for (const file of actualAssets) {
     if (!refSet.has(file)) {
       errors.push(`Stale unreferenced asset in dist/assets/: ${file}`);
@@ -534,19 +542,20 @@ async function main() {
     const { BattleEngine } = await server.ssrLoadModule('/src/core/BattleEngine.ts');
     const { DirectorCamera } = await server.ssrLoadModule('/src/core/DirectorCamera.ts');
     const { createAudioEngine } = await server.ssrLoadModule('/src/art/audioEngine.ts');
-    const { COMBAT_RULES_CONFIG, MATCH_CONFIG, MECHA_CONFIGS, CAMERA_CONFIG } =
+    const { BALANCE_META, COMBAT_RULES_CONFIG, MATCH_CONFIG, MECHA_CONFIGS, CAMERA_CONFIG } =
       await server.ssrLoadModule('/src/config/balance.ts');
 
     const DT = 1 / 60;
     const BODY_R = COMBAT_RULES_CONFIG.mechaBodyCollisionRadius;
-    const NUM_MATCHES = 20;
+    const NUM_MATCHES = Number(process.env.QA_MATCHES ?? 100);
+    if (!Number.isSafeInteger(NUM_MATCHES) || NUM_MATCHES < 1) throw new Error('Invalid QA_MATCHES');
 
     console.log('========================================================================');
     console.log('IRON CLASH // v4.0 赛博楼顶机甲对拳 全量 QA 回归自动化验收');
     console.log('========================================================================\n');
 
     // ------------------------------------------------------------------------
-    // PART A: 20 局真实引擎完整连跑 + v4.0 功夫动作 / 停机坪 / 演出专项监控
+    // PART A: 固定种子真实引擎完整连跑 + v4.0 功夫动作 / 停机坪 / 演出专项监控
     // ------------------------------------------------------------------------
     const mock = createInstrumentedMockArt();
     const directorCam = new DirectorCamera(16 / 9);
@@ -607,8 +616,12 @@ async function main() {
       minObservedRadius: HELIPAD_RADIUS,
     };
     let totalFramesSimulated = 0;
+    let recoveredUlts = 0;
+    let groundedFrames = 0;
 
-    engine.startDuel();
+    const viewport = { samples: 0, outsideSafeY: 0, clipped: 0, tooSmall: 0 };
+    const projected = new THREE.Vector3();
+    engine.beginNewMatch(1);
 
     for (let matchIdx = 1; matchIdx <= NUM_MATCHES; matchIdx++) {
       const phasesVisited = new Set();
@@ -630,6 +643,8 @@ async function main() {
       // KO 倒地监控
       let inKoSlowMo = false;
       let koLoserId = null;
+      let finishingUlt = false;
+      let sawRecovery = false;
       let koMinProgress = 1;
       let koMaxProgress = 0;
       let koPrevProgress = -1;
@@ -658,6 +673,21 @@ async function main() {
         const snap = engine.getHudSnapshot();
         const p1St = mock.getLastMechaState('valkyrie');
         const p2St = mock.getLastMechaState('ronin');
+        // 仅检查常态双人镜头。独立特写和结算构图由 qa-camera 覆盖。
+        if (['fighting', 'overdrive', 'ko_slowmo'].includes(snap.phase) && !directorCam.portraitSlot) {
+          const cam = directorCam.camera;
+          cam.updateMatrixWorld();
+          for (const st of [p1St, p2St]) {
+            const { x, y, z } = st.position;
+            const foot = y + st.airHeight;
+            const low = projected.set(x, foot, z).project(cam).y;
+            const high = projected.set(x, foot + MECHA_CONFIGS[st.id].height, z).project(cam).y;
+            viewport.samples++;
+            if (high > 0.64 || low < -0.72) viewport.outsideSafeY++;
+            if (!Number.isFinite(high + low) || high > 1 || low < -1 || Math.abs(projected.x) > 1) viewport.clipped++;
+            if (high - low < 0.3) viewport.tooSmall++;
+          }
+        }
         const arenaSt = mock.getLastArenaState();
         phasesVisited.add(snap.phase);
 
@@ -708,6 +738,8 @@ async function main() {
         for (const [id, st] of [['valkyrie', p1St], ['ronin', p2St]]) {
           if (!st) continue;
           const act = st.action;
+          if (act === 'ult_recovery' && prevAction[id] === 'ult_active') recoveredUlts++;
+          if (st.isKnockdown && st.actionProgress >= 0.4 && st.actionProgress < 0.5) groundedFrames++;
           if (act in kungFuStats.actions) {
             kungFuStats.actions[act].frames += 1;
             if (prevAction[id] !== act) {
@@ -791,6 +823,7 @@ async function main() {
           if (!inKoSlowMo) {
             inKoSlowMo = true;
             koLoserId = p1St?.action === 'ko' ? 'valkyrie' : p2St?.action === 'ko' ? 'ronin' : null;
+            finishingUlt = (koLoserId === 'valkyrie' ? p2St : p1St)?.action === 'ult_active';
             koProjClearedOnEntry = mock.activeVfxProjIds.size === 0;
             if (!koLoserId) {
               koFallStats.koFallViolations.push(`M${matchIdx}: entered ko_slowmo without loser in 'ko' action`);
@@ -803,6 +836,7 @@ async function main() {
           }
           if (koLoserId) {
             const loserSt = koLoserId === 'valkyrie' ? p1St : p2St;
+            if ((koLoserId === 'valkyrie' ? p2St : p1St)?.action === 'ult_recovery') sawRecovery = true;
             if (loserSt) {
               const prog = loserSt.actionProgress;
               koMinProgress = Math.min(koMinProgress, prog);
@@ -894,6 +928,7 @@ async function main() {
         });
       }
 
+      if (finishingUlt && !sawRecovery) koFallStats.koFallViolations.push('Missing KO recovery in match ' + matchIdx);
       if (reached60) {
         overdriveChecks.matchesReaching60s += 1;
         if (odActivated) overdriveChecks.overdriveActivatedCount += 1;
@@ -910,7 +945,7 @@ async function main() {
         );
       }
 
-      engine.restartDuel();
+      engine.beginNewMatch(matchIdx + 1);
       const postRestart = engine.getHudSnapshot();
       if (
         mock.activeVfxProjIds.size !== 0 ||
@@ -922,8 +957,8 @@ async function main() {
         postRestart.p2.hp !== MECHA_CONFIGS.ronin.maxHp ||
         postRestart.p1.shield !== MECHA_CONFIGS.valkyrie.maxShield ||
         postRestart.p2.shield !== MECHA_CONFIGS.ronin.maxShield ||
-        postRestart.p1.ultGauge !== 0 ||
-        postRestart.p2.ultGauge !== 0 ||
+        postRestart.p1.ultGauge !== COMBAT_RULES_CONFIG.ultimate.startingEnergy ||
+        postRestart.p2.ultGauge !== COMBAT_RULES_CONFIG.ultimate.startingEnergy ||
         postRestart.activeBanner !== null ||
         postRestart.result !== null
       ) {
@@ -935,15 +970,17 @@ async function main() {
     engine.dispose();
     directorCam.dispose();
 
-    // 汇总 20 局统计
+    // 汇总对战统计
     const durations = matchRecords.map((r) => r.duration);
     const sortedDur = [...durations].sort((a, b) => a - b);
     const meanDur = durations.reduce((a, b) => a + b, 0) / durations.length;
     const minDur = sortedDur[0];
     const maxDur = sortedDur[sortedDur.length - 1];
-    const medianDur = (sortedDur[9] + sortedDur[10]) / 2;
-    const in60_90 = matchRecords.filter((r) => r.duration >= 60 && r.duration <= 90).length;
-    const in60_88 = matchRecords.filter((r) => r.duration >= 60 && r.duration <= 88).length;
+    const middle = Math.floor(sortedDur.length / 2);
+    const medianDur = sortedDur.length % 2 ? sortedDur[middle] : (sortedDur[middle - 1] + sortedDur[middle]) / 2;
+    const [minSec, maxSec] = BALANCE_META.targetWindowSec;
+    const inWindow = matchRecords.filter((r) => r.duration >= minSec && r.duration <= maxSec).length;
+    const inWindowRate = inWindow / matchRecords.length;
     const p1Wins = matchRecords.filter((r) => r.winner === 'valkyrie').length;
     const p2Wins = matchRecords.filter((r) => r.winner === 'ronin').length;
     const koCount = matchRecords.filter((r) => r.reason === 'ko').length;
@@ -964,13 +1001,13 @@ async function main() {
       matchRecords.filter((r) => r.p2.coreShattered).length / matchRecords.length;
     const avgTotalUlts = avgP1Ults + avgP2Ults;
 
-    console.log('--- [PART A] 20 局真实引擎连跑回归结果 (v4.0 赛博楼顶机甲对拳) ---');
+    console.log('--- [PART A] 真实引擎连跑回归结果 (v4.0 赛博楼顶机甲对拳) ---');
     console.log(`完成局数: ${matchRecords.length}/${NUM_MATCHES}, 总模拟帧数: ${totalFramesSimulated}`);
     console.log(
       `单局时长: 均值=${meanDur.toFixed(2)}s | 中位=${medianDur.toFixed(2)}s | 最短=${minDur.toFixed(1)}s | 最长=${maxDur.toFixed(1)}s`,
     );
     console.log(
-      `60~90s 达标率: ${in60_90}/${NUM_MATCHES} (${((in60_90 / NUM_MATCHES) * 100).toFixed(1)}%) | 60~88s 窗口: ${in60_88}/${NUM_MATCHES} (${((in60_88 / NUM_MATCHES) * 100).toFixed(1)}%)`,
+      `${minSec}~${maxSec}s 达标率: ${inWindow}/${NUM_MATCHES} (${(inWindowRate * 100).toFixed(1)}%)`,
     );
     console.log(
       `胜率分布: Pearl Striker(P1)=${p1Wins}胜 (${((p1Wins / NUM_MATCHES) * 100).toFixed(1)}%) vs Obsidian Phantom(P2)=${p2Wins}胜 (${((p2Wins / NUM_MATCHES) * 100).toFixed(1)}%) | KO=${koCount}, Timeout=${timeoutCount}`,
@@ -982,7 +1019,7 @@ async function main() {
       `安全校验: 运行异常=${runtimeErrors.length} | NaN/越界=${nanErrors.length} | 停机坪边界穿透=${boundaryViolations.length} | 无柱无水晶违规=${helipadRuleViolations.length} | 相机高度违规=${camSafetyViolations.length} | Restart残留=${restartLeakErrors.length}`,
     );
     console.log(
-      `[v4.0 功夫格斗新招式统计 (20局累计 / 场均)]: fist_clash=${kungFuStats.actions.fist_clash.entries}次 (${(kungFuStats.actions.fist_clash.entries / NUM_MATCHES).toFixed(2)}/局, ${kungFuStats.actions.fist_clash.frames}帧) | aerial_slam=${kungFuStats.actions.aerial_slam.entries}次 (${(kungFuStats.actions.aerial_slam.entries / NUM_MATCHES).toFixed(2)}/局, ${kungFuStats.actions.aerial_slam.frames}帧) | spin_kick=${kungFuStats.actions.spin_kick.entries}次 (${(kungFuStats.actions.spin_kick.entries / NUM_MATCHES).toFixed(2)}/局, ${kungFuStats.actions.spin_kick.frames}帧) | skid_knockback=${kungFuStats.actions.skid_knockback.entries}次 (${(kungFuStats.actions.skid_knockback.entries / NUM_MATCHES).toFixed(2)}/局, ${kungFuStats.actions.skid_knockback.frames}帧)`,
+      `[v4.0 功夫格斗新招式统计 (${NUM_MATCHES}局累计 / 场均)]: fist_clash=${kungFuStats.actions.fist_clash.entries}次 (${(kungFuStats.actions.fist_clash.entries / NUM_MATCHES).toFixed(2)}/局, ${kungFuStats.actions.fist_clash.frames}帧) | aerial_slam=${kungFuStats.actions.aerial_slam.entries}次 (${(kungFuStats.actions.aerial_slam.entries / NUM_MATCHES).toFixed(2)}/局, ${kungFuStats.actions.aerial_slam.frames}帧) | spin_kick=${kungFuStats.actions.spin_kick.entries}次 (${(kungFuStats.actions.spin_kick.entries / NUM_MATCHES).toFixed(2)}/局, ${kungFuStats.actions.spin_kick.frames}帧) | skid_knockback=${kungFuStats.actions.skid_knockback.entries}次 (${(kungFuStats.actions.skid_knockback.entries / NUM_MATCHES).toFixed(2)}/局, ${kungFuStats.actions.skid_knockback.frames}帧)`,
     );
     console.log(
       `[v4.0 airHeight & fistChargeGlow 校验]: maxAirHeight=${kungFuStats.maxAirHeight.toFixed(2)}m (非负违规=${kungFuStats.airHeightViolations.length}, 结算未归零=${kungFuStats.airHeightResultViolations.length}) | maxFistChargeGlow=${kungFuStats.maxFistChargeGlow.toFixed(3)} (越界违规=${kungFuStats.fistChargeViolations.length}, >0.08活跃帧=${kungFuStats.fistChargeActiveFrames}, chargeVfx帧=${mock.stats.vfxChargeActiveFrames})`,
@@ -996,7 +1033,7 @@ async function main() {
         ? (koFallStats.koSlowMoTotalFrames / koFallStats.koMatchesChecked) * DT
         : 0;
     console.log(
-      `[专项回归: 大招1.15s真冻结]: 捕获=${ultFreezeStats.freezeEventsDetected}次 (${ultFreezeStats.frozenFramesVerified}冻结帧, 均值=${avgUltFreezeSec.toFixed(2)}s) | 停表漂移=${ultFreezeStats.clockDriftViolations.length} | 物理滑移=${ultFreezeStats.physicsMoveViolations.length}`,
+      `[专项回归: 大招${COMBAT_RULES_CONFIG.ultimate.freezePauseDuration}s真冻结]: 捕获=${ultFreezeStats.freezeEventsDetected}次 (${ultFreezeStats.frozenFramesVerified}冻结帧, 均值=${avgUltFreezeSec.toFixed(2)}s) | 停表漂移=${ultFreezeStats.clockDriftViolations.length} | 物理滑移=${ultFreezeStats.physicsMoveViolations.length}`,
     );
     console.log(
       `[专项回归: KO 2.40s 败者真倒地]: KO局=${koFallStats.koMatchesChecked} (均值演出=${avgKoSlowMoSec.toFixed(2)}s) | 完整倒地(0->1)=${koFallStats.koFallCompletedCount}/${koFallStats.koMatchesChecked} | KO瞬清弹丸=${koFallStats.koImmediateProjClearCount}/${koFallStats.koMatchesChecked} | 违规=${koFallStats.koFallViolations.length}`,
@@ -1009,17 +1046,17 @@ async function main() {
       `[专项回归: 物理级VFX]: smokeBurst=${mock.stats.vfxSmokeBurstCalls}, metalDebris=${mock.stats.vfxMetalDebrisCalls}, muzzleShockRing=${mock.stats.vfxMuzzleShockRingCalls}, steamVent=${mock.stats.vfxSteamVentCalls}`,
     );
     console.log(
-      `阶段机制: 到达60s=${overdriveChecks.matchesReaching60s}局 (Overdrive=${overdriveChecks.overdriveActivatedCount}) | 到达68s=${collapseChecks.matchesReaching68s}局 (缩圈=${collapseChecks.collapseActivatedCount}, 最小半径=${collapseChecks.minObservedRadius.toFixed(2)}m)`,
+      `阶段机制: 到达${MATCH_CONFIG.overdrive.startTime}s=${overdriveChecks.matchesReaching60s}局 (Overdrive=${overdriveChecks.overdriveActivatedCount}) | 到达${MATCH_CONFIG.arenaCollapse.startTime}s=${collapseChecks.matchesReaching68s}局 (缩圈=${collapseChecks.collapseActivatedCount}, 最小半径=${collapseChecks.minObservedRadius.toFixed(2)}m)`,
     );
 
-    console.log('\n--- 20 局逐局明细 ---');
+    console.log('\n--- 逐局明细 ---');
     for (const r of matchRecords) {
       console.log(
         `  #${String(r.matchIdx).padStart(2, '0')} | ${r.winner.padEnd(8)} | ${r.reason.padEnd(7)} | ${r.duration.toFixed(1).padStart(4)}s | P1 HP:${String(r.p1.finalHp).padStart(4)} Ult:${r.p1.ultsUsed} Pry:${r.p1.perfectParries} | P2 HP:${String(r.p2.finalHp).padStart(4)} Ult:${r.p2.ultsUsed} Pry:${r.p2.perfectParries} | KF[clsh:${r.kungFu.fist_clash} slam:${r.kungFu.aerial_slam} kick:${r.kungFu.spin_kick} skid:${r.kungFu.skid_knockback}]`,
       );
     }
 
-    console.log('\n--- 20 局视听接口联动统计 ---');
+    console.log('\n--- 视听接口联动统计 ---');
     console.log(
       `拳风轨迹 (isSlashActive): P1=${mock.stats.slashActivations.valkyrie}次 (${mock.stats.slashActiveFrames.valkyrie}帧), P2=${mock.stats.slashActivations.ronin}次 (${mock.stats.slashActiveFrames.ronin}帧)`,
     );
@@ -1152,8 +1189,8 @@ async function main() {
           postSnap.elapsedTime !== 0 ||
           postSnap.p1.hp !== MECHA_CONFIGS.valkyrie.maxHp ||
           postSnap.p2.hp !== MECHA_CONFIGS.ronin.maxHp ||
-          postSnap.p1.ultGauge !== 0 ||
-          postSnap.p2.ultGauge !== 0 ||
+          postSnap.p1.ultGauge !== COMBAT_RULES_CONFIG.ultimate.startingEnergy ||
+          postSnap.p2.ultGauge !== COMBAT_RULES_CONFIG.ultimate.startingEnergy ||
           postSnap.isOverdrive ||
           Math.abs(postSnap.arenaRadius - HELIPAD_RADIUS) > 1e-4 ||
           postSnap.activeBanner !== null
@@ -1333,8 +1370,11 @@ async function main() {
       `[C.1 dist/ 校验]: ${distCheck.passed ? 'PASS' : 'FAIL'} | assets=${JSON.stringify(distCheck.summary?.assetSizes ?? {})} | externalUrls=${distCheck.summary?.externalUrlCount ?? 'N/A'} | errors=${distCheck.errors.length}`,
     );
 
-    const in60_90Rate = in60_90 / matchRecords.length;
+
+    console.log({ recoveredUlts, groundedFrames, viewport });
     const allPassed =
+      recoveredUlts > 0 && groundedFrames > 0 &&
+      viewport.samples > 0 && viewport.clipped === 0 && viewport.outsideSafeY === 0 &&
       matchRecords.length === NUM_MATCHES &&
       runtimeErrors.length === 0 &&
       nanErrors.length === 0 &&
@@ -1353,20 +1393,19 @@ async function main() {
       kungFuStats.fistChargeViolations.length === 0 &&
       kungFuStats.maxFistChargeGlow >= 0.85 &&
       kungFuStats.fistChargeActiveFrames > 0 &&
-      // 单局时长 60~90s 节奏断言
-      in60_90Rate >= 0.85 &&
-      meanDur >= 60 &&
-      meanDur <= 88 &&
+      // 单局时长 配置窗口 节奏断言
+      inWindowRate >= BALANCE_META.targetWindowPassRate &&
+      meanDur >= BALANCE_META.targetMeanDurationSec[0] &&
+      meanDur <= BALANCE_META.targetMeanDurationSec[1] &&
       // 资源 & 弹丸零泄漏
       mock.stats.vfxProjSpawned === mock.stats.vfxProjRemoved &&
       mock.stats.vfxProjRemovedUnknownId === 0 &&
       mock.stats.vfxProjClearedByReset === 0 &&
       mock.activeVfxProjIds.size === 0 &&
-      // 大招 1.15s 停表真冻结 (v4.3 规范: [1.10, 1.20])
+      // 大招停表时长允许两帧采样误差
       ultFreezeStats.freezeEventsDetected > 0 &&
       ultFreezeStats.frozenFramesVerified > 0 &&
-      avgUltFreezeSec >= 1.10 &&
-      avgUltFreezeSec <= 1.20 &&
+      Math.abs(avgUltFreezeSec - COMBAT_RULES_CONFIG.ultimate.freezePauseDuration) <= 2 * DT &&
       ultFreezeStats.clockDriftViolations.length === 0 &&
       ultFreezeStats.physicsMoveViolations.length === 0 &&
       // KO 2.40s 败者真倒地
@@ -1404,7 +1443,7 @@ async function main() {
         camSafetyViolations,
         restartLeakErrors,
         kungFuStats,
-        durationSummary: { meanDur, in60_90, in60_90Rate },
+        durationSummary: { meanDur, inWindow, inWindowRate },
         ultFreezeStats: { ...ultFreezeStats, avgUltFreezeSec },
         koFallStats: { ...koFallStats, avgKoSlowMoSec },
         letterboxStats,
