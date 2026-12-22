@@ -42,7 +42,10 @@ func TestMatchStartFinishAntiReplayAndStats(t *testing.T) {
 	}
 	userID := reg.User.ID
 
-	// Upgrade starter valkyrie to Lv.5 to verify full stats modifiers flow into match/start
+	// Seed resources for upgraded starter valkyrie to Lv.5 + fuel for match tests
+	if _, err := sqlDB.ExecContext(ctx, `UPDATE wallets SET credits = 5000, alloy = 500, battle_fuel = 2 WHERE user_id = ?`, userID); err != nil {
+		t.Fatalf("seed wallet: %v", err)
+	}
 	progSvc := progression.NewService(sqlDB, cat)
 	if _, err := progSvc.Upgrade(ctx, userID, "valkyrie", 4); err != nil {
 		t.Fatalf("upgrade: %v", err)
@@ -56,8 +59,8 @@ func TestMatchStartFinishAntiReplayAndStats(t *testing.T) {
 		t.Fatalf("expected ErrMechaNotOwned, got %v", err)
 	}
 
-	// Start valid match
-	st, err := svc.Start(ctx, userID, StartRequest{P2MechaID: "ronin"})
+	// Start valid match (client attempts to spoof P2Level=30/P2Star=5; server must force mirror of P1)
+	st, err := svc.Start(ctx, userID, StartRequest{P2MechaID: "ronin", P2Level: 30, P2Star: 5})
 	if err != nil {
 		t.Fatalf("Start: %v", err)
 	}
@@ -67,8 +70,34 @@ func TestMatchStartFinishAntiReplayAndStats(t *testing.T) {
 	if st.P1MechaID != "valkyrie" || st.P1Level != 5 || st.P1CombatModifiers.HPMult <= 1.05 {
 		t.Fatalf("expected upgraded Lv.5 modifiers, got %+v", st)
 	}
+	if st.P2CombatModifiers.Level != st.P1Level || st.P2CombatModifiers.Star != st.P1Star {
+		t.Fatalf("expected server-authoritative P2 scaling to match P1 (Lv.%d %d★), got Lv.%d %d★",
+			st.P1Level, st.P1Star, st.P2CombatModifiers.Level, st.P2CombatModifiers.Star)
+	}
+	wantP2Mods := progression.ComputeCombatModifiers(cat.Snapshot().Progression, 5, 0, nil)
+	if st.P2CombatModifiers.HPMult != wantP2Mods.HPMult || st.P2CombatModifiers.DamageMult != wantP2Mods.DamageMult {
+		t.Fatalf("expected exact P2 multipliers (hp=%.6f dmg=%.6f), got (hp=%.6f dmg=%.6f)",
+			wantP2Mods.HPMult, wantP2Mods.DamageMult, st.P2CombatModifiers.HPMult, st.P2CombatModifiers.DamageMult)
+	}
 	if len(st.MatchTicket) != 64 {
 		t.Fatalf("expected 32B hex ticket (64 chars), got len=%d", len(st.MatchTicket))
+	}
+
+	// Spoofing LOWER P2Level=1, P2Star=0 when P1 is Lv.5 must still force P2 to mirror P1 Lv.5 0★
+	if _, err := sqlDB.ExecContext(ctx, `UPDATE wallets SET battle_fuel = battle_fuel + 1 WHERE user_id = ?`, userID); err != nil {
+		t.Fatalf("add fuel for spoof test: %v", err)
+	}
+	stSpoofLow, err := svc.Start(ctx, userID, StartRequest{P1MechaID: "valkyrie", P2MechaID: "ronin", P2Level: 1, P2Star: 0})
+	if err != nil {
+		t.Fatalf("Start spoof low: %v", err)
+	}
+	if stSpoofLow.P2CombatModifiers.Level != 5 || stSpoofLow.P2CombatModifiers.Star != 0 ||
+		stSpoofLow.P2CombatModifiers.HPMult != wantP2Mods.HPMult || stSpoofLow.P2CombatModifiers.DamageMult != wantP2Mods.DamageMult ||
+		len(stSpoofLow.P2CombatModifiers.EquippedChips) != 0 {
+		t.Fatalf("expected lower spoof ignored and exact Lv.5 0★ no-chip P2 modifiers (%+v), got %+v", wantP2Mods, stSpoofLow.P2CombatModifiers)
+	}
+	if _, err := sqlDB.ExecContext(ctx, `UPDATE wallets SET battle_fuel = battle_fuel - 1 WHERE user_id = ?`, userID); err != nil {
+		t.Fatalf("restore fuel after spoof test: %v", err)
 	}
 
 	// Confirm raw ticket is NOT stored in DB, only SHA-256 hash
@@ -126,7 +155,7 @@ func TestMatchStartFinishAntiReplayAndStats(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Finish win: %v", err)
 	}
-	if !fin.UserWon || fin.CreditsReward != 180 || fin.AlloyReward != 10 {
+	if !fin.UserWon || fin.CreditsReward != 160 || fin.AlloyReward != 10 {
 		t.Fatalf("unexpected win rewards: %+v", fin)
 	}
 	if fin.SeasonStats.Wins != 1 || fin.SeasonStats.Losses != 0 || fin.SeasonStats.CurrentWinStreak != 1 ||
@@ -176,7 +205,7 @@ func TestMatchStartFinishAntiReplayAndStats(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Finish loss: %v", err)
 	}
-	if fin2.UserWon || fin2.CreditsReward != 90 || fin2.AlloyReward != 5 {
+	if fin2.UserWon || fin2.CreditsReward != 30 || fin2.AlloyReward != 2 {
 		t.Fatalf("unexpected loss rewards: %+v", fin2)
 	}
 	if fin2.SeasonStats.Wins != 1 || fin2.SeasonStats.Losses != 1 || fin2.SeasonStats.CurrentWinStreak != 0 ||

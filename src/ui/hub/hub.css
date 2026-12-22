@@ -1395,6 +1395,19 @@
   color: var(--hub-text-secondary);
 }
 
+.gacha-actions-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gacha-actions-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--hub-text-muted);
+  letter-spacing: 0.04em;
+}
+
 .gacha-actions {
   display: grid;
   grid-template-columns: 1fr 1.2fr;
@@ -1402,8 +1415,42 @@
 }
 
 .gacha-actions .hub-btn {
-  min-height: 52px;
-  font-size: 14px;
+  min-height: 50px;
+  font-size: 13.5px;
+  padding: 6px 12px;
+  white-space: nowrap;
+}
+
+.gacha-btn-crystal {
+  border-color: rgba(56, 189, 248, 0.45);
+  color: #e0f2fe;
+  background: rgba(14, 116, 144, 0.22);
+}
+
+.gacha-btn-crystal:not(:disabled):hover {
+  border-color: rgba(125, 211, 252, 0.85);
+  background: rgba(14, 165, 233, 0.32);
+}
+
+.gacha-btn-crystal.is-ready {
+  border-color: rgba(125, 211, 252, 0.88);
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.42), rgba(56, 189, 248, 0.26));
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.22);
+}
+
+.gacha-actions .hub-btn:disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
+}
+
+@media (max-width: 560px) {
+  .gacha-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .gacha-actions .hub-btn {
+    white-space: normal;
+  }
 }
 
 .gacha-rate-note {
@@ -4398,6 +4445,56 @@ body.hub-quiz-active .hub-portrait-guard {
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.room-fair-toggle {
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+
+.chip-dismantle-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--hub-border);
+}
+
+.chip-dismantle-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.chip-dismantle-row > span {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+
+.chip-dismantle-row > .hub-btn {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.bag-spare-chip-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  background: rgba(12, 26, 44, 0.56);
+}
+
+.bag-spare-chip-hint > .hub-btn {
+  flex-shrink: 0;
   white-space: nowrap;
 }
 

@@ -92,9 +92,47 @@ func TestAuthRegisterLoginMeLogoutAndAutoPromote(t *testing.T) {
 	if err := json.Unmarshal(recReg.Body.Bytes(), &regResp); err != nil {
 		t.Fatalf("decode register response: %v", err)
 	}
-	// 校验原子新手大礼包：valkyrie + 3 券 + 1500 信用点 + 60 强化合金
-	if regResp.Wallet.Tickets != 3 || regResp.Wallet.Credits != 1500 || regResp.Wallet.Alloy != 60 {
+	// 校验原子新手大礼包：valkyrie + 1 券 + 300 信用点 + 15 强化合金 + 1 燃料
+	if regResp.Wallet.Tickets != 1 || regResp.Wallet.Credits != 300 || regResp.Wallet.Alloy != 15 || regResp.Wallet.BattleFuel != 1 {
 		t.Fatalf("unexpected starter wallet: %+v", regResp.Wallet)
+	}
+	// 校验 currency_ledger 初始账本行与 starter wallet 完全一致
+	ledgerRows, err := svc.sqlDB.Query(`SELECT currency, delta, balance_after, reason, ref_id FROM currency_ledger WHERE user_id = ?`, regResp.User.ID)
+	if err != nil {
+		t.Fatalf("query starter currency_ledger: %v", err)
+	}
+	defer ledgerRows.Close()
+	gotLedger := make(map[string][2]int)
+	ledgerCount := 0
+	for ledgerRows.Next() {
+		var currency, reason, refID string
+		var delta, balanceAfter int
+		if err := ledgerRows.Scan(&currency, &delta, &balanceAfter, &reason, &refID); err != nil {
+			t.Fatalf("scan starter ledger: %v", err)
+		}
+		if reason != "starter_kit" || refID != "register" {
+			t.Fatalf("unexpected starter ledger metadata: currency=%s reason=%s ref_id=%s", currency, reason, refID)
+		}
+		gotLedger[currency] = [2]int{delta, balanceAfter}
+		ledgerCount++
+	}
+	if err := ledgerRows.Err(); err != nil {
+		t.Fatalf("iterate starter ledger: %v", err)
+	}
+	wantLedger := map[string]int{
+		"credits":     regResp.Wallet.Credits,
+		"alloy":       regResp.Wallet.Alloy,
+		"tickets":     regResp.Wallet.Tickets,
+		"battle_fuel": regResp.Wallet.BattleFuel,
+	}
+	if ledgerCount != len(wantLedger) {
+		t.Fatalf("expected %d starter ledger rows, got %d (%+v)", len(wantLedger), ledgerCount, gotLedger)
+	}
+	for currency, want := range wantLedger {
+		pair, ok := gotLedger[currency]
+		if !ok || pair[0] != want || pair[1] != want {
+			t.Fatalf("starter ledger mismatch for %s: got %+v want (%d, %d)", currency, pair, want, want)
+		}
 	}
 	if len(regResp.Mechas) != 1 || regResp.Mechas[0].MechaID != "valkyrie" || !regResp.Mechas[0].IsEquipped {
 		t.Fatalf("unexpected starter mechas: %+v", regResp.Mechas)

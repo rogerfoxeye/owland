@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"net/http"
+	"net/http/httptest"
 	"path/filepath"
 	"testing"
 	"time"
@@ -62,23 +64,24 @@ func TestLeaderboardsWinsLossesMyRankAndHistoricalSeason(t *testing.T) {
 	// user2:  4W / 1L (wins #3, losses #4)
 	// user3:  2W / 9L (wins #4, losses #1!)
 	records := []struct {
-		uid     int64
-		wins    int
-		losses  int
-		parries int
-		mecha   string
+		uid        int64
+		wins       int
+		losses     int
+		parries    int
+		bestStreak int
+		mecha      string
 	}{
-		{users[0], 10, 2, 15, "valkyrie"},
-		{users[1], 10, 5, 8, "ronin"},
-		{users[2], 4, 1, 20, "titan"},
-		{users[3], 2, 9, 3, "phantom"},
+		{users[0], 10, 2, 15, 6, "valkyrie"},
+		{users[1], 10, 5, 8, 4, "ronin"},
+		{users[2], 4, 1, 20, 8, "titan"},
+		{users[3], 2, 9, 3, 2, "phantom"},
 	}
 	for _, r := range records {
 		_, err := sqlDB.ExecContext(ctx, `
 			UPDATE season_stats
-			SET wins = ?, losses = ?, matches_played = ?, total_parries = ?, win_streak = 2, best_win_streak = 5
+			SET wins = ?, losses = ?, matches_played = ?, total_parries = ?, win_streak = 2, best_win_streak = ?
 			WHERE season_id = ? AND user_id = ?
-		`, r.wins, r.losses, r.wins+r.losses, r.parries, curSeason.ID, r.uid)
+		`, r.wins, r.losses, r.wins+r.losses, r.parries, r.bestStreak, curSeason.ID, r.uid)
 		if err != nil {
 			t.Fatalf("update season_stats: %v", err)
 		}
@@ -108,31 +111,116 @@ func TestLeaderboardsWinsLossesMyRankAndHistoricalSeason(t *testing.T) {
 	if winsRes.MyRank == nil || *winsRes.MyRank != 4 || winsRes.MyEntry == nil || winsRes.MyEntry.UserID != users[3] {
 		t.Fatalf("expected user3 myRank=4 outside page, got %v %+v", winsRes.MyRank, winsRes.MyEntry)
 	}
+	for _, b := range winsRes.AvailableBoards {
+		if b.Type == "losses" {
+			t.Fatalf("disabled losses board must NOT appear in AvailableBoards: %+v", winsRes.AvailableBoards)
+		}
+	}
 
-	// 2. Query losses leaderboard: user3 (9L) should be #1, user1 (5L) #2, user0 (2L) #3, user2 (1L) #4
-	lossRes, err := lbSvc.QueryLeaderboard(ctx, LeaderboardQuery{
-		Type:     "losses",
+	// 2. Query best_streak leaderboard (replaces disabled losses board): user2 (8) > user0 (6) > user1 (4) > user3 (2)
+	streakRes, err := lbSvc.QueryLeaderboard(ctx, LeaderboardQuery{
+		Type:     "best_streak",
 		SeasonID: curSeason.ID,
-		Limit:    50,
-		ViewerID: users[2],
+		Limit:    2,
+		ViewerID: users[3],
 	})
 	if err != nil {
-		t.Fatalf("QueryLeaderboard losses: %v", err)
+		t.Fatalf("QueryLeaderboard best_streak: %v", err)
 	}
-	if lossRes.Entries[0].UserID != users[3] || lossRes.Entries[1].UserID != users[1] ||
-		lossRes.Entries[2].UserID != users[0] || lossRes.Entries[3].UserID != users[2] {
-		t.Fatalf("unexpected losses order: %+v", lossRes.Entries)
+	if len(streakRes.Entries) != 2 || streakRes.Entries[0].UserID != users[2] || streakRes.Entries[1].UserID != users[0] {
+		t.Fatalf("unexpected best_streak top-2 order: %+v", streakRes.Entries)
 	}
-	if lossRes.MyRank == nil || *lossRes.MyRank != 4 {
-		t.Fatalf("expected user2 losses myRank=4, got %v", lossRes.MyRank)
+	if streakRes.MyRank == nil || *streakRes.MyRank != 4 || streakRes.MyEntry == nil || streakRes.MyEntry.UserID != users[3] {
+		t.Fatalf("expected user3 best_streak myRank=4 outside page, got %v %+v", streakRes.MyRank, streakRes.MyEntry)
 	}
 
-	// 3. Disabled reserved board returns ErrDisabledBoardType; unknown returns ErrUnknownBoardType
+	// 2b. Verify best_streak tie-break: best_win_streak DESC, wins DESC, user_id ASC
+	tieUsers := make([]int64, 3)
+	for i, name := range []string{"streak_tie_a", "streak_tie_b", "streak_tie_c"} {
+		reg, err := authSvc.Register(ctx, auth.RegisterRequest{
+			Username:    name,
+			Password:    "secret123",
+			DisplayName: name,
+			Grade:       "g5",
+		}, "test")
+		if err != nil {
+			t.Fatalf("register %s: %v", name, err)
+		}
+		tieUsers[i] = reg.User.ID
+	}
+	// All three have best_win_streak=5:
+	// tieUsers[1] has wins=7 -> beats tieUsers[0] & tieUsers[2] (wins=5)
+	// tieUsers[0] (smaller user_id) beats tieUsers[2] (same wins=5)
+	tieSpecs := []struct {
+		uid  int64
+		wins int
+	}{
+		{tieUsers[0], 5},
+		{tieUsers[1], 7},
+		{tieUsers[2], 5},
+	}
+	for _, ts := range tieSpecs {
+		if _, err := sqlDB.ExecContext(ctx, `
+			UPDATE season_stats
+			SET wins = ?, losses = 1, matches_played = ?, best_win_streak = 5
+			WHERE season_id = ? AND user_id = ?
+		`, ts.wins, ts.wins+1, curSeason.ID, ts.uid); err != nil {
+			t.Fatalf("update tie season_stats: %v", err)
+		}
+	}
+	tieRes, err := lbSvc.QueryLeaderboard(ctx, LeaderboardQuery{
+		Type:     "best_streak",
+		SeasonID: curSeason.ID,
+		Limit:    2,
+		ViewerID: tieUsers[2],
+	})
+	if err != nil {
+		t.Fatalf("QueryLeaderboard best_streak tie-break: %v", err)
+	}
+	// Overall order: user2 (8), user0 (6), tieUsers[1] (5, 7W), tieUsers[0] (5, 5W, smaller id), tieUsers[2] (5, 5W, larger id), user1 (4), user3 (2)
+	if len(tieRes.Entries) != 2 || tieRes.MyRank == nil || *tieRes.MyRank != 5 {
+		t.Fatalf("expected tieUsers[2] myRank=5 outside top-2, got rank=%v", tieRes.MyRank)
+	}
+	tieAll, err := lbSvc.QueryLeaderboard(ctx, LeaderboardQuery{Type: "best_streak", SeasonID: curSeason.ID, Limit: 20})
+	if err != nil {
+		t.Fatalf("QueryLeaderboard best_streak all: %v", err)
+	}
+	wantStreakOrder := []int64{users[2], users[0], tieUsers[1], tieUsers[0], tieUsers[2], users[1], users[3]}
+	if len(tieAll.Entries) != len(wantStreakOrder) {
+		t.Fatalf("expected %d entries, got %d", len(wantStreakOrder), len(tieAll.Entries))
+	}
+	for i, wantUID := range wantStreakOrder {
+		if tieAll.Entries[i].UserID != wantUID || tieAll.Entries[i].Rank != i+1 {
+			t.Fatalf("best_streak rank[%d]: got user=%d rank=%d, want user=%d", i, tieAll.Entries[i].UserID, tieAll.Entries[i].Rank, wantUID)
+		}
+	}
+
+	// 3. Disabled reserved boards (incl. losses) return ErrDisabledBoardType; unknown returns ErrUnknownBoardType
+	if _, err := lbSvc.QueryLeaderboard(ctx, LeaderboardQuery{Type: "losses"}); !errors.Is(err, ErrDisabledBoardType) {
+		t.Fatalf("expected ErrDisabledBoardType for losses, got %v", err)
+	}
 	if _, err := lbSvc.QueryLeaderboard(ctx, LeaderboardQuery{Type: "net_wins"}); !errors.Is(err, ErrDisabledBoardType) {
 		t.Fatalf("expected ErrDisabledBoardType for net_wins, got %v", err)
 	}
 	if _, err := lbSvc.QueryLeaderboard(ctx, LeaderboardQuery{Type: "bogus"}); !errors.Is(err, ErrUnknownBoardType) {
 		t.Fatalf("expected ErrUnknownBoardType for bogus, got %v", err)
+	}
+
+	// 3b. HTTP test: GET /api/leaderboards?type=losses returns 400 invalid_board_type
+	handler := NewHandler(lbSvc, nil)
+	mux := http.NewServeMux()
+	handler.RegisterRoutes(mux)
+	recLosses := httptest.NewRecorder()
+	mux.ServeHTTP(recLosses, httptest.NewRequest(http.MethodGet, "/api/leaderboards?type=losses", nil))
+	if recLosses.Code != http.StatusBadRequest {
+		t.Fatalf("expected HTTP 400 for losses board, got %d: %s", recLosses.Code, recLosses.Body.String())
+	}
+	var lossesErr map[string]any
+	if err := json.Unmarshal(recLosses.Body.Bytes(), &lossesErr); err != nil {
+		t.Fatalf("decode losses error body: %v", err)
+	}
+	if lossesErr["error"] != "invalid_board_type" {
+		t.Fatalf("expected error=invalid_board_type, got %+v", lossesErr)
 	}
 
 	// 4. Historical season switching
@@ -265,8 +353,11 @@ func TestVocabAndGrammarMasteryLeaderboards(t *testing.T) {
 	if err != nil {
 		t.Fatalf("QueryLeaderboard vocab_mastery: %v", err)
 	}
-	wantBoards := map[string]bool{"wins": false, "losses": false, "vocab_mastery": false, "grammar_mastery": false}
+	wantBoards := map[string]bool{"wins": false, "best_streak": false, "vocab_mastery": false, "grammar_mastery": false}
 	for _, b := range vocabRes.AvailableBoards {
+		if b.Type == "losses" {
+			t.Fatalf("disabled losses board must NOT appear in AvailableBoards: %+v", vocabRes.AvailableBoards)
+		}
 		if _, ok := wantBoards[b.Type]; ok {
 			wantBoards[b.Type] = true
 		}

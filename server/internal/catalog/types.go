@@ -1,6 +1,9 @@
 package catalog
 
-import "encoding/json"
+import (
+	"encoding/json"
+	"math"
+)
 
 // MechasFile 对应 data/mechas.json（由 scripts/export-catalog.mjs 自动导出）。
 type MechasFile struct {
@@ -101,7 +104,7 @@ type ProgressionRules struct {
 func (r ProgressionRules) NormalizedBattleFuel() BattleFuelConfig {
 	cfg := BattleFuelConfig{
 		StarterFuel:        1,
-		QuestionsPerBattle: 5,
+		QuestionsPerBattle: 10,
 		MaxFuel:            6,
 	}
 	if r.BattleFuel != nil {
@@ -186,7 +189,7 @@ type SeasonConfig struct {
 	WinDeltaBase    int             `json:"winDeltaBase"`
 	LossDeltaBase   int             `json:"lossDeltaBase"`
 	MatchCreditsWin int             `json:"matchCreditsWin"`
-	MatchCreditsLos int             `json:"matchCreditsLoss"`
+	MatchCreditsLos int             `json:"matchCreditsLoss"` // 历史字段名保留（JSON 键为 matchCreditsLoss），保持跨包解耦
 	MatchAlloyWin   int             `json:"matchAlloyWin"`
 	MatchAlloyLoss  int             `json:"matchAlloyLoss"`
 	Tiers           []SeasonTierDef `json:"tiers"`
@@ -201,19 +204,79 @@ type SeasonTierDef struct {
 }
 
 type QuizProgressionConfig struct {
-	IncentiveModel           string                      `json:"incentiveModel"`
-	SetSize                  int                         `json:"setSize"`
-	DailyEyeCareCap          DailyEyeCareCapConfig       `json:"dailyEyeCareCap"`
-	PerCorrectRewards        map[string]QuizRewardAmount `json:"perCorrectRewards"`
-	AttemptMultipliers       AttemptMultiplierConfig     `json:"attemptMultipliers"`
-	ExplanationReadLockSec   int                         `json:"explanationReadLockSec"`
-	ChestsByFirstTryCorrect  map[string]ChestRewardSpec  `json:"chestsByFirstTryCorrect"`
-	AntiGuess                AntiGuessConfig             `json:"antiGuess"`
+	IncentiveModel          string                      `json:"incentiveModel"`
+	SetSize                 int                         `json:"setSize"`
+	DailyEyeCareCap         DailyEyeCareCapConfig       `json:"dailyEyeCareCap"`
+	PerCorrectRewards       map[string]QuizRewardAmount `json:"perCorrectRewards"`
+	FuelChargePoints        map[string]int              `json:"fuelChargePoints,omitempty"`
+	SubjectMultipliers      map[string]float64          `json:"subjectMultipliers,omitempty"`
+	TrueFalseMultiplier     float64                     `json:"trueFalseMultiplier,omitempty"`
+	AttemptMultipliers      AttemptMultiplierConfig     `json:"attemptMultipliers"`
+	ExplanationReadLockSec  int                         `json:"explanationReadLockSec"`
+	ChestsByFirstTryCorrect map[string]ChestRewardSpec  `json:"chestsByFirstTryCorrect"`
+	AntiGuess               AntiGuessConfig             `json:"antiGuess"`
+}
+
+func (c QuizProgressionConfig) FuelPointsFor(subject, difficulty string) int {
+	return c.FuelPointsForType(subject, difficulty, "")
+}
+
+// FuelPointsForType 计算单题答对时的燃料充能点（结合学科权重与判断题折扣，保底 1 点、封顶 6 点）。
+func (c QuizProgressionConfig) FuelPointsForType(subject, difficulty, qType string) int {
+	pts := 0
+	if c.FuelChargePoints != nil {
+		pts = c.FuelChargePoints[difficulty]
+	}
+	if pts <= 0 {
+		switch difficulty {
+		case "hard":
+			pts = 3
+		case "medium":
+			pts = 2
+		default:
+			pts = 1
+		}
+	}
+	out := int(math.Round(float64(pts) * c.SubjectMultFor(subject) * c.QuestionTypeMultFor(qType)))
+	if out < 1 {
+		out = 1
+	}
+	if out > 6 {
+		out = 6
+	}
+	return out
+}
+
+func (c QuizProgressionConfig) SubjectMultFor(subject string) float64 {
+	if c.SubjectMultipliers != nil {
+		if m, ok := c.SubjectMultipliers[subject]; ok && m > 0 {
+			return m
+		}
+	}
+	return 1.0
+}
+
+func (c QuizProgressionConfig) QuestionTypeMultFor(qType string) float64 {
+	if qType == "true_false" {
+		if c.TrueFalseMultiplier > 0 && c.TrueFalseMultiplier <= 1.0 {
+			return c.TrueFalseMultiplier
+		}
+		return 0.75
+	}
+	return 1.0
+}
+
+func (c QuizProgressionConfig) MaxFullPerSubjectOrDefault() int {
+	if c.DailyEyeCareCap.MaxFullPerSubject > 0 {
+		return c.DailyEyeCareCap.MaxFullPerSubject
+	}
+	return 15
 }
 
 type DailyEyeCareCapConfig struct {
 	FullRewardLimit      int     `json:"fullRewardLimit"`
 	FullRewardMultiplier float64 `json:"fullRewardMultiplier"`
+	MaxFullPerSubject    int     `json:"maxFullPerSubject,omitempty"`
 	HalfRewardLimit      int     `json:"halfRewardLimit"`
 	HalfRewardMultiplier float64 `json:"halfRewardMultiplier"`
 	OverCapMultiplier    float64 `json:"overCapMultiplier"`

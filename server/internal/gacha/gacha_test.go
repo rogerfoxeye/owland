@@ -109,7 +109,7 @@ func (e *gachaTestEnv) doReq(method, path string, body any) *httptest.ResponseRe
 func TestSingleTenPullInsufficientFundsAndIdempotency(t *testing.T) {
 	env := setupGachaTest(t, "pilot_gacha1")
 
-	// 新号初始 3 张招募券：直接十连必须因余额不足返回 400 且完全回滚（仍剩 3 张）
+	// 新号初始 1 张招募券：直接十连必须因余额不足返回 400 且完全回滚（仍剩 1 张）
 	recFail := env.doReq(http.MethodPost, "/api/gacha/pull", PullRequest{
 		PoolID:         "standard_hangar",
 		Count:          10,
@@ -118,6 +118,13 @@ func TestSingleTenPullInsufficientFundsAndIdempotency(t *testing.T) {
 	})
 	if recFail.Code != http.StatusBadRequest {
 		t.Fatalf("expected 400 on insufficient tickets, got %d: %s", recFail.Code, recFail.Body.String())
+	}
+	var ticketsAfterFail int
+	if err := env.gachaSvc.sqlDB.QueryRow(`SELECT tickets FROM wallets WHERE user_id = ?`, env.userID).Scan(&ticketsAfterFail); err != nil {
+		t.Fatalf("query tickets after failed ten-pull: %v", err)
+	}
+	if ticketsAfterFail != 1 {
+		t.Fatalf("expected tickets=1 in DB after failed ten-pull rollback, got %d", ticketsAfterFail)
 	}
 
 	// 单抽 + 相同 IdempotencyKey 重试：绝不双扣，返回相同结果且 idempotentReplay=true
@@ -132,7 +139,7 @@ func TestSingleTenPullInsufficientFundsAndIdempotency(t *testing.T) {
 	}
 	var res1 PullResponse
 	_ = json.Unmarshal(rec1.Body.Bytes(), &res1)
-	if res1.IdempotentReplay || res1.Wallet.Tickets != 2 || len(res1.Items) != 1 {
+	if res1.IdempotentReplay || res1.Wallet.Tickets != 0 || len(res1.Items) != 1 {
 		t.Fatalf("unexpected 1st pull result: %+v", res1)
 	}
 
@@ -147,7 +154,7 @@ func TestSingleTenPullInsufficientFundsAndIdempotency(t *testing.T) {
 	}
 	var resReplay PullResponse
 	_ = json.Unmarshal(recReplay.Body.Bytes(), &resReplay)
-	if !resReplay.IdempotentReplay || resReplay.Wallet.Tickets != 2 || resReplay.Items[0].RefID != res1.Items[0].RefID {
+	if !resReplay.IdempotentReplay || resReplay.Wallet.Tickets != 0 || resReplay.Items[0].RefID != res1.Items[0].RefID {
 		t.Fatalf("idempotent retry must not double spend and must return same item: %+v", resReplay)
 	}
 
@@ -246,7 +253,7 @@ func TestSoftHardPityAndDuplicateToShards(t *testing.T) {
 		t.Fatalf("expected 40th pull hard pity new SSR titan, got %+v", fortieth)
 	}
 
-	// 再抽 40 抽触发第 2 次 SSR 硬保底（仍是 titan）-> 必须自动转化为 30 碎片 + 150 合金！
+	// 再抽 40 抽触发第 2 次 SSR 硬保底（仍是 titan）-> 必须自动转化为 40 碎片 + 150 合金！
 	var eightieth PullItemResult
 	for b := 5; b <= 8; b++ {
 		rec := env.doReq(http.MethodPost, "/api/gacha/pull", PullRequest{
@@ -264,15 +271,15 @@ func TestSoftHardPityAndDuplicateToShards(t *testing.T) {
 			eightieth = pr.Items[9]
 		}
 	}
-	if !eightieth.WasDuplicate || eightieth.ConvertedShards != 30 || eightieth.BonusAlloy != 150 {
-		t.Fatalf("expected duplicate SSR conversion (30 shards + 150 alloy), got %+v", eightieth)
+	if !eightieth.WasDuplicate || eightieth.ConvertedShards != 40 || eightieth.BonusAlloy != 150 {
+		t.Fatalf("expected duplicate SSR conversion (40 shards + 150 alloy), got %+v", eightieth)
 	}
 
 	var titanShards int
 	if err := env.gachaSvc.sqlDB.QueryRow(`SELECT shards FROM user_mechas WHERE user_id = ? AND mecha_id = 'titan'`, env.userID).Scan(&titanShards); err != nil {
 		t.Fatal(err)
 	}
-	if titanShards != 30 {
-		t.Fatalf("expected titan shards=30 in user_mechas, got %d", titanShards)
+	if titanShards != 40 {
+		t.Fatalf("expected titan shards=40 in user_mechas, got %d", titanShards)
 	}
 }

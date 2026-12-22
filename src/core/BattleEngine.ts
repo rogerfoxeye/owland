@@ -412,11 +412,11 @@ export class BattleEngine implements SpectatorControls {
     const energyGain =
       opts?.energyGain !== undefined && Number.isFinite(opts.energyGain)
         ? Math.max(0, opts.energyGain)
-        : 14;
+        : 8;
     const healPct =
       opts?.healPct !== undefined && Number.isFinite(opts.healPct)
         ? Math.max(0, opts.healPct)
-        : 0.03;
+        : 0.015;
 
     const maxUlt = Math.max(COMBAT_RULES_CONFIG.ultimate.max, m.skills.ultimate.energyCost);
     m.ult = Math.min(maxUlt, m.ult + energyGain);

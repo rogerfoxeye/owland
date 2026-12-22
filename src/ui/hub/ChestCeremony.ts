@@ -768,6 +768,7 @@ export class ChestCeremony {
         label: '抽卡券',
         value: `+${formatCount(opened.tickets)}`,
         highlight: true,
+        badge: `约 ${formatCount(opened.tickets * 160)} 水晶等值`,
       });
     }
 

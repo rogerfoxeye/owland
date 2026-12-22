@@ -481,6 +481,7 @@ export interface LeaderboardEntry {
   readonly mechaStar?: number;
   readonly wins: number;
   readonly losses: number;
+  readonly bestWinStreak?: number;
   readonly rating: number;
   readonly winRate?: number;
   readonly score: number;
@@ -501,6 +502,7 @@ export interface LeaderboardMyRank {
   readonly mechaId?: MechaId;
   readonly wins: number;
   readonly losses: number;
+  readonly bestWinStreak?: number;
   readonly rating: number;
   readonly score: number;
   readonly gapToPrev?: number | null;
@@ -962,7 +964,7 @@ export interface MatchFinishResponse {
 }
 
 // ============================================================================
-// 6.5 局域网约战房间与观战加油类型（友谊约战 · 0 燃料 · 不计排位）
+// 6.5 局域网约战房间与观战加油类型（局域网约战 · 双方各耗 1 燃料 · 不计排位）
 // ============================================================================
 
 export type RoomStatus = 'waiting' | 'fighting' | 'finished' | 'closed' | string;
@@ -1013,6 +1015,7 @@ export interface RoomCheerEvent {
 export interface RoomView {
   readonly code: string;
   readonly status: RoomStatus;
+  readonly fairMode?: boolean;
   readonly seed?: number;
   readonly roundNo?: number;
   readonly maxCheersPerSide: number;
@@ -1035,6 +1038,7 @@ export interface RoomView {
 export interface RoomSummary {
   readonly code: string;
   readonly status: RoomStatus;
+  readonly fairMode?: boolean;
   readonly hostName: string;
   readonly hostMechaId: MechaId;
   readonly hostLevel?: number;
@@ -1578,6 +1582,8 @@ function resolveBoardUnit(boardKey: string, rawUnit?: unknown): string {
   switch (boardKey) {
     case 'wins':
       return '胜';
+    case 'best_streak':
+      return '连胜';
     case 'losses':
       return '负';
     case 'vocab_mastery':
@@ -1696,6 +1702,7 @@ function normalizeLeaderboardResponse(raw: unknown, fallbackBoard = 'wins'): Lea
       mechaStar: e.mechaStar !== undefined ? Number(e.mechaStar) : undefined,
       wins,
       losses,
+      bestWinStreak: e.bestWinStreak !== undefined ? Number(e.bestWinStreak) : undefined,
       rating: Number(e.rating ?? 1000),
       winRate,
       score: extractBoardScore(board, e),
@@ -1724,6 +1731,7 @@ function normalizeLeaderboardResponse(raw: unknown, fallbackBoard = 'wins'): Lea
           : undefined,
       wins: Number(rawMyEntry.wins ?? 0),
       losses: Number(rawMyEntry.losses ?? 0),
+      bestWinStreak: rawMyEntry.bestWinStreak !== undefined ? Number(rawMyEntry.bestWinStreak) : undefined,
       rating: Number(rawMyEntry.rating ?? 1000),
       score: extractBoardScore(board, rawMyEntry),
       ...normalizeStudyFields(rawMyEntry),
@@ -1736,6 +1744,7 @@ function normalizeLeaderboardResponse(raw: unknown, fallbackBoard = 'wins'): Lea
       mechaId: typeof mr.mechaId === 'string' ? mr.mechaId : undefined,
       wins: Number(mr.wins ?? 0),
       losses: Number(mr.losses ?? 0),
+      bestWinStreak: mr.bestWinStreak !== undefined ? Number(mr.bestWinStreak) : undefined,
       rating: Number(mr.rating ?? 1000),
       score: extractBoardScore(board, mr),
       gapToPrev: mr.gapToPrev !== undefined ? Number(mr.gapToPrev) : null,
@@ -1844,8 +1853,8 @@ function normalizeRoomCheerEvent(raw: unknown): RoomCheerEvent {
       typeof pick(inner, 'mechaId', 'mecha_id', undefined) === 'string'
         ? String(pick(inner, 'mechaId', 'mecha_id', ''))
         : undefined,
-    energyGain: Number(pick(inner, 'energyGain', 'energy_gain', 14)),
-    healPct: Number(pick(inner, 'healPct', 'heal_pct', 0.03)),
+    energyGain: Number(pick(inner, 'energyGain', 'energy_gain', 8)),
+    healPct: Number(pick(inner, 'healPct', 'heal_pct', 0.015)),
     p1Cheers,
     p2Cheers,
     sideCheers: optNum(inner, 'sideCheers', 'side_cheers'),
@@ -1878,7 +1887,7 @@ function normalizeRoomView(raw: unknown): RoomView {
     1,
     optNum(root, 'cheerCap', 'cheer_cap')
       ?? optNum(root, 'maxCheersPerSide', 'max_cheers_per_side')
-      ?? 12,
+      ?? 6,
   );
   const cheerCooldownMs = Math.max(
     0,
@@ -1900,6 +1909,12 @@ function normalizeRoomView(raw: unknown): RoomView {
   return {
     code: String(root.code ?? ''),
     status: String(root.status ?? 'waiting'),
+    fairMode:
+      root.fairMode !== undefined
+        ? Boolean(root.fairMode)
+        : root.fair_mode !== undefined
+        ? Boolean(root.fair_mode)
+        : true,
     seed: optNum(root, 'seed', 'seed'),
     roundNo: optNum(root, 'roundNo', 'round_no'),
     maxCheersPerSide,
@@ -1938,6 +1953,12 @@ function normalizeRoomSummary(raw: unknown): RoomSummary {
   return {
     code: String(o.code ?? ''),
     status: String(o.status ?? 'waiting'),
+    fairMode:
+      o.fairMode !== undefined
+        ? Boolean(o.fairMode)
+        : o.fair_mode !== undefined
+        ? Boolean(o.fair_mode)
+        : true,
     hostName: cleanDisplayName(
       pick(o, 'hostName', 'host_name', hostObj?.displayName ?? ''),
       hostObj?.username,
@@ -2572,6 +2593,34 @@ export class ApiClient {
     };
   }
 
+  public async dismantleChip(
+    chipId: string,
+    quantity = 1,
+  ): Promise<{
+    readonly chipId: string;
+    readonly dismantled: number;
+    readonly remainingQty: number;
+    readonly creditsGained: number;
+    readonly alloyGained: number;
+    readonly wallet: Wallet;
+  }> {
+    const raw = await this.request<AnyRec>(
+      `/api/chips/${encodeURIComponent(chipId)}/dismantle`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ quantity }),
+      },
+    );
+    return {
+      chipId: String(raw.chipId ?? chipId),
+      dismantled: Number(raw.dismantled ?? quantity),
+      remainingQty: Number(raw.remainingQty ?? 0),
+      creditsGained: Number(raw.creditsGained ?? 0),
+      alloyGained: Number(raw.alloyGained ?? 0),
+      wallet: normalizeWallet(raw.wallet),
+    };
+  }
+
   // ---- 对局会话上报 ----
   public async startMatch(req: MatchStartRequest): Promise<MatchSession> {
     const raw = await this.request<AnyRec>('/api/match/start', {
@@ -2739,6 +2788,15 @@ export class ApiClient {
     const raw = await this.request<unknown>(`/api/rooms/${clean}/ready`, {
       method: 'POST',
       body: JSON.stringify({ ready }),
+    });
+    return normalizeRoomView(raw);
+  }
+
+  public async setRoomFairMode(code: string, fairMode: boolean): Promise<RoomView> {
+    const clean = encodeURIComponent(code.trim());
+    const raw = await this.request<unknown>(`/api/rooms/${clean}/fair-mode`, {
+      method: 'POST',
+      body: JSON.stringify({ fairMode }),
     });
     return normalizeRoomView(raw);
   }

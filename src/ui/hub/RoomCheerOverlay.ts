@@ -3,7 +3,7 @@
  *
  * - 纯观战加油体验（零手动战斗操控，不干扰 3D 格斗主视线）
  * - 零 innerHTML（全部使用 document.createElement / document.createElementNS）
- * - 实时显示双方应援计数、3 秒冷却倒计时、12/12 上限锁定、飘浮应援提示条与完局卡片
+ * - 实时显示双方应援计数、3 秒冷却倒计时、6/6 上限锁定、飘浮应援提示条与完局卡片
  */
 
 import type {
@@ -118,7 +118,7 @@ export class RoomCheerOverlay {
     this.bar = el('div', 'room-cheer-bar hub-chamfer-md');
 
     const topMeta = el('div', 'room-cheer-meta');
-    this.roomMetaBadge = el('span', 'room-cheer-pill', '约战房间 ---- · 0 燃料');
+    this.roomMetaBadge = el('span', 'room-cheer-pill', '约战房间 ---- · 双方各耗 1 燃料');
     const syncWrap = el('span', 'room-cheer-sync');
     this.syncDot = el('span', 'room-sync-dot');
     this.syncText = el('span', '', '实时同步中');
@@ -135,7 +135,7 @@ export class RoomCheerOverlay {
     const p1Side = el('div', 'room-cheer-side is-p1');
     this.p1DotEl = el('span', 'lb-mecha-dot');
     this.p1NameEl = el('span', 'room-cheer-name', 'P1');
-    this.p1CountEl = el('span', 'room-cheer-count hub-num', '0/12');
+    this.p1CountEl = el('span', 'room-cheer-count hub-num', '0/6');
     const p1CountWrap = el('span', 'room-cheer-count-wrap');
     p1CountWrap.append(createFlameSvg(), this.p1CountEl);
     p1Side.append(this.p1DotEl, this.p1NameEl, p1CountWrap);
@@ -144,7 +144,7 @@ export class RoomCheerOverlay {
 
     const p2Side = el('div', 'room-cheer-side is-p2');
     const p2CountWrap = el('span', 'room-cheer-count-wrap');
-    p2CountWrap.append(createFlameSvg(), (this.p2CountEl = el('span', 'room-cheer-count hub-num', '0/12')));
+    p2CountWrap.append(createFlameSvg(), (this.p2CountEl = el('span', 'room-cheer-count hub-num', '0/6')));
     this.p2NameEl = el('span', 'room-cheer-name', 'P2');
     this.p2DotEl = el('span', 'lb-mecha-dot');
     p2Side.append(p2CountWrap, this.p2NameEl, this.p2DotEl);
@@ -174,7 +174,7 @@ export class RoomCheerOverlay {
       void this.callbacks.onCheer('p2');
     });
 
-    this.cooldownNoteEl = el('span', 'room-cheer-note hub-num', '能量+14 · 气血+3%');
+    this.cooldownNoteEl = el('span', 'room-cheer-note hub-num', '能量+8 · 气血+1.5%');
     this.btnRow.append(this.primaryCheerBtn, this.specP1Btn, this.specP2Btn, this.cooldownNoteEl);
 
     this.bar.append(topMeta, scoreRow, this.btnRow);
@@ -182,8 +182,8 @@ export class RoomCheerOverlay {
     // 完局结算卡
     this.finishWrap = el('div', 'room-finish-backdrop hidden');
     const finishCard = el('div', 'room-finish-card hub-chamfer-lg');
-    const finishBadge = el('div', 'room-finish-badge', '友谊约战 · 0 燃料 · 不计排位');
-    this.finishTitleEl = el('div', 'room-finish-title', '友谊约战结束');
+    const finishBadge = el('div', 'room-finish-badge', '约战完赛 · 各耗 1 燃料 · 不计排位');
+    this.finishTitleEl = el('div', 'room-finish-title', '本局约战结束');
     this.finishWinnerEl = el('div', 'room-finish-winner', '');
     this.finishSubEl = el('div', 'room-finish-sub', '');
     this.finishCheersEl = el('div', 'room-finish-cheers hub-num', '应援比 0 : 0');
@@ -301,13 +301,13 @@ export class RoomCheerOverlay {
     const fallbackMecha =
       event.side === 'p1' ? room?.host.mechaId : room?.guest?.mechaId;
     const mName = mechaDisplayName || resolveMechaName(event.mechaId ?? fallbackMecha);
-    const pctText = `${Math.round((event.healPct ?? 0.03) * 100)}%`;
+    const pctText = `${Math.round((event.healPct ?? 0.015) * 1000) / 10}%`;
     const who = event.displayName || '伙伴';
 
     const toast = el('div', `room-cheer-toast hub-chamfer-sm is-${event.side}`);
     toast.append(
       createFlameSvg(),
-      el('span', '', `${who} 为【${mName}】加油！能量+${Math.round(event.energyGain ?? 14)} · 气血+${pctText}`),
+      el('span', '', `${who} 为【${mName}】加油！能量+${Math.round(event.energyGain ?? 8)} · 气血+${pctText}`),
     );
     this.toastLayer.appendChild(toast);
 
@@ -374,15 +374,16 @@ export class RoomCheerOverlay {
   private renderState(): void {
     const room = this.room;
     if (!room) return;
-    const cap = Math.max(1, room.maxCheersPerSide || 12);
+    const cap = Math.max(1, room.maxCheersPerSide || 6);
     const p1Name = room.host.displayName || '房主';
     const p2Name = room.guest?.displayName || '等待加入';
     const p1Mecha = resolveMechaName(room.host.mechaId);
     const p2Mecha = resolveMechaName(room.guest?.mechaId);
+    const modeTag = room.fairMode === false ? '养成实战' : '公平竞技';
 
     this.roomMetaBadge.textContent = room.guestLeft
-      ? `房号 ${room.code} · 对手已暂时离场`
-      : `房号 ${room.code} · 友谊约战 · 0 燃料`;
+      ? `房号 ${room.code} · ${modeTag} · 对手已暂时离场`
+      : `房号 ${room.code} · ${modeTag} · 各耗 1 燃料`;
     this.p1DotEl.style.backgroundColor = resolveMechaAccent(room.host.mechaId);
     this.p2DotEl.style.backgroundColor = resolveMechaAccent(room.guest?.mechaId);
     this.p1NameEl.textContent = `${p1Name} (${p1Mecha})`;
@@ -396,7 +397,7 @@ export class RoomCheerOverlay {
   private renderButtons(): void {
     const room = this.room;
     if (!room) return;
-    const cap = Math.max(1, room.maxCheersPerSide || 12);
+    const cap = Math.max(1, room.maxCheersPerSide || 6);
     const remMs = Math.max(0, this.cooldownUntilMs - Date.now());
     const inCooldown = remMs > 0;
     const cdText = `${(remMs / 1000).toFixed(1)}s`;
@@ -426,7 +427,7 @@ export class RoomCheerOverlay {
         this.cooldownNoteEl.textContent = '正在同步给对方';
       } else {
         this.primaryCheerBtn.append(createFlameSvg(), el('span', '', `为【${myMechaName}】加油！`));
-        this.cooldownNoteEl.textContent = `能量+14 · 气血+3% (${myCount}/${cap})`;
+        this.cooldownNoteEl.textContent = `能量+8 · 气血+1.5% (${myCount}/${cap})`;
       }
       this.primaryCheerBtn.classList.toggle('is-cooling', inCooldown);
     } else {
@@ -436,22 +437,12 @@ export class RoomCheerOverlay {
 
       const p1Cap = room.p1Cheers >= cap;
       const p2Cap = room.p2Cheers >= cap;
-      this.specP1Btn.disabled = !isPlaying || this.cheerBusy || inCooldown || p1Cap;
-      this.specP2Btn.disabled = !isPlaying || this.cheerBusy || inCooldown || p2Cap;
+      this.specP1Btn.disabled = true;
+      this.specP2Btn.disabled = true;
 
-      this.specP1Btn.textContent = p1Cap
-        ? `P1 已满 ${cap}/${cap}`
-        : inCooldown
-        ? `P1 (${cdText})`
-        : '为 P1 加油';
-      this.specP2Btn.textContent = p2Cap
-        ? `P2 已满 ${cap}/${cap}`
-        : inCooldown
-        ? `P2 (${cdText})`
-        : '为 P2 加油';
-      this.cooldownNoteEl.textContent = inCooldown
-        ? `冷却 ${cdText}`
-        : '观战加油 · 能量+14 · 气血+3%';
+      this.specP1Btn.textContent = p1Cap ? `P1 已满 ${cap}/${cap}` : `P1 加油 ${room.p1Cheers}/${cap}`;
+      this.specP2Btn.textContent = p2Cap ? `P2 已满 ${cap}/${cap}` : `P2 加油 ${room.p2Cheers}/${cap}`;
+      this.cooldownNoteEl.textContent = '纯观战模式 · 仅对阵双方可为自己加油';
     }
   }
 

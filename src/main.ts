@@ -960,7 +960,7 @@ function bootstrap(): () => void {
   let activeOnlineMatchup: MatchupConfig = urlMatchup ? { ...urlMatchup } : { ...DEFAULT_MATCHUP };
   let rematchBusy = false;
 
-  // v6.1 局域网约战房间对局状态（零燃料、观战加油、SSE 严格去重同步）
+  // v6.1 局域网约战房间对局状态（双方各耗 1 燃料、观战加油、SSE 严格去重同步）
   let activeRoomDuel: RoomView | null = null;
   let activeRoomMySide: RoomSide | 'spectator' = 'spectator';
   let activeRoomLaunchKey = '';

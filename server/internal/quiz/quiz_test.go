@@ -3,8 +3,10 @@ package quiz
 import (
 	"bytes"
 	"context"
+	"database/sql"
 	"encoding/json"
 	"fmt"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -461,8 +463,8 @@ func TestL1L2L3L6ChestAndDoubleConsume(t *testing.T) {
 	}
 	var openRes OpenChestResult
 	_ = json.Unmarshal(recOpen.Body.Bytes(), &openRes)
-	if !openRes.Chest.Opened || openRes.Wallet.Tickets != 4 { // 初始 3 + 黄金箱 1 = 4
-		t.Fatalf("expected wallet tickets=4 after opening gold chest, got %+v", openRes)
+	if !openRes.Chest.Opened || openRes.Wallet.Tickets != 2 { // 初始 1 + 黄金箱 1 = 2
+		t.Fatalf("expected wallet tickets=2 after opening gold chest, got %+v", openRes)
 	}
 
 	recOpenAgain := env.doReq(http.MethodPost, openPath, nil)
@@ -2315,5 +2317,730 @@ func TestEbbinghausAndWeakTagScheduling(t *testing.T) {
 	}
 	if pickedDue.QuestionKey != "tag_a_1" {
 		t.Fatalf("expected overdue Ebbinghaus review tag_a_1 after +25h, got %s", pickedDue.QuestionKey)
+	}
+}
+
+func TestBalanceOverhaulFuelCapDiffAndMinThink(t *testing.T) {
+	qMathHardTF := v7Q("bal_math_hard_tf", "math", "true_false")
+	qMathHardTF.Difficulty = "hard"
+	qMathHardTF.MinThinkSec = 1.0 // lower than config floor 5.5s
+	qMathHardTF.UnitOrder = 1
+	qMathHardTF.Options = []string{"正确", "错误"}
+	qMathHardTF.Answer = "正确"
+
+	qEnEasy := v7Q("bal_en_easy", "english", "choice")
+	qEnEasy.Difficulty = "easy"
+	qEnEasy.MinThinkSec = 1.0
+	qEnEasy.UnitOrder = 1
+	qEnEasy.Options = []string{"A", "B"}
+	qEnEasy.Answer = "A"
+
+	env := setupV7FixtureEnv(t, []catalog.QuizQuestion{qMathHardTF, qEnEasy})
+
+	// 1. minThinkSec floor enforced: math hard >= 5500ms
+	picked, err := env.quizSvc.NextQuestion(env.ctx, env.user, "math")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if picked.MinThinkMs < 5500 {
+		t.Fatalf("expected math hard minThinkMs floor >= 5500, got %d", picked.MinThinkMs)
+	}
+
+	// 2. Submit after 6s -> math(1.25) * true_false(0.75) * hard(150/11) = 141/10, fuelPoints=round(3*1.25*0.75)=3/10
+	*env.now = env.now.Add(6 * time.Second)
+	res, err := env.quizSvc.SubmitAnswer(env.ctx, env.user, env.buildSubmit(*picked, true))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Verdict != "correct" {
+		t.Fatalf("expected correct verdict, got %+v", res)
+	}
+	if res.Reward.Credits != 141 || res.Reward.Alloys != 10 {
+		t.Fatalf("expected math hard TF credits=141 alloys=10, got %+v", res.Reward)
+	}
+	if res.Wallet.BattleFuelProgress != 3 || res.Wallet.QuestionsPerBattle != 10 {
+		t.Fatalf("expected fuelProgress=3/10, got %d/%d", res.Wallet.BattleFuelProgress, res.Wallet.QuestionsPerBattle)
+	}
+	var rm1 float64
+	if err := env.quizSvc.sqlDB.QueryRow(`SELECT reward_multiplier FROM quiz_attempts WHERE id = ?`, picked.InstanceID).Scan(&rm1); err != nil {
+		t.Fatal(err)
+	}
+	if math.Abs(rm1-0.9375) > 1e-9 {
+		t.Fatalf("expected Q1 reward_multiplier=0.9375, got %v", rm1)
+	}
+
+	// 3. Per-subject daily full cap (15): update existing row for today -> math shows DailyRewardMult=0.5 while english stays 1.0
+	_, err = env.quizSvc.sqlDB.Exec(`
+		UPDATE user_daily_quiz SET answered_count = 15, recent_fast_json = '{"subjectAnswered":{"math":15}}' WHERE user_id = ?
+	`, env.user.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pickedEn, err := env.quizSvc.NextQuestion(env.ctx, env.user, "english")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if pickedEn.Session.DailyRewardMult != 1.0 {
+		t.Fatalf("expected uncapped english DailyRewardMult=1.0, got %v", pickedEn.Session.DailyRewardMult)
+	}
+	picked2, err := env.quizSvc.NextQuestion(env.ctx, env.user, "math")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if picked2.Session.DailyRewardMult != 0.5 {
+		t.Fatalf("expected capped math DailyRewardMult=0.5, got %v", picked2.Session.DailyRewardMult)
+	}
+	*env.now = env.now.Add(6 * time.Second)
+	res2, err := env.quizSvc.SubmitAnswer(env.ctx, env.user, env.buildSubmit(*picked2, true))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res2.Reward.Credits != 70 || res2.Reward.Alloys != 5 {
+		t.Fatalf("expected per-subject cap half reward (credits=70 alloys=5) on 16th math Q, got %+v (prev=%+v)", res2.Reward, res.Reward)
+	}
+	if res2.Wallet.BattleFuelProgress != 4 { // 3 + floor(3/2)=1 => 4
+		t.Fatalf("expected half fuel points (+1 -> 4/10) when math hard TF subject capped, got %d/%d",
+			res2.Wallet.BattleFuelProgress, res2.Wallet.QuestionsPerBattle)
+	}
+	var rm2 float64
+	if err := env.quizSvc.sqlDB.QueryRow(`SELECT reward_multiplier FROM quiz_attempts WHERE id = ?`, picked2.InstanceID).Scan(&rm2); err != nil {
+		t.Fatal(err)
+	}
+	if math.Abs(rm2-0.46875) > 1e-9 {
+		t.Fatalf("expected Q2 reward_multiplier=0.46875, got %v", rm2)
+	}
+}
+
+func setupV7FixtureEnvWithProgMutator(t *testing.T, questions []catalog.QuizQuestion, mutateProg func(*catalog.ProgressionFile)) *quizTestEnv {
+	t.Helper()
+	ctx := context.Background()
+	srcData := filepath.Join("..", "..", "..", "data")
+	tmpData := t.TempDir()
+	for _, name := range []string{"mechas.json", "skills.json", "gacha_pools.json", "progression.json"} {
+		raw, err := os.ReadFile(filepath.Join(srcData, name))
+		if err != nil {
+			t.Fatalf("read %s: %v", name, err)
+		}
+		if name == "progression.json" && mutateProg != nil {
+			var pf catalog.ProgressionFile
+			if err := json.Unmarshal(raw, &pf); err != nil {
+				t.Fatalf("unmarshal progression.json: %v", err)
+			}
+			mutateProg(&pf)
+			raw, err = json.MarshalIndent(pf, "", "  ")
+			if err != nil {
+				t.Fatalf("marshal mutated progression.json: %v", err)
+			}
+		}
+		if err := os.WriteFile(filepath.Join(tmpData, name), raw, 0o644); err != nil {
+			t.Fatalf("write %s: %v", name, err)
+		}
+	}
+	qb := catalog.QuizBankFile{
+		SchemaVersion: "7.0.0",
+		DefaultRegion: "shenzhen",
+		DefaultGrade:  "g5",
+		AcademicYear:  catalog.AcademicYearConfig{Timezone: "Asia/Shanghai", RolloverMonth: 9, RolloverDay: 1},
+		Grades: []catalog.GradeDef{
+			{ID: "g5", Label: "五年级", Order: 5, Region: "shenzhen", DefaultDailyFullLimit: 30, Enabled: true},
+		},
+		Subjects: []catalog.SubjectDef{
+			{ID: "math", Label: "数学", ColorHex: "#38BDF8", Enabled: true},
+			{ID: "english", Label: "英语", ColorHex: "#A855F7", Enabled: true},
+			{ID: "chinese", Label: "语文", ColorHex: "#F59E0B", Enabled: true},
+		},
+		Questions: questions,
+	}
+	qbBytes, err := json.MarshalIndent(qb, "", "  ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(tmpData, "quiz_bank.json"), qbBytes, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	catStore, err := catalog.Load(tmpData)
+	if err != nil {
+		t.Fatalf("catalog.Load fixture: %v", err)
+	}
+	sqlDB, err := db.Open(ctx, filepath.Join(t.TempDir(), "v7mut.db"))
+	if err != nil {
+		t.Fatalf("db.Open: %v", err)
+	}
+	t.Cleanup(func() { _ = sqlDB.Close() })
+	if err := db.Migrate(ctx, sqlDB); err != nil {
+		t.Fatalf("db.Migrate: %v", err)
+	}
+	loc, _ := time.LoadLocation("Asia/Shanghai")
+	curNow := time.Date(2026, 12, 21, 10, 0, 0, 0, loc)
+	authSvc := auth.NewService(sqlDB, catStore, 7*24*time.Hour, 4)
+	authSvc.Now = func() time.Time { return curNow }
+	authHandler := auth.NewHandler(authSvc, "owland_session", false, 7*24*time.Hour)
+	quizSvc := NewService(sqlDB, catStore)
+	quizSvc.Now = func() time.Time { return curNow }
+	quizHandler := NewHandler(quizSvc)
+	mux := http.NewServeMux()
+	authHandler.RegisterRoutes(mux)
+	quizHandler.RegisterRoutes(mux, authHandler.RequireAuth)
+	reg, err := authSvc.Register(ctx, auth.RegisterRequest{
+		Username: "v7_mut_student",
+		Password: "password123",
+		Grade:    "g5",
+		Region:   "shenzhen",
+	}, "test-agent")
+	if err != nil {
+		t.Fatalf("register: %v", err)
+	}
+	u := reg.User
+	return &quizTestEnv{
+		t:        t,
+		ctx:      ctx,
+		catStore: catStore,
+		authSvc:  authSvc,
+		quizSvc:  quizSvc,
+		mux:      mux,
+		now:      &curNow,
+		token:    reg.Token,
+		user:     &u,
+	}
+}
+
+func assertWalletMatchesLedger(t *testing.T, env *quizTestEnv) {
+	t.Helper()
+	var credits, alloys, crystals, tickets, fuel int
+	if err := env.quizSvc.sqlDB.QueryRow(`
+		SELECT credits, alloy, crystals, tickets, battle_fuel FROM wallets WHERE user_id = ?
+	`, env.user.ID).Scan(&credits, &alloys, &crystals, &tickets, &fuel); err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]int{
+		"credits":     credits,
+		"alloy":       alloys,
+		"crystals":    crystals,
+		"tickets":     tickets,
+		"battle_fuel": fuel,
+	}
+	for cur, got := range want {
+		var sum int
+		if err := env.quizSvc.sqlDB.QueryRow(`
+			SELECT COALESCE(SUM(delta), 0) FROM currency_ledger WHERE user_id = ? AND currency = ?
+		`, env.user.ID, cur).Scan(&sum); err != nil {
+			t.Fatal(err)
+		}
+		if sum != got {
+			t.Fatalf("ledger invariant violated for %s: wallet=%d ledger_sum=%d", cur, got, sum)
+		}
+	}
+}
+
+func TestReviewFixesHalfMultZeroAndLegacyRoundDiff(t *testing.T) {
+	qMathHardTF := v7Q("hm_math_hard_tf", "math", "true_false")
+	qMathHardTF.Difficulty = "hard"
+	qMathHardTF.UnitOrder = 1
+	qMathHardTF.Options = []string{"正确", "错误"}
+	qMathHardTF.Answer = "正确"
+
+	qEnMed := v7Q("hm_en_med", "english", "fill_text")
+	qEnMed.Difficulty = "medium"
+	qEnMed.UnitOrder = 1
+	qEnMed.Answer = "star"
+
+	env := setupV7FixtureEnvWithProgMutator(t, []catalog.QuizQuestion{qMathHardTF, qEnMed}, func(pf *catalog.ProgressionFile) {
+		pf.Quiz.DailyEyeCareCap.HalfRewardMultiplier = 0
+		pf.Quiz.DailyEyeCareCap.OverCapMultiplier = 0.2
+	})
+
+	// 1. HalfRewardMultiplier = 0 时，46+ 题的 0.2x 绝不可被错误抬升至 0.5x
+	_, err := env.quizSvc.GetState(env.ctx, env.user)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dayKey := shanghaiDayKey(*env.now, "Asia/Shanghai")
+	if _, err := env.quizSvc.sqlDB.Exec(`
+		UPDATE user_daily_quiz
+		SET answered_count = 45, current_set_progress = 4, current_set_first_try_correct = 4,
+		    recent_fast_json = '{"roundSlots":["correct","correct","correct","correct","pending"],"roundDiffSum":12,"subjectAnswered":{"math":45}}'
+		WHERE user_id = ? AND day_key = ?
+	`, env.user.ID, dayKey); err != nil {
+		t.Fatal(err)
+	}
+	q46, err := env.quizSvc.NextQuestion(env.ctx, env.user, "math")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if math.Abs(q46.Session.DailyRewardMult-0.2) > 1e-9 {
+		t.Fatalf("expected 46th Q DailyRewardMult=0.2 even with HalfRewardMultiplier=0, got %v", q46.Session.DailyRewardMult)
+	}
+	*env.now = env.now.Add(10 * time.Second)
+	r46, err := env.quizSvc.SubmitAnswer(env.ctx, env.user, env.buildSubmit(*q46, true))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// 150 * 1.25 * 0.75 * 0.2 = 28.125 -> 28；11 * 1.25 * 0.75 * 0.2 = 2.0625 -> 2
+	if r46.Reward.Credits != 28 || r46.Reward.Alloys != 2 {
+		t.Fatalf("expected 46th Q over-cap reward credits=28 alloys=2, got %+v", r46.Reward)
+	}
+	var rm46 float64
+	if err := env.quizSvc.sqlDB.QueryRow(`SELECT reward_multiplier FROM quiz_attempts WHERE id = ?`, q46.InstanceID).Scan(&rm46); err != nil {
+		t.Fatal(err)
+	}
+	if math.Abs(rm46-0.1875) > 1e-9 {
+		t.Fatalf("expected 46th Q reward_multiplier=0.1875, got %v", rm46)
+	}
+	if r46.ChestReward == nil || r46.ChestReward.Tickets != 0 || r46.ChestReward.Crystals != 0 {
+		t.Fatalf("expected 46th Q chest tickets=0 crystals=0, got %+v", r46.ChestReward)
+	}
+
+	// 2. 31~45 题整券折算 160 晶核/券再乘 halfMult=0.5：(40 + 160) * 0.5 = 100
+	if _, err := env.quizSvc.sqlDB.Exec(`
+		UPDATE user_daily_quiz
+		SET answered_count = 30, current_set_progress = 4, current_set_first_try_correct = 4,
+		    recent_fast_json = '{"roundSlots":["correct","correct","correct","correct","pending"],"roundDiffSum":8,"subjectAnswered":{"english":5}}'
+		WHERE user_id = ? AND day_key = ?
+	`, env.user.ID, dayKey); err != nil {
+		t.Fatal(err)
+	}
+	q31, err := env.quizSvc.NextQuestion(env.ctx, env.user, "english")
+	if err != nil {
+		t.Fatal(err)
+	}
+	*env.now = env.now.Add(10 * time.Second)
+	r31, err := env.quizSvc.SubmitAnswer(env.ctx, env.user, env.buildSubmit(*q31, true))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// roundDiffSum=8+2=10 -> 1.0x; (40+160)*0.5=100, credits=130, alloy=9
+	if r31.ChestReward == nil || r31.ChestReward.Tickets != 0 || r31.ChestReward.Crystals != 100 || r31.ChestReward.Credits != 130 || r31.ChestReward.Alloys != 9 {
+		t.Fatalf("expected 31st Q gold chest tickets=0 crystals=100 credits=130 alloys=9, got %+v", r31.ChestReward)
+	}
+
+	// 3. 旧版半轮 roundDiffSum=3 (小于 setSize=5) 应保持 1.0x；精确整数边界 7->0.8x, 8->1.0x, 11->1.0x, 12->1.25x
+	cases := []struct {
+		name         string
+		roundDiffSum int
+		wantCredits  int
+		wantCrystals int
+		wantAlloys   int
+	}{
+		{"legacy_half_round_3", 3, 260, 40, 18},
+		{"easy_upper_7", 7, 208, 32, 14},
+		{"normal_lower_8", 8, 260, 40, 18},
+		{"normal_upper_11", 11, 260, 40, 18},
+		{"hard_lower_12", 12, 325, 50, 23},
+	}
+	quizCfg := env.catStore.Snapshot().Progression.Quiz
+	if err := withImmediateTx(env.ctx, env.quizSvc.sqlDB, func(conn *sql.Conn) error {
+		for i, tc := range cases {
+			chest, err := createSetSupplyChest(env.ctx, conn, env.user.ID, fmt.Sprintf("set_%d", i), 5, 5, 5, tc.roundDiffSum, 0, quizCfg, env.now.UnixMilli())
+			if err != nil {
+				return err
+			}
+			if chest.Tickets != 1 || chest.Credits != tc.wantCredits || chest.Crystals != tc.wantCrystals || chest.Alloys != tc.wantAlloys {
+				return fmt.Errorf("%s: got tickets=%d credits=%d crystals=%d alloys=%d, want 1/%d/%d/%d",
+					tc.name, chest.Tickets, chest.Credits, chest.Crystals, chest.Alloys, tc.wantCredits, tc.wantCrystals, tc.wantAlloys)
+			}
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	assertWalletMatchesLedger(t, env)
+}
+
+func TestSingleSubjectCapChestFuelAndNotice(t *testing.T) {
+	var qs []catalog.QuizQuestion
+	for i := 0; i < 8; i++ {
+		q := v7Q(fmt.Sprintf("en_easy_%d", i), "english", "fill_text")
+		q.Difficulty = "easy"
+		q.UnitOrder = 1
+		q.Answer = fmt.Sprintf("word%d", i)
+		qs = append(qs, q)
+	}
+	qMathHard := v7Q("math_hard_ch", "math", "choice")
+	qMathHard.Difficulty = "hard"
+	qMathHard.UnitOrder = 1
+	qMathHard.Options = []string{"10", "20", "30", "40"}
+	qMathHard.Answer = "20"
+	qs = append(qs, qMathHard)
+
+	env := setupV7FixtureEnv(t, qs)
+	_, err := env.quizSvc.GetState(env.ctx, env.user)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dayKey := shanghaiDayKey(*env.now, "Asia/Shanghai")
+
+	// 1. 英语已满 15 题，继续刷 6 道 easy 题（第 16~21 题）：燃料按 1/0 交替（偶数+1，奇数+0，均值 0.5）；
+	// 第 20 题结算的宝箱 roundSubCappedCount=5 > 0 -> 停产整券并按 160*0.5 折算！
+	if _, err := env.quizSvc.sqlDB.Exec(`
+		UPDATE user_daily_quiz
+		SET answered_count = 15, current_set_progress = 0, current_set_first_try_correct = 0,
+		    recent_fast_json = '{"roundSlots":["pending","pending","pending","pending","pending"],"roundDiffSum":0,"roundSubCappedCount":0,"subjectAnswered":{"english":15}}'
+		WHERE user_id = ? AND day_key = ?
+	`, env.user.ID, dayKey); err != nil {
+		t.Fatal(err)
+	}
+	prevProg := 0
+	var gotDeltas []int
+	var chest20 *ChestSummary
+	for i := 0; i < 6; i++ {
+		q, err := env.quizSvc.NextQuestion(env.ctx, env.user, "english")
+		if err != nil {
+			t.Fatal(err)
+		}
+		*env.now = env.now.Add(10 * time.Second)
+		res, err := env.quizSvc.SubmitAnswer(env.ctx, env.user, env.buildSubmit(*q, true))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if res.NoticeMessage == nil || !strings.Contains(*res.NoticeMessage, "换一科练习拿全额奖励更划算哦~") {
+			t.Fatalf("expected cross-subject hint notice on correct capped Q%d, got %v", 16+i, res.NoticeMessage)
+		}
+		gotDeltas = append(gotDeltas, res.Wallet.BattleFuelProgress-prevProg)
+		prevProg = res.Wallet.BattleFuelProgress
+		if i == 4 {
+			chest20 = res.ChestReward
+		}
+	}
+	wantDeltas := []int{1, 0, 1, 0, 1, 0}
+	for i := range wantDeltas {
+		if gotDeltas[i] != wantDeltas[i] {
+			t.Fatalf("easy capped fuel alternation mismatch: got=%v want=%v", gotDeltas, wantDeltas)
+		}
+	}
+	// 5 easy -> diffMult=0.8; crystals=round((round(40*0.8)+160)*0.5)=96; credits=round(round(260*0.8)*0.5)=104; alloy=round(round(18*0.8)*0.5)=7
+	if chest20 == nil || chest20.Tickets != 0 || chest20.Crystals != 96 || chest20.Credits != 104 || chest20.Alloys != 7 {
+		t.Fatalf("expected sub-capped easy gold chest tickets=0 crystals=96 credits=104 alloys=7, got %+v", chest20)
+	}
+
+	// 2. 答错单科超额题时不得附加"换一科练习拿全额奖励更划算哦~"，且 reward_multiplier 必须为 0
+	qWrong, err := env.quizSvc.NextQuestion(env.ctx, env.user, "english")
+	if err != nil {
+		t.Fatal(err)
+	}
+	*env.now = env.now.Add(10 * time.Second)
+	resWrong, err := env.quizSvc.SubmitAnswer(env.ctx, env.user, env.buildSubmit(*qWrong, false))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if resWrong.NoticeMessage != nil && strings.Contains(*resWrong.NoticeMessage, "换一科练习拿全额奖励更划算哦~") {
+		t.Fatalf("wrong answer must not show cross-subject reward hint, got %q", *resWrong.NoticeMessage)
+	}
+	var rmWrong float64
+	if err := env.quizSvc.sqlDB.QueryRow(`SELECT reward_multiplier FROM quiz_attempts WHERE id = ?`, qWrong.InstanceID).Scan(&rmWrong); err != nil {
+		t.Fatal(err)
+	}
+	if rmWrong != 0 {
+		t.Fatalf("expected wrong attempt reward_multiplier=0, got %v", rmWrong)
+	}
+
+	// 3. 部分超额轮次（前 4 题未超额，第 5 题超额 -> roundSubCappedCount=1）同样停产整券并折半
+	if _, err := env.quizSvc.sqlDB.Exec(`
+		UPDATE user_daily_quiz
+		SET answered_count = 15, current_set_progress = 4, current_set_first_try_correct = 4,
+		    recent_fast_json = '{"roundSlots":["correct","correct","correct","correct","pending"],"roundDiffSum":8,"roundSubCappedCount":0,"subjectAnswered":{"english":15}}'
+		WHERE user_id = ? AND day_key = ?
+	`, env.user.ID, dayKey); err != nil {
+		t.Fatal(err)
+	}
+	qPart, err := env.quizSvc.NextQuestion(env.ctx, env.user, "english")
+	if err != nil {
+		t.Fatal(err)
+	}
+	*env.now = env.now.Add(10 * time.Second)
+	resPart, err := env.quizSvc.SubmitAnswer(env.ctx, env.user, env.buildSubmit(*qPart, true))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// roundDiffSum = 8+1=9 -> 1.0x; roundSubCappedCount=1 -> tickets=0, crystals=(40+160)*0.5=100
+	if resPart.ChestReward == nil || resPart.ChestReward.Tickets != 0 || resPart.ChestReward.Crystals != 100 {
+		t.Fatalf("expected partial sub-capped round chest tickets=0 crystals=100, got %+v", resPart.ChestReward)
+	}
+
+	// 4. attemptNo == 2 订正燃料减半：math hard choice 未超额 4->2；超额 4->2->1
+	if _, err := env.quizSvc.sqlDB.Exec(`
+		UPDATE wallets SET battle_fuel_progress = 0 WHERE user_id = ?
+	`, env.user.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := env.quizSvc.sqlDB.Exec(`
+		UPDATE user_daily_quiz
+		SET answered_count = 5, current_set_progress = 0, current_set_first_try_correct = 0,
+		    recent_fast_json = '{"roundSlots":["pending","pending","pending","pending","pending"],"subjectAnswered":{"math":2}}'
+		WHERE user_id = ? AND day_key = ?
+	`, env.user.ID, dayKey); err != nil {
+		t.Fatal(err)
+	}
+	qRetry1, err := env.quizSvc.NextQuestion(env.ctx, env.user, "math")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _ = env.quizSvc.sqlDB.Exec(`UPDATE quiz_attempts SET attempt_count = 2 WHERE id = ?`, qRetry1.InstanceID)
+	*env.now = env.now.Add(10 * time.Second)
+	rRetry1, err := env.quizSvc.SubmitAnswer(env.ctx, env.user, env.buildSubmit(*qRetry1, true))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rRetry1.Wallet.BattleFuelProgress != 2 {
+		t.Fatalf("expected uncapped math hard choice retry fuel=+2, got %d", rRetry1.Wallet.BattleFuelProgress)
+	}
+
+	if _, err := env.quizSvc.sqlDB.Exec(`
+		UPDATE user_daily_quiz
+		SET answered_count = 16, current_set_progress = 0, current_set_first_try_correct = 0,
+		    recent_fast_json = '{"roundSlots":["pending","pending","pending","pending","pending"],"subjectAnswered":{"math":15}}'
+		WHERE user_id = ? AND day_key = ?
+	`, env.user.ID, dayKey); err != nil {
+		t.Fatal(err)
+	}
+	qRetry2, err := env.quizSvc.NextQuestion(env.ctx, env.user, "math")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _ = env.quizSvc.sqlDB.Exec(`UPDATE quiz_attempts SET attempt_count = 2 WHERE id = ?`, qRetry2.InstanceID)
+	*env.now = env.now.Add(10 * time.Second)
+	rRetry2, err := env.quizSvc.SubmitAnswer(env.ctx, env.user, env.buildSubmit(*qRetry2, true))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rRetry2.Wallet.BattleFuelProgress != 3 { // 2 + 1
+		t.Fatalf("expected capped math hard choice retry fuel=+1 (total 3), got %d", rRetry2.Wallet.BattleFuelProgress)
+	}
+
+	// 5. chargeBattleFuel(points=0) 不得把 0 改为 1
+	if err := withImmediateTx(env.ctx, env.quizSvc.sqlDB, func(conn *sql.Conn) error {
+		gained, _, err := chargeBattleFuel(env.ctx, conn, env.user.ID, env.catStore.Snapshot().Progression.Rules.NormalizedBattleFuel(), 0, "zero_check", env.now.UnixMilli())
+		if err != nil || gained != 0 {
+			return fmt.Errorf("expected gained=0 err=nil for points=0, got %d %v", gained, err)
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	var progAfterZero int
+	_ = env.quizSvc.sqlDB.QueryRow(`SELECT battle_fuel_progress FROM wallets WHERE user_id = ?`, env.user.ID).Scan(&progAfterZero)
+	if progAfterZero != 3 {
+		t.Fatalf("chargeBattleFuel(0) mutated fuel progress from 3 to %d", progAfterZero)
+	}
+
+	assertWalletMatchesLedger(t, env)
+}
+
+func TestPerSubjectStreakDowngradeAndSoftTargetDiff(t *testing.T) {
+	var qs []catalog.QuizQuestion
+	for i := 0; i < 8; i++ {
+		q := v7Q(fmt.Sprintf("iso_en_%d", i), "english", "fill_text")
+		q.Difficulty = "easy"
+		q.UnitOrder = 1
+		q.Answer = fmt.Sprintf("en%d", i)
+		qs = append(qs, q)
+	}
+	for i := 0; i < 6; i++ {
+		q := v7Q(fmt.Sprintf("iso_ma_e_%d", i), "math", "fill_number")
+		q.Difficulty = "easy"
+		q.UnitOrder = 1
+		q.Answer = fmt.Sprintf("%d", 10+i)
+		qs = append(qs, q)
+	}
+	qMaHard := v7Q("iso_ma_h", "math", "fill_number")
+	qMaHard.Difficulty = "hard"
+	qMaHard.UnitOrder = 1
+	qMaHard.Answer = "99"
+	qs = append(qs, qMaHard)
+
+	env := setupV7FixtureEnv(t, qs)
+
+	// 1. 英语连续首答正确 6 题 -> 全局 Streak=6, english 升至 hard，但 math 仍须为 easy
+	for i := 0; i < 6; i++ {
+		q, err := env.quizSvc.NextQuestion(env.ctx, env.user, "english")
+		if err != nil {
+			t.Fatal(err)
+		}
+		*env.now = env.now.Add(10 * time.Second)
+		if _, err := env.quizSvc.SubmitAnswer(env.ctx, env.user, env.buildSubmit(*q, true)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	qMath1, err := env.quizSvc.NextQuestion(env.ctx, env.user, "math")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if qMath1.Session.CurrentDifficulty != "easy" || qMath1.Session.Streak != 6 {
+		t.Fatalf("expected math still easy despite english streak=6, got %+v", qMath1.Session)
+	}
+	*env.now = env.now.Add(10 * time.Second)
+	resMath1, err := env.quizSvc.SubmitAnswer(env.ctx, env.user, env.buildSubmit(*qMath1, true))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if resMath1.Session.CurrentDifficulty != "easy" {
+		t.Fatalf("1st math correct must NOT jump math to medium/hard using global english streak, got %s", resMath1.Session.CurrentDifficulty)
+	}
+
+	// 2. 数学触发降档保护 (SubjectDowngrade["math"]=2, DowngradeRemaining=2, CurrentDifficulty="easy")
+	//    期间答对英语不得扣减 math 保护计数，也不得覆盖全局 CurrentDifficulty
+	dayKey := shanghaiDayKey(*env.now, "Asia/Shanghai")
+	if _, err := env.quizSvc.sqlDB.Exec(`
+		UPDATE user_daily_quiz
+		SET downgrade_remaining = 2,
+		    recent_fast_json = '{"streak":2,"currentDifficulty":"easy","subjectDifficulty":{"english":"easy","math":"easy"},"subjectDowngrade":{"math":2},"subjectStreak":{"english":2},"roundSlots":["pending","pending","pending","pending","pending"]}'
+		WHERE user_id = ? AND day_key = ?
+	`, env.user.ID, dayKey); err != nil {
+		t.Fatal(err)
+	}
+	qEnBoost, err := env.quizSvc.NextQuestion(env.ctx, env.user, "english")
+	if err != nil {
+		t.Fatal(err)
+	}
+	*env.now = env.now.Add(10 * time.Second)
+	if _, err := env.quizSvc.SubmitAnswer(env.ctx, env.user, env.buildSubmit(*qEnBoost, true)); err != nil {
+		t.Fatal(err)
+	}
+	var rawMeta string
+	var downRem int
+	if err := env.quizSvc.sqlDB.QueryRow(`SELECT recent_fast_json, downgrade_remaining FROM user_daily_quiz WHERE user_id = ? AND day_key = ?`, env.user.ID, dayKey).Scan(&rawMeta, &downRem); err != nil {
+		t.Fatal(err)
+	}
+	var dm dailyMeta
+	_ = json.Unmarshal([]byte(rawMeta), &dm)
+	if dm.SubjectDowngrade["math"] != 2 || downRem != 2 || dm.CurrentDifficulty != "easy" || dm.SubjectDifficulty["english"] != "medium" {
+		t.Fatalf("english upgrade polluted math downgrade or CurrentDifficulty: downRem=%d meta=%+v", downRem, dm)
+	}
+
+	// 3. 数学 retry (attempt_count=2) 答对不得扣减 SubjectDowngrade["math"]
+	qMaRetry, err := env.quizSvc.NextQuestion(env.ctx, env.user, "math")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _ = env.quizSvc.sqlDB.Exec(`UPDATE quiz_attempts SET attempt_count = 2 WHERE id = ?`, qMaRetry.InstanceID)
+	*env.now = env.now.Add(10 * time.Second)
+	if _, err := env.quizSvc.SubmitAnswer(env.ctx, env.user, env.buildSubmit(*qMaRetry, true)); err != nil {
+		t.Fatal(err)
+	}
+	_ = env.quizSvc.sqlDB.QueryRow(`SELECT recent_fast_json, downgrade_remaining FROM user_daily_quiz WHERE user_id = ? AND day_key = ?`, env.user.ID, dayKey).Scan(&rawMeta, &downRem)
+	dm = dailyMeta{}
+	_ = json.Unmarshal([]byte(rawMeta), &dm)
+	if dm.SubjectDowngrade["math"] != 2 || downRem != 2 {
+		t.Fatalf("math retry must NOT decrement SubjectDowngrade, got downRem=%d meta=%+v", downRem, dm)
+	}
+
+	// 4. 数学连续 2 次首答正确后解除降档保护并回升到 medium
+	for i := 0; i < 2; i++ {
+		q, err := env.quizSvc.NextQuestion(env.ctx, env.user, "math")
+		if err != nil {
+			t.Fatal(err)
+		}
+		*env.now = env.now.Add(10 * time.Second)
+		if _, err := env.quizSvc.SubmitAnswer(env.ctx, env.user, env.buildSubmit(*q, true)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_ = env.quizSvc.sqlDB.QueryRow(`SELECT recent_fast_json, downgrade_remaining FROM user_daily_quiz WHERE user_id = ? AND day_key = ?`, env.user.ID, dayKey).Scan(&rawMeta, &downRem)
+	dm = dailyMeta{}
+	_ = json.Unmarshal([]byte(rawMeta), &dm)
+	if dm.SubjectDowngrade["math"] != 0 || downRem != 0 || dm.SubjectDifficulty["math"] != "medium" {
+		t.Fatalf("expected math recovered to medium after 2 first-try correct, downRem=%d meta=%+v", downRem, dm)
+	}
+
+	// 5. pickProgressiveQuestion 在 strictDowngrade=false 时软偏好 targetDiff（使用全新未掌握同单元 easy+hard 池）
+	freshEasy := v7Q("iso_fresh_e", "math", "fill_number")
+	freshEasy.Difficulty = "easy"
+	freshEasy.UnitOrder = 1
+	freshEasy.Answer = "1"
+	freshHard := v7Q("iso_fresh_h", "math", "fill_number")
+	freshHard.Difficulty = "hard"
+	freshHard.UnitOrder = 1
+	freshHard.Answer = "2"
+	if err := withImmediateTx(env.ctx, env.quizSvc.sqlDB, func(conn *sql.Conn) error {
+		pool := []catalog.QuizQuestion{freshEasy, freshHard}
+		pHard, err := pickProgressiveQuestion(env.ctx, conn, env.user.ID, pool, "hard", false, env.now.UnixMilli())
+		if err != nil {
+			return err
+		}
+		if pHard.Difficulty != "hard" {
+			return fmt.Errorf("expected soft preference for hard, got %s (%s)", pHard.Difficulty, pHard.ID)
+		}
+		pMedFallback, err := pickProgressiveQuestion(env.ctx, conn, env.user.ID, pool, "medium", false, env.now.UnixMilli())
+		if err != nil {
+			return err
+		}
+		if pMedFallback.Difficulty != "easy" {
+			return fmt.Errorf("expected fallback to easy when medium unavailable, got %s (%s)", pMedFallback.Difficulty, pMedFallback.ID)
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestCatalogBalanceDefaultsAndGachaDifferentiation(t *testing.T) {
+	// 1. 默认 battleFuel.questionsPerBattle = 10 & FuelPointsForType 判断题折扣
+	if got := (catalog.ProgressionRules{}).NormalizedBattleFuel().QuestionsPerBattle; got != 10 {
+		t.Fatalf("expected default QuestionsPerBattle=10, got %d", got)
+	}
+	dataDir := filepath.Join("..", "..", "..", "data")
+	catStore, err := catalog.Load(dataDir)
+	if err != nil {
+		t.Fatalf("catalog.Load: %v", err)
+	}
+	snap := catStore.Snapshot()
+	qCfg := snap.Progression.Quiz
+	if got := qCfg.FuelPointsForType("math", "hard", "true_false"); got != 3 {
+		t.Fatalf("expected math hard true_false fuel=3, got %d", got)
+	}
+	if got := qCfg.FuelPointsForType("math", "hard", "choice"); got != 4 {
+		t.Fatalf("expected math hard choice fuel=4, got %d", got)
+	}
+	if got := qCfg.FuelPointsForType("english", "hard", "true_false"); got != 2 {
+		t.Fatalf("expected english hard true_false fuel=2, got %d", got)
+	}
+	if got := qCfg.FuelPointsForType("english", "easy", "true_false"); got != 1 {
+		t.Fatalf("expected english easy true_false fuel=1 (min 1), got %d", got)
+	}
+
+	// 2. gacha_pools.json 权重总和与卡池定位差异化校验
+	if snap.GachaPools.CrystalCostPerPull != 160 {
+		t.Fatalf("expected crystalCostPerPull=160, got %d", snap.GachaPools.CrystalCostPerPull)
+	}
+	stdPool, ok := snap.PoolByID["standard_hangar"]
+	if !ok {
+		t.Fatal("missing standard_hangar pool")
+	}
+	upPool, ok := snap.PoolByID["stellar_up_titan_phantom"]
+	if !ok {
+		t.Fatal("missing stellar_up_titan_phantom pool")
+	}
+	for _, p := range []catalog.GachaPoolDef{stdPool, upPool} {
+		rateSum := p.Rates["SSR"] + p.Rates["SR"] + p.Rates["R"]
+		if math.Abs(rateSum-1.0) > 1e-9 || p.Rates["SSR"] != 0.025 || p.Rates["SR"] != 0.155 || p.Rates["R"] != 0.82 {
+			t.Fatalf("unexpected rates for %s: %+v (sum=%v)", p.ID, p.Rates, rateSum)
+		}
+		weightSums := map[string]int{}
+		for _, e := range p.Entries {
+			weightSums[e.Rarity] += e.Weight
+		}
+		for _, r := range []string{"SSR", "SR", "R"} {
+			if weightSums[r] != 100 {
+				t.Fatalf("pool %s rarity %s weights sum=%d, want 100", p.ID, r, weightSums[r])
+			}
+		}
+	}
+	if upPool.FeaturedRateUp <= stdPool.FeaturedRateUp {
+		t.Fatalf("expected limited pool featuredRateUpShare (%v) > standard (%v)", upPool.FeaturedRateUp, stdPool.FeaturedRateUp)
+	}
+	findAmount := func(p catalog.GachaPoolDef, id string) int {
+		for _, e := range p.Entries {
+			if e.ID == id {
+				return e.Amount
+			}
+		}
+		return 0
+	}
+	if findAmount(stdPool, "pack_r_alloy") != 22 || findAmount(upPool, "pack_r_alloy_up") != 16 {
+		t.Fatalf("expected R alloy standard=22 limited=16, got std=%d up=%d",
+			findAmount(stdPool, "pack_r_alloy"), findAmount(upPool, "pack_r_alloy_up"))
+	}
+	if findAmount(stdPool, "pack_r_credits") != 380 || findAmount(upPool, "pack_r_credits_up") != 300 {
+		t.Fatalf("expected R credits standard=380 limited=300, got std=%d up=%d",
+			findAmount(stdPool, "pack_r_credits"), findAmount(upPool, "pack_r_credits_up"))
 	}
 }

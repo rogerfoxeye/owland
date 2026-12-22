@@ -285,14 +285,9 @@ func (s *Service) Start(ctx context.Context, userID int64, req StartRequest) (*S
 		return nil, fmt.Errorf("query owned p1 mecha: %w", err)
 	}
 	p1Mods := progression.ComputeCombatModifiers(prog, p1Level, p1Star, []string{chip1, chip2})
-	p2Lv := req.P2Level
-	if p2Lv <= 0 {
-		p2Lv = 1
-	}
-	p2St := req.P2Star
-	if p2St < 0 {
-		p2St = 0
-	}
+	// 服务端权威匹配 AI 等级与星级（禁止客户端伪造 p2Level 虐菜刷胜率）；AI 不复制玩家已装备芯片（nil）
+	p2Lv := p1Level
+	p2St := p1Star
 	p2Mods := progression.ComputeCombatModifiers(prog, p2Lv, p2St, nil)
 	p1ModJSON, _ := json.Marshal(p1Mods)
 	p2ModJSON, _ := json.Marshal(p2Mods)
@@ -311,7 +306,7 @@ func (s *Service) Start(ctx context.Context, userID int64, req StartRequest) (*S
 		return nil, fmt.Errorf("fuel rows affected: %w", err)
 	}
 	if deducted != 1 {
-		return nil, fmt.Errorf("%w（每答对 %d 题补充 1 格）", ErrInsufficientBattleFuel, fuelCfg.QuestionsPerBattle)
+		return nil, fmt.Errorf("%w（满 %d 充能点补充 1 格）", ErrInsufficientBattleFuel, fuelCfg.QuestionsPerBattle)
 	}
 
 	var fuelAfter, fuelProgress int

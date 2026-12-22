@@ -53,7 +53,7 @@ type rawStatsRow struct {
 	TotalDamageDealt int
 }
 
-// DefaultBoardRegistry 定义一期上线（wins/losses）与二期预留的完整可扩展榜型注册表。
+// DefaultBoardRegistry 定义一期上线（wins/best_streak/vocab_mastery/grammar_mastery）与二期预留的完整可扩展榜型注册表。
 func DefaultBoardRegistry() map[string]BoardSpec {
 	return map[string]BoardSpec{
 		"wins": {
@@ -70,8 +70,8 @@ func DefaultBoardRegistry() map[string]BoardSpec {
 		"losses": {
 			Type:               "losses",
 			Label:              "败场榜",
-			Description:        "本赛季百折不挠败场榜（同败场按少胜场优先）",
-			Enabled:            true,
+			Description:        "本赛季百折不挠败场榜（已下线，避免鼓励故意送分）",
+			Enabled:            false,
 			OrderBySQL:         "ss.losses DESC, ss.wins ASC, ss.user_id ASC",
 			BetterRankWhereSQL: "(ss.losses > ? OR (ss.losses = ? AND ss.wins < ?) OR (ss.losses = ? AND ss.wins = ? AND ss.user_id < ?))",
 			BetterRankArgs: func(r rawStatsRow) []any {
@@ -122,7 +122,7 @@ func DefaultBoardRegistry() map[string]BoardSpec {
 			Type:               "best_streak",
 			Label:              "最高连胜榜",
 			Description:        "本赛季最长连胜纪录排名",
-			Enabled:            false,
+			Enabled:            true,
 			OrderBySQL:         "ss.best_win_streak DESC, ss.wins DESC, ss.user_id ASC",
 			BetterRankWhereSQL: "(ss.best_win_streak > ? OR (ss.best_win_streak = ? AND ss.wins > ?) OR (ss.best_win_streak = ? AND ss.wins = ? AND ss.user_id < ?))",
 			BetterRankArgs: func(r rawStatsRow) []any {
@@ -690,7 +690,7 @@ func (s *Service) queryStudyMasteryLeaderboard(
 }
 
 func availableBoards(boards map[string]BoardSpec) []BoardSpec {
-	ordered := []string{"wins", "losses", "vocab_mastery", "grammar_mastery", "net_wins", "win_rate", "best_streak", "total_parries"}
+	ordered := []string{"wins", "best_streak", "vocab_mastery", "grammar_mastery", "net_wins", "win_rate", "total_parries", "losses"}
 	seen := make(map[string]bool, len(ordered))
 	avail := make([]BoardSpec, 0, 4)
 	for _, key := range ordered {

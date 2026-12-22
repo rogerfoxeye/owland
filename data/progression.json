@@ -1,20 +1,20 @@
 {
-  "schemaVersion": "6.0.0",
+  "schemaVersion": "6.1.0",
   "rules": {
     "allMatchesFullStatsActive": true,
     "allMatchesRanked": true,
     "targetAudience": "shenzhen_grade_5",
     "battleFuel": {
-      "starterFuel": 2,
-      "questionsPerBattle": 5,
+      "starterFuel": 1,
+      "questionsPerBattle": 10,
       "maxFuel": 6
     }
   },
   "starterKit": {
     "mechaId": "valkyrie",
-    "tickets": 3,
-    "credits": 1500,
-    "alloy": 60,
+    "tickets": 1,
+    "credits": 300,
+    "alloy": 15,
     "crystals": 0
   },
   "leveling": {
@@ -25,35 +25,35 @@
     "damagePctPerLevel": 0.012,
     "moveSpeedPctPerLevel": 0.002,
     "costs": [
-      { "toLevel": 2, "credits": 120, "alloy": 6 },
-      { "toLevel": 3, "credits": 150, "alloy": 8 },
-      { "toLevel": 4, "credits": 180, "alloy": 10 },
-      { "toLevel": 5, "credits": 220, "alloy": 12 },
-      { "toLevel": 6, "credits": 260, "alloy": 14 },
-      { "toLevel": 7, "credits": 310, "alloy": 16 },
-      { "toLevel": 8, "credits": 360, "alloy": 18 },
-      { "toLevel": 9, "credits": 420, "alloy": 20 },
-      { "toLevel": 10, "credits": 490, "alloy": 24 },
-      { "toLevel": 11, "credits": 560, "alloy": 28 },
-      { "toLevel": 12, "credits": 640, "alloy": 32 },
-      { "toLevel": 13, "credits": 720, "alloy": 36 },
-      { "toLevel": 14, "credits": 810, "alloy": 40 },
-      { "toLevel": 15, "credits": 900, "alloy": 45 },
-      { "toLevel": 16, "credits": 1000, "alloy": 50 },
-      { "toLevel": 17, "credits": 1120, "alloy": 55 },
-      { "toLevel": 18, "credits": 1240, "alloy": 60 },
-      { "toLevel": 19, "credits": 1360, "alloy": 66 },
-      { "toLevel": 20, "credits": 1500, "alloy": 72 },
-      { "toLevel": 21, "credits": 1650, "alloy": 78 },
-      { "toLevel": 22, "credits": 1800, "alloy": 85 },
-      { "toLevel": 23, "credits": 1960, "alloy": 92 },
-      { "toLevel": 24, "credits": 2120, "alloy": 100 },
-      { "toLevel": 25, "credits": 2300, "alloy": 108 },
-      { "toLevel": 26, "credits": 2500, "alloy": 116 },
-      { "toLevel": 27, "credits": 2700, "alloy": 125 },
-      { "toLevel": 28, "credits": 2920, "alloy": 135 },
-      { "toLevel": 29, "credits": 3150, "alloy": 145 },
-      { "toLevel": 30, "credits": 3400, "alloy": 160 }
+      { "toLevel": 2, "credits": 280, "alloy": 14 },
+      { "toLevel": 3, "credits": 350, "alloy": 18 },
+      { "toLevel": 4, "credits": 420, "alloy": 22 },
+      { "toLevel": 5, "credits": 520, "alloy": 28 },
+      { "toLevel": 6, "credits": 620, "alloy": 34 },
+      { "toLevel": 7, "credits": 740, "alloy": 40 },
+      { "toLevel": 8, "credits": 860, "alloy": 46 },
+      { "toLevel": 9, "credits": 1000, "alloy": 52 },
+      { "toLevel": 10, "credits": 1160, "alloy": 60 },
+      { "toLevel": 11, "credits": 1340, "alloy": 68 },
+      { "toLevel": 12, "credits": 1520, "alloy": 76 },
+      { "toLevel": 13, "credits": 1720, "alloy": 86 },
+      { "toLevel": 14, "credits": 1940, "alloy": 96 },
+      { "toLevel": 15, "credits": 2160, "alloy": 108 },
+      { "toLevel": 16, "credits": 2400, "alloy": 120 },
+      { "toLevel": 17, "credits": 2680, "alloy": 132 },
+      { "toLevel": 18, "credits": 2960, "alloy": 144 },
+      { "toLevel": 19, "credits": 3280, "alloy": 158 },
+      { "toLevel": 20, "credits": 3600, "alloy": 172 },
+      { "toLevel": 21, "credits": 3960, "alloy": 188 },
+      { "toLevel": 22, "credits": 4320, "alloy": 204 },
+      { "toLevel": 23, "credits": 4720, "alloy": 220 },
+      { "toLevel": 24, "credits": 5120, "alloy": 240 },
+      { "toLevel": 25, "credits": 5520, "alloy": 260 },
+      { "toLevel": 26, "credits": 6000, "alloy": 280 },
+      { "toLevel": 27, "credits": 6480, "alloy": 300 },
+      { "toLevel": 28, "credits": 7000, "alloy": 324 },
+      { "toLevel": 29, "credits": 7560, "alloy": 348 },
+      { "toLevel": 30, "credits": 8160, "alloy": 384 }
     ]
   },
   "starUp": {
@@ -62,8 +62,8 @@
     "tiers": [
       {
         "toStar": 1,
-        "shards": 20,
-        "credits": 400,
+        "shards": 15,
+        "credits": 500,
         "hpPct": 0.05,
         "shieldPct": 0.05,
         "damagePct": 0.04,
@@ -71,8 +71,8 @@
       },
       {
         "toStar": 2,
-        "shards": 40,
-        "credits": 800,
+        "shards": 30,
+        "credits": 1000,
         "hpPct": 0.10,
         "shieldPct": 0.10,
         "damagePct": 0.09,
@@ -80,8 +80,8 @@
       },
       {
         "toStar": 3,
-        "shards": 70,
-        "credits": 1400,
+        "shards": 50,
+        "credits": 1800,
         "hpPct": 0.16,
         "shieldPct": 0.16,
         "damagePct": 0.14,
@@ -89,8 +89,8 @@
       },
       {
         "toStar": 4,
-        "shards": 110,
-        "credits": 2200,
+        "shards": 80,
+        "credits": 2800,
         "hpPct": 0.23,
         "shieldPct": 0.23,
         "damagePct": 0.20,
@@ -98,8 +98,8 @@
       },
       {
         "toStar": 5,
-        "shards": 160,
-        "credits": 3200,
+        "shards": 120,
+        "credits": 4200,
         "hpPct": 0.32,
         "shieldPct": 0.32,
         "damagePct": 0.28,
@@ -196,16 +196,16 @@
     "minRating": 800,
     "winDeltaBase": 28,
     "lossDeltaBase": -16,
-    "matchCreditsWin": 180,
-    "matchCreditsLoss": 90,
+    "matchCreditsWin": 160,
+    "matchCreditsLoss": 30,
     "matchAlloyWin": 10,
-    "matchAlloyLoss": 5,
+    "matchAlloyLoss": 2,
     "tiers": [
-      { "id": "bronze", "name": "青铜新兵", "minRating": 0, "seasonRewardTickets": 1, "seasonRewardCrystals": 160 },
-      { "id": "silver", "name": "白银卫士", "minRating": 1150, "seasonRewardTickets": 2, "seasonRewardCrystals": 320 },
-      { "id": "gold", "name": "黄金骑士", "minRating": 1350, "seasonRewardTickets": 3, "seasonRewardCrystals": 480 },
-      { "id": "platinum", "name": "铂金统帅", "minRating": 1600, "seasonRewardTickets": 5, "seasonRewardCrystals": 640 },
-      { "id": "ace", "name": "王牌机师", "minRating": 1900, "seasonRewardTickets": 8, "seasonRewardCrystals": 960 }
+      { "id": "bronze", "name": "青铜新兵", "minRating": 0, "seasonRewardTickets": 1, "seasonRewardCrystals": 120 },
+      { "id": "silver", "name": "白银卫士", "minRating": 1150, "seasonRewardTickets": 2, "seasonRewardCrystals": 240 },
+      { "id": "gold", "name": "黄金骑士", "minRating": 1350, "seasonRewardTickets": 3, "seasonRewardCrystals": 360 },
+      { "id": "platinum", "name": "铂金统帅", "minRating": 1600, "seasonRewardTickets": 5, "seasonRewardCrystals": 480 },
+      { "id": "ace", "name": "王牌机师", "minRating": 1900, "seasonRewardTickets": 8, "seasonRewardCrystals": 720 }
     ]
   },
   "quiz": {
@@ -214,16 +214,28 @@
     "dailyEyeCareCap": {
       "fullRewardLimit": 30,
       "fullRewardMultiplier": 1.0,
+      "maxFullPerSubject": 15,
       "halfRewardLimit": 45,
       "halfRewardMultiplier": 0.5,
       "overCapMultiplier": 0.2,
       "reminderMessage": "今天已经认真练习满 30 题啦！记得远眺放松眼睛 20 秒，继续答题仍可获得 50% 补给奖励哦。"
     },
     "perCorrectRewards": {
-      "easy": { "credits": 60, "alloy": 4 },
+      "easy": { "credits": 50, "alloy": 3 },
       "medium": { "credits": 90, "alloy": 6 },
-      "hard": { "credits": 130, "alloy": 9 }
+      "hard": { "credits": 150, "alloy": 11 }
     },
+    "fuelChargePoints": {
+      "easy": 1,
+      "medium": 2,
+      "hard": 3
+    },
+    "subjectMultipliers": {
+      "math": 1.25,
+      "english": 1.0,
+      "chinese": 1.0
+    },
+    "trueFalseMultiplier": 0.75,
     "attemptMultipliers": {
       "firstTry": 1.0,
       "secondTry": 0.5,
@@ -235,27 +247,27 @@
         "tier": "gold",
         "label": "黄金空投宝箱",
         "tickets": 1,
-        "crystals": 60,
-        "credits": 300,
-        "alloy": 20,
-        "message": "太棒啦！5 题全部一次答对，黄金补给箱空降成功！"
+        "crystals": 40,
+        "credits": 260,
+        "alloy": 18,
+        "message": "太棒啦！5 题全部一次答对，黄金补给箱空降成功！（含 1 券，约 200 水晶等值）"
       },
       "4": {
         "tier": "silver",
         "label": "白银空投宝箱",
         "tickets": 0,
-        "crystals": 150,
-        "credits": 220,
-        "alloy": 14,
+        "crystals": 90,
+        "credits": 180,
+        "alloy": 12,
         "message": "表现很优秀！答对 4 题，收获白银补给箱！"
       },
       "3": {
         "tier": "bronze",
         "label": "青铜空投宝箱",
         "tickets": 0,
-        "crystals": 80,
-        "credits": 140,
-        "alloy": 10,
+        "crystals": 45,
+        "credits": 110,
+        "alloy": 8,
         "message": "稳扎稳打！一次答对 3 题，获得青铜补给箱！"
       },
       "default": {
@@ -263,16 +275,16 @@
         "label": "鼓励补给包",
         "tickets": 0,
         "crystals": 0,
-        "credits": 60,
-        "alloy": 8,
+        "credits": 50,
+        "alloy": 5,
         "message": "完成一组练习也很棒！看看错题解析，下一组一定更厉害！"
       }
     },
     "antiGuess": {
       "minThinkSec": {
         "easy": 2.5,
-        "medium": 4.5,
-        "hard": 7.0
+        "medium": 4.0,
+        "hard": 5.5
       },
       "wrongRequeueGapMin": 3,
       "wrongRequeueGapMax": 5,

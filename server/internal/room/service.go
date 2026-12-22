@@ -5,9 +5,11 @@ import (
 	"crypto/rand"
 	"database/sql"
 	"encoding/binary"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"math"
 	"math/big"
 	"regexp"
@@ -29,12 +31,15 @@ const (
 	MaxActiveRooms       = 50
 	RoomIdleTTL          = 30 * time.Minute
 	CleanupInterval      = 60 * time.Second
-	CheerCapPerSide      = 12
-	CheerCooldownMs      = int64(3000)
-	CheerEnergyGain      = 14
-	CheerHealPct         = 0.03
-	SubscriberBufferSize = 32
+	CheerCapPerSide       = 6
+	CheerCooldownMs       = int64(3000)
+	CheerEnergyGain       = 8
+	CheerHealPct          = 0.015
+	MaxRewardedRoomDuels  = 5
+	SubscriberBufferSize  = 32
 	SSEKeepaliveInterval = 15 * time.Second
+	MinFinishElapsedMs   = int64(10_000)
+	MinFinishDurationSec = 10.0
 	MaxFinishDurationSec = 600.0
 )
 
@@ -51,11 +56,32 @@ var (
 	ErrGuestRequired   = errors.New("等待挑战者加入后再开战")
 	ErrInvalidState    = errors.New("当前房间状态不允许该操作")
 	ErrNotFighting     = errors.New("当前未处于对战中")
-	ErrCheerCapped     = errors.New("该方本局应援次数已达上限")
-	ErrCodeExhausted   = errors.New("暂时无法分配房间号，请稍后重试")
-	roomCodeRegexp     = regexp.MustCompile(`^[0-9]{4}$`)
-	roomCodeRangeUpper = big.NewInt(9000)
+	ErrTooFastFinish   = errors.New("对局时间过短，暂无法结算")
+	ErrCheerCapped            = errors.New("该方本局应援次数已达上限")
+	ErrInsufficientBattleFuel = errors.New("出击燃料不足，先去做题充能吧！")
+	ErrCodeExhausted          = errors.New("暂时无法分配房间号，请稍后重试")
+	roomCodeRegexp            = regexp.MustCompile(`^[0-9]{4}$`)
+	roomCodeRangeUpper        = big.NewInt(9000)
 )
+
+// InsufficientFuelError 表示房主或挑战者出击燃料不足，阻止零成本刷 PvP。
+type InsufficientFuelError struct {
+	Role               string
+	DisplayName        string
+	QuestionsPerBattle int
+}
+
+func (e *InsufficientFuelError) Error() string {
+	who := strings.TrimSpace(e.DisplayName)
+	if who != "" {
+		return fmt.Sprintf("%s【%s】出击燃料不足，先去做题充能吧！（满 %d 充能点补充 1 格）", e.Role, who, e.QuestionsPerBattle)
+	}
+	return fmt.Sprintf("%s出击燃料不足，先去做题充能吧！（满 %d 充能点补充 1 格）", e.Role, e.QuestionsPerBattle)
+}
+
+func (e *InsufficientFuelError) Unwrap() error {
+	return ErrInsufficientBattleFuel
+}
 
 // CheerCooldownError 表示该用户触发了应援冷却限制。
 type CheerCooldownError struct {
@@ -88,6 +114,7 @@ type RoomFinishResult struct {
 type RoomView struct {
 	Code         string            `json:"code"`
 	Status       string            `json:"status"` // "waiting" | "fighting" | "finished" | "closed"
+	FairMode     bool              `json:"fairMode"`
 	Host         RoomSlot          `json:"host"`
 	Guest        *RoomSlot         `json:"guest"`
 	GuestLeft    bool              `json:"guestLeft,omitempty"`
@@ -95,7 +122,7 @@ type RoomView struct {
 	CheerP1      int               `json:"cheerP1"`
 	CheerP2      int               `json:"cheerP2"`
 	CheerSeq     int               `json:"cheerSeq"`
-	CheerCap     int               `json:"cheerCap"`  // 12
+	CheerCap     int               `json:"cheerCap"`  // 6
 	CheerCdMs    int64             `json:"cheerCdMs"` // 3000
 	StartedAtMs  int64             `json:"startedAtMs"`
 	UpdatedAtMs  int64             `json:"updatedAtMs"`
@@ -106,6 +133,7 @@ type RoomView struct {
 type RoomSummary struct {
 	Code         string `json:"code"`
 	Status       string `json:"status"`
+	FairMode     bool   `json:"fairMode"`
 	HostName     string `json:"hostName"`
 	HostMechaID  string `json:"hostMechaId"`
 	HostLevel    int    `json:"hostLevel"`
@@ -126,8 +154,8 @@ type RoomCheerEvent struct {
 	CheerSeq     int     `json:"cheerSeq"`
 	CheerP1      int     `json:"cheerP1"`
 	CheerP2      int     `json:"cheerP2"`
-	EnergyGain   int     `json:"energyGain"` // 14
-	HealPct      float64 `json:"healPct"`    // 0.03
+	EnergyGain   int     `json:"energyGain"` // 8
+	HealPct      float64 `json:"healPct"`    // 0.015
 	TsMs         int64   `json:"tsMs"`
 }
 
@@ -165,9 +193,12 @@ func (sub *subscriber) send(evt sseEvent) {
 type roomRecord struct {
 	code              string
 	status            string
+	fairMode          bool
+	fairBaseMods      progression.CombatModifiers
 	host              RoomSlot
 	guest             *RoomSlot
 	guestLeft         bool
+	duelID            string
 	seed              uint32
 	cheerP1           int
 	cheerP2           int
@@ -176,6 +207,8 @@ type roomRecord struct {
 	startedAtMs       int64
 	updatedAtMs       int64
 	finishResult      *RoomFinishResult
+	starting          bool
+	finishing         bool
 	subscribers       map[*subscriber]struct{}
 }
 
@@ -189,11 +222,33 @@ func cloneSlot(src RoomSlot) RoomSlot {
 	return cp
 }
 
+func equalizeSlot(slot *RoomSlot, baseMods progression.CombatModifiers) {
+	slot.Level = 1
+	slot.Star = 0
+	cp := baseMods
+	if baseMods.EquippedChips != nil {
+		chips := make([]string, len(baseMods.EquippedChips))
+		copy(chips, baseMods.EquippedChips)
+		cp.EquippedChips = chips
+	} else {
+		cp.EquippedChips = []string{}
+	}
+	slot.Modifiers = cp
+}
+
 func (rec *roomRecord) snapshotLocked() RoomView {
+	host := cloneSlot(rec.host)
 	var guest *RoomSlot
 	if rec.guest != nil {
 		cp := cloneSlot(*rec.guest)
 		guest = &cp
+	}
+	if rec.fairMode && (rec.status == StatusFighting || rec.status == StatusFinished) {
+		// 公平模式：对局中与完赛后的所有快照（含 SSE 重连、应援、更新与结算）统一拉平为 Lv1 0★ 基础面板，防止泄露真实养成属性
+		equalizeSlot(&host, rec.fairBaseMods)
+		if guest != nil {
+			equalizeSlot(guest, rec.fairBaseMods)
+		}
 	}
 	var finish *RoomFinishResult
 	if rec.finishResult != nil {
@@ -203,7 +258,8 @@ func (rec *roomRecord) snapshotLocked() RoomView {
 	return RoomView{
 		Code:         rec.code,
 		Status:       rec.status,
-		Host:         cloneSlot(rec.host),
+		FairMode:     rec.fairMode,
+		Host:         host,
 		Guest:        guest,
 		GuestLeft:    rec.guestLeft,
 		Seed:         rec.seed,
@@ -220,13 +276,20 @@ func (rec *roomRecord) snapshotLocked() RoomView {
 }
 
 func (rec *roomRecord) summaryLocked() RoomSummary {
+	hostLevel := rec.host.Level
+	hostStar := rec.host.Star
+	if rec.fairMode && (rec.status == StatusFighting || rec.status == StatusFinished) {
+		hostLevel = 1
+		hostStar = 0
+	}
 	sum := RoomSummary{
 		Code:        rec.code,
 		Status:      rec.status,
+		FairMode:    rec.fairMode,
 		HostName:    rec.host.DisplayName,
 		HostMechaID: rec.host.MechaID,
-		HostLevel:   rec.host.Level,
-		HostStar:    rec.host.Star,
+		HostLevel:   hostLevel,
+		HostStar:    hostStar,
 		CheerP1:     rec.cheerP1,
 		CheerP2:     rec.cheerP2,
 		ViewerCount: len(rec.subscribers),
@@ -253,7 +316,7 @@ func (rec *roomRecord) broadcastLocked(eventName string, payload any) {
 	}
 }
 
-// Service 管理局域网友谊房间对决的内存状态、SSE 订阅广播与机甲属性快照校验。
+// Service 管理局域网约战房间对决的内存状态、SSE 订阅广播与机甲属性快照校验。
 type Service struct {
 	sqlDB   *sql.DB
 	catalog *catalog.Store
@@ -320,6 +383,10 @@ func (s *Service) CloseAll(reason string) int {
 	return len(codes)
 }
 
+func (s *Service) fairBaseModifiers() progression.CombatModifiers {
+	return progression.ComputeCombatModifiers(s.catalog.Snapshot().Progression, 1, 0, nil)
+}
+
 func (s *Service) cleanupExpiredLocked(nowMs int64) int {
 	ttl := s.IdleTTL
 	if ttl <= 0 {
@@ -328,6 +395,9 @@ func (s *Service) cleanupExpiredLocked(nowMs int64) int {
 	ttlMs := ttl.Milliseconds()
 	closed := 0
 	for code, rec := range s.rooms {
+		if rec.starting || rec.finishing {
+			continue
+		}
 		if nowMs-rec.updatedAtMs >= ttlMs {
 			s.closeRoomLocked(code, "idle_expired")
 			closed++
@@ -365,7 +435,7 @@ func (s *Service) List() []RoomSummary {
 	return out
 }
 
-// Create 创建新的 4 位数字房间号友谊房间，自动关闭该房主先前 waiting/finished 的旧房间。
+// Create 创建新的 4 位数字房间号约战房间，自动关闭该房主先前 waiting/finished 的旧房间。
 func (s *Service) Create(ctx context.Context, userID int64, displayName, mechaID string) (*RoomView, error) {
 	slot, err := s.loadOwnedSlot(ctx, userID, displayName, mechaID, true)
 	if err != nil {
@@ -377,13 +447,14 @@ func (s *Service) Create(ctx context.Context, userID int64, displayName, mechaID
 	if maxRooms <= 0 {
 		maxRooms = MaxActiveRooms
 	}
+	baseMods := s.fairBaseModifiers()
 
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	// 先关闭同一房主之前处于 waiting / finished 的旧房间，防止堆积
+	// 先关闭同一房主之前处于 waiting / finished 的旧房间，跳过正在开战或结算事务中的房间
 	for code, rec := range s.rooms {
-		if rec.host.UserID == userID && (rec.status == StatusWaiting || rec.status == StatusFinished) {
+		if rec.host.UserID == userID && !rec.starting && !rec.finishing && (rec.status == StatusWaiting || rec.status == StatusFinished) {
 			s.closeRoomLocked(code, "host_new_room")
 		}
 	}
@@ -401,6 +472,8 @@ func (s *Service) Create(ctx context.Context, userID int64, displayName, mechaID
 	rec := &roomRecord{
 		code:              code,
 		status:            StatusWaiting,
+		fairMode:          true,
+		fairBaseMods:      baseMods,
 		host:              slot,
 		lastCheerAtByUser: make(map[int64]int64),
 		updatedAtMs:       nowMs,
@@ -430,6 +503,10 @@ func (s *Service) Join(ctx context.Context, code string, userID int64, displayNa
 	}
 	if rec.guest != nil && rec.guest.UserID == userID {
 		if rec.guestLeft {
+			if rec.starting || rec.finishing {
+				s.mu.Unlock()
+				return nil, ErrInvalidState
+			}
 			rec.guestLeft = false
 			rec.updatedAtMs = s.Now().UnixMilli()
 			view := rec.snapshotLocked()
@@ -445,7 +522,7 @@ func (s *Service) Join(ctx context.Context, code string, userID int64, displayNa
 		s.mu.Unlock()
 		return nil, ErrRoomFull
 	}
-	if rec.status == StatusFighting {
+	if rec.starting || rec.finishing || rec.status == StatusFighting {
 		s.mu.Unlock()
 		return nil, ErrInvalidState
 	}
@@ -470,6 +547,9 @@ func (s *Service) Join(ctx context.Context, code string, userID int64, displayNa
 	}
 	if rec.guest != nil && rec.guest.UserID == userID {
 		if rec.guestLeft {
+			if rec.starting || rec.finishing {
+				return nil, ErrInvalidState
+			}
 			rec.guestLeft = false
 			rec.updatedAtMs = nowMs
 			view := rec.snapshotLocked()
@@ -482,7 +562,7 @@ func (s *Service) Join(ctx context.Context, code string, userID int64, displayNa
 	if rec.guest != nil {
 		return nil, ErrRoomFull
 	}
-	if rec.status == StatusFighting {
+	if rec.starting || rec.finishing || rec.status == StatusFighting {
 		return nil, ErrInvalidState
 	}
 
@@ -515,7 +595,7 @@ func (s *Service) SwitchMecha(ctx context.Context, code string, userID int64, di
 		s.mu.Unlock()
 		return nil, ErrNotParticipant
 	}
-	if rec.status != StatusWaiting && rec.status != StatusFinished {
+	if rec.starting || rec.finishing || (rec.status != StatusWaiting && rec.status != StatusFinished) {
 		s.mu.Unlock()
 		return nil, ErrInvalidState
 	}
@@ -534,7 +614,7 @@ func (s *Service) SwitchMecha(ctx context.Context, code string, userID int64, di
 	if !ok || rec.status == StatusClosed {
 		return nil, ErrRoomNotFound
 	}
-	if rec.status != StatusWaiting && rec.status != StatusFinished {
+	if rec.starting || rec.finishing || (rec.status != StatusWaiting && rec.status != StatusFinished) {
 		return nil, ErrInvalidState
 	}
 	if rec.host.UserID == userID {
@@ -570,7 +650,7 @@ func (s *Service) SetReady(code string, userID int64, ready bool) (*RoomView, er
 	if rec.guest == nil || rec.guest.UserID != userID {
 		return nil, ErrNotGuest
 	}
-	if rec.status != StatusWaiting && rec.status != StatusFinished {
+	if rec.starting || rec.finishing || (rec.status != StatusWaiting && rec.status != StatusFinished) {
 		return nil, ErrInvalidState
 	}
 
@@ -581,18 +661,12 @@ func (s *Service) SetReady(code string, userID int64, ready bool) (*RoomView, er
 	return &view, nil
 }
 
-// Start 由房主发起友谊对战，生成全新随机种子并重置应援计数（零燃料消耗、零钱包/排位变更）。
-func (s *Service) Start(code string, userID int64) (*RoomView, error) {
+// SetFairMode 由房主在等待/完赛阶段切换「公平竞技」（默认开启：双方拉平为 Lv1 0★ 基础属性）。
+func (s *Service) SetFairMode(code string, userID int64, fairMode bool) (*RoomView, error) {
 	if !IsValidRoomCode(code) {
 		return nil, ErrRoomNotFound
 	}
-
-	seed, err := generateRoomSeed()
-	if err != nil {
-		return nil, err
-	}
 	nowMs := s.Now().UnixMilli()
-
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -603,13 +677,97 @@ func (s *Service) Start(code string, userID int64) (*RoomView, error) {
 	if rec.host.UserID != userID {
 		return nil, ErrNotHost
 	}
+	if rec.starting || rec.finishing || (rec.status != StatusWaiting && rec.status != StatusFinished) {
+		return nil, ErrInvalidState
+	}
+	rec.fairMode = fairMode
+	rec.updatedAtMs = nowMs
+	view := rec.snapshotLocked()
+	rec.broadcastLocked("room_update", view)
+	return &view, nil
+}
+
+// Start 由房主发起约战，原子扣除双方各 1 格出击燃料（任一方不足则整笔回滚，杜绝零答题无限刷 PvP）。
+func (s *Service) Start(ctx context.Context, code string, userID int64) (*RoomView, error) {
+	if !IsValidRoomCode(code) {
+		return nil, ErrRoomNotFound
+	}
+
+	seed, err := generateRoomSeed()
+	if err != nil {
+		return nil, err
+	}
+	duelID, err := generateDuelID()
+	if err != nil {
+		return nil, err
+	}
+	nowMs := s.Now().UnixMilli()
+	snap := s.catalog.Snapshot()
+	fuelCfg := snap.Progression.Rules.NormalizedBattleFuel()
+	baseMods := progression.ComputeCombatModifiers(snap.Progression, 1, 0, nil)
+
+	s.mu.Lock()
+	rec, ok := s.rooms[code]
+	if !ok || rec.status == StatusClosed {
+		s.mu.Unlock()
+		return nil, ErrRoomNotFound
+	}
+	if rec.host.UserID != userID {
+		s.mu.Unlock()
+		return nil, ErrNotHost
+	}
 	if rec.guest == nil {
+		s.mu.Unlock()
 		return nil, ErrGuestRequired
 	}
-	if rec.status != StatusWaiting && rec.status != StatusFinished {
+	if rec.starting || rec.finishing || (rec.status != StatusWaiting && rec.status != StatusFinished) {
+		s.mu.Unlock()
+		return nil, ErrInvalidState
+	}
+	rec.starting = true
+	startingHeld := true
+	defer func() {
+		if !startingHeld {
+			return
+		}
+		s.mu.Lock()
+		if cur, exists := s.rooms[code]; exists && cur == rec {
+			cur.starting = false
+		}
+		s.mu.Unlock()
+	}()
+	hostID, hostName := rec.host.UserID, rec.host.DisplayName
+	guestID, guestName := rec.guest.UserID, rec.guest.DisplayName
+	s.mu.Unlock()
+
+	// 单事务原子扣除双方各 1 格燃料，任一方不足整体回滚，无人白扣燃料
+	refID := roomDuelRefID(code, duelID, seed)
+	if err := s.deductRoomFuelTx(ctx, hostID, hostName, guestID, guestName, fuelCfg.QuestionsPerBattle, refID, nowMs); err != nil {
+		return nil, err
+	}
+
+	s.mu.Lock()
+	cur, exists := s.rooms[code]
+	if !exists || cur != rec || rec.status == StatusClosed || rec.guest == nil || rec.guest.UserID != guestID || (rec.status != StatusWaiting && rec.status != StatusFinished) {
+		if exists && cur == rec {
+			rec.starting = false
+			startingHeld = false
+		}
+		s.mu.Unlock()
+		// 扣费期间若房间被关闭或挑战者已离开，立即全额退回双方燃料（不吞错，记录结构化告警）
+		if refundErr := s.refundRoomFuelTx(context.Background(), hostID, guestID, refID, nowMs); refundErr != nil {
+			log.Printf("ERROR room refund fuel failed after start abort: code=%s duelID=%s refID=%s hostID=%d guestID=%d err=%v", code, duelID, refID, hostID, guestID, refundErr)
+		}
+		if !exists || cur != rec || rec.status == StatusClosed {
+			return nil, ErrRoomNotFound
+		}
 		return nil, ErrInvalidState
 	}
 
+	rec.starting = false
+	startingHeld = false
+	rec.fairBaseMods = baseMods
+	rec.duelID = duelID
 	rec.seed = seed
 	rec.cheerP1 = 0
 	rec.cheerP2 = 0
@@ -623,10 +781,133 @@ func (s *Service) Start(code string, userID int64) (*RoomView, error) {
 
 	view := rec.snapshotLocked()
 	rec.broadcastLocked("room_start", view)
+	s.mu.Unlock()
 	return &view, nil
 }
 
-// Cheer 在对战期间为 p1/p2 发送应援，强制执行单用户 3000ms 冷却与每方每局 12 次上限。
+func (s *Service) deductRoomFuelTx(
+	ctx context.Context,
+	hostID int64, hostName string,
+	guestID int64, guestName string,
+	questionsPerBattle int,
+	refID string,
+	nowMs int64,
+) error {
+	tx, err := s.sqlDB.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("begin room fuel tx: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	deductOne := func(uid int64, role, name string) error {
+		res, err := tx.ExecContext(ctx, `
+			UPDATE wallets
+			SET battle_fuel = battle_fuel - 1, updated_at = ?
+			WHERE user_id = ? AND battle_fuel >= 1
+		`, nowMs, uid)
+		if err != nil {
+			return fmt.Errorf("deduct room fuel for %s: %w", role, err)
+		}
+		affected, err := res.RowsAffected()
+		if err != nil {
+			return fmt.Errorf("room fuel rows affected for %s: %w", role, err)
+		}
+		if affected != 1 {
+			return &InsufficientFuelError{
+				Role:               role,
+				DisplayName:        name,
+				QuestionsPerBattle: questionsPerBattle,
+			}
+		}
+		var fuelAfter int
+		if err := tx.QueryRowContext(ctx, `SELECT battle_fuel FROM wallets WHERE user_id = ?`, uid).Scan(&fuelAfter); err != nil {
+			return fmt.Errorf("query room fuel after deduct for %s: %w", role, err)
+		}
+		if _, err := tx.ExecContext(ctx, `
+			INSERT INTO currency_ledger (user_id, currency, delta, balance_after, reason, ref_id, created_at)
+			VALUES (?, 'battle_fuel', -1, ?, 'room_duel_fuel', ?, ?)
+		`, uid, fuelAfter, refID, nowMs); err != nil {
+			return fmt.Errorf("insert room fuel ledger for %s: %w", role, err)
+		}
+		return nil
+	}
+
+	if err := deductOne(hostID, "房主", hostName); err != nil {
+		return err
+	}
+	if err := deductOne(guestID, "挑战者", guestName); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+func (s *Service) refundRoomFuelTx(
+	ctx context.Context,
+	hostID, guestID int64,
+	refID string,
+	nowMs int64,
+) error {
+	return s.refundUsersFuelTx(ctx, []int64{hostID, guestID}, refID, "room_duel_refund", nowMs)
+}
+
+// refundUsersFuelTx 无上限全额退回指定玩家的 1 格出击燃料，避免竞态期间答题所得燃料被封顶吞掉，并保证 SUM(delta) == balance_after 账本不变量。
+func (s *Service) refundUsersFuelTx(
+	ctx context.Context,
+	userIDs []int64,
+	refID string,
+	reason string,
+	nowMs int64,
+) error {
+	if len(userIDs) == 0 {
+		return nil
+	}
+	tx, err := s.sqlDB.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("begin room fuel refund tx: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	for _, uid := range userIDs {
+		if uid <= 0 {
+			continue
+		}
+		var fuelBefore int
+		if err := tx.QueryRowContext(ctx, `SELECT battle_fuel FROM wallets WHERE user_id = ?`, uid).Scan(&fuelBefore); err != nil {
+			return fmt.Errorf("query fuel before refund for user %d: %w", uid, err)
+		}
+		res, err := tx.ExecContext(ctx, `
+			UPDATE wallets
+			SET battle_fuel = battle_fuel + 1, updated_at = ?
+			WHERE user_id = ?
+		`, nowMs, uid)
+		if err != nil {
+			return fmt.Errorf("refund room fuel for user %d: %w", uid, err)
+		}
+		affected, err := res.RowsAffected()
+		if err != nil {
+			return fmt.Errorf("refund room fuel rows affected for user %d: %w", uid, err)
+		}
+		if affected != 1 {
+			return fmt.Errorf("refund room fuel wallet missing for user %d", uid)
+		}
+		var fuelAfter int
+		if err := tx.QueryRowContext(ctx, `SELECT battle_fuel FROM wallets WHERE user_id = ?`, uid).Scan(&fuelAfter); err != nil {
+			return fmt.Errorf("query fuel after refund for user %d: %w", uid, err)
+		}
+		delta := fuelAfter - fuelBefore
+		if delta > 0 {
+			if _, err := tx.ExecContext(ctx, `
+				INSERT INTO currency_ledger (user_id, currency, delta, balance_after, reason, ref_id, created_at)
+				VALUES (?, 'battle_fuel', ?, ?, ?, ?, ?)
+			`, uid, delta, fuelAfter, reason, refID, nowMs); err != nil {
+				return fmt.Errorf("insert room fuel refund ledger for user %d: %w", uid, err)
+			}
+		}
+	}
+	return tx.Commit()
+}
+
+// Cheer 在对战期间为己方发送应援：仅限参赛双方各为己方加油（防第三账号操盘），单用户 3000ms 冷却，每方上限 6 次。
 func (s *Service) Cheer(code string, userID int64, displayName, side string) (*RoomCheerEvent, *RoomView, error) {
 	if !IsValidRoomCode(code) {
 		return nil, nil, ErrRoomNotFound
@@ -644,8 +925,19 @@ func (s *Service) Cheer(code string, userID int64, displayName, side string) (*R
 	if !ok || rec.status == StatusClosed {
 		return nil, nil, ErrRoomNotFound
 	}
+	if rec.finishing {
+		return nil, nil, ErrInvalidState
+	}
 	if rec.status != StatusFighting {
 		return nil, nil, ErrNotFighting
+	}
+	isHost := rec.host.UserID == userID
+	isGuest := rec.guest != nil && rec.guest.UserID == userID && !rec.guestLeft
+	if !isHost && !isGuest {
+		return nil, nil, ErrNotParticipant
+	}
+	if (isHost && normalizedSide != "p1") || (isGuest && normalizedSide != "p2") {
+		return nil, nil, fmt.Errorf("%w: 仅可为己方机甲加油", ErrInvalidInput)
 	}
 
 	if normalizedSide == "p1" && rec.cheerP1 >= CheerCapPerSide {
@@ -688,7 +980,7 @@ func (s *Service) Cheer(code string, userID int64, displayName, side string) (*R
 	return &cheer, &view, nil
 }
 
-// Finish 原子结束对局（先到先得，零钱包/排位/燃料改动），重置挑战者准备状态。
+// Finish 原子结束对局（先到先得，不改排位）：校验最短耗时与时长、在释放锁后先发放每日限额奖励（按本地时区 00:00 重置），再广播 room_finish。
 func (s *Service) Finish(code string, userID int64, req FinishRequest) (*RoomView, error) {
 	if !IsValidRoomCode(code) {
 		return nil, ErrRoomNotFound
@@ -707,29 +999,62 @@ func (s *Service) Finish(code string, userID int64, req FinishRequest) (*RoomVie
 
 	nowMs := s.Now().UnixMilli()
 	s.mu.Lock()
-	defer s.mu.Unlock()
 
 	rec, ok := s.rooms[code]
 	if !ok || rec.status == StatusClosed {
+		s.mu.Unlock()
 		return nil, ErrRoomNotFound
 	}
 	isHost := rec.host.UserID == userID
-	isGuest := rec.guest != nil && rec.guest.UserID == userID
+	isGuest := rec.guest != nil && rec.guest.UserID == userID && !rec.guestLeft
 	if !isHost && !isGuest {
+		s.mu.Unlock()
 		return nil, ErrNotParticipant
 	}
 
-	// 原子先到先得：若对局已结算则直接幂等返回首笔结果
+	// 原子先到先得：若对局已结算则直接幂等返回首笔结果，若结果冲突则记录告警
 	if rec.status == StatusFinished && rec.finishResult != nil {
+		if rec.finishResult.WinnerSlot != winnerSlot {
+			log.Printf("WARN room finish winner conflict ignored: code=%s duelID=%s userID=%d reportedWinner=%s keptWinner=%s", code, rec.duelID, userID, winnerSlot, rec.finishResult.WinnerSlot)
+		}
 		view := rec.snapshotLocked()
+		s.mu.Unlock()
 		return &view, nil
 	}
+	if rec.starting || rec.finishing {
+		s.mu.Unlock()
+		return nil, ErrInvalidState
+	}
 	if rec.status != StatusFighting {
+		s.mu.Unlock()
 		return nil, ErrNotFighting
 	}
+	if nowMs-rec.startedAtMs < MinFinishElapsedMs || req.DurationSec < MinFinishDurationSec {
+		s.mu.Unlock()
+		return nil, ErrTooFastFinish
+	}
 
-	rec.status = StatusFinished
-	rec.finishResult = &RoomFinishResult{
+	rec.finishing = true
+	finishingHeld := true
+	defer func() {
+		if !finishingHeld {
+			return
+		}
+		s.mu.Lock()
+		if cur, exists := s.rooms[code]; exists && cur == rec {
+			cur.finishing = false
+		}
+		s.mu.Unlock()
+	}()
+	wasGuestLeft := rec.guestLeft
+	hostID := rec.host.UserID
+	var guestID int64
+	if rec.guest != nil && !wasGuestLeft {
+		guestID = rec.guest.UserID
+	}
+	duelID := rec.duelID
+	matchSeed := rec.seed
+	finishResult := &RoomFinishResult{
 		WinnerSlot:   winnerSlot,
 		Reason:       reason,
 		DurationSec:  req.DurationSec,
@@ -737,6 +1062,25 @@ func (s *Service) Finish(code string, userID int64, req FinishRequest) (*RoomVie
 		CheerP2:      rec.cheerP2,
 		FinishedAtMs: nowMs,
 	}
+	s.mu.Unlock()
+
+	refID := roomDuelRefID(code, duelID, matchSeed)
+	// 先发放对局奖励（不持有 s.mu 执行 SQLite I/O）；若挑战者中途主动退赛，留场的房主仍正常领奖。
+	if err := s.grantRoomMatchRewards(context.Background(), code, duelID, matchSeed, refID, hostID, guestID, winnerSlot, nowMs); err != nil {
+		log.Printf("ERROR room grant match rewards failed: code=%s duelID=%s seed=%d refID=%s hostID=%d guestID=%d err=%v", code, duelID, matchSeed, refID, hostID, guestID, err)
+		return nil, fmt.Errorf("发放对局奖励失败: %w", err)
+	}
+
+	s.mu.Lock()
+	cur, exists := s.rooms[code]
+	if !exists || cur != rec || rec.status == StatusClosed {
+		s.mu.Unlock()
+		return nil, ErrRoomNotFound
+	}
+	rec.finishing = false
+	finishingHeld = false
+	rec.status = StatusFinished
+	rec.finishResult = finishResult
 	if rec.guestLeft {
 		rec.guest = nil
 		rec.guestLeft = false
@@ -747,26 +1091,158 @@ func (s *Service) Finish(code string, userID int64, req FinishRequest) (*RoomVie
 
 	view := rec.snapshotLocked()
 	rec.broadcastLocked("room_finish", view)
+	s.mu.Unlock()
 	return &view, nil
 }
 
-// Leave 处理成员离开：房主离开会关闭房间并通知所有订阅者；挑战者离开按状态清空槽位或标记离线。
+func (s *Service) roomDayStartMs(snap *catalog.Snapshot, nowMs int64) int64 {
+	tzName := "Asia/Shanghai"
+	if snap != nil && snap.QuizBank != nil {
+		if trimmed := strings.TrimSpace(snap.QuizBank.AcademicYear.Timezone); trimmed != "" {
+			tzName = trimmed
+		}
+	}
+	loc, err := time.LoadLocation(tzName)
+	if err != nil {
+		loc = time.FixedZone("CST", 8*3600)
+	}
+	t := time.UnixMilli(nowMs).In(loc)
+	y, m, d := t.Date()
+	return time.Date(y, m, d, 0, 0, 0, 0, loc).UnixMilli()
+}
+
+func (s *Service) grantRoomMatchRewards(
+	ctx context.Context,
+	code, duelID string,
+	seed uint32,
+	refID string,
+	hostID, guestID int64,
+	winnerSlot string,
+	nowMs int64,
+) error {
+	snap := s.catalog.Snapshot()
+	seasonCfg := snap.Progression.Season
+	dayStart := s.roomDayStartMs(snap, nowMs)
+	if refID == "" {
+		refID = roomDuelRefID(code, duelID, seed)
+	}
+
+	tx, err := s.sqlDB.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("begin room reward tx: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	awardOne := func(uid int64, won bool) error {
+		if uid <= 0 {
+			return nil
+		}
+		var todayCount int
+		if err := tx.QueryRowContext(ctx, `
+			SELECT COUNT(DISTINCT ref_id) FROM currency_ledger
+			WHERE user_id = ? AND reason IN ('room_win', 'room_loss') AND created_at >= ?
+		`, uid, dayStart).Scan(&todayCount); err != nil {
+			return fmt.Errorf("count daily room rewards for user %d: %w", uid, err)
+		}
+		if todayCount >= MaxRewardedRoomDuels {
+			return nil
+		}
+		credits := seasonCfg.MatchCreditsLos
+		alloy := seasonCfg.MatchAlloyLoss
+		reason := "room_loss"
+		if won {
+			credits = seasonCfg.MatchCreditsWin
+			alloy = seasonCfg.MatchAlloyWin
+			reason = "room_win"
+		}
+		if credits <= 0 && alloy <= 0 {
+			return nil
+		}
+		res, err := tx.ExecContext(ctx, `
+			UPDATE wallets SET credits = credits + ?, alloy = alloy + ?, updated_at = ? WHERE user_id = ?
+		`, credits, alloy, nowMs, uid)
+		if err != nil {
+			return fmt.Errorf("credit room reward for user %d: %w", uid, err)
+		}
+		affected, err := res.RowsAffected()
+		if err != nil {
+			return fmt.Errorf("room reward rows affected for user %d: %w", uid, err)
+		}
+		if affected != 1 {
+			return fmt.Errorf("wallet not found for user %d", uid)
+		}
+		var balCredits, balAlloy int
+		if err := tx.QueryRowContext(ctx, `SELECT credits, alloy FROM wallets WHERE user_id = ?`, uid).Scan(&balCredits, &balAlloy); err != nil {
+			return fmt.Errorf("query wallet after room reward for user %d: %w", uid, err)
+		}
+		if credits > 0 {
+			if _, err := tx.ExecContext(ctx, `
+				INSERT INTO currency_ledger (user_id, currency, delta, balance_after, reason, ref_id, created_at)
+				VALUES (?, 'credits', ?, ?, ?, ?, ?)
+			`, uid, credits, balCredits, reason, refID, nowMs); err != nil {
+				return fmt.Errorf("insert room credits ledger for user %d: %w", uid, err)
+			}
+		}
+		if alloy > 0 {
+			if _, err := tx.ExecContext(ctx, `
+				INSERT INTO currency_ledger (user_id, currency, delta, balance_after, reason, ref_id, created_at)
+				VALUES (?, 'alloy', ?, ?, ?, ?, ?)
+			`, uid, alloy, balAlloy, reason, refID, nowMs); err != nil {
+				return fmt.Errorf("insert room alloy ledger for user %d: %w", uid, err)
+			}
+		}
+		return nil
+	}
+	if err := awardOne(hostID, winnerSlot == "p1"); err != nil {
+		return err
+	}
+	if err := awardOne(guestID, winnerSlot == "p2"); err != nil {
+		return err
+	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("commit room reward tx: %w", err)
+	}
+	return nil
+}
+
+// Leave 处理成员离开：房主离开会关闭房间并通知所有订阅者（对战中退回未主动离场的挑战者 1 格燃料）；挑战者离开按状态清空槽位或标记离线。
 func (s *Service) Leave(code string, userID int64) (bool, error) {
 	if !IsValidRoomCode(code) {
 		return false, ErrRoomNotFound
 	}
 
 	nowMs := s.Now().UnixMilli()
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	var refundGuestID int64
+	var refundHostID int64
+	var refundDuelID string
+	var refundRefID string
 
+	s.mu.Lock()
 	rec, ok := s.rooms[code]
 	if !ok || rec.status == StatusClosed {
+		s.mu.Unlock()
 		return false, ErrRoomNotFound
+	}
+	if rec.starting || rec.finishing {
+		s.mu.Unlock()
+		return false, ErrInvalidState
 	}
 
 	if rec.host.UserID == userID {
+		if rec.status == StatusFighting && rec.guest != nil && !rec.guestLeft && rec.guest.UserID > 0 {
+			refundHostID = rec.host.UserID
+			refundGuestID = rec.guest.UserID
+			refundDuelID = rec.duelID
+			refundRefID = roomDuelRefID(code, rec.duelID, rec.seed)
+		}
 		s.closeRoomLocked(code, "host_left")
+		s.mu.Unlock()
+
+		if refundGuestID > 0 {
+			if err := s.refundUsersFuelTx(context.Background(), []int64{refundGuestID}, refundRefID, "room_duel_refund", nowMs); err != nil {
+				log.Printf("ERROR room refund guest fuel failed on host_left: code=%s duelID=%s refID=%s hostID=%d guestID=%d err=%v", code, refundDuelID, refundRefID, refundHostID, refundGuestID, err)
+			}
+		}
 		return true, nil
 	}
 
@@ -775,14 +1251,20 @@ func (s *Service) Leave(code string, userID int64) (bool, error) {
 			rec.guest = nil
 			rec.guestLeft = false
 		} else if rec.status == StatusFighting {
+			if rec.guestLeft {
+				s.mu.Unlock()
+				return false, nil
+			}
 			rec.guestLeft = true
 		}
 		rec.updatedAtMs = nowMs
 		view := rec.snapshotLocked()
 		rec.broadcastLocked("room_update", view)
+		s.mu.Unlock()
 		return false, nil
 	}
 
+	s.mu.Unlock()
 	return false, nil
 }
 
@@ -864,6 +1346,21 @@ func generateRoomSeed() (uint32, error) {
 		return 1, nil
 	}
 	return v, nil
+}
+
+func generateDuelID() (string, error) {
+	b := make([]byte, 8)
+	if _, err := rand.Read(b); err != nil {
+		return "", fmt.Errorf("generate room duel id: %w", err)
+	}
+	return hex.EncodeToString(b), nil
+}
+
+func roomDuelRefID(code, duelID string, seed uint32) string {
+	if strings.TrimSpace(duelID) != "" {
+		return fmt.Sprintf("room:%s:%s", code, duelID)
+	}
+	return fmt.Sprintf("room:%s:%d", code, seed)
 }
 
 func (s *Service) loadOwnedSlot(ctx context.Context, userID int64, displayName, rawMechaID string, allowFallback bool) (RoomSlot, error) {

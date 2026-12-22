@@ -202,7 +202,7 @@ func generateSessionToken() (raw string, hash string, err error) {
 	return raw, HashToken(raw), nil
 }
 
-// Register 注册新玩家并原子发放初始礼包（valkyrie + 3 抽卡券 + 1500 信用点 + 60 强化合金）。
+// Register 注册新玩家并原子发放初始礼包（valkyrie + 1 抽卡券 + 300 信用点 + 15 强化合金 + 1 燃料，以 data/progression.json 为准）。
 func (s *Service) Register(ctx context.Context, req RegisterRequest, userAgent string) (*AuthResult, error) {
 	username := strings.TrimSpace(req.Username)
 	if !usernameRegexp.MatchString(username) {

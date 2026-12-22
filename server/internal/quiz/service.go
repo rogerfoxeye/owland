@@ -268,12 +268,95 @@ type VocabOverview struct {
 
 // dailyMeta 持久化在 user_daily_quiz.recent_fast_json，免改表结构完整支撑 7 层防乱选状态机。
 type dailyMeta struct {
-	RecentWindow        []recentEvent `json:"recentWindow"`
-	Streak              int           `json:"streak"`
-	RoundSlots          []string      `json:"roundSlots"`
-	FocusMode           bool          `json:"focusMode"`
-	FocusRecoveryStreak int           `json:"focusRecoveryStreak"`
-	CurrentDifficulty   string        `json:"currentDifficulty"`
+	RecentWindow        []recentEvent     `json:"recentWindow"`
+	Streak              int               `json:"streak"`
+	RoundSlots          []string          `json:"roundSlots"`
+	RoundDiffSum        int               `json:"roundDiffSum,omitempty"`
+	RoundSubCappedCount int               `json:"roundSubCappedCount,omitempty"`
+	FocusMode           bool              `json:"focusMode"`
+	FocusRecoveryStreak int               `json:"focusRecoveryStreak"`
+	CurrentDifficulty   string            `json:"currentDifficulty"`
+	SubjectDifficulty   map[string]string `json:"subjectDifficulty,omitempty"`
+	SubjectAnswered     map[string]int    `json:"subjectAnswered,omitempty"`
+	SubjectDowngrade    map[string]int    `json:"subjectDowngrade,omitempty"`
+	SubjectStreak       map[string]int    `json:"subjectStreak,omitempty"`
+}
+
+func difficultyWeight(diff string) int {
+	switch diff {
+	case "hard":
+		return 3
+	case "medium":
+		return 2
+	default:
+		return 1
+	}
+}
+
+func (m *dailyMeta) difficultyForSubject(subject string) string {
+	if m.SubjectDifficulty != nil {
+		if d := m.SubjectDifficulty[subject]; d == "easy" || d == "medium" || d == "hard" {
+			return d
+		}
+	}
+	return "easy"
+}
+
+func (m *dailyMeta) setDifficultyForSubject(subject, diff string) {
+	if m.SubjectDifficulty == nil {
+		m.SubjectDifficulty = make(map[string]string)
+	}
+	m.SubjectDifficulty[subject] = diff
+	// 若其他学科仍处于降档保护期，避免无关学科的升档覆盖全局 CurrentDifficulty
+	if m.maxDowngradeRemaining() == 0 || m.downgradeForSubject(subject) > 0 {
+		m.CurrentDifficulty = diff
+	}
+}
+
+func (m *dailyMeta) streakForSubject(subject string) int {
+	if m.SubjectStreak == nil {
+		return 0
+	}
+	return m.SubjectStreak[subject]
+}
+
+func (m *dailyMeta) setStreakForSubject(subject string, n int) {
+	if m.SubjectStreak == nil {
+		m.SubjectStreak = make(map[string]int)
+	}
+	if n <= 0 {
+		delete(m.SubjectStreak, subject)
+	} else {
+		m.SubjectStreak[subject] = n
+	}
+}
+
+func (m *dailyMeta) downgradeForSubject(subject string) int {
+	if m.SubjectDowngrade == nil {
+		return 0
+	}
+	return m.SubjectDowngrade[subject]
+}
+
+func (m *dailyMeta) setDowngradeForSubject(subject string, n int) {
+	if m.SubjectDowngrade == nil {
+		m.SubjectDowngrade = make(map[string]int)
+	}
+	if n <= 0 {
+		delete(m.SubjectDowngrade, subject)
+	} else {
+		m.SubjectDowngrade[subject] = n
+	}
+}
+
+func (m *dailyMeta) maxDowngradeRemaining() int {
+	maxV := 0
+	for _, v := range m.SubjectDowngrade {
+		if v > maxV {
+			maxV = v
+		}
+	}
+	return maxV
 }
 
 type recentEvent struct {
@@ -360,7 +443,7 @@ func (s *Service) GetState(ctx context.Context, user *auth.User) (*SessionState,
 		if err != nil {
 			return err
 		}
-		out = buildSessionState(dr, effGrade, effTerm, pendingRetry, unopenedChests, snap)
+		out = buildSessionState(dr, effGrade, effTerm, "", pendingRetry, unopenedChests, snap)
 		return nil
 	})
 	if err != nil {
@@ -507,7 +590,13 @@ func (s *Service) NextQuestion(ctx context.Context, user *auth.User, subjectFilt
 			}
 			if !pickedPassage {
 				// 常规选新题：艾宾浩斯到期复习 → 单元顺序+薄弱知识点优先 → 未掌握由易到难
-				picked, err = pickProgressiveQuestion(ctx, conn, user.ID, eligible, dr.Meta.CurrentDifficulty, dr.DowngradeRemaining > 0, nowMs)
+				targetDiff := dr.Meta.difficultyForSubject(subjectFilter)
+				strictDown := dr.Meta.downgradeForSubject(subjectFilter) > 0
+				if subjectFilter == "all" {
+					targetDiff = dr.Meta.CurrentDifficulty
+					strictDown = dr.DowngradeRemaining > 0
+				}
+				picked, err = pickProgressiveQuestion(ctx, conn, user.ID, eligible, targetDiff, strictDown, nowMs)
 				if err != nil {
 					return err
 				}
@@ -538,12 +627,11 @@ func (s *Service) NextQuestion(ctx context.Context, user *auth.User, subjectFilt
 		}
 
 		minThinkSec := picked.MinThinkSec
+		if cfgSec, ok := snap.Progression.Quiz.AntiGuess.MinThinkSec[picked.Difficulty]; ok && cfgSec > minThinkSec {
+			minThinkSec = cfgSec
+		}
 		if minThinkSec <= 0 {
-			if cfgSec, ok := snap.Progression.Quiz.AntiGuess.MinThinkSec[picked.Difficulty]; ok {
-				minThinkSec = cfgSec
-			} else {
-				minThinkSec = 2.5
-			}
+			minThinkSec = 2.5
 		}
 		minThinkMs := int64(math.Round(minThinkSec * 1000))
 
@@ -712,7 +800,7 @@ func (s *Service) NextQuestion(ctx context.Context, user *auth.User, subjectFilt
 			IsRetry:       isRetry,
 			AttemptNo:     attemptNo,
 			RewardEnabled: isSubjectRewardEnabled(picked.Subject, snap),
-			Session:       buildSessionState(dr, effGrade, effTerm, pendingRetry, unopenedChests, snap),
+			Session:       buildSessionState(dr, effGrade, effTerm, picked.Subject, pendingRetry, unopenedChests, snap),
 		}
 		return nil
 	})
@@ -1002,6 +1090,7 @@ func (s *Service) SubmitAnswer(ctx context.Context, user *auth.User, req SubmitR
 		}
 
 		var attemptRatio float64
+		effectiveRewardMult := 0.0
 		var creditsAward int
 		var alloyAward int
 		var fuelAward int
@@ -1134,14 +1223,31 @@ func (s *Service) SubmitAnswer(ctx context.Context, user *auth.User, req SubmitR
 				}
 			}
 
-			// L7: 每日护眼软上限倍率（根据递增前的今日题数判定）
+			// L7: 每日护眼软上限倍率 + 单科每日全额上限（防避开薄弱科刷满）
+			focusBlocked := dr.Meta.FocusMode && !exitedFocusThisTurn
 			nextDailyCount := dr.AnsweredCount + 1
 			dailyMult := dailyMultiplierFor(nextDailyCount, quizCfg.DailyEyeCareCap)
+			if dr.Meta.SubjectAnswered == nil {
+				dr.Meta.SubjectAnswered = make(map[string]int)
+			}
+			nextSubCount := dr.Meta.SubjectAnswered[subject] + 1
+			dr.Meta.SubjectAnswered[subject] = nextSubCount
+			maxFullPerSub := quizCfg.MaxFullPerSubjectOrDefault()
+			halfMult := normalizedHalfMultiplier(quizCfg.DailyEyeCareCap)
+			subCappedThisTurn := false
+			if nextSubCount > maxFullPerSub && dailyMult > halfMult {
+				dailyMult = halfMult
+				subCappedThisTurn = true
+			}
+
+			// 难度 + 学科耗时（数学 ×1.25）+ 题型（判断题 ×0.75 防盲猜）平衡系数
+			subjectMult := quizCfg.SubjectMultFor(subject)
+			typeMult := quizCfg.QuestionTypeMultFor(qType)
 
 			// 计算单题奖励与解析锁（L2 + L3 + L5 + L7）
 			baseReward := quizCfg.PerCorrectRewards[difficulty]
 			if baseReward.Credits == 0 {
-				baseReward = catalog.QuizRewardAmount{Credits: 60, Alloy: 4}
+				baseReward = catalog.QuizRewardAmount{Credits: 50, Alloy: 3}
 			}
 
 			if verdict == "correct" {
@@ -1167,7 +1273,7 @@ func (s *Service) SubmitAnswer(ctx context.Context, user *auth.User, req SubmitR
 					explanationLockMs = explanationLockForDifficulty(difficulty)
 				}
 
-				if dr.Meta.FocusMode && !exitedFocusThisTurn {
+				if focusBlocked {
 					attemptRatio = 0
 					creditsAward = 0
 					alloyAward = 0
@@ -1177,6 +1283,7 @@ func (s *Service) SubmitAnswer(ctx context.Context, user *auth.User, req SubmitR
 					streakMult := 1.0
 					if attemptNo == 1 {
 						dr.Meta.Streak++
+						dr.Meta.setStreakForSubject(subject, dr.Meta.streakForSubject(subject)+1)
 						dr.FirstTryCorrectCount++
 						if dr.Meta.Streak >= 5 {
 							streakMult = 1.25
@@ -1184,8 +1291,9 @@ func (s *Service) SubmitAnswer(ctx context.Context, user *auth.User, req SubmitR
 							streakMult = 1.15
 						}
 					}
-					creditsAward = int(math.Round(float64(baseReward.Credits) * attemptRatio * streakMult * dailyMult))
-					alloyAward = int(math.Round(float64(baseReward.Alloy) * attemptRatio * dailyMult))
+					effectiveRewardMult = subjectMult * typeMult * attemptRatio * streakMult * dailyMult
+					creditsAward = int(math.Round(float64(baseReward.Credits) * effectiveRewardMult))
+					alloyAward = int(math.Round(float64(baseReward.Alloy) * effectiveRewardMult))
 
 					if exitedFocusThisTurn {
 						notice = "太棒啦！连续 2 题认真思考答对，全部补给奖励已恢复！"
@@ -1198,6 +1306,7 @@ func (s *Service) SubmitAnswer(ctx context.Context, user *auth.User, req SubmitR
 			} else if verdict == "too_fast" {
 				// L3: 秒点/秒填，即使蒙对也不给连对、不给宝箱计数、不给合金，仅微鼓励币
 				dr.Meta.Streak = 0
+				dr.Meta.setStreakForSubject(subject, 0)
 				if isAnswerCorrect {
 					if !dr.Meta.FocusMode {
 						attemptRatio = 0.1
@@ -1221,6 +1330,7 @@ func (s *Service) SubmitAnswer(ctx context.Context, user *auth.User, req SubmitR
 				// verdict == "wrong"
 				attemptRatio = 0
 				dr.Meta.Streak = 0
+				dr.Meta.setStreakForSubject(subject, 0)
 				dr.ConsecutiveWrong++
 				if attemptNo >= 3 {
 					explanationLockMs = explanationLockForDifficulty(difficulty)
@@ -1250,8 +1360,10 @@ func (s *Service) SubmitAnswer(ctx context.Context, user *auth.User, req SubmitR
 				dr.CooldownUntilMs = nowMs + lockMs
 				dr.ConsecutiveWrong = 0
 				if ag.DowngradeOnCooldown {
-					dr.Meta.CurrentDifficulty = downgradeDifficulty(dr.Meta.CurrentDifficulty)
-					dr.DowngradeRemaining = 2
+					nextDown := downgradeDifficulty(dr.Meta.difficultyForSubject(subject))
+					dr.Meta.setDowngradeForSubject(subject, 2)
+					dr.Meta.setDifficultyForSubject(subject, nextDown)
+					dr.DowngradeRemaining = dr.Meta.maxDowngradeRemaining()
 				}
 				kTag := subject
 				if qDef != nil && len(qDef.Tags) > 0 {
@@ -1265,7 +1377,7 @@ func (s *Service) SubmitAnswer(ctx context.Context, user *auth.User, req SubmitR
 					KnowledgeTag: kTag,
 					TipTitle:     "机甲维护小课堂 · 速记口诀",
 					TipBody:      tipBody,
-					DowngradedTo: dr.Meta.CurrentDifficulty,
+					DowngradedTo: dr.Meta.difficultyForSubject(subject),
 					LockMs:       lockMs,
 				}
 				notice = "连续遇到几道硬骨头啦！休息 10 秒看看小口诀，换道顺手题充充电~"
@@ -1290,27 +1402,54 @@ func (s *Service) SubmitAnswer(ctx context.Context, user *auth.User, req SubmitR
 				}
 			}
 
-			// 答对有效题目（首答或二答订正，非专注惩戒期，且在每日 30 题护眼全额额度内）补充出击燃料
+			// 答对有效题目（首答或二答订正，非专注惩戒期，且在每日全额额度内）按难度、学科与题型权重补充出击燃料点数
 			fuelCfg := snap.Progression.Rules.NormalizedBattleFuel()
 			if verdict == "correct" && !dr.Meta.FocusMode && attemptNo <= 2 {
 				if dr.AnsweredCount > quizCfg.DailyEyeCareCap.FullRewardLimit {
 					notice = appendNotice(notice, fmt.Sprintf("今日护眼燃料已达上限（%d题/%d格），继续答题可巩固知识！", quizCfg.DailyEyeCareCap.FullRewardLimit, fuelCfg.MaxFuel))
 				} else {
-					var fErr error
-					var fuelFull bool
-					fuelAward, fuelFull, fErr = chargeBattleFuel(ctx, conn, user.ID, fuelCfg, instanceID, nowMs)
-					if fErr != nil {
-						return fErr
+					fuelPoints := quizCfg.FuelPointsForType(subject, difficulty, qType)
+					if subCappedThisTurn {
+						if fuelPoints == 1 {
+							if nextSubCount%2 == 0 {
+								fuelPoints = 1
+							} else {
+								fuelPoints = 0
+							}
+						} else {
+							fuelPoints = fuelPoints / 2
+						}
 					}
-					if fuelAward > 0 {
-						notice = appendNotice(notice, fmt.Sprintf("出击燃料 +%d（每答对 %d 题充 1 格，可出击对战！）", fuelAward, fuelCfg.QuestionsPerBattle))
-					} else if fuelFull {
-						notice = appendNotice(notice, fmt.Sprintf("出击燃料已满（%d/%d），先打一场避免溢出！", fuelCfg.MaxFuel, fuelCfg.MaxFuel))
+					if attemptNo == 2 {
+						fuelPoints = fuelPoints / 2
+						if !subCappedThisTurn && fuelPoints < 1 {
+							fuelPoints = 1
+						}
+					}
+					if fuelPoints <= 0 {
+						notice = appendNotice(notice, fmt.Sprintf("燃料充能 +0/%d（单科超额隔题充能）", fuelCfg.QuestionsPerBattle))
+					} else {
+						var fErr error
+						var fuelFull bool
+						fuelAward, fuelFull, fErr = chargeBattleFuel(ctx, conn, user.ID, fuelCfg, fuelPoints, instanceID, nowMs)
+						if fErr != nil {
+							return fErr
+						}
+						if fuelAward > 0 {
+							notice = appendNotice(notice, fmt.Sprintf("燃料充能 +%d，出击燃料 +%d！（满 %d 点充 1 格）", fuelPoints, fuelAward, fuelCfg.QuestionsPerBattle))
+						} else if fuelFull {
+							notice = appendNotice(notice, fmt.Sprintf("出击燃料已满（%d/%d），先打一场避免溢出！", fuelCfg.MaxFuel, fuelCfg.MaxFuel))
+						} else {
+							notice = appendNotice(notice, fmt.Sprintf("燃料充能 +%d/%d（难题/数学充能更快！）", fuelPoints, fuelCfg.QuestionsPerBattle))
+						}
 					}
 				}
 			}
+			if subCappedThisTurn && verdict == "correct" && !dr.Meta.FocusMode {
+				notice = appendNotice(notice, fmt.Sprintf("今日该科已满 %d 题全额，换一科练习拿全额奖励更划算哦~", maxFullPerSub))
+			}
 
-			// L6: 仅首答新题 (attemptNo == 1) 且非专注模式推进 5 题轮次进度，满 5 题原子生成 supply_chests！
+			// L6: 仅首答新题 (attemptNo == 1) 且非专注模式推进 5 题轮次进度，满 5 题按本轮平均难度加权生成 supply_chests！
 			setSize := quizCfg.SetSize
 			if setSize <= 0 {
 				setSize = 5
@@ -1321,6 +1460,10 @@ func (s *Service) SubmitAnswer(ctx context.Context, user *auth.User, req SubmitR
 					dr.Meta.RoundSlots[dr.CurrentSetProgress] = slotStatus
 				}
 				dr.CurrentSetProgress++
+				dr.Meta.RoundDiffSum += difficultyWeight(difficulty)
+				if subCappedThisTurn {
+					dr.Meta.RoundSubCappedCount++
+				}
 				if verdict == "correct" {
 					dr.CurrentSetFirstTryCorrect++
 				}
@@ -1328,7 +1471,7 @@ func (s *Service) SubmitAnswer(ctx context.Context, user *auth.User, req SubmitR
 				if dr.CurrentSetProgress >= setSize {
 					chest, err := createSetSupplyChest(
 						ctx, conn, user.ID, dr.CurrentSetID, dr.CurrentSetFirstTryCorrect, setSize,
-						dr.AnsweredCount, quizCfg, nowMs,
+						dr.AnsweredCount, dr.Meta.RoundDiffSum, dr.Meta.RoundSubCappedCount, quizCfg, nowMs,
 					)
 					if err != nil {
 						return err
@@ -1343,20 +1486,29 @@ func (s *Service) SubmitAnswer(ctx context.Context, user *auth.User, req SubmitR
 					dr.CurrentSetID = nextSetID
 					dr.CurrentSetProgress = 0
 					dr.CurrentSetFirstTryCorrect = 0
+					dr.Meta.RoundDiffSum = 0
+					dr.Meta.RoundSubCappedCount = 0
 					dr.Meta.RoundSlots = makePendingSlots(setSize)
 				}
 			}
 
-			// 难度自然回升：降档保护结束后若连对 >= 2 则回升至 medium，连对 >= 5 可升 hard
-			if dr.DowngradeRemaining > 0 && verdict == "correct" {
-				dr.DowngradeRemaining--
-				if dr.DowngradeRemaining == 0 && dr.Meta.CurrentDifficulty == "easy" {
-					dr.Meta.CurrentDifficulty = "medium"
+			// 分科独立难度升降：仅首答正确且非专注惩戒期推进本学科连对升档与降档保护计数
+			if !focusBlocked && attemptNo <= 1 && verdict == "correct" {
+				subDiff := dr.Meta.difficultyForSubject(subject)
+				subDown := dr.Meta.downgradeForSubject(subject)
+				subStreak := dr.Meta.streakForSubject(subject)
+				if subDown > 0 {
+					subDown--
+					dr.Meta.setDowngradeForSubject(subject, subDown)
+					dr.DowngradeRemaining = dr.Meta.maxDowngradeRemaining()
+					if subDown == 0 && subDiff == "easy" {
+						dr.Meta.setDifficultyForSubject(subject, "medium")
+					}
+				} else if subStreak >= 3 && subDiff == "easy" {
+					dr.Meta.setDifficultyForSubject(subject, "medium")
+				} else if subStreak >= 6 && subDiff == "medium" {
+					dr.Meta.setDifficultyForSubject(subject, "hard")
 				}
-			} else if verdict == "correct" && dr.Meta.Streak >= 4 && dr.Meta.CurrentDifficulty == "easy" {
-				dr.Meta.CurrentDifficulty = "medium"
-			} else if verdict == "correct" && dr.Meta.Streak >= 7 && dr.Meta.CurrentDifficulty == "medium" {
-				dr.Meta.CurrentDifficulty = "hard"
 			}
 
 			// 持久化 user_daily_quiz
@@ -1375,8 +1527,8 @@ func (s *Service) SubmitAnswer(ctx context.Context, user *auth.User, req SubmitR
 			unlockAtMs = nowMs + explanationLockMs
 		}
 		rewardMult := 0.0
-		if rewardEnabled {
-			rewardMult = attemptRatio * dailyMultiplierFor(dr.AnsweredCount, quizCfg.DailyEyeCareCap)
+		if rewardEnabled && verdict == "correct" {
+			rewardMult = effectiveRewardMult
 		}
 		if _, err := conn.ExecContext(ctx, `
 			UPDATE quiz_attempts
@@ -1443,7 +1595,7 @@ func (s *Service) SubmitAnswer(ctx context.Context, user *auth.User, req SubmitR
 			ChestReward:   chestReward,
 			CooldownCard:  cooldownCard,
 			NoticeMessage: noticePtr,
-			Session:       buildSessionState(dr, effGrade, effTerm, pendingRetry, unopenedChests, snap),
+			Session:       buildSessionState(dr, effGrade, effTerm, subject, pendingRetry, unopenedChests, snap),
 			Wallet:        wallet,
 			RewardEnabled: rewardEnabled,
 		}
@@ -2225,7 +2377,7 @@ func loadOrInitDailyRow(
 			dr.Meta.RoundSlots = makePendingSlots(setSize)
 		}
 		if dr.Meta.CurrentDifficulty == "" {
-			dr.Meta.CurrentDifficulty = "medium"
+			dr.Meta.CurrentDifficulty = "easy"
 		}
 		return &dr, nil
 	}
@@ -2244,7 +2396,11 @@ func loadOrInitDailyRow(
 		Meta: dailyMeta{
 			RecentWindow:      []recentEvent{},
 			RoundSlots:        makePendingSlots(setSize),
-			CurrentDifficulty: "medium",
+			CurrentDifficulty: "easy",
+			SubjectDifficulty: map[string]string{},
+			SubjectAnswered:   map[string]int{},
+			SubjectDowngrade:  map[string]int{},
+			SubjectStreak:     map[string]int{},
 		},
 	}
 	if err := saveDailyRow(ctx, conn, userID, &dr, nowMs); err != nil {
@@ -2296,6 +2452,8 @@ func createSetSupplyChest(
 	firstTryCorrect int,
 	setSize int,
 	dailyAnswered int,
+	roundDiffSum int,
+	roundSubCappedCount int,
 	quizCfg catalog.QuizProgressionConfig,
 	nowMs int64,
 ) (*ChestSummary, error) {
@@ -2313,10 +2471,20 @@ func createSetSupplyChest(
 		}
 	}
 
+	// 整数交叉相乘避免浮点偏差，并守卫旧版半轮 roundDiffSum < setSize 时保持 1.0x
+	diffMult := 1.0
+	if setSize > 0 && roundDiffSum >= setSize {
+		if roundDiffSum*5 <= setSize*7 {
+			diffMult = 0.8
+		} else if roundDiffSum*5 >= setSize*12 {
+			diffMult = 1.25
+		}
+	}
+
 	tickets := spec.Tickets
-	crystals := spec.Crystals
-	credits := spec.Credits
-	alloy := spec.Alloy
+	crystals := int(math.Round(float64(spec.Crystals) * diffMult))
+	credits := int(math.Round(float64(spec.Credits) * diffMult))
+	alloy := int(math.Round(float64(spec.Alloy) * diffMult))
 
 	// <3/5 安慰包绝不掉券、绝不掉晶核
 	if firstTryCorrect < 3 {
@@ -2324,25 +2492,30 @@ func createSetSupplyChest(
 		crystals = 0
 	}
 
-	// L7: 每日护眼软上限影响宝箱产出（31~45 题停产整券并减半；46+ 题停产券与晶核且 20%）
+	// L7: 每日护眼软上限及本轮单科超额影响宝箱产出（46+ 题停产券与晶核且 20%；31~45 题或含单科超额题时停产整券，按 160 晶核/券折算后再乘 halfMult）
 	capCfg := quizCfg.DailyEyeCareCap
+	halfMult := normalizedHalfMultiplier(capCfg)
+	overMult := capCfg.OverCapMultiplier
+	if overMult <= 0 {
+		overMult = 0.2
+	}
 	if dailyAnswered > capCfg.HalfRewardLimit {
 		tickets = 0
 		crystals = 0
-		credits = int(math.Round(float64(credits) * capCfg.OverCapMultiplier))
-		alloy = int(math.Round(float64(alloy) * capCfg.OverCapMultiplier))
+		credits = int(math.Round(float64(credits) * overMult))
+		alloy = int(math.Round(float64(alloy) * overMult))
 		if alloy < 1 && spec.Alloy > 0 {
 			alloy = 1
 		}
-	} else if dailyAnswered > capCfg.FullRewardLimit {
+	} else if dailyAnswered > capCfg.FullRewardLimit || roundSubCappedCount > 0 {
 		if tickets > 0 {
-			// 31~45 题护眼期停产整券，先折算为晶核再折半，保证 5/5 (90晶核) > 4/5 (75晶核) 不倒挂
-			crystals += tickets * 120
+			// 与 data/gacha_pools.json 单抽 160 水晶对齐：先折算再乘 halfMult，保证 5/5 (100晶核) > 4/5 (45晶核) 不倒挂
+			crystals += tickets * 160
 			tickets = 0
 		}
-		crystals = int(math.Round(float64(crystals) * capCfg.HalfRewardMultiplier))
-		credits = int(math.Round(float64(credits) * capCfg.HalfRewardMultiplier))
-		alloy = int(math.Round(float64(alloy) * capCfg.HalfRewardMultiplier))
+		crystals = int(math.Round(float64(crystals) * halfMult))
+		credits = int(math.Round(float64(credits) * halfMult))
+		alloy = int(math.Round(float64(alloy) * halfMult))
 	}
 
 	res, err := conn.ExecContext(ctx, `
@@ -2475,9 +2648,13 @@ func chargeBattleFuel(
 	conn *sql.Conn,
 	userID int64,
 	cfg catalog.BattleFuelConfig,
+	points int,
 	refID string,
 	nowMs int64,
 ) (gained int, wasFull bool, err error) {
+	if points <= 0 {
+		return 0, false, nil
+	}
 	var curFuel, curProg int
 	if err = conn.QueryRowContext(ctx, `
 		SELECT battle_fuel, battle_fuel_progress FROM wallets WHERE user_id = ?
@@ -2494,7 +2671,7 @@ func chargeBattleFuel(
 		}
 		return 0, true, nil
 	}
-	nextProg := curProg + 1
+	nextProg := curProg + points
 	nextFuel := curFuel
 	for nextProg >= cfg.QuestionsPerBattle && nextFuel < cfg.MaxFuel {
 		nextProg -= cfg.QuestionsPerBattle
@@ -2572,9 +2749,18 @@ func countUnopenedChests(ctx context.Context, conn *sql.Conn, userID int64) (int
 	return n, err
 }
 
-func buildSessionState(dr *dailyRow, effGrade, effTerm string, pendingRetry, unopenedChests int, snap *catalog.Snapshot) SessionState {
+func buildSessionState(dr *dailyRow, effGrade, effTerm, subject string, pendingRetry, unopenedChests int, snap *catalog.Snapshot) SessionState {
 	capCfg := snap.Progression.Quiz.DailyEyeCareCap
 	mult := dailyMultiplierFor(dr.AnsweredCount+1, capCfg)
+	halfMult := normalizedHalfMultiplier(capCfg)
+	curDiff := dr.Meta.CurrentDifficulty
+	if subject != "" && subject != "all" && isSubjectRewardEnabled(subject, snap) {
+		maxFullPerSub := snap.Progression.Quiz.MaxFullPerSubjectOrDefault()
+		if dr.Meta.SubjectAnswered != nil && dr.Meta.SubjectAnswered[subject] >= maxFullPerSub && mult > halfMult {
+			mult = halfMult
+		}
+		curDiff = dr.Meta.difficultyForSubject(subject)
+	}
 	slotsCopy := append([]string(nil), dr.Meta.RoundSlots...)
 	return SessionState{
 		EffectiveGrade:       effGrade,
@@ -2583,7 +2769,7 @@ func buildSessionState(dr *dailyRow, effGrade, effTerm string, pendingRetry, uno
 		DailyFullLimit:       capCfg.FullRewardLimit,
 		DailyHalfLimit:       capCfg.HalfRewardLimit,
 		DailyRewardMult:      mult,
-		CurrentDifficulty:    dr.Meta.CurrentDifficulty,
+		CurrentDifficulty:    curDiff,
 		Streak:               dr.Meta.Streak,
 		ConsecutiveWrong:     dr.ConsecutiveWrong,
 		RoundProgress:        dr.CurrentSetProgress,
@@ -2597,6 +2783,13 @@ func buildSessionState(dr *dailyRow, effGrade, effTerm string, pendingRetry, uno
 	}
 }
 
+func normalizedHalfMultiplier(cfg catalog.DailyEyeCareCapConfig) float64 {
+	if cfg.HalfRewardMultiplier <= 0 {
+		return 0.5
+	}
+	return cfg.HalfRewardMultiplier
+}
+
 func dailyMultiplierFor(questionOrder int, cfg catalog.DailyEyeCareCapConfig) float64 {
 	if questionOrder <= cfg.FullRewardLimit {
 		if cfg.FullRewardMultiplier <= 0 {
@@ -2605,10 +2798,7 @@ func dailyMultiplierFor(questionOrder int, cfg catalog.DailyEyeCareCapConfig) fl
 		return cfg.FullRewardMultiplier
 	}
 	if questionOrder <= cfg.HalfRewardLimit {
-		if cfg.HalfRewardMultiplier <= 0 {
-			return 0.5
-		}
-		return cfg.HalfRewardMultiplier
+		return normalizedHalfMultiplier(cfg)
 	}
 	if cfg.OverCapMultiplier <= 0 {
 		return 0.2
@@ -2773,7 +2963,7 @@ func primaryKnowledgeTag(q catalog.QuizQuestion) string {
 
 // pickProgressiveQuestion 结合艾宾浩斯遗忘曲线与知识点薄弱度选出下一题：
 // 1) 到期艾宾浩斯复习题（mastery_level > 0 && next_review_at <= nowMs，最久逾期优先）
-// 2) 未掌握/曾答错题（最低单元 → 最高知识点标签薄弱度 → 曾错优先 → 最低难度）
+// 2) 未掌握/曾答错题（最低单元 → 最高知识点标签薄弱度 → 曾错优先 → 软偏好 targetDiff，否则由易到难）
 // 3) 未到期的已掌握题（仅当无到期复习且无未掌握题时兜底，最早到期优先）
 func pickProgressiveQuestion(
 	ctx context.Context,
@@ -2899,7 +3089,7 @@ func pickProgressiveQuestion(
 		return tier[idx], nil
 	}
 
-	// 优先级 1：艾宾浩斯到期复习（strictDowngrade 时仅从 targetDiff 候选内选取，避免降档保护期弹出难题）
+	// 优先级 1：艾宾浩斯到期复习（strictDowngrade 时硬过滤为 targetDiff；否则在 2d 做软偏好）
 	dueSource := eligible
 	if strictDowngrade {
 		downCands := filterByDifficulty(eligible, targetDiff)
@@ -2990,17 +3180,26 @@ func pickProgressiveQuestion(
 		if len(prevWrong) > 0 {
 			weakTier = prevWrong
 		}
-		// 2d. 同层内由易到难
-		minDiff := difficultyRank(weakTier[0].Difficulty)
-		for _, q := range weakTier[1:] {
-			if dr := difficultyRank(q.Difficulty); dr < minDiff {
-				minDiff = dr
+		// 2d. 同层内优先匹配目标难度 targetDiff（软偏好），若无匹配则由易到难
+		var tier []catalog.QuizQuestion
+		if targetDiff == "easy" || targetDiff == "medium" || targetDiff == "hard" {
+			for _, q := range weakTier {
+				if q.Difficulty == targetDiff {
+					tier = append(tier, q)
+				}
 			}
 		}
-		var tier []catalog.QuizQuestion
-		for _, q := range weakTier {
-			if difficultyRank(q.Difficulty) == minDiff {
-				tier = append(tier, q)
+		if len(tier) == 0 {
+			minDiff := difficultyRank(weakTier[0].Difficulty)
+			for _, q := range weakTier[1:] {
+				if dr := difficultyRank(q.Difficulty); dr < minDiff {
+					minDiff = dr
+				}
+			}
+			for _, q := range weakTier {
+				if difficultyRank(q.Difficulty) == minDiff {
+					tier = append(tier, q)
+				}
 			}
 		}
 		idx, err := cryptoRandIntN(len(tier))

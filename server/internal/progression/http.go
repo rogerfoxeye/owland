@@ -23,6 +23,7 @@ func (h *Handler) RegisterRoutes(mux *http.ServeMux, requireAuth func(http.Handl
 	mux.Handle("POST /api/mecha/{id}/upgrade", requireAuth(http.HandlerFunc(h.handleUpgrade)))
 	mux.Handle("POST /api/mecha/{id}/star-up", requireAuth(http.HandlerFunc(h.handleStarUp)))
 	mux.Handle("POST /api/mecha/{id}/equip", requireAuth(http.HandlerFunc(h.handleEquip)))
+	mux.Handle("POST /api/chips/{id}/dismantle", requireAuth(http.HandlerFunc(h.handleDismantleChip)))
 }
 
 func (h *Handler) handleUpgrade(w http.ResponseWriter, r *http.Request) {
@@ -82,6 +83,38 @@ func (h *Handler) handleEquip(w http.ResponseWriter, r *http.Request) {
 	}
 
 	res, err := h.svc.EquipChip(r.Context(), user.ID, mechaID, req)
+	if err != nil {
+		writeServiceError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, res)
+}
+
+func (h *Handler) handleDismantleChip(w http.ResponseWriter, r *http.Request) {
+	user, ok := auth.UserFromContext(r.Context())
+	if !ok {
+		writeJSON(w, http.StatusUnauthorized, map[string]any{"error": "unauthorized", "message": "请先登录账号"})
+		return
+	}
+	chipID := r.PathValue("id")
+	var req struct {
+		Quantity *int `json:"quantity"`
+	}
+	if r.Body != nil {
+		if err := decodeJSONOptional(r, &req); err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]any{"error": "invalid_json", "message": "请求体格式不正确"})
+			return
+		}
+	}
+	qty := 1
+	if req.Quantity != nil {
+		qty = *req.Quantity
+	}
+	if qty <= 0 || qty > 99 {
+		writeJSON(w, http.StatusBadRequest, map[string]any{"error": "invalid_input", "message": "分解数量须在 1~99 之间"})
+		return
+	}
+	res, err := h.svc.DismantleChip(r.Context(), user.ID, chipID, qty)
 	if err != nil {
 		writeServiceError(w, err)
 		return

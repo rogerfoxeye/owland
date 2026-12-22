@@ -2,7 +2,9 @@ package progression
 
 import (
 	"context"
+	"crypto/rand"
 	"database/sql"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -697,4 +699,195 @@ func round6(v float64) float64 {
 
 func round2(v float64) float64 {
 	return math.Round(v*100) / 100
+}
+
+// DismantleChipResult 返回分解多余未装备芯片的结果与最新钱包。
+type DismantleChipResult struct {
+	ChipID        string         `json:"chipId"`
+	Dismantled    int            `json:"dismantled"`
+	RemainingQty  int            `json:"remainingQty"`
+	CreditsGained int            `json:"creditsGained"`
+	AlloyGained   int            `json:"alloyGained"`
+	Wallet        WalletSnapshot `json:"wallet"`
+}
+
+func chipDismantleYield(rarity string) (credits int, alloy int) {
+	switch strings.ToUpper(strings.TrimSpace(rarity)) {
+	case "SSR":
+		return 500, 90
+	case "SR":
+		return 200, 35
+	default:
+		return 80, 12
+	}
+}
+
+func withImmediateTx(ctx context.Context, sqlDB *sql.DB, fn func(conn *sql.Conn) error) error {
+	conn, err := sqlDB.Conn(ctx)
+	if err != nil {
+		return fmt.Errorf("acquire sqlite conn: %w", err)
+	}
+	committed := false
+	defer func() {
+		if !committed {
+			_, _ = conn.ExecContext(context.Background(), "ROLLBACK")
+		}
+		_ = conn.Close()
+	}()
+
+	if _, err := conn.ExecContext(ctx, "BEGIN IMMEDIATE"); err != nil {
+		committed = true // 未开启事务，无需 ROLLBACK
+		return fmt.Errorf("begin immediate tx: %w", err)
+	}
+	if err := fn(conn); err != nil {
+		return err
+	}
+	if _, err := conn.ExecContext(ctx, "COMMIT"); err != nil {
+		return fmt.Errorf("commit immediate tx: %w", err)
+	}
+	committed = true
+	return nil
+}
+
+func randomHexNonce(numBytes int) (string, error) {
+	b := make([]byte, numBytes)
+	if _, err := rand.Read(b); err != nil {
+		return "", fmt.Errorf("generate random nonce: %w", err)
+	}
+	return hex.EncodeToString(b), nil
+}
+
+// DismantleChip 原子分解多余且未装备的芯片（至少保留 max(1, 已装备数) 枚，消灭死资产）。
+func (s *Service) DismantleChip(ctx context.Context, userID int64, chipID string, count int) (*DismantleChipResult, error) {
+	chipID = strings.TrimSpace(chipID)
+	if chipID == "" || count <= 0 || count > 99 {
+		return nil, fmt.Errorf("%w: 芯片 ID 或分解数量非法", ErrInvalidInput)
+	}
+	snap := s.catalog.Snapshot()
+	chipDef, ok := snap.ChipByID[chipID]
+	if !ok {
+		return nil, ErrChipNotFound
+	}
+	perCredits, perAlloy := chipDismantleYield(chipDef.Rarity)
+	nonce, err := randomHexNonce(8)
+	if err != nil {
+		return nil, err
+	}
+	nowMs := s.Now().UnixMilli()
+	refID := fmt.Sprintf("chip:%d:%s:%d:%s", userID, chipID, nowMs, nonce)
+	gainCredits := perCredits * count
+	gainAlloy := perAlloy * count
+
+	var newQty int
+	var w WalletSnapshot
+
+	if err := withImmediateTx(ctx, s.sqlDB, func(conn *sql.Conn) error {
+		var ownedQty int
+		err := conn.QueryRowContext(ctx, `SELECT quantity FROM user_chips WHERE user_id = ? AND chip_id = ?`, userID, chipID).Scan(&ownedQty)
+		if err == sql.ErrNoRows || ownedQty <= 0 {
+			return ErrChipNotOwned
+		}
+		if err != nil {
+			return fmt.Errorf("query user_chips: %w", err)
+		}
+
+		var equippedCount int
+		if err := conn.QueryRowContext(ctx, `
+			SELECT
+				COALESCE(SUM(CASE WHEN chip_slot_1 = ? THEN 1 ELSE 0 END), 0) +
+				COALESCE(SUM(CASE WHEN chip_slot_2 = ? THEN 1 ELSE 0 END), 0)
+			FROM user_mechas WHERE user_id = ?
+		`, chipID, chipID, userID).Scan(&equippedCount); err != nil {
+			return fmt.Errorf("count equipped chips: %w", err)
+		}
+
+		keep := equippedCount
+		if keep < 1 {
+			keep = 1
+		}
+		available := ownedQty - keep
+		if available < count {
+			return fmt.Errorf("%w: 仅可分解 %d 枚多余未装备芯片", ErrInvalidInput, max(0, available))
+		}
+
+		newQty = ownedQty - count
+		res, err := conn.ExecContext(ctx, `
+			UPDATE user_chips SET quantity = quantity - ?, updated_at = ?
+			WHERE user_id = ? AND chip_id = ? AND quantity = ?
+		`, count, nowMs, userID, chipID, ownedQty)
+		if err != nil {
+			return fmt.Errorf("update user_chips: %w", err)
+		}
+		affected, err := res.RowsAffected()
+		if err != nil {
+			return fmt.Errorf("user_chips rows affected: %w", err)
+		}
+		if affected != 1 {
+			return fmt.Errorf("%w: 芯片库存已变更，请重试", ErrInvalidInput)
+		}
+
+		walletRes, err := conn.ExecContext(ctx, `
+			UPDATE wallets SET credits = credits + ?, alloy = alloy + ?, updated_at = ? WHERE user_id = ?
+		`, gainCredits, gainAlloy, nowMs, userID)
+		if err != nil {
+			return fmt.Errorf("credit dismantle reward: %w", err)
+		}
+		walletAffected, err := walletRes.RowsAffected()
+		if err != nil {
+			return fmt.Errorf("wallet rows affected: %w", err)
+		}
+		if walletAffected != 1 {
+			return fmt.Errorf("wallet not found for user %d", userID)
+		}
+
+		if err := conn.QueryRowContext(ctx, `
+			SELECT credits, alloy, crystals, tickets, battle_fuel, battle_fuel_progress FROM wallets WHERE user_id = ?
+		`, userID).Scan(&w.Credits, &w.Alloy, &w.Crystals, &w.Tickets, &w.BattleFuel, &w.BattleFuelProgress); err != nil {
+			return fmt.Errorf("query wallet: %w", err)
+		}
+		fuelCfg := snap.Progression.Rules.NormalizedBattleFuel()
+		w.MaxBattleFuel = fuelCfg.MaxFuel
+		w.QuestionsPerBattle = fuelCfg.QuestionsPerBattle
+
+		detailBytes, _ := json.Marshal(map[string]any{
+			"chipId":        chipID,
+			"dismantled":    count,
+			"fromQty":       ownedQty,
+			"toQty":         newQty,
+			"creditsGained": gainCredits,
+			"alloyGained":   gainAlloy,
+			"refId":         refID,
+		})
+		if _, err := conn.ExecContext(ctx, `
+			INSERT INTO upgrade_logs (user_id, mecha_id, action_type, from_value, to_value, credits_spent, alloy_spent, shards_spent, detail_json, created_at)
+			VALUES (?, '', 'dismantle_chip', ?, ?, 0, 0, 0, ?, ?)
+		`, userID, fmt.Sprintf("%d", ownedQty), fmt.Sprintf("%d", newQty), string(detailBytes), nowMs); err != nil {
+			return fmt.Errorf("insert dismantle_chip log: %w", err)
+		}
+
+		if _, err := conn.ExecContext(ctx, `
+			INSERT INTO currency_ledger (user_id, currency, delta, balance_after, reason, ref_id, created_at)
+			VALUES (?, 'credits', ?, ?, 'chip_dismantle', ?, ?)
+		`, userID, gainCredits, w.Credits, refID, nowMs); err != nil {
+			return fmt.Errorf("insert dismantle credits ledger: %w", err)
+		}
+		if _, err := conn.ExecContext(ctx, `
+			INSERT INTO currency_ledger (user_id, currency, delta, balance_after, reason, ref_id, created_at)
+			VALUES (?, 'alloy', ?, ?, 'chip_dismantle', ?, ?)
+		`, userID, gainAlloy, w.Alloy, refID, nowMs); err != nil {
+			return fmt.Errorf("insert dismantle alloy ledger: %w", err)
+		}
+		return nil
+	}); err != nil {
+		return nil, err
+	}
+
+	return &DismantleChipResult{
+		ChipID:        chipID,
+		Dismantled:    count,
+		RemainingQty:  newQty,
+		CreditsGained: gainCredits,
+		AlloyGained:   gainAlloy,
+		Wallet:        w,
+	}, nil
 }

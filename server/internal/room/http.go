@@ -28,6 +28,7 @@ func (h *Handler) RegisterRoutes(mux *http.ServeMux, requireAuth func(http.Handl
 	mux.Handle("POST /api/rooms/{code}/join", requireAuth(http.HandlerFunc(h.handleJoin)))
 	mux.Handle("POST /api/rooms/{code}/mecha", requireAuth(http.HandlerFunc(h.handleSwitchMecha)))
 	mux.Handle("POST /api/rooms/{code}/ready", requireAuth(http.HandlerFunc(h.handleReady)))
+	mux.Handle("POST /api/rooms/{code}/fair-mode", requireAuth(http.HandlerFunc(h.handleFairMode)))
 	mux.Handle("POST /api/rooms/{code}/start", requireAuth(http.HandlerFunc(h.handleStart)))
 	mux.Handle("POST /api/rooms/{code}/cheer", requireAuth(http.HandlerFunc(h.handleCheer)))
 	mux.Handle("POST /api/rooms/{code}/finish", requireAuth(http.HandlerFunc(h.handleFinish)))
@@ -132,13 +133,38 @@ func (h *Handler) handleReady(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"room": view})
 }
 
+func (h *Handler) handleFairMode(w http.ResponseWriter, r *http.Request) {
+	user, ok := auth.UserFromContext(r.Context())
+	if !ok {
+		writeJSON(w, http.StatusUnauthorized, map[string]any{"error": "unauthorized", "message": "请先登录账号"})
+		return
+	}
+	var req struct {
+		FairMode *bool `json:"fairMode"`
+	}
+	if err := decodeJSON(w, r, &req); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]any{"error": "invalid_json", "message": "请求体格式不正确"})
+		return
+	}
+	if req.FairMode == nil {
+		writeJSON(w, http.StatusBadRequest, map[string]any{"error": "invalid_input", "message": "缺少 fairMode 参数"})
+		return
+	}
+	view, err := h.svc.SetFairMode(r.PathValue("code"), user.ID, *req.FairMode)
+	if err != nil {
+		writeServiceError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"room": view})
+}
+
 func (h *Handler) handleStart(w http.ResponseWriter, r *http.Request) {
 	user, ok := auth.UserFromContext(r.Context())
 	if !ok {
 		writeJSON(w, http.StatusUnauthorized, map[string]any{"error": "unauthorized", "message": "请先登录账号"})
 		return
 	}
-	view, err := h.svc.Start(r.PathValue("code"), user.ID)
+	view, err := h.svc.Start(r.Context(), r.PathValue("code"), user.ID)
 	if err != nil {
 		writeServiceError(w, err)
 		return
@@ -315,6 +341,10 @@ func writeServiceError(w http.ResponseWriter, err error) {
 		writeJSON(w, http.StatusConflict, map[string]any{"error": "invalid_state", "message": err.Error()})
 	case errors.Is(err, ErrNotFighting):
 		writeJSON(w, http.StatusConflict, map[string]any{"error": "room_not_fighting", "message": err.Error()})
+	case errors.Is(err, ErrTooFastFinish):
+		writeJSON(w, http.StatusBadRequest, map[string]any{"error": "too_fast_finish", "message": err.Error()})
+	case errors.Is(err, ErrInsufficientBattleFuel):
+		writeJSON(w, http.StatusConflict, map[string]any{"error": "insufficient_battle_fuel", "message": err.Error()})
 	case errors.Is(err, ErrCheerCapped):
 		writeJSON(w, http.StatusConflict, map[string]any{"error": "cheer_capped", "message": err.Error()})
 	case errors.Is(err, ErrInvalidInput):

@@ -4,11 +4,11 @@
   "crystalCostPerPull": 160,
   "duplicateToShards": {
     "SSR": {
-      "shards": 30,
+      "shards": 40,
       "bonusAlloy": 150
     },
     "SR": {
-      "shards": 15,
+      "shards": 20,
       "bonusAlloy": 80
     },
     "R": {
@@ -20,7 +20,7 @@
     {
       "id": "standard_hangar",
       "name": "核心机库常驻池",
-      "subtitle": "全机体 · 核心芯片 · 升星碎片",
+      "subtitle": "全机体 · 全芯片 · 丰厚补给",
       "active": true,
       "ticketCost": 1,
       "crystalCost": 160,
@@ -47,7 +47,7 @@
           "refId": "titan",
           "name": "赤铸泰坦",
           "rarity": "SSR",
-          "weight": 40,
+          "weight": 35,
           "amount": 1
         },
         {
@@ -56,7 +56,7 @@
           "refId": "phantom",
           "name": "苍刃幻影",
           "rarity": "SSR",
-          "weight": 40,
+          "weight": 35,
           "amount": 1
         },
         {
@@ -65,7 +65,16 @@
           "refId": "ronin",
           "name": "黑金暗影",
           "rarity": "SSR",
-          "weight": 20,
+          "weight": 15,
+          "amount": 1
+        },
+        {
+          "id": "chip_ssr_singularity_std",
+          "itemType": "chip",
+          "refId": "chip_ssr_singularity_core",
+          "name": "SSR 奇点核心芯片",
+          "rarity": "SSR",
+          "weight": 15,
           "amount": 1
         },
         {
@@ -156,7 +165,7 @@
           "name": "强化合金补给",
           "rarity": "R",
           "weight": 25,
-          "amount": 18
+          "amount": 22
         },
         {
           "id": "pack_r_credits",
@@ -165,14 +174,14 @@
           "name": "信用点补给包",
           "rarity": "R",
           "weight": 20,
-          "amount": 320
+          "amount": 380
         }
       ]
     },
     {
       "id": "stellar_up_titan_phantom",
       "name": "星耀限定 · 泰坦与幻影",
-      "subtitle": "SSR 概率提升 · 40 抽必出 SSR",
+      "subtitle": "泰坦/幻影 UP · 40 抽必出 SSR",
       "active": true,
       "ticketCost": 1,
       "crystalCost": 160,
@@ -183,9 +192,9 @@
         "ssrHardPity": 40
       },
       "rates": {
-        "SSR": 0.028,
-        "SR": 0.162,
-        "R": 0.81
+        "SSR": 0.025,
+        "SR": 0.155,
+        "R": 0.82
       },
       "featuredMechaIds": [
         "titan",
@@ -281,7 +290,7 @@
           "name": "强化合金补给",
           "rarity": "R",
           "weight": 30,
-          "amount": 20
+          "amount": 16
         },
         {
           "id": "pack_r_credits_up",
@@ -290,7 +299,7 @@
           "name": "信用点补给包",
           "rarity": "R",
           "weight": 20,
-          "amount": 350
+          "amount": 300
         }
       ]
     }
