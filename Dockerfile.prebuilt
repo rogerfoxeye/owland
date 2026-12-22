@@ -1,0 +1,18 @@
+# Offline / zero-base-image runtime image for prebuilt static Linux binary + dist/ + data/
+FROM scratch
+
+ENV TZ=Asia/Shanghai \
+    TMPDIR=/app/runtime \
+    OWLAND_ADDR=:18947 \
+    OWLAND_DB_PATH=/app/runtime/owland.db \
+    OWLAND_DATA_DIR=/app/data \
+    OWLAND_WEB_DIR=/app/dist \
+    OWLAND_COOKIE_SECURE=false
+
+WORKDIR /app
+COPY owland-server /app/owland-server
+COPY dist /app/dist
+COPY data /app/data
+
+EXPOSE 18947
+ENTRYPOINT ["/app/owland-server"]

@@ -10,6 +10,7 @@ import (
 	"strings"
 	"syscall"
 	"time"
+	_ "time/tzdata"
 
 	"owland/server/internal/auth"
 	"owland/server/internal/catalog"
