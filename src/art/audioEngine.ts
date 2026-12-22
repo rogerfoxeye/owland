@@ -2222,8 +2222,9 @@ export class AudioEngine implements IAudioEngine {
     }
   }
 
+  /** 仅允许终局（`ko` / 超时判定）播放获胜机甲嘲讽语音；战中播报已全面停用 */
   public speakBattleEvent(event: BattleVoiceEvent, options?: BattleVoiceOptions): void {
-    if (this.muted) return;
+    if (this.muted || event !== 'ko') return;
     this.battleVoice.speak(event, options);
   }
 

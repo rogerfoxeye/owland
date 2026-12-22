@@ -2546,6 +2546,7 @@ interface AfterimageSlot {
 
 interface ShockwaveSlot {
   active: boolean;
+  realTime: boolean;
   age: number;
   duration: number;
   maxRadius: number;
@@ -2613,6 +2614,7 @@ function mergeSimpleGeometries(geos: THREE.BufferGeometry[]): THREE.BufferGeomet
 
 interface CrescentRibbonSlot {
   active: boolean;
+  realTime: boolean;
   delay: number;
   age: number;
   duration: number;
@@ -2813,6 +2815,7 @@ class CrescentRibbonPool {
 
       this.slots.push({
         active: false,
+        realTime: false,
         delay: 0,
         age: 0,
         duration: 0.30,
@@ -2872,11 +2875,13 @@ class CrescentRibbonPool {
     arcOffset?: number;
     camber?: number;
     delay?: number;
+    realTime?: boolean;
   }): void {
     const s = this.slots[this.cursor];
     this.cursor = (this.cursor + 1) % this.slots.length;
 
     s.active = true;
+    s.realTime = params.realTime ?? false;
     s.delay = params.delay ?? 0;
     s.age = 0;
     s.duration = Math.max(0.10, params.duration ?? 0.30);
@@ -2913,12 +2918,19 @@ class CrescentRibbonPool {
     (s.coreMat.uniforms.uColor.value as THREE.Color).setHex(params.colorHex);
   }
 
-  public update(dt: number, elapsedTime: number): void {
+  public update(
+    dt: number,
+    elapsedTime: number,
+    realDt = dt,
+    realElapsedTime = elapsedTime,
+  ): void {
     for (let i = 0; i < this.slots.length; i++) {
       const s = this.slots[i];
       if (!s.active) continue;
+      const stepDt = s.realTime ? realDt : dt;
+      const timeVal = s.realTime ? realElapsedTime : elapsedTime;
       if (s.delay > 0) {
-        s.delay -= dt;
+        s.delay -= stepDt;
         if (s.delay <= 0) {
           s.delay = 0;
           s.group.visible = true;
@@ -2926,9 +2938,10 @@ class CrescentRibbonPool {
           continue;
         }
       }
-      s.age += dt;
+      s.age += stepDt;
       if (s.age >= s.duration) {
         s.active = false;
+        s.realTime = false;
         s.group.visible = false;
         continue;
       }
@@ -2936,16 +2949,17 @@ class CrescentRibbonPool {
       const spin = s.baseSpin + s.spinSpeed * s.age;
       s.inkMat.uniforms.uProgress.value = t;
       s.inkMat.uniforms.uSpinAngle.value = spin;
-      s.inkMat.uniforms.uTime.value = elapsedTime;
+      s.inkMat.uniforms.uTime.value = timeVal;
       s.coreMat.uniforms.uProgress.value = t;
       s.coreMat.uniforms.uSpinAngle.value = spin;
-      s.coreMat.uniforms.uTime.value = elapsedTime;
+      s.coreMat.uniforms.uTime.value = timeVal;
     }
   }
 
   public clear(): void {
     for (let i = 0; i < this.slots.length; i++) {
       this.slots[i].active = false;
+      this.slots[i].realTime = false;
       this.slots[i].delay = 0;
       this.slots[i].group.visible = false;
     }
@@ -3748,6 +3762,7 @@ class BarrierGeoPool {
 
 interface CraterSpikeSlot {
   active: boolean;
+  realTime: boolean;
   delay: number;
   age: number;
   duration: number;
@@ -3900,6 +3915,7 @@ class CraterSpikePool {
       this.mesh.setMatrixAt(i, this.tmpMat);
       this.slots.push({
         active: false,
+        realTime: false,
         delay: 0,
         age: 0,
         duration: 0.95,
@@ -3960,12 +3976,14 @@ class CraterSpikePool {
     colorHex: number;
     duration?: number;
     delay?: number;
+    realTime?: boolean;
   }): void {
     const s = this.slots[this.cursor];
     this.cursor = (this.cursor + 1) % this.slots.length;
 
     const c = Math.max(0, Math.min(0xffffff, params.colorHex));
     s.active = true;
+    s.realTime = params.realTime ?? false;
     s.delay = params.delay ?? 0;
     s.age = 0;
     s.duration = Math.max(0.35, params.duration ?? 1.0);
@@ -3981,23 +3999,25 @@ class CraterSpikePool {
     s.seed = Math.random() * 15.0;
   }
 
-  public update(dt: number): void {
+  public update(dt: number, realDt = dt): void {
     let anyDirty = false;
     for (let i = 0; i < this.slots.length; i++) {
       const s = this.slots[i];
       if (!s.active) continue;
       anyDirty = true;
+      const stepDt = s.realTime ? realDt : dt;
 
       if (s.delay > 0) {
-        s.delay -= dt;
+        s.delay -= stepDt;
         this.tmpMat.makeScale(0, 0, 0);
         this.mesh.setMatrixAt(i, this.tmpMat);
         continue;
       }
 
-      s.age += dt;
+      s.age += stepDt;
       if (s.age >= s.duration) {
         s.active = false;
+        s.realTime = false;
         this.heatArray[i] = 0;
         this.tmpMat.makeScale(0, 0, 0);
         this.mesh.setMatrixAt(i, this.tmpMat);
@@ -4055,6 +4075,7 @@ class CraterSpikePool {
     this.tmpMat.makeScale(0, 0, 0);
     for (let i = 0; i < this.slots.length; i++) {
       this.slots[i].active = false;
+      this.slots[i].realTime = false;
       this.slots[i].delay = 0;
       this.heatArray[i] = 0;
       this.mesh.setMatrixAt(i, this.tmpMat);
@@ -4075,6 +4096,7 @@ class CraterSpikePool {
 
 interface DiamondEchoSlot {
   active: boolean;
+  realTime: boolean;
   delay: number;
   age: number;
   duration: number;
@@ -4209,6 +4231,7 @@ class DiamondAfterimagePool {
 
       this.slots.push({
         active: false,
+        realTime: false,
         delay: 0,
         age: 0,
         duration: 0.34,
@@ -4307,11 +4330,13 @@ class DiamondAfterimagePool {
     orbitRadius?: number;
     orbitAngle?: number;
     orbitSpeed?: number;
+    realTime?: boolean;
   }): void {
     const s = this.slots[this.cursor];
     this.cursor = (this.cursor + 1) % this.slots.length;
 
     s.active = true;
+    s.realTime = params.realTime ?? false;
     s.delay = params.delay ?? 0;
     s.age = 0;
     s.duration = Math.max(0.12, params.duration ?? 0.36);
@@ -4347,12 +4372,19 @@ class DiamondAfterimagePool {
     s.crossMat.uniforms.uProgress.value = 0;
   }
 
-  public update(dt: number, elapsedTime: number): void {
+  public update(
+    dt: number,
+    elapsedTime: number,
+    realDt = dt,
+    realElapsedTime = elapsedTime,
+  ): void {
     for (let i = 0; i < this.slots.length; i++) {
       const s = this.slots[i];
       if (!s.active) continue;
+      const stepDt = s.realTime ? realDt : dt;
+      const timeVal = s.realTime ? realElapsedTime : elapsedTime;
       if (s.delay > 0) {
-        s.delay -= dt;
+        s.delay -= stepDt;
         if (s.delay <= 0) {
           s.delay = 0;
           s.group.visible = true;
@@ -4360,15 +4392,16 @@ class DiamondAfterimagePool {
           continue;
         }
       }
-      s.age += dt;
+      s.age += stepDt;
       if (s.age >= s.duration) {
         s.active = false;
+        s.realTime = false;
         s.group.visible = false;
         continue;
       }
       const t = s.age / s.duration;
       if (s.orbiting) {
-        s.orbitAngle += s.orbitSpeed * dt;
+        s.orbitAngle += s.orbitSpeed * stepDt;
         s.group.position.set(
           s.orbitCenterX + Math.sin(s.orbitAngle) * s.orbitRadius,
           s.orbitY,
@@ -4382,7 +4415,7 @@ class DiamondAfterimagePool {
         s.baseScale * (1.0 - t * 0.14),
       );
       s.shellMat.uniforms.uProgress.value = t;
-      s.shellMat.uniforms.uTime.value = elapsedTime;
+      s.shellMat.uniforms.uTime.value = timeVal;
       s.wireMat.opacity = Math.pow(Math.max(0, 1 - t), 1.35) * 0.62;
       s.crossMat.uniforms.uProgress.value = t;
     }
@@ -4391,6 +4424,7 @@ class DiamondAfterimagePool {
   public clear(): void {
     for (let i = 0; i < this.slots.length; i++) {
       this.slots[i].active = false;
+      this.slots[i].realTime = false;
       this.slots[i].delay = 0;
       this.slots[i].group.visible = false;
     }
@@ -4414,6 +4448,7 @@ class DiamondAfterimagePool {
 
 interface RiftLineSlot {
   active: boolean;
+  realTime: boolean;
   delay: number;
   age: number;
   duration: number;
@@ -4564,6 +4599,7 @@ class RiftLinePool {
 
       this.slots.push({
         active: false,
+        realTime: false,
         delay: 0,
         age: 0,
         duration: 0.38,
@@ -4637,11 +4673,13 @@ class RiftLinePool {
     duration?: number;
     delay?: number;
     glintSize?: number;
+    realTime?: boolean;
   }): void {
     const s = this.slots[this.cursor];
     this.cursor = (this.cursor + 1) % this.slots.length;
 
     s.active = true;
+    s.realTime = params.realTime ?? false;
     s.delay = params.delay ?? 0;
     s.age = 0;
     s.duration = Math.max(0.10, params.duration ?? 0.36);
@@ -4671,12 +4709,13 @@ class RiftLinePool {
     }
   }
 
-  public update(dt: number): void {
+  public update(dt: number, realDt = dt): void {
     for (let i = 0; i < this.slots.length; i++) {
       const s = this.slots[i];
       if (!s.active) continue;
+      const stepDt = s.realTime ? realDt : dt;
       if (s.delay > 0) {
-        s.delay -= dt;
+        s.delay -= stepDt;
         if (s.delay <= 0) {
           s.delay = 0;
           s.mesh.visible = true;
@@ -4685,9 +4724,10 @@ class RiftLinePool {
           continue;
         }
       }
-      s.age += dt;
+      s.age += stepDt;
       if (s.age >= s.duration) {
         s.active = false;
+        s.realTime = false;
         s.mesh.visible = false;
         s.glintMesh.visible = false;
         continue;
@@ -4709,6 +4749,7 @@ class RiftLinePool {
   public clear(): void {
     for (let i = 0; i < this.slots.length; i++) {
       this.slots[i].active = false;
+      this.slots[i].realTime = false;
       this.slots[i].delay = 0;
       this.slots[i].mesh.visible = false;
       this.slots[i].glintMesh.visible = false;
@@ -4735,6 +4776,7 @@ const BOLT_MAX_FORKS = 2;
 
 interface LightningBoltSlot {
   active: boolean;
+  realTime: boolean;
   delay: number;
   age: number;
   duration: number;
@@ -4854,6 +4896,7 @@ class LightningBoltPool {
 
       this.slots.push({
         active: false,
+        realTime: false,
         delay: 0,
         age: 0,
         duration: 0.24,
@@ -5000,11 +5043,13 @@ class LightningBoltPool {
     jitter?: number;
     duration?: number;
     delay?: number;
+    realTime?: boolean;
   }): void {
     const s = this.slots[this.cursor];
     this.cursor = (this.cursor + 1) % this.slots.length;
 
     s.active = true;
+    s.realTime = params.realTime ?? false;
     s.delay = params.delay ?? 0;
     s.age = 0;
     s.duration = Math.max(0.10, params.duration ?? 0.24);
@@ -5024,12 +5069,13 @@ class LightningBoltPool {
     s.mesh.visible = s.delay <= 0;
   }
 
-  public update(dt: number): void {
+  public update(dt: number, realDt = dt): void {
     for (let i = 0; i < this.slots.length; i++) {
       const s = this.slots[i];
       if (!s.active) continue;
+      const stepDt = s.realTime ? realDt : dt;
       if (s.delay > 0) {
-        s.delay -= dt;
+        s.delay -= stepDt;
         if (s.delay <= 0) {
           s.delay = 0;
           s.mesh.visible = true;
@@ -5037,13 +5083,14 @@ class LightningBoltPool {
           continue;
         }
       }
-      s.age += dt;
+      s.age += stepDt;
       if (s.age >= s.duration) {
         s.active = false;
+        s.realTime = false;
         s.mesh.visible = false;
         continue;
       }
-      s.strobeTimer += dt;
+      s.strobeTimer += stepDt;
       if (s.strobeTimer >= s.strobePeriod) {
         s.strobeTimer -= s.strobePeriod;
         s.strobeLevel = 0.42 + Math.random() * 0.58;
@@ -5057,6 +5104,7 @@ class LightningBoltPool {
   public clear(): void {
     for (let i = 0; i < this.slots.length; i++) {
       this.slots[i].active = false;
+      this.slots[i].realTime = false;
       this.slots[i].delay = 0;
       this.slots[i].mesh.visible = false;
     }
@@ -5076,6 +5124,7 @@ class LightningBoltPool {
 
 interface SolarHaloSlot {
   active: boolean;
+  realTime: boolean;
   delay: number;
   age: number;
   duration: number;
@@ -5192,6 +5241,7 @@ class SolarHaloPool {
 
       this.slots.push({
         active: false,
+        realTime: false,
         delay: 0,
         age: 0,
         duration: 0.95,
@@ -5245,11 +5295,13 @@ class SolarHaloPool {
     showEclipseDisc: boolean;
     duration?: number;
     delay?: number;
+    realTime?: boolean;
   }): void {
     const s = this.slots[this.cursor];
     this.cursor = (this.cursor + 1) % this.slots.length;
 
     s.active = true;
+    s.realTime = params.realTime ?? false;
     s.delay = params.delay ?? 0;
     s.age = 0;
     s.duration = Math.max(0.24, params.duration ?? 0.95);
@@ -5267,12 +5319,13 @@ class SolarHaloPool {
     s.discMat.uniforms.uProgress.value = 0;
   }
 
-  public update(dt: number): void {
+  public update(dt: number, realDt = dt): void {
     for (let i = 0; i < this.slots.length; i++) {
       const s = this.slots[i];
       if (!s.active) continue;
+      const stepDt = s.realTime ? realDt : dt;
       if (s.delay > 0) {
-        s.delay -= dt;
+        s.delay -= stepDt;
         if (s.delay <= 0) {
           s.delay = 0;
           s.group.visible = true;
@@ -5280,9 +5333,10 @@ class SolarHaloPool {
           continue;
         }
       }
-      s.age += dt;
+      s.age += stepDt;
       if (s.age >= s.duration) {
         s.active = false;
+        s.realTime = false;
         s.group.visible = false;
         continue;
       }
@@ -5290,9 +5344,9 @@ class SolarHaloPool {
       const open = Math.min(1.0, t / 0.14);
       const easeOpen = 1.0 - Math.pow(Math.max(0, 1.0 - open), 3.0);
       s.group.scale.setScalar(s.baseScale * (0.28 + easeOpen * 0.72 + t * 0.08));
-      s.outerRing.rotation.z += dt * 0.92;
-      s.ticksMesh.rotation.z += dt * 0.92;
-      s.innerRing.rotation.z -= dt * 1.48;
+      s.outerRing.rotation.z += stepDt * 0.92;
+      s.ticksMesh.rotation.z += stepDt * 0.92;
+      s.innerRing.rotation.z -= stepDt * 1.48;
       s.ringMat.uniforms.uProgress.value = t;
       s.discMat.uniforms.uProgress.value = t;
     }
@@ -5301,6 +5355,7 @@ class SolarHaloPool {
   public clear(): void {
     for (let i = 0; i < this.slots.length; i++) {
       this.slots[i].active = false;
+      this.slots[i].realTime = false;
       this.slots[i].delay = 0;
       this.slots[i].group.visible = false;
     }
@@ -5405,6 +5460,7 @@ export class VfxManager implements IVfxManager {
   private lightCursor = 0;
 
   private elapsedTime = 0;
+  private backdropTime = 0;
   private readonly sharedGeos: THREE.BufferGeometry[] = [];
   private readonly sharedMats: THREE.Material[] = [];
 
@@ -5597,6 +5653,7 @@ export class VfxManager implements IVfxManager {
       this.shockMesh.setMatrixAt(i, this.tmpMat);
       this.shockSlots.push({
         active: false,
+        realTime: false,
         age: 0,
         duration: 0.36,
         maxRadius: 6,
@@ -6561,12 +6618,14 @@ export class VfxManager implements IVfxManager {
     maxRadius = 6.0,
     duration = 0.36,
     tiltNormal?: ReadonlyVec3,
+    realTime = false,
   ): void {
     const s = this.shockSlots[this.shockCursor];
     this.shockCursor = (this.shockCursor + 1) % SHOCKWAVE_CAPACITY;
 
     this.tmpColor.setHex(colorHex);
     s.active = true;
+    s.realTime = realTime;
     s.age = 0;
     s.duration = Math.max(0.08, duration);
     s.maxRadius = maxRadius;
@@ -6681,6 +6740,250 @@ export class VfxManager implements IVfxManager {
     this.spawnHitSparks({ x: pos.x, y: pos.y, z: pos.z }, { x: 0, y: 1, z: 0 }, 0xff9224, 7, 0.65);
     this.spawnFloorScorch({ x: pos.x, y: 0, z: pos.z }, 'crater', colorHex, 2.9, Math.random() * Math.PI * 2);
     this.triggerDynamicLight(pos.x, pos.y, pos.z, colorHex, 3.0, 0.18);
+  }
+
+  /**
+   * v7.3 必杀定格阶段（ULTIMATE_FREEZE）分机体巨大背景主视觉图腾（直接复用既有 6 大对象池，零新增几何/材质）：
+   * 全部使用 realTime=true，确保 slowMoScale=0.08 定格期间仍按真实演出时钟完整展开与收束。
+   */
+  public spawnUltChargeBackdrop(
+    pos: ReadonlyVec3,
+    yaw: number,
+    mechaId: MechaId,
+    accentHex: number,
+    durationSec = 1.75,
+  ): void {
+    const dur = Math.max(1.5, Math.min(2.0, durationSec));
+    const fx = Math.sin(yaw);
+    const fz = Math.cos(yaw);
+    const rx = fz;
+    const rz = -fx;
+    const chestY = pos.y + 2.15;
+    const backX = pos.x - fx * 1.7;
+    const backZ = pos.z - fz * 1.7;
+
+    switch (mechaId) {
+      case 'valkyrie': {
+        this.tmpVfxDir.set(fx, 0, fz);
+        this.solarHaloPool.spawn({
+          px: backX,
+          py: pos.y + 2.85,
+          pz: backZ,
+          quat: this.computeForwardQuat(this.tmpVfxDir),
+          radius: 2.55,
+          colorHex: accentHex || 0xb44cff,
+          showEclipseDisc: false,
+          duration: dur,
+          realTime: true,
+        });
+        this.solarHaloPool.spawn({
+          px: pos.x - fx * 1.95,
+          py: pos.y + 2.85,
+          pz: pos.z - fz * 1.95,
+          quat: this.computeForwardQuat(this.tmpVfxDir, 0.35),
+          radius: 1.7,
+          colorHex: 0x38bdf8,
+          showEclipseDisc: false,
+          duration: dur * 0.94,
+          delay: 0.06,
+          realTime: true,
+        });
+        const wingArcs: readonly [number, number, number, number, number, number, number][] = [
+          [-0.95, 0.35, 1.35, -2.85, 1.55, 1.85, 0x38bdf8],
+          [0.95, 0.35, 1.35, 2.85, 1.55, 1.85, 0x38bdf8],
+          [-0.65, 1.15, 1.55, -2.35, -0.35, 1.75, 0xb44cff],
+          [0.65, 1.15, 1.55, 2.35, -0.35, 1.75, 0xb44cff],
+          [-1.35, 1.65, 1.65, 1.35, 1.85, 1.72, 0x38bdf8],
+          [-1.95, 0.05, 1.58, 1.95, 0.45, 1.68, 0xb44cff],
+        ];
+        for (let i = 0; i < wingArcs.length; i++) {
+          const [sr, syOff, sb, er, eyOff, eb, arcColor] = wingArcs[i];
+          this.lightningPool.spawn({
+            sx: pos.x - fx * sb + rx * sr,
+            sy: chestY + syOff,
+            sz: pos.z - fz * sb + rz * sr,
+            ex: pos.x - fx * eb + rx * er,
+            ey: chestY + eyOff,
+            ez: pos.z - fz * eb + rz * er,
+            colorHex: arcColor,
+            segments: 8,
+            forkCount: 2,
+            width: 0.13,
+            jitter: 0.42,
+            duration: dur * 0.95,
+            delay: i * 0.03,
+            realTime: true,
+          });
+        }
+        break;
+      }
+
+      case 'ronin': {
+        this.tmpVfxDir.set(fx, 0, fz);
+        this.solarHaloPool.spawn({
+          px: pos.x - fx * 1.85,
+          py: pos.y + 3.0,
+          pz: pos.z - fz * 1.85,
+          quat: this.computeForwardQuat(this.tmpVfxDir),
+          radius: 2.6,
+          colorHex: 0xff981a,
+          showEclipseDisc: true,
+          duration: dur,
+          realTime: true,
+        });
+        const verticalEclipseQuat = this.computeForwardQuat(this.tmpVfxDir, 0, Math.PI * 0.5);
+        this.crescentPool.spawn({
+          px: pos.x - fx * 1.45,
+          py: pos.y + 2.95,
+          pz: pos.z - fz * 1.45,
+          quat: verticalEclipseQuat,
+          radius: 2.75,
+          width: 0.68,
+          arcSweepRad: THREE.MathUtils.degToRad(245),
+          colorHex: 0xff981a,
+          duration: dur * 0.96,
+          baseSpin: 0.28,
+          spinSpeed: 1.5,
+          realTime: true,
+        });
+        this.crescentPool.spawn({
+          px: pos.x - fx * 1.6,
+          py: pos.y + 3.0,
+          pz: pos.z - fz * 1.6,
+          quat: verticalEclipseQuat,
+          radius: 2.15,
+          width: 0.48,
+          arcSweepRad: THREE.MathUtils.degToRad(195),
+          colorHex: accentHex || 0xff981a,
+          duration: dur * 0.9,
+          baseSpin: -2.1,
+          spinSpeed: -1.9,
+          delay: 0.06,
+          realTime: true,
+        });
+        break;
+      }
+
+      case 'titan': {
+        this.tmpVfxDir.set(0, 1, 0);
+        this.solarHaloPool.spawn({
+          px: pos.x - fx * 0.65,
+          py: 0.16,
+          pz: pos.z - fz * 0.65,
+          quat: this.computeForwardQuat(this.tmpVfxDir),
+          radius: 3.4,
+          colorHex: 0xff3b30,
+          showEclipseDisc: false,
+          duration: dur,
+          realTime: true,
+        });
+        const spikeCount = 9;
+        for (let i = 0; i < spikeCount; i++) {
+          const frac = i / (spikeCount - 1) - 0.5;
+          const ang = yaw + Math.PI + frac * THREE.MathUtils.degToRad(230);
+          const dist = 2.25 + (i % 2) * 0.52;
+          const centerBias = 1.0 - Math.abs(frac) * 0.55;
+          this.craterSpikePool.spawn({
+            px: pos.x + Math.sin(ang) * dist,
+            pz: pos.z + Math.cos(ang) * dist,
+            radiusXZ: 0.52 + centerBias * 0.24,
+            height: 1.55 + centerBias * 1.35,
+            tiltAngle: 0.26 + (i % 3) * 0.08,
+            yaw: ang,
+            colorHex: 0xff3b30,
+            duration: dur,
+            delay: Math.abs(frac) * 0.14,
+            realTime: true,
+          });
+        }
+        this.spawnShockwave(
+          { x: pos.x - fx * 0.55, y: 0.18, z: pos.z - fz * 0.55 },
+          0xff3b30,
+          7.6,
+          0.36,
+          undefined,
+          true,
+        );
+        break;
+      }
+
+      case 'phantom': {
+        const echoColor = accentHex || 0x00e5ff;
+        for (let i = 0; i < 5; i++) {
+          this.diamondEchoPool.spawn({
+            px: pos.x,
+            py: Math.max(0, pos.y),
+            pz: pos.z,
+            yaw,
+            colorHex: echoColor,
+            scale: 0.98,
+            duration: dur,
+            delay: i * 0.03,
+            orbitCenterX: pos.x,
+            orbitCenterZ: pos.z,
+            orbitRadius: 2.35,
+            orbitAngle: yaw + Math.PI + (i / 5) * Math.PI * 2,
+            orbitSpeed: 1.55,
+            realTime: true,
+          });
+        }
+        this.tmpVfxDir.set(rx, 0, rz).normalize();
+        this.riftLinePool.spawn({
+          px: backX,
+          py: chestY + 0.15,
+          pz: backZ,
+          quat: this.computeNeedleQuat(this.tmpVfxDir, 0.68),
+          length: 6.8,
+          aspect: 34,
+          colorHex: echoColor,
+          glintSize: 0.6,
+          duration: dur,
+          realTime: true,
+        });
+        this.riftLinePool.spawn({
+          px: backX,
+          py: chestY + 0.15,
+          pz: backZ,
+          quat: this.computeNeedleQuat(this.tmpVfxDir, -0.68),
+          length: 6.8,
+          aspect: 34,
+          colorHex: echoColor,
+          glintSize: 0.6,
+          duration: dur,
+          delay: 0.03,
+          realTime: true,
+        });
+        this.riftLinePool.spawn({
+          px: pos.x - fx * 1.85,
+          py: chestY + 0.42,
+          pz: pos.z - fz * 1.85,
+          quat: this.computeNeedleQuat(this.tmpVfxDir, 0),
+          length: 7.4,
+          aspect: 42,
+          colorHex: 0x7ef9ff,
+          duration: dur * 0.92,
+          delay: 0.06,
+          realTime: true,
+        });
+        break;
+      }
+
+      default: {
+        this.tmpVfxDir.set(fx, 0, fz);
+        this.solarHaloPool.spawn({
+          px: backX,
+          py: chestY + 0.15,
+          pz: backZ,
+          quat: this.computeForwardQuat(this.tmpVfxDir),
+          radius: 2.95,
+          colorHex: accentHex,
+          showEclipseDisc: false,
+          duration: dur,
+          realTime: true,
+        });
+        break;
+      }
+    }
   }
 
   /** v4.3 雷电将军级深黑虚空芯 + 紫/金电弧锯齿裂边空间斜斩裂隙 */
@@ -7625,9 +7928,11 @@ export class VfxManager implements IVfxManager {
     }
   }
 
-  public update(scaledDt: number): void {
+  public update(scaledDt: number, backdropDt?: number): void {
     const dt = Math.min(Math.max(scaledDt, 0), 0.1);
+    const uiDt = Math.min(Math.max(backdropDt ?? scaledDt, 0), 0.1);
     this.elapsedTime += dt;
+    this.backdropTime += uiDt;
 
     // 1. 拳风撕裂弧带
     for (const trail of this.slashTrails.values()) {
@@ -7641,15 +7946,15 @@ export class VfxManager implements IVfxManager {
     this.riftSlashPool.update(dt, this.elapsedTime);
     this.floorScorchPool.update(dt);
 
-    // 2B. v5.5 八大结构化 3D 几何特效池 (H1-H8)
-    this.crescentPool.update(dt, this.elapsedTime);
+    // 2B. v5.5 八大结构化 3D 几何特效池 (H1-H8; 支持必杀定格 realTime 演出时钟)
+    this.crescentPool.update(dt, this.elapsedTime, uiDt, this.backdropTime);
     this.shockConePool.update(dt, this.elapsedTime);
     this.barrierPool.update(dt, this.elapsedTime);
-    this.craterSpikePool.update(dt);
-    this.diamondEchoPool.update(dt, this.elapsedTime);
-    this.riftLinePool.update(dt);
-    this.lightningPool.update(dt);
-    this.solarHaloPool.update(dt);
+    this.craterSpikePool.update(dt, uiDt);
+    this.diamondEchoPool.update(dt, this.elapsedTime, uiDt, this.backdropTime);
+    this.riftLinePool.update(dt, uiDt);
+    this.lightningPool.update(dt, uiDt);
+    this.solarHaloPool.update(dt, uiDt);
 
     // 3. 橘金热熔火星雨 + 晶体碎片 + 爆炸核
     this.sparkPool.update(dt);
@@ -7696,9 +8001,10 @@ export class VfxManager implements IVfxManager {
       const s = this.shockSlots[i];
       if (!s.active) continue;
       shockDirty = true;
-      s.age += dt;
+      s.age += s.realTime ? uiDt : dt;
       if (s.age >= s.duration) {
         s.active = false;
+        s.realTime = false;
         this.shockAlpha[i] = 0;
         this.tmpMat.makeScale(0, 0, 0);
         this.shockMesh.setMatrixAt(i, this.tmpMat);
@@ -7772,6 +8078,7 @@ export class VfxManager implements IVfxManager {
   }
 
   public reset(): void {
+    this.backdropTime = 0;
     for (const trail of this.slashTrails.values()) {
       trail.clear();
     }
@@ -7819,6 +8126,7 @@ export class VfxManager implements IVfxManager {
 
     for (let i = 0; i < SHOCKWAVE_CAPACITY; i++) {
       this.shockSlots[i].active = false;
+      this.shockSlots[i].realTime = false;
       this.shockAlpha[i] = 0;
       this.shockMesh.setMatrixAt(i, this.tmpMat);
     }

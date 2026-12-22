@@ -8,7 +8,7 @@
  *                 绝不让珍珠白机甲或湿润停机坪发白糊光晕，仅让拳锋火花/蓄力重拳/远景霓虹泛出刀锋级紧致辉光
  *              -> OutputPass (ACESFilmic + sRGB)
  *              -> 聚光暗角 (常规 0.22 / 大招舞台压暗 0.62 + 38% 背景去饱和 & 高饱和电弧 chroma > 0.42 豁免)
- *                 + 极重事件微色散 + 剧场版暗墨一文字 Impact Frame Pass (68ms / 0.82 混色 / >=70% 暗墨底 / 3.0s 冷却 / 单局<=3次)
+ *                 + 极重事件微色散 + 剧场版暗墨一文字 Impact Frame Pass (68ms / 0.82 混色 / >=70% 暗墨底 / 1.6s 冷却 / 单局<=10次)
  * - GLSL 严守 max(..., 0.0001)、d*d 与 atan 零向量防 NaN 规范。
  */
 
@@ -34,8 +34,8 @@ const IMPACT_MODE_MAP: Record<ImpactFrameStyle, number> = {
   custom_accent: 5,
 };
 
-const IMPACT_COOLDOWN_SEC = 3.0;
-const IMPACT_MAX_PER_MATCH = 3;
+const IMPACT_COOLDOWN_SEC = 1.6;
+const IMPACT_MAX_PER_MATCH = 10;
 
 const VignetteChromaticShader = {
   uniforms: {
@@ -151,19 +151,19 @@ const VignetteChromaticShader = {
         col += vec3(0.032, 0.006, 0.010) * vig * uOverdriveTint;
       }
 
-      // v4.3 大招舞台去饱和 (38%) + 轻压暗：严格保护高饱和电弧区 (chroma > 0.42 豁免去饱和)，让紫电/炽金炸亮！
+      // v5.6 大招舞台去饱和 (50%) + 深化压暗 (34%)：严格保护高饱和电弧区 (chroma > 0.40 豁免去饱和)，让主题能量色炸亮！
       if (uUltDim > 0.005) {
         float cMax = max(col.r, max(col.g, col.b));
         float cMin = min(col.r, min(col.g, col.b));
         float chroma = cMax - cMin;
-        float arcExempt = smoothstep(0.28, 0.42, chroma);
+        float arcExempt = smoothstep(0.24, 0.40, chroma);
         float affect = uUltDim * (1.0 - arcExempt);
 
         float stageLuma = dot(col, vec3(0.2126, 0.7152, 0.0722));
-        col = mix(col, vec3(stageLuma), 0.38 * affect);
-        col *= (1.0 - 0.22 * affect);
-        // 聚光外圈极克制大招主题色微晕
-        col += uUltAccent * (vig * 0.032 * uUltDim);
+        col = mix(col, vec3(stageLuma), 0.50 * affect);
+        col *= (1.0 - 0.34 * affect);
+        // 聚光外圈大招主题色冷光氛围晕
+        col += uUltAccent * (vig * 0.055 * uUltDim);
       }
 
       // 剧场版 4 帧（默认 68ms）暗墨一文字电影冲击帧 (Impact Frame Pass)
@@ -420,8 +420,8 @@ export class RenderPipeline implements IRenderPipeline {
 
   /**
    * 触发 4 帧（默认 68ms）剧场版暗墨一文字冲击帧：
-   * - 硬冷却 >= 3.0s（仅 'crimson_flash' KO 允许穿透冷却）
-   * - 单局至多触发 3 次（reset() 局间清零）
+   * - 硬冷却 >= 1.6s（仅 'crimson_flash' KO 允许穿透冷却）
+   * - 单局常规上限 10 次（'crimson_flash' KO 豁免上限，确保终局必现冲击帧；reset() 局间清零）
    * - v5.0 支持 style = 'custom_accent' + override 写入任意主题色与一文字倾角
    */
   public triggerImpactFrame(
@@ -436,7 +436,7 @@ export class RenderPipeline implements IRenderPipeline {
     }
 
     const isKoOverride = style === 'crimson_flash';
-    if (this.impactCountThisMatch >= IMPACT_MAX_PER_MATCH) {
+    if (!isKoOverride && this.impactCountThisMatch >= IMPACT_MAX_PER_MATCH) {
       return;
     }
     if (!isKoOverride && this.impactCooldownRemaining > 0) {
@@ -551,7 +551,7 @@ export class RenderPipeline implements IRenderPipeline {
     vu.uOverdriveTint.value = this.overdriveBlend;
     vu.uUltDim.value = this.ultDimBlend;
     (vu.uUltAccent.value as THREE.Color).copy(this.ultAccentColor);
-    vu.uVignetteStrength.value = THREE.MathUtils.lerp(baseVignette, 0.62, this.ultDimBlend);
+    vu.uVignetteStrength.value = THREE.MathUtils.lerp(baseVignette, 0.72, this.ultDimBlend);
     vu.uImpactMode.value = impactMode;
     vu.uImpactAmount.value = impactAmount;
     vu.uImpactPhase.value = impactPhase;

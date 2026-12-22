@@ -86,6 +86,156 @@ function getDefaultThemeCss(): MechaThemeCss {
 const SPEED_STEPS: readonly PlaybackSpeed[] = [0.5, 1.0, 1.5];
 const BAR_IDLE_FADE_MS = 4000;
 const DRAWER_AUTO_COLLAPSE_MS = 5000;
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+function createSvgEl<K extends keyof SVGElementTagNameMap>(
+  tag: K,
+  attrs?: Readonly<Record<string, string>>,
+): SVGElementTagNameMap[K] {
+  const el = document.createElementNS(SVG_NS, tag);
+  if (attrs) {
+    for (const [k, v] of Object.entries(attrs)) {
+      el.setAttribute(k, v);
+    }
+  }
+  return el;
+}
+
+function createMechaEmblemSvg(mechaId: string): SVGSVGElement {
+  const svg = createSvgEl('svg', {
+    viewBox: '0 0 48 48',
+    class: 'ult-cutin-emblem-svg',
+    'data-mecha': mechaId,
+    'aria-hidden': 'true',
+  });
+  switch (mechaId) {
+    case 'ronin': {
+      // 新月刀芒徽记
+      svg.append(
+        createSvgEl('path', {
+          d: 'M29 6 A17 17 0 1 0 38 35 A13 13 0 1 1 29 6 Z',
+          fill: 'currentColor',
+          opacity: '0.92',
+        }),
+        createSvgEl('polygon', {
+          points: '7,38 41,8 43,10 11,40',
+          fill: '#ffffff',
+        }),
+        createSvgEl('polygon', {
+          points: '14,39 39,17 40,18 16,40',
+          fill: 'currentColor',
+          opacity: '0.75',
+        }),
+      );
+      break;
+    }
+    case 'titan': {
+      // 重甲六角堆芯与双锤纹章
+      svg.append(
+        createSvgEl('polygon', {
+          points: '24,4 42,14 42,34 24,44 6,34 6,14',
+          fill: 'none',
+          stroke: 'currentColor',
+          'stroke-width': '3',
+        }),
+        createSvgEl('polygon', {
+          points: '24,11 35,17.5 35,30.5 24,37 13,30.5 13,17.5',
+          fill: 'currentColor',
+          opacity: '0.28',
+        }),
+        createSvgEl('polygon', {
+          points: '24,14 31,24 24,34 17,24',
+          fill: '#ffffff',
+        }),
+        createSvgEl('path', {
+          d: 'M10 18 L16 24 L10 30 M38 18 L32 24 L38 30',
+          fill: 'none',
+          stroke: '#ffffff',
+          'stroke-width': '2.4',
+          'stroke-linecap': 'square',
+        }),
+      );
+      break;
+    }
+    case 'phantom': {
+      // 双刃 X 字断界电闪菱纹
+      svg.append(
+        createSvgEl('polygon', {
+          points: '24,3 31,24 24,45 17,24',
+          fill: 'none',
+          stroke: 'currentColor',
+          'stroke-width': '2.2',
+        }),
+        createSvgEl('polygon', {
+          points: '6,10 12,10 42,38 36,38',
+          fill: '#ffffff',
+        }),
+        createSvgEl('polygon', {
+          points: '42,10 36,10 6,38 12,38',
+          fill: 'currentColor',
+          opacity: '0.94',
+        }),
+        createSvgEl('circle', {
+          cx: '24',
+          cy: '24',
+          r: '3.2',
+          fill: '#ffffff',
+        }),
+      );
+      break;
+    }
+    default: {
+      // 女武神：炽天使展翼四角圣星
+      svg.append(
+        createSvgEl('path', {
+          d: 'M24 24 L4 13 L9 22 L17 25 Z M24 24 L44 13 L39 22 L31 25 Z',
+          fill: 'currentColor',
+          opacity: '0.92',
+        }),
+        createSvgEl('path', {
+          d: 'M24 26 L7 30 L14 34 L20 30 Z M24 26 L41 30 L34 34 L28 30 Z',
+          fill: 'currentColor',
+          opacity: '0.68',
+        }),
+        createSvgEl('polygon', {
+          points: '24,4 28.5,19.5 44,24 28.5,28.5 24,44 19.5,28.5 4,24 19.5,19.5',
+          fill: '#ffffff',
+        }),
+      );
+      break;
+    }
+  }
+  return svg;
+}
+
+function createSpeedLinesSvg(className: string, isTop: boolean): SVGSVGElement {
+  const svg = createSvgEl('svg', {
+    viewBox: '0 0 680 88',
+    preserveAspectRatio: 'none',
+    class: className,
+    'aria-hidden': 'true',
+  });
+  const streaks: ReadonlyArray<{ d: string; fill: string; opacity: string }> = isTop
+    ? [
+        { d: 'M0,18 L680,18 L664,25 L0,25 Z', fill: 'currentColor', opacity: '0.88' },
+        { d: 'M120,8 L680,8 L672,12 L106,12 Z', fill: '#ffffff', opacity: '0.78' },
+        { d: 'M30,30 L520,30 L508,33 L20,33 Z', fill: 'currentColor', opacity: '0.45' },
+        { d: 'M360,2 L680,2 L676,4.5 L352,4.5 Z', fill: '#ffffff', opacity: '0.52' },
+      ]
+    : [
+        { d: 'M0,14 L680,14 L668,74 L0,74 Z', fill: 'rgba(4,6,12,0.82)', opacity: '1' },
+        { d: 'M0,20 L540,20 L526,23 L0,23 Z', fill: 'currentColor', opacity: '0.32' },
+        { d: 'M90,34 L680,34 L670,38 L78,38 Z', fill: '#ffffff', opacity: '0.16' },
+        { d: 'M20,56 L620,56 L610,60 L12,60 Z', fill: 'currentColor', opacity: '0.28' },
+        { d: 'M240,66 L680,66 L674,69 L232,69 Z', fill: '#ffffff', opacity: '0.22' },
+        { d: 'M-10,74 L680,74 L676,80 L-10,80 Z', fill: 'currentColor', opacity: '0.92' },
+        { d: 'M18,7 L680,7 L674,11 L12,11 Z', fill: '#ffffff', opacity: '0.88' },
+      ];
+  for (const s of streaks) {
+    svg.appendChild(createSvgEl('path', { d: s.d, fill: s.fill, opacity: s.opacity }));
+  }
+  return svg;
+}
 
 function isCompactViewport(): boolean {
   if (typeof window === 'undefined') return false;
@@ -110,14 +260,18 @@ export class HudOverlay {
   private readonly clockDigits: HTMLElement;
   private readonly clockStatus: HTMLElement;
 
-  // 战况横幅与大招下黑边四字招式角标 DOM
+  // 战况横幅与鸣潮 / 原神级大招 Cut-In 斜斩速度线横幅 DOM（100% 离线 inline SVG + CSS，零 innerHTML）
   private readonly bannerWrap: HTMLElement;
   private readonly bannerEl: HTMLElement;
   private readonly bannerTitle: HTMLElement;
   private readonly bannerSub: HTMLElement;
+  private readonly ultCutinFlash: HTMLElement;
+  private readonly ultCutinTopRail: HTMLElement;
   private readonly ultMoveStamp: HTMLElement;
+  private readonly ultCutinTag: HTMLElement;
   private readonly ultMoveTitle: HTMLElement;
   private readonly ultMoveSub: HTMLElement;
+  private readonly ultEmblemSvgs = new Map<string, SVGSVGElement>();
   private lastBannerId = -1;
 
   // 标题叠层 DOM
@@ -262,21 +416,52 @@ export class HudOverlay {
     this.bannerEl.append(this.bannerTitle, this.bannerSub);
     this.bannerWrap.appendChild(this.bannerEl);
 
-    // 2b. v4.3 雷电大招蓄力下黑边四字招式角标（绝不遮挡中央机甲脸部与拳锋）
+    // 2b. v5.6 鸣潮 / 原神级大招 Cut-In 斜斩叠层（边缘闪光 + 顶边速度线 + 下三分之一斜斩徽记条，绝不遮挡画面中央机甲！）
+    this.ultCutinFlash = document.createElement('div');
+    this.ultCutinFlash.className = 'ult-cutin-flash';
+
+    this.ultCutinTopRail = document.createElement('div');
+    this.ultCutinTopRail.className = 'ult-cutin-top-rail';
+    this.ultCutinTopRail.appendChild(createSpeedLinesSvg('ult-cutin-top-svg', true));
+
     this.ultMoveStamp = document.createElement('div');
     this.ultMoveStamp.className = 'ult-move-stamp';
-    const ultMoveAccentBar = document.createElement('div');
-    ultMoveAccentBar.className = 'ult-move-accent';
+
+    const cutinBgSvg = createSpeedLinesSvg('ult-cutin-bg-svg', false);
+    const cutinLaserTop = document.createElement('div');
+    cutinLaserTop.className = 'ult-cutin-laser top';
+    const cutinLaserBot = document.createElement('div');
+    cutinLaserBot.className = 'ult-cutin-laser bot';
+
+    const cutinEmblemBadge = document.createElement('div');
+    cutinEmblemBadge.className = 'ult-cutin-emblem';
+    for (const id of ['valkyrie', 'ronin', 'titan', 'phantom']) {
+      const emblem = createMechaEmblemSvg(id);
+      emblem.style.display = id === 'valkyrie' ? 'block' : 'none';
+      this.ultEmblemSvgs.set(id, emblem);
+      cutinEmblemBadge.appendChild(emblem);
+    }
+
     const ultMoveTextGroup = document.createElement('div');
     ultMoveTextGroup.className = 'ult-move-text-group';
+    this.ultCutinTag = document.createElement('div');
+    this.ultCutinTag.className = 'ult-cutin-tag';
     this.ultMoveTitle = document.createElement('div');
     this.ultMoveTitle.className = 'ult-move-title';
     this.ultMoveSub = document.createElement('div');
     this.ultMoveSub.className = 'ult-move-sub';
-    ultMoveTextGroup.append(this.ultMoveTitle, this.ultMoveSub);
+    ultMoveTextGroup.append(this.ultCutinTag, this.ultMoveTitle, this.ultMoveSub);
+
     const ultMoveAccentBarRight = document.createElement('div');
     ultMoveAccentBarRight.className = 'ult-move-accent right';
-    this.ultMoveStamp.append(ultMoveAccentBar, ultMoveTextGroup, ultMoveAccentBarRight);
+    this.ultMoveStamp.append(
+      cutinBgSvg,
+      cutinLaserTop,
+      cutinLaserBot,
+      cutinEmblemBadge,
+      ultMoveTextGroup,
+      ultMoveAccentBarRight,
+    );
 
     // 3. 开场标题叠层（极净赛博楼顶电影风）
     this.titleOverlay = document.createElement('div');
@@ -572,7 +757,14 @@ export class HudOverlay {
     resActions.append(this.rematchBtn, rematchBarWrap);
     this.resultPanel.append(resHeader, statsTable, resActions);
 
-    this.root.append(this.hudTop, this.bannerWrap, this.ultMoveStamp, barWrap);
+    this.root.append(
+      this.hudTop,
+      this.bannerWrap,
+      this.ultCutinFlash,
+      this.ultCutinTopRail,
+      this.ultMoveStamp,
+      barWrap,
+    );
     this.host.append(
       this.letterboxTop,
       this.letterboxBottom,
@@ -1119,7 +1311,9 @@ export class HudOverlay {
     this.cornerDock.classList.remove('ult-charge', 'cinema-fade');
     this.letterboxTop.classList.remove('ult-charge', 'ult-retract');
     this.letterboxBottom.classList.remove('ult-charge', 'ult-retract');
-    this.ultMoveStamp.classList.remove('visible');
+    this.ultCutinFlash.classList.remove('visible', 'p1', 'p2');
+    this.ultCutinTopRail.classList.remove('visible', 'p1', 'p2');
+    this.ultMoveStamp.classList.remove('visible', 'p1', 'p2');
     this.bannerWrap.classList.remove('suppress-ult');
 
     this.resetUnitDamageFx(this.p1Dom, 0);
@@ -1162,24 +1356,44 @@ export class HudOverlay {
       '';
     const subName =
       (casterUnit.ultMoveSubName ?? '').trim() || casterDef?.ultMoveSubName || '';
+    const codename = casterDef?.codename || casterUnit.displayName || '';
+    const tagText = codename ? `${codename} // 终极必杀` : '终极必杀';
     const key = `${casterSlot}:${casterId}:${moveName}:${theme.accent}`;
     if (key === this.lastUltMoveKey && this.ultMoveStamp.classList.contains('visible')) {
       return;
     }
     this.lastUltMoveKey = key;
-    this.ultMoveStamp.classList.toggle('p1', casterSlot === 'p1');
-    this.ultMoveStamp.classList.toggle('p2', casterSlot === 'p2');
-    this.ultMoveStamp.style.setProperty('--unit-primary', theme.primary);
-    this.ultMoveStamp.style.setProperty('--unit-accent', theme.accent);
-    this.ultMoveStamp.style.setProperty('--unit-accent-soft', theme.accentSoft);
-    this.ultMoveStamp.style.setProperty('--unit-accent-rgb', theme.accentRgb);
-    this.ultMoveStamp.style.setProperty('--unit-glow', theme.glow);
-    this.ultMoveStamp.style.setProperty('--unit-deep', theme.deep);
+
+    const applyThemeVars = (el: HTMLElement): void => {
+      el.classList.toggle('p1', casterSlot === 'p1');
+      el.classList.toggle('p2', casterSlot === 'p2');
+      el.style.setProperty('--unit-primary', theme.primary);
+      el.style.setProperty('--unit-accent', theme.accent);
+      el.style.setProperty('--unit-accent-soft', theme.accentSoft);
+      el.style.setProperty('--unit-accent-rgb', theme.accentRgb);
+      el.style.setProperty('--unit-glow', theme.glow);
+      el.style.setProperty('--unit-deep', theme.deep);
+    };
+    applyThemeVars(this.ultCutinFlash);
+    applyThemeVars(this.ultCutinTopRail);
+    applyThemeVars(this.ultMoveStamp);
+
+    const activeEmblemKey = this.ultEmblemSvgs.has(casterId) ? casterId : 'valkyrie';
+    for (const [id, svg] of this.ultEmblemSvgs.entries()) {
+      svg.style.display = id === activeEmblemKey ? 'block' : 'none';
+    }
+
+    this.ultCutinTag.textContent = tagText;
     this.ultMoveTitle.textContent = moveName;
     this.ultMoveSub.textContent = subName;
     this.ultMoveSub.hidden = subName.length === 0;
+
+    this.ultCutinFlash.classList.remove('visible');
+    this.ultCutinTopRail.classList.remove('visible');
     this.ultMoveStamp.classList.remove('visible');
     void this.ultMoveStamp.offsetWidth;
+    this.ultCutinFlash.classList.add('visible');
+    this.ultCutinTopRail.classList.add('visible');
     this.ultMoveStamp.classList.add('visible');
   }
 
@@ -1323,7 +1537,9 @@ export class HudOverlay {
         this.showUltMoveStamp(snap);
       } else {
         justExitedUltCharge = true;
-        this.ultMoveStamp.classList.remove('visible');
+        this.ultCutinFlash.classList.remove('visible', 'p1', 'p2');
+        this.ultCutinTopRail.classList.remove('visible', 'p1', 'p2');
+        this.ultMoveStamp.classList.remove('visible', 'p1', 'p2');
         this.lastUltMoveKey = '';
         this.root.classList.remove('ult-charge');
         this.cornerDock.classList.remove('ult-charge');

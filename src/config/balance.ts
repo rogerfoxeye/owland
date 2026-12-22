@@ -67,7 +67,7 @@ export interface OverdriveProtocolConfig {
   readonly startTime: number;
   /** 全伤害倍率 */
   readonly damageMultiplier: number;
-  /** 必杀基础被动充能速率 (%/s)，常规期为 0.8%/s（×1.5） */
+  /** 必杀基础被动充能速率 (%/s)，对齐 COMBAT_RULES_CONFIG.ultimate.passiveRateOverdrive */
   readonly ultimatePassiveRate: number;
   /** 护盾自然回复延迟延长 (s) */
   readonly shieldRegenDelay: number;
@@ -107,9 +107,9 @@ export interface MatchConfig {
   readonly speedPresets: readonly PlaybackSpeed[];
   /** 50% 主装甲核心碎裂保护配置 */
   readonly coreShatter: CoreShatterConfig;
-  /** T=60s 终局过载协议 */
+  /** T=48s 终局过载协议（v7.4 压缩 60s 节奏） */
   readonly overdrive: OverdriveProtocolConfig;
-  /** T=68s 边界缩圈 */
+  /** T=56s 边界缩圈 */
   readonly arenaCollapse: ArenaCollapseConfig;
   /** 90s 耗尽判胜优先级 */
   readonly tieBreakerOrder: readonly TieBreakerMetric[];
@@ -129,18 +129,18 @@ export const MATCH_CONFIG: MatchConfig = {
     knockbackDistance: 7.0,
     invincibleDuration: 0.8,
     shieldRestoreRatio: 0.75,
-    ultimateGain: 12,
+    ultimateGain: 18,
   },
   overdrive: {
-    startTime: 60.0,
+    startTime: 48.0,
     damageMultiplier: 1.35,
-    ultimatePassiveRate: 0.75,
+    ultimatePassiveRate: 2.70,
     shieldRegenDelay: 5.5,
     aiCadenceSpeedMultiplier: 1.42,
     clearPillars: true,
   },
   arenaCollapse: {
-    startTime: 68.0,
+    startTime: 56.0,
     duration: 12.0,
     startRadius: 19.0,
     endRadius: 9.5,
@@ -333,6 +333,8 @@ export interface BoostRulesConfig {
 export interface UltimateRulesConfig {
   /** 必杀槽上限 (%) */
   readonly max: number;
+  /** 开局初始必杀槽 (%)，v7.3 缩短首波大招启动等待至 ~18–22s */
+  readonly startingEnergy: number;
   /** 常规期被动充能速率 (%/s) */
   readonly passiveRateNormal: number;
   /** Overdrive 期被动充能速率 (%/s) */
@@ -341,7 +343,7 @@ export interface UltimateRulesConfig {
   readonly gainPer100DamageDealt: number;
   /** 每承受 100 点主装甲等效伤害获得的必杀槽 (%) */
   readonly gainPer100DamageTaken: number;
-  /** 护盾吸收伤害转必杀充能的折算权重（0.20 避免刷盾无限开大，将每机大招稳控在 1.3~1.8 次） */
+  /** 护盾吸收伤害转必杀充能的折算权重（0.20 避免纯刷盾溢出，配合 v7.3 充能将每机大招稳控在 2–3 次） */
   readonly shieldDamageChargeWeight: number;
   /** 必杀施放期间霸体减伤比例（双机对轰互不打断） */
   readonly superArmorDamageReduction: number;
@@ -403,13 +405,14 @@ export const COMBAT_RULES_CONFIG: CombatRulesConfig = {
   },
   ultimate: {
     max: 100,
-    passiveRateNormal: 0.52,
-    passiveRateOverdrive: 0.80,
-    gainPer100DamageDealt: 3.2,
-    gainPer100DamageTaken: 4.2,
+    startingEnergy: 26,
+    passiveRateNormal: 1.70,
+    passiveRateOverdrive: 2.70,
+    gainPer100DamageDealt: 7.8,
+    gainPer100DamageTaken: 8.8,
     shieldDamageChargeWeight: 0.2,
     superArmorDamageReduction: 0.6,
-    freezePauseDuration: 1.15,
+    freezePauseDuration: 1.65,
   },
   heavyKnockdownResetInvulnSec: 0.48,
   rangedLightMoveSpeedRatio: 0.72,
@@ -653,8 +656,8 @@ export const MECHA_CONFIGS: Readonly<Record<MechaId, MechaConfig>> = {
     codeName: 'CRIMSON VALKYRIE',
     roleSummary: '激进强袭 · 高伤近战破盾 · 轨道炮狙击',
     height: 4.2,
-    maxHp: 1000,
-    maxShield: 315,
+    maxHp: 920,
+    maxShield: 290,
     shieldRegenRate: 39,
     moveSpeed: 10.6,
     palette: {
@@ -802,10 +805,10 @@ export const MECHA_CONFIGS: Readonly<Record<MechaId, MechaConfig>> = {
     ultimate: {
       name: '炽天审判',
       codeName: 'SERAPHIM OVERDRIVE',
-      totalDamage: 250,
+      totalDamage: 185,
       shieldMultiplier: 1.80,
       shieldPierceRatio: 0.55,
-      freezeDuration: 1.15,
+      freezeDuration: 1.65,
       activeDuration: 1.45,
       recoveryDuration: 0.38,
       effectiveRange: 18.0,
@@ -818,7 +821,7 @@ export const MECHA_CONFIGS: Readonly<Record<MechaId, MechaConfig>> = {
           delayAfterFreeze: 0.16,
           hitIntervalSec: 0.055,
           hitCount: 6,
-          damagePerHit: 12,
+          damagePerHit: 9,
           range: 24.0,
           width: 4.4,
           tracksTargetPerHit: true,
@@ -830,7 +833,7 @@ export const MECHA_CONFIGS: Readonly<Record<MechaId, MechaConfig>> = {
           delayAfterFreeze: 0.74,
           hitIntervalSec: 0.085,
           hitCount: 4,
-          damagePerHit: 18,
+          damagePerHit: 13,
           range: 15.0,
           width: 4.2,
           tracksTargetPerHit: true,
@@ -842,7 +845,7 @@ export const MECHA_CONFIGS: Readonly<Record<MechaId, MechaConfig>> = {
           delayAfterFreeze: 1.24,
           hitIntervalSec: 0,
           hitCount: 1,
-          damagePerHit: 60,
+          damagePerHit: 45,
           range: 13.0,
           width: 5.5,
           tracksTargetPerHit: true,
@@ -859,8 +862,8 @@ export const MECHA_CONFIGS: Readonly<Record<MechaId, MechaConfig>> = {
     codeName: 'OBSIDIAN RONIN',
     roleSummary: '中远控场 · 广弧居合反击 · 弹幕牵制',
     height: 4.2,
-    maxHp: 960,
-    maxShield: 320,
+    maxHp: 885,
+    maxShield: 295,
     shieldRegenRate: 42,
     moveSpeed: 9.8,
     palette: {
@@ -1009,10 +1012,10 @@ export const MECHA_CONFIGS: Readonly<Record<MechaId, MechaConfig>> = {
     ultimate: {
       name: '次元绝斩',
       codeName: 'QUANTUM ECLIPSE',
-      totalDamage: 240,
+      totalDamage: 180,
       shieldMultiplier: 1.80,
       shieldPierceRatio: 0.55,
-      freezeDuration: 1.15,
+      freezeDuration: 1.65,
       activeDuration: 1.50,
       recoveryDuration: 0.38,
       effectiveRange: 24.0,
@@ -1025,7 +1028,7 @@ export const MECHA_CONFIGS: Readonly<Record<MechaId, MechaConfig>> = {
           delayAfterFreeze: 0.18,
           hitIntervalSec: 0.075,
           hitCount: 8,
-          damagePerHit: 9,
+          damagePerHit: 7,
           range: 26.0,
           width: 4.5,
           tracksTargetPerHit: true,
@@ -1037,7 +1040,7 @@ export const MECHA_CONFIGS: Readonly<Record<MechaId, MechaConfig>> = {
           delayAfterFreeze: 1.05,
           hitIntervalSec: 0,
           hitCount: 1,
-          damagePerHit: 124,
+          damagePerHit: 91,
           range: 24.0,
           width: 5.5,
           tracksTargetPerHit: false,
@@ -1088,7 +1091,7 @@ export type KungFuDamageConfig = {
   readonly ultimateGuardDamageReduction: number;
 } & Readonly<Record<string, KungFuMechaDamageProfile>>;
 
-/** v4.3 近身功夫 1:1 伤害守恒对冲表（对齐 docs/V43_FEEL_TUNING.md §2.2） */
+/** v4.3 近身功夫 1:1 伤害守恒对冲表（v7.3 大招频率提升至 2–3 次/局后，大招单次伤害下调约 25% 维持 ~65–80s 对局节奏） */
 export const KUNG_FU_DAMAGE_CONFIG: KungFuDamageConfig = {
   valkyrie: {
     melee1: 13,
@@ -1098,7 +1101,7 @@ export const KUNG_FU_DAMAGE_CONFIG: KungFuDamageConfig = {
     spinKick: 30,
     aerialSlam: 43,
     parryCounter: 32,
-    ultimate: 250,
+    ultimate: 185,
   },
   ronin: {
     melee1: 11,
@@ -1108,7 +1111,7 @@ export const KUNG_FU_DAMAGE_CONFIG: KungFuDamageConfig = {
     spinKick: 28,
     aerialSlam: 40,
     parryCounter: 30,
-    ultimate: 240,
+    ultimate: 180,
   },
   ultimateShieldMultiplier: 1.80,
   ultimateShieldPierceRatio: 0.55,
@@ -1200,7 +1203,7 @@ export const COMBAT_FEEL_CONFIG: CombatFeelConfig = {
     hitstopSec: 0,
     hitstopFrames: 0,
     slowMoScale: 0.08,
-    slowMoDurationSec: 1.15,
+    slowMoDurationSec: 1.65,
     shakeAmplitude: 0.16,
     shakeDurationSec: 0.14,
   },
@@ -1343,7 +1346,7 @@ export const AI_CONFIG: AIConfig = {
   ultimateAntiSyncWindowSec: 0.60,
   stateBaseUtility: {
     CONTEST_NODE: 96,
-    BURST_EXECUTE: 112,
+    BURST_EXECUTE: 150,
     REACTIVE_DEFENSE: 120,
     AGGRO_PRESSURE: 64,
     ZONING_FOOTSIES: 60,
@@ -1556,7 +1559,7 @@ export const CAMERA_CONFIG: CameraConfig = {
   ultimateShot: {
     heroDistance: 4.4,
     heroPitchDeg: -4.0,
-    freezeHoldSec: 1.15,
+    freezeHoldSec: 1.65,
     pullbackDistance: 13.5,
   },
   knockoutOrbit: {
@@ -1572,14 +1575,14 @@ export const CAMERA_CONFIG: CameraConfig = {
 // ============================================================================
 
 export const BALANCE_META = {
-  version: '2.1.1',
+  version: '7.4.0',
   gddVersion: '2.0',
-  targetMeanDurationSec: [68, 78] as const,
-  targetWindowSec: [60, 90] as const,
+  targetMeanDurationSec: [58, 62] as const,
+  targetWindowSec: [50, 75] as const,
   targetWindowPassRate: 0.90,
   targetWinRateBand: [0.45, 0.55] as const,
-  targetUltsPerMecha: [0.85, 1.25] as const,
-  targetUltsPerMatch: [1.8, 2.3] as const,
+  targetUltsPerMecha: [2.0, 2.8] as const,
+  targetUltsPerMatch: [4.0, 5.6] as const,
   targetParriesPerMatch: [1.2, 1.8] as const,
   targetBreaksPerMatch: [2.0, 5.0] as const,
   targetStyleMaxTimeoutRate: 0.08,

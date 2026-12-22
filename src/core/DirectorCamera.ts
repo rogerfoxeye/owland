@@ -41,8 +41,12 @@ const L0_FOV_MAX_DEG = 42.0;
 const EVENT_FOV_MIN_DEG = 37.0;
 const EVENT_FOV_MAX_DEG = 43.0;
 const ULT_PORTRAIT_FOV_MIN_DEG = 31.5;
+const ULT_MAX_FOV_DEG = 56.0;
+const ULT_MIN_HEIGHT_Y = 0.72;
+const ULT_MAX_HEIGHT_Y = 3.80;
 const L0_FOV_MAX_RATE_DEG = 10.0;
 const EVENT_FOV_MAX_RATE_DEG = 12.0;
+const ULT_FOV_MAX_RATE_DEG = 54.0;
 
 const L0_DIST_MIN = 8.0;
 const L0_DIST_MAX = 10.6;
@@ -86,15 +90,225 @@ const SHAKE_MAX_ANGLE_TAN = Math.tan(1.65 * DEG2RAD);
 const SHAKE_NORM_FACTOR = 3.147;
 const SHAKE_DECAY_EXP = 3.2;
 
-// v4.3 雷电将军级 4 段大招特写时轴（0.95 + 0.20 + 0.16 + 0.65 = 1.96s）
-const ULT_STAGE_A_DUR = 0.95;
-const ULT_STAGE_B_DUR = 0.20;
-const ULT_FREEZE_TOTAL_DUR = ULT_STAGE_A_DUR + ULT_STAGE_B_DUR; // 1.15s
-const ULT_STAGE_C_DUR = 0.16;
+// v5.6 鸣潮 / 原神级 3 拍分机体大招演出时轴（0.58 + 0.89 + 0.18 = 1.65s 蓄力 + 0.22 + 0.65 = 0.87s 释放）
+const ULT_BEAT1_DUR = 0.58;
+const ULT_BEAT2_DUR = 0.89;
+const ULT_BEAT3_VAC_DUR = 0.18;
+const ULT_FREEZE_TOTAL_DUR = ULT_BEAT1_DUR + ULT_BEAT2_DUR + ULT_BEAT3_VAC_DUR; // 1.65s
+const ULT_STAGE_C_DUR = 0.22;
 const ULT_STAGE_D_DUR = 0.65;
-const ULT_POST_FREEZE_TOTAL_DUR = ULT_STAGE_C_DUR + ULT_STAGE_D_DUR; // 0.81s
-const ULT_IMPACT_FRAME_SEC = 0.068;
-const ULT_STAGE_A_MAX_YAW_RAD = 5.0 * DEG2RAD;
+const ULT_POST_FREEZE_TOTAL_DUR = ULT_STAGE_C_DUR + ULT_STAGE_D_DUR; // 0.87s
+
+/** 扩展大招镜头事件可选字段（不修改 src/types/game.ts 保持向后兼容） */
+export type DirectorCameraEventInput = DirectorCameraEvent & {
+  readonly heroYaw?: number;
+  readonly heroMechaId?: string;
+};
+
+interface UltDirectorProfile {
+  readonly beat1: {
+    readonly yawStartDeg: number;
+    readonly yawEndDeg: number;
+    readonly distStart: number;
+    readonly distEnd: number;
+    readonly camYStart: number;
+    readonly camYEnd: number;
+    readonly targetYStart: number;
+    readonly targetYEnd: number;
+    readonly fovStart: number;
+    readonly fovEnd: number;
+    readonly rollStartDeg: number;
+    readonly rollEndDeg: number;
+  };
+  readonly beat2: {
+    readonly yawEndDeg: number;
+    readonly distEnd: number;
+    readonly camYEnd: number;
+    readonly targetYEnd: number;
+    readonly fovStart: number;
+    readonly fovEnd: number;
+    readonly rollEndDeg: number;
+    /** 幻影双切瞬跳配置（相对 Beat 2 归一化时间 [0, 1]） */
+    readonly snapCutAtT?: number;
+    readonly snapCutYawDeg?: number;
+    readonly snapCutRollDeg?: number;
+    readonly snapCutDist?: number;
+    readonly snapCutCamY?: number;
+    readonly snapCutTargetY?: number;
+    readonly snapCutFov?: number;
+  };
+  readonly beat3: {
+    readonly distDelta: number;
+    readonly fovDelta: number;
+  };
+  readonly release: {
+    readonly yawOffsetDeg: number;
+    readonly camY: number;
+    readonly distMin: number;
+    readonly distMax: number;
+    readonly fovStart: number;
+    readonly fovPeak: number;
+    readonly impactRollDeg: number;
+  };
+}
+
+const ULT_DIRECTOR_PROFILES: Readonly<Record<string, UltDirectorProfile>> = {
+  // 女武神：圣洁低机位仰拍锁面甲 -> 天使展翼左至右大弧线拉升全剪影 (+7° -> -4°)
+  valkyrie: {
+    beat1: {
+      yawStartDeg: -24,
+      yawEndDeg: -14,
+      distStart: 4.55,
+      distEnd: 4.32,
+      camYStart: 1.48,
+      camYEnd: 1.54,
+      targetYStart: 2.82,
+      targetYEnd: 2.88,
+      fovStart: 38.0,
+      fovEnd: 35.5,
+      rollStartDeg: 7.0,
+      rollEndDeg: 5.0,
+    },
+    beat2: {
+      yawEndDeg: 54,
+      distEnd: 6.75,
+      camYEnd: 2.45,
+      targetYEnd: 2.18,
+      fovStart: 38.0,
+      fovEnd: 45.0,
+      rollEndDeg: -4.0,
+    },
+    beat3: { distDelta: -0.26, fovDelta: -1.4 },
+    release: {
+      yawOffsetDeg: 32,
+      camY: 1.48,
+      distMin: 8.2,
+      distMax: 9.6,
+      fovStart: 48.0,
+      fovPeak: 54.0,
+      impactRollDeg: -4.0,
+    },
+  },
+  // 暗影：剃刀超低侧视角掠过出鞘刀锋 -> 逆向居合全弧扫镜 (-8° -> +3°)
+  ronin: {
+    beat1: {
+      yawStartDeg: 34,
+      yawEndDeg: 20,
+      distStart: 4.65,
+      distEnd: 4.38,
+      camYStart: 1.32,
+      camYEnd: 1.36,
+      targetYStart: 2.68,
+      targetYEnd: 2.72,
+      fovStart: 38.0,
+      fovEnd: 35.5,
+      rollStartDeg: -8.0,
+      rollEndDeg: -5.5,
+    },
+    beat2: {
+      yawEndDeg: -46,
+      distEnd: 6.65,
+      camYEnd: 1.62,
+      targetYEnd: 2.04,
+      fovStart: 38.5,
+      fovEnd: 44.5,
+      rollEndDeg: 3.0,
+    },
+    beat3: { distDelta: -0.24, fovDelta: -1.2 },
+    release: {
+      yawOffsetDeg: -34,
+      camY: 1.36,
+      distMin: 8.1,
+      distMax: 9.6,
+      fovStart: 48.0,
+      fovPeak: 54.0,
+      impactRollDeg: 3.8,
+    },
+  },
+  // 泰坦：极低虫眼仰视压迫感 (camY = 0.95m) -> 沉重慢推拉远接巨锤撼地 (+5° -> 0°)
+  titan: {
+    beat1: {
+      yawStartDeg: -18,
+      yawEndDeg: -10,
+      distStart: 4.90,
+      distEnd: 4.55,
+      camYStart: 0.95,
+      camYEnd: 0.98,
+      targetYStart: 2.95,
+      targetYEnd: 2.95,
+      fovStart: 38.0,
+      fovEnd: 35.5,
+      rollStartDeg: 5.0,
+      rollEndDeg: 3.5,
+    },
+    beat2: {
+      yawEndDeg: 42,
+      distEnd: 7.15,
+      camYEnd: 1.48,
+      targetYEnd: 2.20,
+      fovStart: 39.0,
+      fovEnd: 46.0,
+      rollEndDeg: 0.0,
+    },
+    beat3: { distDelta: -0.32, fovDelta: -1.6 },
+    release: {
+      yawOffsetDeg: 28,
+      camY: 1.24,
+      distMin: 8.4,
+      distMax: 9.8,
+      fovStart: 48.0,
+      fovPeak: 54.0,
+      impactRollDeg: 3.5,
+    },
+  },
+  // 幻影：凌厉双切荷兰角瞬跳 (+48° roll -10° -> mid-beat 硬切 -52° roll +9°) -> 零闪甩镜
+  phantom: {
+    beat1: {
+      yawStartDeg: 48,
+      yawEndDeg: 44,
+      distStart: 4.45,
+      distEnd: 4.30,
+      camYStart: 1.38,
+      camYEnd: 1.42,
+      targetYStart: 2.65,
+      targetYEnd: 2.68,
+      fovStart: 38.0,
+      fovEnd: 35.0,
+      rollStartDeg: -10.0,
+      rollEndDeg: -10.0,
+    },
+    beat2: {
+      yawEndDeg: -52,
+      distEnd: 6.55,
+      camYEnd: 2.02,
+      targetYEnd: 2.05,
+      fovStart: 42.0,
+      fovEnd: 45.5,
+      rollEndDeg: 9.0,
+      snapCutAtT: 0.36,
+      snapCutYawDeg: -52,
+      snapCutRollDeg: 9.0,
+      snapCutDist: 6.05,
+      snapCutCamY: 1.72,
+      snapCutTargetY: 2.05,
+      snapCutFov: 43.0,
+    },
+    beat3: { distDelta: -0.22, fovDelta: -1.4 },
+    release: {
+      yawOffsetDeg: -38,
+      camY: 1.42,
+      distMin: 8.0,
+      distMax: 9.5,
+      fovStart: 48.5,
+      fovPeak: 54.0,
+      impactRollDeg: -4.2,
+    },
+  },
+};
+
+export function resolveUltDirectorProfile(mechaId: string): UltDirectorProfile {
+  return ULT_DIRECTOR_PROFILES[mechaId] ?? ULT_DIRECTOR_PROFILES.valkyrie;
+}
 
 export interface ImpactFrameRequest {
   readonly style: ImpactFrameStyle;
@@ -120,15 +334,22 @@ export interface DirectorCameraTelemetry {
 }
 
 interface ActiveStoryboard {
-  readonly event: DirectorCameraEvent;
+  readonly event: DirectorCameraEventInput;
   elapsed: number;
   phaseTime: number;
   stage: 'main' | 'shot2' | 'exit';
   s1Entered: boolean;
   s2Entered: boolean;
+  phantomSubCutDone: boolean;
   impactShown: boolean;
   heroFrontSign: 1 | -1;
+  heroFrontAzimuth: number;
+  heroMechaId: string;
   lockedAzimuth: number;
+}
+
+function easeOutExpo(t: number): number {
+  return t >= 1 ? 1 : 1 - Math.pow(2, -10 * t);
 }
 
 function clamp(v: number, min: number, max: number): number {
@@ -208,6 +429,8 @@ export class DirectorCamera {
   private readonly desiredPos = new THREE.Vector3(0, 1.88, 8.8);
   private readonly desiredTarget = new THREE.Vector3(0, 1.88, 0);
   private currentFov = BASE_FOV_DEG;
+  private currentRollRad = 0;
+  private targetRollRad = 0;
 
   // 2.35:1 电影黑边 & 冲击帧输出通道
   private letterboxRatio = 0;
@@ -376,7 +599,7 @@ export class DirectorCamera {
       lastFrameFovRateDeg: this.lastFovRateDeg,
       lastFrameShakeMag: this.lastShakeMag,
       lastFrameShakeLocalZ: this.lastShakeLocalZ,
-      lastFrameRollDeg: 0,
+      lastFrameRollDeg: this.currentRollRad * RAD2DEG,
       isIntentionalCut: this.lastIntentionalCut,
       activeStoryboardType: this.storyboard ? this.storyboard.event.type : null,
       matchCutCount: this.matchCutCount,
@@ -466,7 +689,7 @@ export class DirectorCamera {
     this.shakeDirWorld.set(0.76 * sign, -0.65, 0.22 * sign).normalize();
   }
 
-  public triggerEvent(event: DirectorCameraEvent): void {
+  public triggerEvent(event: DirectorCameraEventInput): void {
     // 1. 彻底禁用 aerial_slam 切镜与垂直俯拍（留在 L0 轨道平滑仰跟！）
     if (event.type === 'aerial_slam') {
       return;
@@ -524,8 +747,11 @@ export class DirectorCamera {
       stage: 'main',
       s1Entered: false,
       s2Entered: false,
+      phantomSubCutDone: false,
       impactShown: false,
       heroFrontSign: 1,
+      heroFrontAzimuth: this.masterAxisAzimuth,
+      heroMechaId: event.heroMechaId ?? event.focusUnit,
       lockedAzimuth: this.masterAxisAzimuth,
     };
   }
@@ -575,6 +801,8 @@ export class DirectorCamera {
     this.shakeCooldown = 0;
 
     this.currentFov = BASE_FOV_DEG;
+    this.currentRollRad = 0;
+    this.targetRollRad = 0;
     this.currentPos.set(0, 1.55, 13.0);
     this.currentTarget.set(0, 2.0, 0);
     this.desiredPos.copy(this.currentPos);
@@ -733,6 +961,7 @@ export class DirectorCamera {
     }
 
     let desiredFov = BASE_FOV_DEG;
+    let desiredRollRad = 0;
     let desiredLetterbox = 0;
     let posLambda = POS_LAMBDA_L0;
     let targetLambda = TARGET_LAMBDA;
@@ -740,10 +969,15 @@ export class DirectorCamera {
     let maxFovRateDeg = L0_FOV_MAX_RATE_DEG;
     let maxAzRateRad = MAX_RAIL_SLIDE_RAD_PER_SEC;
     let minFovOverride: number | null = null;
+    let maxFovOverride: number | null = null;
+    let minYOverride: number | null = null;
+    let maxYOverride: number | null = null;
     let hardCutThisFrame = false;
     let allowHighAltitudeOutsideRail = false;
     let usePolarDolly = false;
     let useUltPortrait = false;
+    let bypassCutJumpCap = false;
+    let useUltFovRange = false;
     let freezeCameraInPlace = false;
     let directTargetFromL0 = false;
     let railBaseAzimuth = this.masterAxisAzimuth;
@@ -875,15 +1109,21 @@ export class DirectorCamera {
       this.resultEntered = false;
       const sbRes = this.stepStoryboard(this.storyboard, input, dt, isPaused);
       desiredFov = sbRes.fovDeg;
+      desiredRollRad = sbRes.rollRad ?? 0;
       desiredLetterbox = sbRes.letterbox;
       posLambda = sbRes.posLambda;
       targetLambda = sbRes.targetLambda;
       maxLinearSpeed = sbRes.maxLinearSpeed;
-      maxFovRateDeg = EVENT_FOV_MAX_RATE_DEG;
+      maxFovRateDeg = sbRes.maxFovRateDeg ?? EVENT_FOV_MAX_RATE_DEG;
       maxAzRateRad = sbRes.maxAzRateRad ?? MAX_EVENT_YAW_RAD_PER_SEC;
       minFovOverride = sbRes.minFovDeg ?? null;
+      maxFovOverride = sbRes.maxFovDeg ?? null;
+      minYOverride = sbRes.minYOverride ?? null;
+      maxYOverride = sbRes.maxYOverride ?? null;
       hardCutThisFrame = sbRes.hardCut;
       useUltPortrait = sbRes.ultPortraitMode === true;
+      bypassCutJumpCap = sbRes.bypassCutJumpCap === true;
+      useUltFovRange = sbRes.useUltFovRange === true;
       freezeCameraInPlace = sbRes.freezeCameraInPlace === true;
       usePolarDolly = !freezeCameraInPlace;
       railBaseAzimuth = sbRes.azimuthRad;
@@ -997,7 +1237,7 @@ export class DirectorCamera {
         this.currentTarget.add(this.tmpVecA);
       }
 
-      // 2) 圆交点切线滑轨约束（Stage A 走专用防穿模同侧交点解算，其余走极坐标切线滑轨！）
+      // 2) 圆交点切线滑轨约束（大招 3 拍走 TRUE-front 防穿模解算，其余走极坐标切线滑轨！）
       let railRes = useUltPortrait
         ? this.solveUltPortraitPose(
             this.currentTarget.x,
@@ -1009,6 +1249,8 @@ export class DirectorCamera {
             maxAzRateRad,
             dt,
             hardCutThisFrame,
+            minYOverride ?? ULT_MIN_HEIGHT_Y,
+            maxYOverride ?? ULT_MAX_HEIGHT_Y,
           )
         : this.solvePolarTangentRail(
             this.currentTarget.x,
@@ -1022,6 +1264,9 @@ export class DirectorCamera {
             maxAzRateRad,
             dt,
             hardCutThisFrame,
+            bypassCutJumpCap,
+            minYOverride ?? CAMERA_CONFIG.minHeightY,
+            useUltFovRange,
           );
 
       // 3) 若联合步长超缓冲上限 9.5 m/s：同比例回缩 (Δtarget, Δdist) 并保持 currentAzimuth 不变（零视差甩头！）
@@ -1068,7 +1313,7 @@ export class DirectorCamera {
             const clampedPitch = prevPitch + Math.sign(curPitch - prevPitch) * maxPitchStep;
             finalStepY = clamp(
               this.currentTarget.y - Math.tan(clampedPitch) * clampedHoriz,
-              CAMERA_CONFIG.minHeightY,
+              minYOverride ?? CAMERA_CONFIG.minHeightY,
               CORNER_Y_MAX,
             );
           }
@@ -1098,7 +1343,12 @@ export class DirectorCamera {
           : isL0Steady
             ? L0_FOV_MIN_DEG
             : EVENT_FOV_MIN_DEG;
-      const maxFov = isL0Steady ? L0_FOV_MAX_DEG : EVENT_FOV_MAX_DEG;
+      const maxFov =
+        maxFovOverride !== null
+          ? maxFovOverride
+          : isL0Steady
+            ? L0_FOV_MAX_DEG
+            : EVENT_FOV_MAX_DEG;
       const targetFov = clamp(
         desiredFov + (useUltPortrait ? 0 : this.fovPunchDeg),
         minFov,
@@ -1109,7 +1359,7 @@ export class DirectorCamera {
       } else {
         const fovDiff = targetFov - this.currentFov;
         const maxFovStep = maxFovRateDeg * dt;
-        const dampedFovStep = fovDiff * (1 - Math.exp(-6.0 * dt));
+        const dampedFovStep = fovDiff * (1 - Math.exp((useUltFovRange ? -14.0 : -6.0) * dt));
         this.currentFov += clamp(dampedFovStep, -maxFovStep, maxFovStep);
       }
     } else {
@@ -1190,9 +1440,10 @@ export class DirectorCamera {
     } else {
       this.computeDirectionalShake(isPaused ? 0 : dt);
     }
+    const safeMinFloorY = minYOverride ?? CAMERA_CONFIG.minHeightY;
     this.camera.position.copy(this.currentPos).add(this.tmpShake);
-    if (this.camera.position.y < CAMERA_CONFIG.minHeightY) {
-      this.camera.position.y = CAMERA_CONFIG.minHeightY;
+    if (this.camera.position.y < safeMinFloorY) {
+      this.camera.position.y = safeMinFloorY;
     }
     if (!allowHighAltitudeOutsideRail) {
       const finalR = Math.hypot(this.camera.position.x, this.camera.position.z);
@@ -1203,8 +1454,41 @@ export class DirectorCamera {
       }
     }
 
-    // 全流程严格锁死 Roll === 0.0°（绝对水平地平线）
-    this.camera.up.set(0, 1, 0);
+    // 平滑 Dutch Tilt (roll)：大招演出期间倾斜构图，常规战斗严格衰减回 0° 水平！
+    this.targetRollRad = desiredRollRad;
+    if (hardCutThisFrame) {
+      this.currentRollRad = this.targetRollRad;
+    } else if (Math.abs(this.targetRollRad) < 1e-4 && Math.abs(this.currentRollRad) < 0.0008) {
+      this.currentRollRad = 0;
+    } else {
+      const rollLambda = useUltPortrait ? 14.0 : 8.5;
+      this.currentRollRad = damp(this.currentRollRad, this.targetRollRad, rollLambda, dt);
+    }
+
+    if (Math.abs(this.currentRollRad) > 1e-5) {
+      this.tmpForward.subVectors(this.currentTarget, this.camera.position);
+      if (this.tmpForward.lengthSq() > 1e-6) {
+        this.tmpForward.normalize();
+        this.tmpRight.crossVectors(this.tmpForward, this.tmpWorldUp);
+        if (this.tmpRight.lengthSq() > 1e-6) {
+          this.tmpRight.normalize();
+          this.tmpUp.crossVectors(this.tmpRight, this.tmpForward).normalize();
+          const c = Math.cos(this.currentRollRad);
+          const s = Math.sin(this.currentRollRad);
+          this.camera.up
+            .copy(this.tmpUp)
+            .multiplyScalar(c)
+            .addScaledVector(this.tmpRight, s)
+            .normalize();
+        } else {
+          this.camera.up.set(0, 1, 0);
+        }
+      } else {
+        this.camera.up.set(0, 1, 0);
+      }
+    } else {
+      this.camera.up.set(0, 1, 0);
+    }
     this.camera.lookAt(this.currentTarget);
 
     // 刷新实时防眩晕遥测指标
@@ -1423,14 +1707,21 @@ export class DirectorCamera {
     dist: number;
     camY: number;
     fovDeg: number;
+    rollRad?: number;
     letterbox: number;
     posLambda: number;
     targetLambda: number;
     maxLinearSpeed: number;
     hardCut: boolean;
     minFovDeg?: number;
+    maxFovDeg?: number;
+    minYOverride?: number;
+    maxYOverride?: number;
+    maxFovRateDeg?: number;
     maxAzRateRad?: number;
     ultPortraitMode?: boolean;
+    bypassCutJumpCap?: boolean;
+    useUltFovRange?: boolean;
     freezeCameraInPlace?: boolean;
   } {
     const event = shot.event;
@@ -1441,11 +1732,14 @@ export class DirectorCamera {
     // 暂停时同步冻结所有分镜（含 KO）计时，避免暂停漏时
     const segDt = isPaused ? 0 : event.priority < 4 ? dt * input.playbackSpeed : dt;
 
-    // 首帧计算同侧 heroFrontSign（只决定在 masterAxisAzimuth 同侧偏 +28° 还是 -28°，绝不翻面越轴！）
+    // 首帧锁死同侧 heroFrontSign 以及施法者真实正面朝向 heroFrontAzimuth (hero.yaw)
     if (!shot.s1Entered) {
       shot.lockedAzimuth = this.masterAxisAzimuth;
-      const fx = Math.sin(hero.yaw);
-      const fz = Math.cos(hero.yaw);
+      const resolvedHeroYaw = Number.isFinite(event.heroYaw) ? (event.heroYaw as number) : hero.yaw;
+      shot.heroFrontAzimuth = wrapAngle(resolvedHeroYaw);
+      shot.heroMechaId = event.heroMechaId ?? event.focusUnit ?? hero.id;
+      const fx = Math.sin(resolvedHeroYaw);
+      const fz = Math.cos(resolvedHeroYaw);
       const plusAz = wrapAngle(shot.lockedAzimuth + 28 * DEG2RAD);
       const minusAz = wrapAngle(shot.lockedAzimuth - 28 * DEG2RAD);
       const dotPlus = Math.sin(plusAz) * fx + Math.cos(plusAz) * fz;
@@ -1563,132 +1857,244 @@ export class DirectorCamera {
     }
 
     // ------------------------------------------------------------------
-    // L3: v4.3 雷电将军级 4 段大招特写（总计 1.96s：0.95s A + 0.20s B + 0.16s C + 0.65s D）
-    // 严守 Roll === 0°、0 主动越轴、零乱晃、r <= 17.5m 防穿模！
+    // L3: v5.6 鸣潮 / 原神级 3 拍分机体大招演出（1.65s 蓄力 + 0.87s 释放）
+    // - Beat 1 (0.00–0.58s): 真实正面 3/4 低机位半身锁面甲/徽冠/核心 (dist 4.3-4.9m, fov 38°->35°, roll ±5°..±10°)
+    // - Beat 2 (0.58–1.47s): easeOutExpo 大弧线拉远展示全机甲+翼展/武器轮廓 (dist 5.8-7.2m, fov 38°->46°)
+    // - Beat 3 (1.47–1.65s): 蓄势真空微推 -> Stage C/D 低机位广角动作切镜 (dist 8.0-9.8m, fov 48°->54° kickback)
     // ------------------------------------------------------------------
     if (event.type === 'ult_startup') {
       shot.elapsed += segDt;
+      const profile = resolveUltDirectorProfile(shot.heroMechaId);
 
-      // 是否仍在 1.15s 凝视 + 抽真空冻结段（同时兼容旧版 0.72s 提前进入 ult_active 的平滑过渡）
+      // 是否已进入释放冲击阶段（同时无缝兼容当前 skills.ts 1.15s freezeSec 提前切入 ult_active）
       const enteredStrike =
         shot.s2Entered || hero.action === 'ult_active' || shot.elapsed >= ULT_FREEZE_TOTAL_DUR;
 
       if (!enteredStrike) {
-        // Stage A (0.00s -> 0.95s)：压迫凝视真人像特写（同侧 +22°, dist 3.3 -> 2.95m, FOV 34.0° -> 31.5°, ω_yaw <= 5°/s）
-        if (shot.elapsed < ULT_STAGE_A_DUR) {
+        const b1 = profile.beat1;
+        const b2 = profile.beat2;
+
+        // Beat 1 (0.00 -> 0.58s)：真实正面低机位英雄半身像（面甲/羽冠/肩甲/核心完整入框！）
+        if (shot.elapsed < ULT_BEAT1_DUR) {
           const firstFrame = !shot.s1Entered;
           shot.s1Entered = true;
-          const tA = smoothstep(0, ULT_STAGE_A_DUR, shot.elapsed);
-          const s1Az = wrapAngle(this.masterAxisAzimuth + shot.heroFrontSign * 22 * DEG2RAD);
-          if (firstFrame) {
-            shot.lockedAzimuth = s1Az;
-          } else {
-            shot.lockedAzimuth = moveAngleTowards(
-              shot.lockedAzimuth,
-              s1Az,
-              ULT_STAGE_A_MAX_YAW_RAD * dt,
-            );
-          }
+          const t1 = smoothstep(0, ULT_BEAT1_DUR, shot.elapsed);
+          const az = wrapAngle(shot.heroFrontAzimuth + lerp(b1.yawStartDeg, b1.yawEndDeg, t1) * DEG2RAD);
+          const dist = lerp(b1.distStart, b1.distEnd, t1);
+          const camY = clamp(heroY + lerp(b1.camYStart, b1.camYEnd, t1), ULT_MIN_HEIGHT_Y, ULT_MAX_HEIGHT_Y);
+          const targetY = heroY + lerp(b1.targetYStart, b1.targetYEnd, t1);
+          const fov = lerp(b1.fovStart, b1.fovEnd, t1);
+          const rollRad = lerp(b1.rollStartDeg, b1.rollEndDeg, t1) * DEG2RAD;
 
-          // 真人像压迫构图：紧锁主角胸肩至面甲，略低平视微仰
-          this.desiredTarget.set(hero.position.x, heroY + 2.02, hero.position.z);
+          shot.lockedAzimuth = az;
+          this.desiredTarget.set(hero.position.x, targetY, hero.position.z);
 
           return {
-            azimuthRad: shot.lockedAzimuth,
-            dist: lerp(3.30, 2.95, tA),
-            camY: clamp(heroY + 1.88, CAMERA_CONFIG.minHeightY, CORNER_Y_MAX),
-            fovDeg: lerp(34.0, ULT_PORTRAIT_FOV_MIN_DEG, tA),
+            azimuthRad: az,
+            dist,
+            camY,
+            fovDeg: fov,
+            rollRad,
             letterbox: 1.0,
-            posLambda: 4.0,
-            targetLambda: 8.0,
-            maxLinearSpeed: 2.0,
+            posLambda: 12.0,
+            targetLambda: 14.0,
+            maxLinearSpeed: 20.0,
             hardCut: firstFrame,
             minFovDeg: ULT_PORTRAIT_FOV_MIN_DEG,
-            maxAzRateRad: ULT_STAGE_A_MAX_YAW_RAD,
+            maxFovDeg: ULT_MAX_FOV_DEG,
+            minYOverride: ULT_MIN_HEIGHT_Y,
+            maxYOverride: ULT_MAX_HEIGHT_Y,
+            maxAzRateRad: 180 * DEG2RAD,
             ultPortraitMode: true,
           };
         }
 
-        // Stage B (0.95s -> 1.15s, 0.20s)：音画抽真空——机位完全静止 0°/s, 0 m/s
+        // Beat 2 (0.58 -> 1.47s)：easeOutExpo 弧线横掠全轮廓揭晓（幻影支持双切荷兰角瞬跳！）
+        if (shot.elapsed < ULT_BEAT1_DUR + ULT_BEAT2_DUR) {
+          shot.s1Entered = true;
+          const rawT2 = clamp((shot.elapsed - ULT_BEAT1_DUR) / ULT_BEAT2_DUR, 0, 1);
+          const e2 = easeOutExpo(rawT2);
+
+          let az: number;
+          let dist: number;
+          let camY: number;
+          let targetY: number;
+          let fov: number;
+          let rollRad: number;
+          let cutThisFrame = false;
+
+          if (b2.snapCutAtT !== undefined && b2.snapCutYawDeg !== undefined) {
+            if (rawT2 < b2.snapCutAtT) {
+              // 幻影 Sub-cut 2a：无缝衔接 Beat 1 尾角 +44° / roll -10° 紧绷拉远
+              const pA = easeOutExpo(rawT2 / Math.max(0.01, b2.snapCutAtT));
+              az = wrapAngle(shot.heroFrontAzimuth + b1.yawEndDeg * DEG2RAD);
+              dist = lerp(b1.distEnd, b2.snapCutDist ? b2.snapCutDist - 0.25 : 5.85, pA);
+              camY = clamp(heroY + lerp(b1.camYEnd, 1.50, pA), ULT_MIN_HEIGHT_Y, ULT_MAX_HEIGHT_Y);
+              targetY = heroY + lerp(b1.targetYEnd, b2.targetYEnd, pA);
+              fov = lerp(b1.fovEnd, b2.fovStart, pA);
+              rollRad = b1.rollEndDeg * DEG2RAD;
+            } else {
+              // 幻影 Sub-cut 2b：mid-beat 硬切 -52° / roll +9° 反打全轮廓！
+              if (!shot.phantomSubCutDone) {
+                shot.phantomSubCutDone = true;
+                cutThisFrame = true;
+              }
+              const pB = easeOutExpo(
+                (rawT2 - b2.snapCutAtT) / Math.max(0.01, 1 - b2.snapCutAtT),
+              );
+              const snapYaw = b2.snapCutYawDeg;
+              az = wrapAngle(shot.heroFrontAzimuth + lerp(snapYaw, b2.yawEndDeg, pB) * DEG2RAD);
+              dist = lerp(b2.snapCutDist ?? 6.05, b2.distEnd, pB);
+              camY = clamp(
+                heroY + lerp(b2.snapCutCamY ?? 1.72, b2.camYEnd, pB),
+                ULT_MIN_HEIGHT_Y,
+                ULT_MAX_HEIGHT_Y,
+              );
+              targetY = heroY + lerp(b2.snapCutTargetY ?? b2.targetYEnd, b2.targetYEnd, pB);
+              fov = lerp(b2.snapCutFov ?? 43.0, b2.fovEnd, pB);
+              rollRad = (b2.snapCutRollDeg ?? b2.rollEndDeg) * DEG2RAD;
+            }
+          } else {
+            az = wrapAngle(
+              shot.heroFrontAzimuth + lerp(b1.yawEndDeg, b2.yawEndDeg, e2) * DEG2RAD,
+            );
+            dist = lerp(b1.distEnd, b2.distEnd, e2);
+            camY = clamp(
+              heroY + lerp(b1.camYEnd, b2.camYEnd, e2),
+              ULT_MIN_HEIGHT_Y,
+              ULT_MAX_HEIGHT_Y,
+            );
+            targetY = heroY + lerp(b1.targetYEnd, b2.targetYEnd, e2);
+            fov = lerp(b1.fovEnd, b2.fovEnd, e2);
+            rollRad = lerp(b1.rollEndDeg, b2.rollEndDeg, e2) * DEG2RAD;
+          }
+
+          shot.lockedAzimuth = az;
+          this.desiredTarget.set(hero.position.x, targetY, hero.position.z);
+
+          return {
+            azimuthRad: az,
+            dist,
+            camY,
+            fovDeg: fov,
+            rollRad,
+            letterbox: 1.0,
+            posLambda: 14.0,
+            targetLambda: 14.0,
+            maxLinearSpeed: 28.0,
+            hardCut: cutThisFrame,
+            minFovDeg: ULT_PORTRAIT_FOV_MIN_DEG,
+            maxFovDeg: ULT_MAX_FOV_DEG,
+            minYOverride: ULT_MIN_HEIGHT_Y,
+            maxYOverride: ULT_MAX_HEIGHT_Y,
+            maxAzRateRad: 260 * DEG2RAD,
+            ultPortraitMode: true,
+          };
+        }
+
+        // Beat 3 (1.47 -> 1.65s, 0.18s)：真空张力微推 -> 蓄势爆裂前最后一帧呼吸定格
+        const vacT = smoothstep(
+          ULT_BEAT1_DUR + ULT_BEAT2_DUR,
+          ULT_FREEZE_TOTAL_DUR,
+          shot.elapsed,
+        );
+        const az = wrapAngle(shot.heroFrontAzimuth + b2.yawEndDeg * DEG2RAD);
+        const dist = b2.distEnd + profile.beat3.distDelta * vacT;
+        const camY = clamp(heroY + b2.camYEnd, ULT_MIN_HEIGHT_Y, ULT_MAX_HEIGHT_Y);
+        const targetY = heroY + b2.targetYEnd;
+        const fov = b2.fovEnd + profile.beat3.fovDelta * vacT;
+        const rollRad = b2.rollEndDeg * DEG2RAD;
+
+        this.desiredTarget.set(hero.position.x, targetY, hero.position.z);
         return {
-          azimuthRad: this.currentAzimuth,
-          dist: this.currentDist,
-          camY: this.currentCamY,
-          fovDeg: ULT_PORTRAIT_FOV_MIN_DEG,
+          azimuthRad: az,
+          dist,
+          camY,
+          fovDeg: fov,
+          rollRad,
           letterbox: 1.0,
-          posLambda: 0,
-          targetLambda: 0,
-          maxLinearSpeed: 0,
+          posLambda: 12.0,
+          targetLambda: 12.0,
+          maxLinearSpeed: 12.0,
           hardCut: false,
           minFovDeg: ULT_PORTRAIT_FOV_MIN_DEG,
-          maxAzRateRad: 0,
-          freezeCameraInPlace: true,
+          maxFovDeg: ULT_MAX_FOV_DEG,
+          minYOverride: ULT_MIN_HEIGHT_Y,
+          maxYOverride: ULT_MAX_HEIGHT_Y,
+          maxAzRateRad: 90 * DEG2RAD,
+          ultPortraitMode: true,
         };
       }
 
-      // Stage C (0.16s 硬顿含 68ms 裂屏冲击帧) + Stage D (0.65s 余韵轰飞犁地跟拍) = 0.81s
+      // Stage C (0.22s 低机位广角动作切镜 + FOV 48°->54° 爆冲回弹) + Stage D (0.65s 轰飞跟拍平稳落回 41° / roll 0°)
       const s2FirstFrame = !shot.s2Entered;
       shot.s2Entered = true;
       shot.stage = 'shot2';
       shot.phaseTime += segDt;
+      shot.impactShown = true;
 
-      const rawS2Az = wrapAngle(this.masterAxisAzimuth - shot.heroFrontSign * 20 * DEG2RAD);
+      const rel = profile.release;
+      const releaseAz = wrapAngle(shot.heroFrontAzimuth + rel.yawOffsetDeg * DEG2RAD);
       if (s2FirstFrame) {
-        // 严守单次硬切跳角 <= 82°（防止 Stage A 在外缘避让后切入 Stage C 出现 >82° 大跳切）
-        const cutDelta = wrapAngle(rawS2Az - this.currentAzimuth);
-        const maxCutJump = 80 * DEG2RAD;
-        shot.lockedAzimuth = wrapAngle(
-          this.currentAzimuth + clamp(cutDelta, -maxCutJump, maxCutJump),
-        );
+        shot.lockedAzimuth = releaseAz;
       } else {
         shot.lockedAzimuth = moveAngleTowards(
           shot.lockedAzimuth,
-          rawS2Az,
-          MAX_EVENT_YAW_RAD_PER_SEC * dt,
+          releaseAz,
+          36 * DEG2RAD * dt,
         );
       }
 
-      // Stage C 的 68ms 裂屏冲击帧已移至 BattleEngine 拳锋实际命中当帧精准触发，避免远距突进段半空抢闪
-      shot.impactShown = true;
-
       const inStageC = shot.phaseTime < ULT_STAGE_C_DUR;
       if (inStageC) {
-        // Stage C · 裂屏冲击帧（0.16s）：同侧 -20° 3/4 贯穿视角，dist 6.8~7.4m, FOV 41.0°
+        const cT = smoothstep(0, ULT_STAGE_C_DUR, shot.phaseTime);
         this.desiredTarget.set(
-          hero.position.x * 0.45 + other.position.x * 0.55,
-          1.88 + (heroY + otherY) * 0.14,
-          hero.position.z * 0.45 + other.position.z * 0.55,
+          hero.position.x * 0.42 + other.position.x * 0.58,
+          1.90 + (heroY + otherY) * 0.12,
+          hero.position.z * 0.42 + other.position.z * 0.58,
         );
-        const cFit = this.fitDistance(2.2, pairDist * 0.52 + 1.1, 41.0, 1.0);
-        const cDist = clamp(Math.max(6.8, cFit), 6.8, 7.4);
+        const cFit = this.fitDistance(2.4, pairDist * 0.55 + 1.35, rel.fovStart, 0.85);
+        const cDist = clamp(Math.max(rel.distMin, cFit), rel.distMin, rel.distMax);
+        const cFov = lerp(rel.fovStart, rel.fovPeak, easeOutExpo(cT));
+        const cRoll = lerp(rel.impactRollDeg, rel.impactRollDeg * 0.45, cT) * DEG2RAD;
 
         return {
           azimuthRad: shot.lockedAzimuth,
           dist: cDist,
-          camY: 1.82,
-          fovDeg: 41.0,
+          camY: clamp(rel.camY, ULT_MIN_HEIGHT_Y, CORNER_Y_MAX),
+          fovDeg: cFov,
+          rollRad: cRoll,
           letterbox: 1.0,
-          posLambda: 3.8,
-          targetLambda: 4.8,
-          maxLinearSpeed: MAX_LINEAR_SPEED_STEADY,
+          posLambda: 6.5,
+          targetLambda: 7.5,
+          maxLinearSpeed: 18.0,
           hardCut: s2FirstFrame,
-          maxAzRateRad: 14 * DEG2RAD,
+          minFovDeg: EVENT_FOV_MIN_DEG,
+          maxFovDeg: ULT_MAX_FOV_DEG,
+          minYOverride: ULT_MIN_HEIGHT_Y,
+          maxFovRateDeg: ULT_FOV_MAX_RATE_DEG,
+          maxAzRateRad: 48 * DEG2RAD,
+          bypassCutJumpCap: s2FirstFrame,
+          useUltFovRange: true,
         };
       }
 
-      // Stage D · 余韵轰飞（0.65s）：顺滑低侧跟拍被轰飞目标犁地滑行（r <= 17.5m, ω_yaw <= 22°/s）
-      const dBlend = smoothstep(ULT_STAGE_C_DUR, ULT_STAGE_C_DUR + 0.18, shot.phaseTime);
-      const otherWeight = lerp(0.55, 0.72, dBlend);
+      // Stage D · 余韵轰飞跟拍 + 平滑收归常规战斗视角（roll -> 0°, FOV 54° -> 41°）
+      const dRaw = clamp((shot.phaseTime - ULT_STAGE_C_DUR) / ULT_STAGE_D_DUR, 0, 1);
+      const dBlend = smoothstep(0, 1, dRaw);
+      const otherWeight = lerp(0.58, 0.72, dBlend);
       this.desiredTarget.set(
         lerp(hero.position.x, other.position.x, otherWeight),
-        lerp(1.88, 1.65, dBlend) + (heroY + otherY) * 0.12,
+        lerp(1.90, 1.72, dBlend) + (heroY + otherY) * 0.10,
         lerp(hero.position.z, other.position.z, otherWeight),
       );
-      const dFit = this.fitDistance(2.2, pairDist * 0.54 + 1.2, 41.0, 0.8);
-      const dDist = clamp(Math.max(7.6, dFit), 7.4, 10.4);
+      const dFit = this.fitDistance(2.35, pairDist * 0.56 + 1.3, lerp(rel.fovPeak, BASE_FOV_DEG, dBlend), 0.5);
+      const dDist = clamp(Math.max(rel.distMin + 0.3, dFit), rel.distMin, rel.distMax);
+      const dFov = lerp(rel.fovPeak, BASE_FOV_DEG, easeOutExpo(dRaw));
+      const dRoll = lerp(rel.impactRollDeg * 0.45, 0, smoothstep(0, 0.75, dRaw)) * DEG2RAD;
 
       const remain = ULT_POST_FREEZE_TOTAL_DUR - shot.phaseTime;
-      const lb = remain <= 0.26 ? clamp(remain / 0.26, 0, 1) : 1.0;
+      const lb = remain <= 0.28 ? clamp(remain / 0.28, 0, 1) : 1.0;
 
       if (shot.phaseTime >= ULT_POST_FREEZE_TOTAL_DUR) {
         this.finishStoryboard(true);
@@ -1697,14 +2103,21 @@ export class DirectorCamera {
       return {
         azimuthRad: shot.lockedAzimuth,
         dist: dDist,
-        camY: lerp(1.82, 1.68, dBlend),
-        fovDeg: 41.0,
+        camY: lerp(rel.camY, 1.76, dBlend),
+        fovDeg: dFov,
+        rollRad: dRoll,
         letterbox: lb,
-        posLambda: 3.8,
-        targetLambda: 4.8,
-        maxLinearSpeed: MAX_LINEAR_SPEED_BUFFER,
+        posLambda: 4.5,
+        targetLambda: 5.5,
+        maxLinearSpeed: MAX_LINEAR_SPEED_BUFFER + 3.0,
         hardCut: false,
-        maxAzRateRad: MAX_EVENT_YAW_RAD_PER_SEC,
+        minFovDeg: EVENT_FOV_MIN_DEG,
+        maxFovDeg: ULT_MAX_FOV_DEG,
+        minYOverride: ULT_MIN_HEIGHT_Y,
+        maxFovRateDeg: ULT_FOV_MAX_RATE_DEG,
+        maxAzRateRad: 36 * DEG2RAD,
+        bypassCutJumpCap: true,
+        useUltFovRange: true,
       };
     }
 
@@ -1761,8 +2174,8 @@ export class DirectorCamera {
   }
 
   // ============================================================================
-  // Stage A 大招真人像特写防穿模解算（圆 (0,0,17.32) ∩ 圆 (hero,dist) 同侧半平面交点）
-  // 严禁径向硬夹紧穿胸，100% 守住 r <= 17.5m、0 越轴与 2.95~3.30m 完整人像距！
+  // 大招英雄正面 3/4 防穿模解算（圆 (0,0,17.32) ∩ 圆 (hero,dist)，优先最正对 heroYaw 交点！）
+  // 100% 守住 r <= 17.5m、camY >= 0.72m，绝不径向硬夹紧穿模！
   // ============================================================================
 
   private solveUltPortraitPose(
@@ -1775,6 +2188,8 @@ export class DirectorCamera {
     maxAzRateRad: number,
     dt: number,
     isHardCut: boolean,
+    minY = ULT_MIN_HEIGHT_Y,
+    maxY = ULT_MAX_HEIGHT_Y,
   ): { x: number; y: number; z: number; azimuthRad: number; fovDeg: number } {
     let targetAz = baseAzimuth;
     const idealX = heroX + Math.sin(baseAzimuth) * desiredDist;
@@ -1794,65 +2209,24 @@ export class DirectorCamera {
           const delta = Math.acos(clamp(cosVal, -1, 1));
           const azA = wrapAngle(thetaH + delta);
           const azB = wrapAngle(thetaH - delta);
-
-          // 严格同侧半平面筛选：cos(angle - masterAxisAzimuth) > 0；首帧硬切同时避免距上一帧 > 82° 甩切
-          const sameSideA = Math.cos(azA - this.masterAxisAzimuth) > 0;
-          const sameSideB = Math.cos(azB - this.masterAxisAzimuth) > 0;
-          const prevOffA = Math.abs(wrapAngle(azA - this.currentAzimuth));
-          const prevOffB = Math.abs(wrapAngle(azB - this.currentAzimuth));
-          const MAX_CUT_JUMP_RAD = 82 * DEG2RAD;
-
-          if (isHardCut && (prevOffA <= MAX_CUT_JUMP_RAD || prevOffB <= MAX_CUT_JUMP_RAD)) {
-            if (sameSideA && prevOffA <= MAX_CUT_JUMP_RAD && (!sameSideB || prevOffB > MAX_CUT_JUMP_RAD)) {
-              targetAz = azA;
-            } else if (sameSideB && prevOffB <= MAX_CUT_JUMP_RAD && (!sameSideA || prevOffA > MAX_CUT_JUMP_RAD)) {
-              targetAz = azB;
-            } else {
-              targetAz = prevOffA <= prevOffB ? azA : azB;
-            }
-          } else if (sameSideA && sameSideB) {
-            // 双交点均同侧：优先场内切线侧（距 inwardAz 更近，平局时距 baseAzimuth 更近）
+          // 优先选取最贴近施法者真实正面朝向 baseAzimuth 的交点，平局取朝场内侧
+          const scoreA = Math.cos(azA - baseAzimuth);
+          const scoreB = Math.cos(azB - baseAzimuth);
+          if (Math.abs(scoreA - scoreB) > 0.04) {
+            targetAz = scoreA >= scoreB ? azA : azB;
+          } else {
             const inA = Math.abs(wrapAngle(azA - inwardAz));
             const inB = Math.abs(wrapAngle(azB - inwardAz));
-            if (Math.abs(inA - inB) > 2 * DEG2RAD) {
-              targetAz = inA < inB ? azA : azB;
-            } else {
-              const offA = Math.abs(wrapAngle(azA - baseAzimuth));
-              const offB = Math.abs(wrapAngle(azB - baseAzimuth));
-              targetAz = offA <= offB ? azA : azB;
-            }
-          } else if (sameSideA) {
-            targetAz = azA;
-          } else if (sameSideB) {
-            targetAz = azB;
-          } else {
-            // 极端兜底：锁定同侧半平面边界偏向场内侧，保同侧零越轴
-            const bPlus = wrapAngle(this.masterAxisAzimuth + 84 * DEG2RAD);
-            const bMinus = wrapAngle(this.masterAxisAzimuth - 84 * DEG2RAD);
-            targetAz =
-              Math.abs(wrapAngle(bPlus - inwardAz)) <= Math.abs(wrapAngle(bMinus - inwardAz))
-                ? bPlus
-                : bMinus;
+            targetAz = inA <= inB ? azA : azB;
           }
         } else {
-          // 无交点兜底（仅当主角超出 17.32m）：取同侧朝场内方向
-          targetAz =
-            Math.cos(inwardAz - this.masterAxisAzimuth) > 0
-              ? inwardAz
-              : wrapAngle(
-                  this.masterAxisAzimuth +
-                    Math.sign(wrapAngle(inwardAz - this.masterAxisAzimuth) || 1) * 84 * DEG2RAD,
-                );
+          targetAz = inwardAz;
         }
       }
     }
 
     if (isHardCut) {
-      const cutDelta = wrapAngle(targetAz - this.currentAzimuth);
-      const maxCutJump = 82 * DEG2RAD;
-      this.currentAzimuth = wrapAngle(
-        this.currentAzimuth + clamp(cutDelta, -maxCutJump, maxCutJump),
-      );
+      this.currentAzimuth = targetAz;
       this.currentDist = desiredDist;
       this.currentCamY = desiredY;
       this.cornerReliefWeight = 0;
@@ -1862,8 +2236,8 @@ export class DirectorCamera {
         targetAz,
         maxAzRateRad * dt,
       );
-      this.currentDist = desiredDist;
-      this.currentCamY = damp(this.currentCamY, desiredY, 6.0, dt);
+      this.currentDist = damp(this.currentDist, desiredDist, 16.0, dt);
+      this.currentCamY = damp(this.currentCamY, desiredY, 12.0, dt);
       this.cornerReliefWeight = 0;
     }
 
@@ -1871,7 +2245,6 @@ export class DirectorCamera {
     let camZ = heroZ + Math.cos(this.currentAzimuth) * this.currentDist;
     const camR = Math.hypot(camX, camZ);
     if (camR > RAIL_HARD_RADIUS) {
-      // 沿同侧交点保距重算，绝不径向缩进穿胸！
       const rH = Math.hypot(heroX, heroZ);
       if (rH > 0.25) {
         const thetaH = Math.atan2(heroX, heroZ);
@@ -1882,28 +2255,24 @@ export class DirectorCamera {
           const delta = Math.acos(clamp(cosVal, -1, 1));
           const azA = wrapAngle(thetaH + delta);
           const azB = wrapAngle(thetaH - delta);
-          const sameA = Math.cos(azA - this.masterAxisAzimuth) > 0;
-          const sameB = Math.cos(azB - this.masterAxisAzimuth) > 0;
-          const prevOffA = Math.abs(wrapAngle(azA - this.currentAzimuth));
-          const prevOffB = Math.abs(wrapAngle(azB - this.currentAzimuth));
-          if (isHardCut && prevOffA !== prevOffB) {
-            this.currentAzimuth = prevOffA <= prevOffB ? azA : azB;
-          } else if (sameA && !sameB) {
-            this.currentAzimuth = azA;
-          } else if (sameB && !sameA) {
-            this.currentAzimuth = azB;
-          } else {
-            this.currentAzimuth = prevOffA <= prevOffB ? azA : azB;
-          }
+          const scoreA = Math.cos(azA - baseAzimuth);
+          const scoreB = Math.cos(azB - baseAzimuth);
+          this.currentAzimuth = scoreA >= scoreB ? azA : azB;
           camX = heroX + Math.sin(this.currentAzimuth) * this.currentDist;
           camZ = heroZ + Math.cos(this.currentAzimuth) * this.currentDist;
         }
+      }
+      const postR = Math.hypot(camX, camZ);
+      if (postR > RAIL_HARD_RADIUS) {
+        const sc = (RAIL_HARD_RADIUS - 1e-3) / postR;
+        camX *= sc;
+        camZ *= sc;
       }
     }
 
     return {
       x: camX,
-      y: clamp(this.currentCamY, CAMERA_CONFIG.minHeightY, CORNER_Y_MAX),
+      y: clamp(this.currentCamY, minY, maxY),
       z: camZ,
       azimuthRad: this.currentAzimuth,
       fovDeg: desiredFov,
@@ -1926,6 +2295,9 @@ export class DirectorCamera {
     maxAzRateRad: number,
     dt: number,
     isHardCut: boolean,
+    bypassCutJumpCap = false,
+    minY = CAMERA_CONFIG.minHeightY,
+    useUltFovRange = false,
   ): { x: number; y: number; z: number; azimuthRad: number; fovDeg: number } {
     const idealX = anchorX + Math.sin(baseAzimuth) * desiredDist;
     const idealZ = anchorZ + Math.cos(baseAzimuth) * desiredDist;
@@ -1984,7 +2356,7 @@ export class DirectorCamera {
 
     // 极坐标方位角限速推进（数学保证 ω_yaw <= maxAzRateRad，硬切亦封顶 <= 82° 防贴边越轴甩镜！）
     if (isHardCut) {
-      if (this.storyboard) {
+      if (this.storyboard && !bypassCutJumpCap) {
         const maxCutJump = 82 * DEG2RAD;
         const cutDelta = wrapAngle(targetAz - this.currentAzimuth);
         this.currentAzimuth = wrapAngle(
@@ -2080,7 +2452,7 @@ export class DirectorCamera {
 
     let finalY = clamp(
       lerp(this.currentCamY, CORNER_Y_MAX, this.cornerReliefWeight),
-      CAMERA_CONFIG.minHeightY,
+      minY,
       CORNER_Y_MAX,
     );
 
@@ -2095,13 +2467,15 @@ export class DirectorCamera {
         const clampedPitch = prevPitch + Math.sign(pitchDiff) * maxPitchStep;
         finalY = clamp(
           this.currentTarget.y - Math.tan(clampedPitch) * Math.max(3.5, actualDist),
-          CAMERA_CONFIG.minHeightY,
+          minY,
           CORNER_Y_MAX,
         );
       }
     }
 
-    const finalFov = lerp(desiredFov, EVENT_FOV_MAX_DEG, this.cornerReliefWeight * 0.72);
+    const finalFov = useUltFovRange
+      ? desiredFov
+      : lerp(desiredFov, EVENT_FOV_MAX_DEG, this.cornerReliefWeight * 0.72);
 
     return {
       x: camX,

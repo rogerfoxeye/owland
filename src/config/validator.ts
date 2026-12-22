@@ -37,6 +37,7 @@ import {
   COMBAT_FEEL_CONFIG,
   COMBAT_RULES_CONFIG,
   KUNG_FU_DAMAGE_CONFIG,
+  MATCH_CONFIG,
   MECHA_CONFIGS,
 } from './balance.ts';
 import {
@@ -1206,14 +1207,14 @@ export function validateRegistries(
     check(CSS_HEX_PATTERN.test(css.deep), 'MECHA', key, 'themeCss.deep', `非法 CSS 颜色 "${css.deep}"`);
     check(isValidCssRgb(css.accentRgb), 'MECHA', key, 'themeCss.accentRgb', `非法 CSS RGB 三元组 "${css.accentRgb}"`);
 
-    // 平衡漂移预警（非阻断 WARN）
+    // 平衡漂移预警（非阻断 WARN，对齐 v7.4 ×0.92 等效耐久区间）
     const ehp = st.maxHp + 1.75 * st.maxShield;
     check(
-      ehp >= 1150 && ehp <= 1800,
+      ehp >= 1050 && ehp <= 1700,
       'MECHA',
       key,
       'stats.ehp',
-      `等效耐久 (${ehp.toFixed(0)}) 偏离建议区间 [1150, 1800]`,
+      `等效耐久 (${ehp.toFixed(0)}) 偏离建议区间 [1050, 1700]`,
       'WARN',
     );
   }
@@ -1235,7 +1236,8 @@ export function validateRegistries(
 
 /**
  * QA 基线锁死断言：校验 `valkyrie` 与 `ronin` 全部核心生存、招式伤害、能量与 AI 节拍参数
- * 与 `src/config/balance.ts` v4.3 现网基线 100% 一致，防止后续迭代发生隐性数值漂移。
+ * 与 `src/config/balance.ts` v7.4 60s 大招节奏基线 100% 一致（全机 HP/Shield 等比 ×0.92、Overdrive 提前至 48s、
+ * 必杀能量上调确保 60s 内仍稳定 2.0–2.5+ 次/机、单次大招伤害下调约 25% 维持 ~50/50 胜率），防止后续迭代发生隐性数值漂移。
  */
 export function assertBaselineLocked(
   mechas: Readonly<Record<string, MechaDef>> = MECHA_REGISTRY,
@@ -1247,6 +1249,17 @@ export function assertBaselineLocked(
       failures.push(`${label}: 实际=${String(actual)} !== 锁死基线=${String(expected)}`);
     }
   };
+
+  // v7.4 全局 60s 节奏与大招启动能量基线校验
+  eq('MATCH_CONFIG.overdrive.startTime', MATCH_CONFIG.overdrive.startTime, 48.0);
+  eq('MATCH_CONFIG.arenaCollapse.startTime', MATCH_CONFIG.arenaCollapse.startTime, 56.0);
+  eq('COMBAT_RULES_CONFIG.ultimate.startingEnergy', COMBAT_RULES_CONFIG.ultimate.startingEnergy, 26);
+  eq('COMBAT_RULES_CONFIG.ultimate.passiveRateNormal', COMBAT_RULES_CONFIG.ultimate.passiveRateNormal, 1.70);
+  eq('COMBAT_RULES_CONFIG.ultimate.passiveRateOverdrive', COMBAT_RULES_CONFIG.ultimate.passiveRateOverdrive, 2.70);
+  eq('COMBAT_RULES_CONFIG.ultimate.gainPer100DamageDealt', COMBAT_RULES_CONFIG.ultimate.gainPer100DamageDealt, 7.8);
+  eq('COMBAT_RULES_CONFIG.ultimate.gainPer100DamageTaken', COMBAT_RULES_CONFIG.ultimate.gainPer100DamageTaken, 8.8);
+  eq('COMBAT_RULES_CONFIG.ultimate.freezePauseDuration', COMBAT_RULES_CONFIG.ultimate.freezePauseDuration, 1.65);
+  eq('MATCH_CONFIG.coreShatter.ultimateGain', MATCH_CONFIG.coreShatter.ultimateGain, 18);
 
   const pairs: readonly (readonly ['valkyrie' | 'ronin', string, string, string, string, string])[] = [
     ['valkyrie', 'valk_combo', 'valk_defense', 'valk_offense_spin', 'valk_offense_slam', 'valk_ult'],
@@ -1267,7 +1280,9 @@ export function assertBaselineLocked(
     eq(`${id}.shieldRegenRate`, m.stats.shieldRegenRate, baseCfg.shieldRegenRate);
     eq(`${id}.moveSpeed`, m.stats.moveSpeed, baseCfg.moveSpeed);
     eq(`${id}.coreShatterInvincibleSec`, m.stats.coreShatterInvincibleSec, 0.8);
-    eq(`${id}.coreShatterUltimateGain`, m.stats.coreShatterUltimateGain, 12);
+    eq(`${id}.coreShatterUltimateGain`, m.stats.coreShatterUltimateGain, MATCH_CONFIG.coreShatter.ultimateGain);
+    eq(`${id}.energyPassiveRateNormal`, m.stats.energyPassiveRateNormal, COMBAT_RULES_CONFIG.ultimate.passiveRateNormal);
+    eq(`${id}.energyPassiveRateOverdrive`, m.stats.energyPassiveRateOverdrive, COMBAT_RULES_CONFIG.ultimate.passiveRateOverdrive);
     eq(`${id}.aiProfile.preferredRangeMin`, m.aiProfile.preferredRangeMin, 2.15);
     eq(`${id}.aiProfile.attackCadenceMinSec`, m.aiProfile.attackCadenceMinSec, 0.48);
     eq(`${id}.aiProfile.attackCadenceMaxSec`, m.aiProfile.attackCadenceMaxSec, 0.82);
@@ -1283,6 +1298,7 @@ export function assertBaselineLocked(
     eq(`${id}.melee3`, combo?.comboSteps?.[2]?.damage, baseDmg.melee3);
     eq(`${id}.dashAttack`, combo?.dashAttack?.damage, baseDmg.dashAttack);
     eq(`${id}.parryCounter`, defense?.defenseSpec?.counterDamage, baseDmg.parryCounter);
+    eq(`${id}.guardEnergyGain`, defense?.defenseSpec?.guardEnergyGain, 8);
     eq(`${id}.perfectDefenseEnergyMultiplier`, defense?.defenseSpec?.perfectDefenseEnergyMultiplier, 2);
     eq(`${id}.spinKick`, spin?.damage, baseDmg.spinKick);
     eq(`${id}.aerialSlam`, slam?.damage, baseDmg.aerialSlam);

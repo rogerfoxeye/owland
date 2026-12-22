@@ -120,7 +120,13 @@ function createMechaState(id, rng, styleOverride = 'default') {
     hp: cfg.maxHp,
     shield: cfg.maxShield,
     boost: COMBAT_RULES_CONFIG.boost.max,
-    ult: 0,
+    ult: Math.max(
+      0,
+      Math.min(
+        COMBAT_RULES_CONFIG.ultimate.max,
+        COMBAT_RULES_CONFIG.ultimate.startingEnergy ?? 0
+      )
+    ),
 
     // 状态标记
     coreShattered: false,
@@ -2058,6 +2064,10 @@ export function runBatch(label, count, baseSeed, styleOverride = 'default') {
   const minDur = durations[0];
   const maxDur = durations[durations.length - 1];
 
+  const targetWindowSec = BALANCE_META.targetWindowSec ?? [50, 75];
+  const inTargetWindow =
+    results.filter((r) => r.duration >= targetWindowSec[0] && r.duration <= targetWindowSec[1]).length /
+    count;
   const in60to88 = results.filter((r) => r.duration >= 60 && r.duration <= 88).length / count;
   const in62to86 = results.filter((r) => r.duration >= 62 && r.duration <= 86).length / count;
   const in60to90 = results.filter((r) => r.duration >= 60 && r.duration <= 90).length / count;
@@ -2081,6 +2091,7 @@ export function runBatch(label, count, baseSeed, styleOverride = 'default') {
     p90,
     minDur,
     maxDur,
+    inTargetWindow,
     in60to88,
     in62to86,
     in60to90,
@@ -2112,7 +2123,7 @@ export function runBatch(label, count, baseSeed, styleOverride = 'default') {
     `时长(s)  : Mean=${meanDur.toFixed(2)}s | P10=${p10.toFixed(1)}s | P50=${p50.toFixed(1)}s | P90=${p90.toFixed(1)}s | Min=${minDur.toFixed(1)}s | Max=${maxDur.toFixed(1)}s`
   );
   console.log(
-    `达标率   : [60~88s]=${(in60to88 * 100).toFixed(1)}% | [62~86s]=${(in62to86 * 100).toFixed(1)}% | [60~90s]=${(in60to90 * 100).toFixed(1)}% | <55s=${under55}局 | TIME_UP=${timeUps}局 (${((timeUps / count) * 100).toFixed(1)}%)`
+    `达标率   : [${targetWindowSec[0]}~${targetWindowSec[1]}s]=${(inTargetWindow * 100).toFixed(1)}% | [60~88s]=${(in60to88 * 100).toFixed(1)}% | [62~86s]=${(in62to86 * 100).toFixed(1)}% | <55s=${under55}局 | TIME_UP=${timeUps}局 (${((timeUps / count) * 100).toFixed(1)}%)`
   );
   console.log(
     `胜率     : 女武神(P1)=${(summary.p1WinRate * 100).toFixed(1)}% (${p1Wins}) vs 浪人(P2)=${(summary.p2WinRate * 100).toFixed(1)}% (${p2Wins})`
@@ -2146,6 +2157,7 @@ if (isMain) {
   const def = runBatch('专项验证：防守反击风格 (Defensive)', 100, 502601, 'defensive');
   console.log(`\n总仿真耗时: ${((Date.now() - t0) / 1000).toFixed(2)}s`);
 
+  const targetWindowSec = BALANCE_META.targetWindowSec ?? [50, 75];
   const totalUlts = base.avgUltsP1 + base.avgUltsP2;
   const checks = [
     [
@@ -2154,8 +2166,8 @@ if (isMain) {
         base.meanDur <= BALANCE_META.targetMeanDurationSec[1],
     ],
     [
-      `基准 60~90s 达标率 ≥ ${(BALANCE_META.targetWindowPassRate * 100).toFixed(0)}%`,
-      base.in60to90 >= BALANCE_META.targetWindowPassRate,
+      `基准 ${targetWindowSec[0]}~${targetWindowSec[1]}s 达标率 ≥ ${(BALANCE_META.targetWindowPassRate * 100).toFixed(0)}%`,
+      base.inTargetWindow >= BALANCE_META.targetWindowPassRate,
     ],
     [
       `基准双机胜率 ∈ [${(BALANCE_META.targetWinRateBand[0] * 100).toFixed(0)}%, ${(BALANCE_META.targetWinRateBand[1] * 100).toFixed(0)}%]`,
@@ -2174,7 +2186,10 @@ if (isMain) {
     ],
     ['Zoning TIME_UP ≤ 8%', zon.timeoutRate <= BALANCE_META.targetStyleMaxTimeoutRate],
     ['Defensive TIME_UP ≤ 8%', def.timeoutRate <= BALANCE_META.targetStyleMaxTimeoutRate],
-    ['Aggressive 平均时长 ∈ [60, 88]s', agg.meanDur >= 60 && agg.meanDur <= 88],
+    [
+      `Aggressive 平均时长 ∈ [${targetWindowSec[0]}, ${targetWindowSec[1]}]s`,
+      agg.meanDur >= targetWindowSec[0] && agg.meanDur <= targetWindowSec[1],
+    ],
   ];
   console.log('\n-------------------- 全面验收检查 (P0/P1) --------------------');
   for (const [name, ok] of checks) {

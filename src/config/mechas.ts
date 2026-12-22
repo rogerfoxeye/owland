@@ -1,13 +1,13 @@
 /**
  * AEGIS ZERO // 机甲决斗 v5.0 — 机甲静态注册表 (`src/config/mechas.ts`)
  *
- * - 唯一名号、色值与体型锁死：
- *   1. `valkyrie` — 珍珠女武神 (`PEARL STRIKER`, `#b44cff`, `1000/315/10.6`, `{1.00, 1.00, 1.00}`)
- *   2. `ronin`    — 黑金暗影   (`OBSIDIAN PHANTOM`, `#ff981a`, `960/320/9.8`, `{1.00, 1.00, 1.00}`)
- *   3. `titan`    — 赤铸泰坦   (`CRIMSON TITAN`, `#ff3b30`, `1180/280/8.6`, `{1.22, 1.04, 1.24}`)
- *   4. `phantom`  — 苍刃幻影   (`CYAN MIRAGE`, `#00e5ff`, `880/200/12.2`, `{0.90, 1.03, 0.90}`)
- * - `valkyrie` / `ronin` 100% 逐字段复制现网代码真源（`coreShatterUltimateGain: 12`, `coreShatterInvincibleSec: 0.8`,
- *   `preferredRangeMin: 2.15`, `attackCadence: 0.48 / 0.82`），零数值/像素漂移。
+ * - 唯一名号、色值与体型锁死（v7.4 全机 HP/Shield 等比 ×0.92，平均时长稳控 ~60s）：
+ *   1. `valkyrie` — 珍珠女武神 (`PEARL STRIKER`, `#b44cff`, `920/290/10.6`, `{1.00, 1.00, 1.00}`)
+ *   2. `ronin`    — 黑金暗影   (`OBSIDIAN PHANTOM`, `#ff981a`, `885/295/9.8`, `{1.00, 1.00, 1.00}`)
+ *   3. `titan`    — 赤铸泰坦   (`CRIMSON TITAN`, `#ff3b30`, `1085/260/8.6`, `{1.22, 1.04, 1.24}`)
+ *   4. `phantom`  — 苍刃幻影   (`CYAN MIRAGE`, `#00e5ff`, `775/185/12.2`, `{0.90, 1.03, 0.90}`)
+ * - `valkyrie` / `ronin` 100% 逐字段对齐 v7.4 60s 大招节奏基线（`coreShatterUltimateGain: 18`, `energyPassiveRateNormal: 1.70`,
+ *   `energyPassiveRateOverdrive: 2.70`, `coreShatterInvincibleSec: 0.8`, `preferredRangeMin: 2.15`, `attackCadence: 0.48 / 0.82`）。
  * - 五大实体装甲材质 (`primary`, `frame`, `accent`, `silver`, `visor`) 编译期禁止 `emissive`。
  * - 零 Three.js 依赖、纯数据导出、天然 JSON 友好。
  */
@@ -39,8 +39,8 @@ export const MECHA_REGISTRY: Readonly<Record<string, MechaDef>> = {
     archetype: 'striker',
     stats: {
       height: 4.2,
-      maxHp: 1000,
-      maxShield: 315,
+      maxHp: 920,
+      maxShield: 290,
       shieldRegenRate: 39,
       moveSpeed: 10.6,
       dashDistance: 6.4,
@@ -51,9 +51,9 @@ export const MECHA_REGISTRY: Readonly<Record<string, MechaDef>> = {
       phaseStealth: false,
       meleeComboCooldown: 1.15,
       coreShatterInvincibleSec: 0.8,
-      coreShatterUltimateGain: 12,
-      energyPassiveRateNormal: 0.52,
-      energyPassiveRateOverdrive: 0.80,
+      coreShatterUltimateGain: 18,
+      energyPassiveRateNormal: 1.70,
+      energyPassiveRateOverdrive: 2.70,
       critChance: 0,
       critMultiplier: 1.0,
     },
@@ -223,8 +223,8 @@ export const MECHA_REGISTRY: Readonly<Record<string, MechaDef>> = {
     archetype: 'counter',
     stats: {
       height: 4.2,
-      maxHp: 960,
-      maxShield: 320,
+      maxHp: 885,
+      maxShield: 295,
       shieldRegenRate: 42,
       moveSpeed: 9.8,
       dashDistance: 6.4,
@@ -235,9 +235,9 @@ export const MECHA_REGISTRY: Readonly<Record<string, MechaDef>> = {
       phaseStealth: true,
       meleeComboCooldown: 1.15,
       coreShatterInvincibleSec: 0.8,
-      coreShatterUltimateGain: 12,
-      energyPassiveRateNormal: 0.52,
-      energyPassiveRateOverdrive: 0.80,
+      coreShatterUltimateGain: 18,
+      energyPassiveRateNormal: 1.70,
+      energyPassiveRateOverdrive: 2.70,
       critChance: 0,
       critMultiplier: 1.0,
     },
@@ -412,8 +412,8 @@ export const MECHA_REGISTRY: Readonly<Record<string, MechaDef>> = {
     archetype: 'juggernaut',
     stats: {
       height: 4.55,
-      maxHp: 1180,
-      maxShield: 280,
+      maxHp: 1085,
+      maxShield: 260,
       shieldRegenRate: 35,
       moveSpeed: 8.6,
       dashDistance: 5.4,
@@ -424,9 +424,9 @@ export const MECHA_REGISTRY: Readonly<Record<string, MechaDef>> = {
       phaseStealth: false,
       meleeComboCooldown: 1.44,
       coreShatterInvincibleSec: 0.8,
-      coreShatterUltimateGain: 12,
-      energyPassiveRateNormal: 0.52,
-      energyPassiveRateOverdrive: 0.80,
+      coreShatterUltimateGain: 18,
+      energyPassiveRateNormal: 1.70,
+      energyPassiveRateOverdrive: 2.70,
       critChance: 0,
       critMultiplier: 1.0,
     },
@@ -607,8 +607,8 @@ export const MECHA_REGISTRY: Readonly<Record<string, MechaDef>> = {
     archetype: 'skirmisher',
     stats: {
       height: 3.95,
-      maxHp: 840,
-      maxShield: 200,
+      maxHp: 775,
+      maxShield: 185,
       shieldRegenRate: 39,
       moveSpeed: 12.2,
       dashDistance: 7.2,
@@ -619,9 +619,9 @@ export const MECHA_REGISTRY: Readonly<Record<string, MechaDef>> = {
       phaseStealth: true,
       meleeComboCooldown: 1.02,
       coreShatterInvincibleSec: 0.8,
-      coreShatterUltimateGain: 12,
-      energyPassiveRateNormal: 0.52,
-      energyPassiveRateOverdrive: 0.80,
+      coreShatterUltimateGain: 18,
+      energyPassiveRateNormal: 1.70,
+      energyPassiveRateOverdrive: 2.70,
       critChance: 0.14,
       critMultiplier: 1.18,
     },

@@ -1,8 +1,8 @@
-"""Generate expressive offline neural Chinese voice MP3 clips for IRON CLASH rival banter.
+"""Generate expressive offline neural Chinese voice MP3 clips for IRON CLASH.
 
-Reads the single-source-of-truth rival lines directly from:
+Reads the single-source-of-truth lines directly from:
   - src/ui/hub/quizCoach.ts (COACH_LINES_RIVAL + pickRivalContextLine)
-  - src/art/battleVoice.ts  (BATTLE_VOICE_LINES.rival + contextual follow-ups)
+  - src/art/battleVoice.ts  (VICTORY_TAUNT_LINES for every mecha + default fallback)
 
 Outputs:
   - public/audio/voice/q_<hash>.mp3
@@ -105,36 +105,30 @@ def extract_quiz_lines() -> list[str]:
 
 
 def extract_battle_tasks() -> list[tuple[str, str]]:
-    """Returns list of (mecha_key, text)."""
+    """Returns list of (mecha_key, text) for every victory taunt x (default + all mechas)."""
     src = BATTLE_TS.read_text(encoding="utf-8")
-    rival_block = src[src.index("  rival: {") : src.index("  warm: {")]
-    ult_start = rival_block.index("    ultByMecha: {")
-    ult_end = rival_block.index("    ko: {")
-    ult_block = rival_block[ult_start:ult_end]
-    non_ult_block = rival_block[:ult_start] + rival_block[ult_end:]
-    followup_block = src[src.index("if (persona === 'rival')") : src.index("if (!text) return false;")]
+    m = re.search(r"export const VICTORY_TAUNT_LINES\s*:\s*readonly string\[\]\s*=\s*\[(.*?)\];", src, re.S)
+    if not m:
+        raise RuntimeError("Could not find VICTORY_TAUNT_LINES in src/art/battleVoice.ts")
+    taunt_lines = extract_single_quoted(m.group(1))
+    if not taunt_lines:
+        raise RuntimeError("VICTORY_TAUNT_LINES is empty in src/art/battleVoice.ts")
 
-    tasks: list[tuple[str, str]] = []
-    seen: set[tuple[str, str]] = set()
-
-    def add(mecha: str, text: str) -> None:
-        key = (mecha, text)
-        if key not in seen:
-            seen.add(key)
-            tasks.append(key)
-
-    for text in extract_single_quoted(non_ult_block) + extract_single_quoted(followup_block):
-        add("default", text)
-
-    # Parse ultByMecha dynamically for all mecha IDs in mechas.json (fallback to regex keys)
     mecha_ids: list[str] = []
     if MECHAS_JSON.exists():
         mecha_ids = list(json.loads(MECHAS_JSON.read_text(encoding="utf-8")).get("order", []))
-    key_pat = "|".join(re.escape(mid) for mid in mecha_ids) if mecha_ids else r"[a-z0-9_]+"
-    for m in re.finditer(rf"({key_pat}):\s*\[(.*?)\]", ult_block, re.S):
-        mecha = m.group(1)
-        for text in extract_single_quoted(m.group(2)):
-            add(mecha, text)
+    if not mecha_ids:
+        mecha_ids = ["valkyrie", "ronin", "titan", "phantom"]
+
+    speakers = ["default", *mecha_ids]
+    tasks: list[tuple[str, str]] = []
+    seen: set[tuple[str, str]] = set()
+    for mecha in speakers:
+        for text in taunt_lines:
+            key = (mecha, text)
+            if key not in seen:
+                seen.add(key)
+                tasks.append(key)
 
     return tasks
 

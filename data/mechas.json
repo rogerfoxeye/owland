@@ -1,6 +1,6 @@
 {
   "schemaVersion": "6.0.0",
-  "catalogHash": "d771a67e7ec4cfda481763543bc57b7d71485f237e1baec4fcdebcff478ecd42",
+  "catalogHash": "8d3609e0b206ebb7170b7b564cc8ce2ad0a7d35ad74807f0d1410462a03dadee",
   "defaultMatchup": {
     "p1": "valkyrie",
     "p2": "ronin"
@@ -23,8 +23,8 @@
       "archetype": "striker",
       "stats": {
         "height": 4.2,
-        "maxHp": 1000,
-        "maxShield": 315,
+        "maxHp": 920,
+        "maxShield": 290,
         "shieldRegenRate": 39,
         "moveSpeed": 10.6,
         "dashDistance": 6.4,
@@ -35,9 +35,9 @@
         "phaseStealth": false,
         "meleeComboCooldown": 1.15,
         "coreShatterInvincibleSec": 0.8,
-        "coreShatterUltimateGain": 12,
-        "energyPassiveRateNormal": 0.52,
-        "energyPassiveRateOverdrive": 0.8,
+        "coreShatterUltimateGain": 18,
+        "energyPassiveRateNormal": 1.7,
+        "energyPassiveRateOverdrive": 2.7,
         "critChance": 0,
         "critMultiplier": 1
       },
@@ -223,8 +223,8 @@
       "archetype": "counter",
       "stats": {
         "height": 4.2,
-        "maxHp": 960,
-        "maxShield": 320,
+        "maxHp": 885,
+        "maxShield": 295,
         "shieldRegenRate": 42,
         "moveSpeed": 9.8,
         "dashDistance": 6.4,
@@ -235,9 +235,9 @@
         "phaseStealth": true,
         "meleeComboCooldown": 1.15,
         "coreShatterInvincibleSec": 0.8,
-        "coreShatterUltimateGain": 12,
-        "energyPassiveRateNormal": 0.52,
-        "energyPassiveRateOverdrive": 0.8,
+        "coreShatterUltimateGain": 18,
+        "energyPassiveRateNormal": 1.7,
+        "energyPassiveRateOverdrive": 2.7,
         "critChance": 0,
         "critMultiplier": 1
       },
@@ -438,8 +438,8 @@
       "archetype": "juggernaut",
       "stats": {
         "height": 4.55,
-        "maxHp": 1180,
-        "maxShield": 280,
+        "maxHp": 1085,
+        "maxShield": 260,
         "shieldRegenRate": 35,
         "moveSpeed": 8.6,
         "dashDistance": 5.4,
@@ -450,9 +450,9 @@
         "phaseStealth": false,
         "meleeComboCooldown": 1.44,
         "coreShatterInvincibleSec": 0.8,
-        "coreShatterUltimateGain": 12,
-        "energyPassiveRateNormal": 0.52,
-        "energyPassiveRateOverdrive": 0.8,
+        "coreShatterUltimateGain": 18,
+        "energyPassiveRateNormal": 1.7,
+        "energyPassiveRateOverdrive": 2.7,
         "critChance": 0,
         "critMultiplier": 1
       },
@@ -679,8 +679,8 @@
       "archetype": "skirmisher",
       "stats": {
         "height": 3.95,
-        "maxHp": 840,
-        "maxShield": 200,
+        "maxHp": 775,
+        "maxShield": 185,
         "shieldRegenRate": 39,
         "moveSpeed": 12.2,
         "dashDistance": 7.2,
@@ -691,9 +691,9 @@
         "phaseStealth": true,
         "meleeComboCooldown": 1.02,
         "coreShatterInvincibleSec": 0.8,
-        "coreShatterUltimateGain": 12,
-        "energyPassiveRateNormal": 0.52,
-        "energyPassiveRateOverdrive": 0.8,
+        "coreShatterUltimateGain": 18,
+        "energyPassiveRateNormal": 1.7,
+        "energyPassiveRateOverdrive": 2.7,
         "critChance": 0.14,
         "critMultiplier": 1.18
       },

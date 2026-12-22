@@ -98,6 +98,18 @@ const AIR_SHOCK_WHITE = 0xeef5ff;
 /** 爆拳必杀释放前预兆持续时长 (s) 与取消/接力冷却 */
 const ULT_TELEGRAPH_DURATION = 0.40;
 const ULT_TELEGRAPH_BREAK_RETRY_CD = 0.85;
+
+/** v7.3 必杀定格背景主视觉扩展契约（零修改 src/types/game.ts 保持向后兼容） */
+interface UltBackdropVfxExt {
+  spawnUltChargeBackdrop?(
+    pos: ReadonlyVec3,
+    yaw: number,
+    mechaId: MechaId,
+    accentHex: number,
+    durationSec?: number,
+  ): void;
+  update(scaledDt: number, backdropDt?: number): void;
+}
 const ULT_TELEGRAPH_RELAY_CD = 0.60;
 
 /** 残影防糊脸最小间距 (m) 与最小触发间隔 (s) */
@@ -842,7 +854,13 @@ export class BattleEngine implements SpectatorControls {
       hpDelayedRatio: 1,
       shield: scaledMaxShield,
       boost: COMBAT_RULES_CONFIG.boost.max,
-      ult: 0,
+      ult: Math.max(
+        0,
+        Math.min(
+          COMBAT_RULES_CONFIG.ultimate.max,
+          COMBAT_RULES_CONFIG.ultimate.startingEnergy,
+        ),
+      ),
 
       coreShattered: false,
       phase2: false,
@@ -1221,7 +1239,11 @@ export class BattleEngine implements SpectatorControls {
     if (!this.isPaused) {
       this.syncFistAndChargeVfx(this.p1, p1State, this.p2);
       this.syncFistAndChargeVfx(this.p2, p2State, this.p1);
-      this.art.vfx.update(scaledDt);
+      const backdropDt =
+        this.ultFreezeTimer > 0 && this.hitstopTimer <= 0
+          ? unscaledDt * this.playbackSpeed
+          : scaledDt;
+      (this.art.vfx as UltBackdropVfxExt).update(scaledDt, backdropDt);
     }
 
     // 3. 更新停机坪舞台与电影背光
@@ -1273,9 +1295,6 @@ export class BattleEngine implements SpectatorControls {
     if (this.introElapsed >= MATCH_CONFIG.dropInDuration) {
       this.phase = 'fighting';
       this.snapshotBothRenderPrevPoses();
-      this.art.audio.speakBattleEvent?.('match_start', {
-        speakerMechaId: this.p2.id,
-      });
       if (this.pendingRoomCheers.length > 0) {
         const queued = this.pendingRoomCheers;
         this.pendingRoomCheers = [];
@@ -1411,7 +1430,7 @@ export class BattleEngine implements SpectatorControls {
     this.overdriveIntensity +=
       (targetOd - this.overdriveIntensity) * (1 - Math.exp(-3.2 * unscaledDt));
 
-    const targetUltDim = this.isUltCinematicCharge ? 0.85 : 0;
+    const targetUltDim = this.isUltCinematicCharge ? 0.95 : 0;
     const dimLambda = targetUltDim > this.ultDimIntensity ? 10.0 : 5.5;
     this.ultDimIntensity +=
       (targetUltDim - this.ultDimIntensity) * (1 - Math.exp(-dimLambda * unscaledDt));
@@ -1505,7 +1524,7 @@ export class BattleEngine implements SpectatorControls {
     );
 
     // 阶段 3：0.40s 爆拳预兆期在右拳亮起紧致电弧 (半径 <= 0.45m 不糊机身)
-    // 以及 1.15s 必杀特写与超音速突进段的单拳蓄能电弧（严禁画红狙击线 showWarningLine = false！）
+    // 以及 1.65s 必杀特写与超音速突进段的单拳蓄能电弧（严禁画红狙击线 showWarningLine = false！）
     const isTelegraphing = kf.subAction === 'ULT_TELEGRAPH';
     const showUltCharge =
       (m.action === 'ULTIMATE_FREEZE' ||
@@ -2209,13 +2228,6 @@ export class BattleEngine implements SpectatorControls {
       this.art.vfx.spawnShockwave(this.tmpPosB, AIR_SHOCK_WHITE, 8.5, 0.48);
       this.art.arena.triggerFloorImpact(target.x, target.z, shieldColor, 1.15);
       this.art.audio.playSfx('guard_break', 1.0);
-      if (target.hp > 0) {
-        this.art.audio.speakBattleEvent?.('guard_crush', {
-          actor: attacker ? attacker.slot : target.slot === 'p1' ? 'p2' : 'p1',
-          mechaId: attacker?.id,
-          speakerMechaId: this.p2.id,
-        });
-      }
       this.tmpShakeDir.set(hitNormal.x, 0.15, hitNormal.z).normalize();
       // P0 防吞演出：大招触发破盾时，必须按大招规格执行硬顿帧 + 微慢放！
       const breakFeel = isUltimate
@@ -2381,17 +2393,6 @@ export class BattleEngine implements SpectatorControls {
           this.art.vfx.spawnShockwave(this.tmpPosA, AIR_SHOCK_WHITE, 5.8, 0.36);
           this.art.arena.triggerFloorImpact(target.x, target.z, SPARK_ORANGE_GOLD, 0.95);
           this.art.audio.playSfx('melee_hit', 1.0);
-          if (attacker && target.hp > 0) {
-            const nextCombo = attacker.comboCount + 1;
-            const willFireCombo = nextCombo >= 4 && (nextCombo === 4 || nextCombo % 3 === 0);
-            if (!willFireCombo) {
-              this.art.audio.speakBattleEvent?.('big_hit', {
-                actor: attacker.slot,
-                mechaId: attacker.id,
-                speakerMechaId: this.p2.id,
-              });
-            }
-          }
           this.tmpShakeDir.set(hitNormal.x, 0.1, hitNormal.z).normalize();
           this.applyHitFeedback(resolvedFeel, this.tmpShakeDir, suppressShake || target.hp <= 0);
         } else {
@@ -2459,18 +2460,6 @@ export class BattleEngine implements SpectatorControls {
         attacker.comboResetTimer = 2.1;
         if (attacker.comboCount > attacker.stats.maxCombo) {
           attacker.stats.maxCombo = attacker.comboCount;
-        }
-        if (
-          target.hp > 0 &&
-          attacker.comboCount >= 4 &&
-          (attacker.comboCount === 4 || attacker.comboCount % 3 === 0)
-        ) {
-          this.art.audio.speakBattleEvent?.('combo', {
-            actor: attacker.slot,
-            mechaId: attacker.id,
-            speakerMechaId: this.p2.id,
-            comboCount: attacker.comboCount,
-          });
         }
       }
     } else if (isWallOrBurn) {
@@ -2552,11 +2541,6 @@ export class BattleEngine implements SpectatorControls {
     if (defSkill.sfxPreset !== 'perfect_parry') {
       this.art.audio.playSfx(defSkill.sfxPreset, 0.95);
     }
-    this.art.audio.speakBattleEvent?.('parry', {
-      actor: defender.slot,
-      mechaId: defender.id,
-      speakerMechaId: this.p2.id,
-    });
 
     // 锁死反击主角特写慢放 (0.120s 硬顿帧 + 0.25x / 0.35s 慢放 + 0.12/0.11 单向顿震)
     const parryDir = normalize2D(attacker.x - defender.x, attacker.z - defender.z);
@@ -2946,11 +2930,6 @@ export class BattleEngine implements SpectatorControls {
     this.art.arena.triggerFloorImpact(midX, midZ, SPARK_ORANGE_GOLD, 1.2);
     this.art.audio.playSfx('perfect_parry', 0.95);
     this.art.audio.playSfx('melee_hit', 1.0);
-    this.art.audio.speakBattleEvent?.('fist_clash', {
-      actor: a.slot,
-      mechaId: a.id,
-      speakerMechaId: this.p2.id,
-    });
     this.snapshotBothRenderPrevPoses();
     this.tmpShakeDir.set(axis.x, 0.1, axis.z).normalize();
     this.triggerCameraShake(0.10, 0.10, this.tmpShakeDir);
@@ -3017,7 +2996,7 @@ export class BattleEngine implements SpectatorControls {
 
   /**
    * 爆拳三段式起手：AI 决策释放后先进入 0.40s 预兆蓄势期（不暂停时钟、不黑屏、不切镜头、不扣能量），
-   * 推进至 ultTelegraph = 1.0 当帧无缝切入 1.15s 必杀蓄力特写与超音速爆裂直拳！
+   * 推进至 ultTelegraph = 1.0 当帧无缝切入 1.65s 必杀蓄力特写与超音速爆裂直拳！
    */
   private startUltimate(m: MechaRuntime, opp: MechaRuntime): boolean {
     const kf = this.kungFu[m.slot];
@@ -3061,7 +3040,7 @@ export class BattleEngine implements SpectatorControls {
     return true;
   }
 
-  /** 0.40s 预兆抵达 1.0 当帧：清零 ultTelegraph 并无缝切入 1.15s 必杀蓄力特写与扣能定格 */
+  /** 0.40s 预兆抵达 1.0 当帧：清零 ultTelegraph 并无缝切入 1.65s 必杀蓄力特写与扣能定格 */
   private commitUltimateFreeze(m: MechaRuntime, opp: MechaRuntime): void {
     const kf = this.kungFu[m.slot];
     const ultSkill = m.skills.ultimate;
@@ -3097,7 +3076,7 @@ export class BattleEngine implements SpectatorControls {
     kf.lastAfterimageTime = this.matchClock;
     this.art.audio.stopUltTelegraphCharge?.(this.getSlotChannel(m.slot));
 
-    const freezeDur = ultSpec?.freezeSec ?? COMBAT_RULES_CONFIG.ultimate.freezePauseDuration; // 1.15s = 0.95s 特写 + 0.20s 音画真空
+    const freezeDur = ultSpec?.freezeSec ?? COMBAT_RULES_CONFIG.ultimate.freezePauseDuration; // 1.65s = 0.58s Beat1 + 0.89s Beat2 + 0.18s 音画真空
     const activeDur = ultSpec?.activeSec ?? ultSkill.duration;
     m.invincibleTimer = Math.max(m.invincibleTimer, freezeDur);
     m.action = 'ULTIMATE_FREEZE';
@@ -3132,17 +3111,20 @@ export class BattleEngine implements SpectatorControls {
     this.tmpPosA.set(m.x, 2.05, m.z);
     this.tmpDir.set(0, 1, 0);
     this.art.vfx.spawnUltBurst(this.getSlotChannel(m.slot), this.tmpPosA, fistColorHex);
+    this.tmpPosB.set(m.x, m.y, m.z);
+    (this.art.vfx as UltBackdropVfxExt).spawnUltChargeBackdrop?.(
+      this.tmpPosB,
+      m.yaw,
+      m.id,
+      fistColorHex,
+      freezeDur + 0.1,
+    );
     this.art.vfx.spawnMuzzleShockRing?.(this.tmpPosA, this.tmpDir, fistColorHex, 1.85);
     this.art.arena.triggerFloorImpact(m.x, m.z, fistColorHex, 1.25);
     this.art.audio.playSfx(ultSkill.sfxPreset, 1.0);
     if (ultSkill.sfxPreset !== 'ult_startup') {
       this.art.audio.playSfx('ult_startup', 0.92);
     }
-    this.art.audio.speakBattleEvent?.('ult', {
-      actor: m.slot,
-      mechaId: m.id,
-      speakerMechaId: m.id,
-    });
     this.tmpShakeDir.set(dir.x, 0.15, dir.z).normalize();
     this.triggerCameraShake(0.06, 0.08, this.tmpShakeDir);
     this.directorCam.triggerEvent({
@@ -3152,6 +3134,8 @@ export class BattleEngine implements SpectatorControls {
       otherUnit: opp.id,
       focusSlot: m.slot,
       otherSlot: opp.slot,
+      heroYaw: m.yaw,
+      heroMechaId: m.id,
       impactAccentHex: m.def.ultImpactAccent,
       impactAngleRad: m.def.ultImpactAngle,
       focusPos: { x: m.x, y: 2.0, z: m.z },
@@ -3200,9 +3184,7 @@ export class BattleEngine implements SpectatorControls {
     const ultPassive =
       (this.overdriveActive
         ? m.def.stats.energyPassiveRateOverdrive
-        : m.def.stats.energyPassiveRateNormal) *
-      0.84 *
-      passiveEnergyMult;
+        : m.def.stats.energyPassiveRateNormal) * passiveEnergyMult;
     m.ult = Math.min(COMBAT_RULES_CONFIG.ultimate.max, m.ult + ultPassive * simDt);
 
     // Boost 回复与过热惩罚
@@ -3315,7 +3297,7 @@ export class BattleEngine implements SpectatorControls {
     kf.subTimer -= simDt;
     const p = Math.min(1, kf.subElapsed / Math.max(0.01, kf.subDuration));
 
-    // 0. 爆拳 0.40s 释放前预兆 (ULT_TELEGRAPH)：线性推进 ultTelegraph 0 -> 1，抵达 1.0 切入 1.15s 特写
+    // 0. 爆拳 0.40s 释放前预兆 (ULT_TELEGRAPH)：线性推进 ultTelegraph 0 -> 1，抵达 1.0 切入 1.65s 特写
     if (kf.subAction === 'ULT_TELEGRAPH') {
       if (this.ultFreezeTimer > 0) {
         // 对手抢先进入必杀特写定格：安全撤回并挂 0.60s 错峰接力冷却（保留 100% 能量）
@@ -4371,7 +4353,7 @@ export class BattleEngine implements SpectatorControls {
     this.art.audio.speakBattleEvent?.('ko', {
       actor: winnerSlot,
       mechaId: winner.id,
-      speakerMechaId: this.p2.id,
+      speakerMechaId: winner.id,
       p1Won: winnerSlot === 'p1',
     });
     this.spawnKoImpactBurst(loser, true);
@@ -4425,7 +4407,7 @@ export class BattleEngine implements SpectatorControls {
     this.art.audio.speakBattleEvent?.('ko', {
       actor: winnerSlot,
       mechaId: winner.id,
-      speakerMechaId: this.p2.id,
+      speakerMechaId: winner.id,
       p1Won: winnerSlot === 'p1',
     });
     this.pushBanner(

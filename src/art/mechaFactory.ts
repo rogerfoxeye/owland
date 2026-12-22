@@ -43,6 +43,31 @@ import {
 
 export type ParryHandSocket = 'leftHand' | 'rightHand';
 
+/** v5.6 分机体大招蓄力英雄姿势 ID（向后兼容旧版 'ult_charge' 回退，不改动 registry.ts 联合类型） */
+export type UltChargePoseId =
+  | 'valk_ult_charge'
+  | 'ronin_ult_charge'
+  | 'titan_ult_charge'
+  | 'phantom_ult_charge';
+
+type InternalPoseId = PosePrimitiveId | UltChargePoseId;
+
+/** 根据机甲 ID 解析专属大招蓄力英雄姿势（未知机体安全回退至 'ult_charge'） */
+export function resolveUltChargePoseId(mechaId: string): UltChargePoseId | 'ult_charge' {
+  switch (mechaId) {
+    case 'valkyrie':
+      return 'valk_ult_charge';
+    case 'ronin':
+      return 'ronin_ult_charge';
+    case 'titan':
+      return 'titan_ult_charge';
+    case 'phantom':
+      return 'phantom_ult_charge';
+    default:
+      return 'ult_charge';
+  }
+}
+
 export interface ParryContactParams {
   readonly guardHand: ParryHandSocket;
   readonly incomingHand: ParryHandSocket;
@@ -893,7 +918,7 @@ class MechaRig implements IMechaRig {
   private overdriveOverride = false;
   private currentThrust = 0.0;
   private lastAction: ActionState = 'idle';
-  private lastPoseId: PosePrimitiveId = 'idle_stance';
+  private lastPoseId: InternalPoseId = 'idle_stance';
   private koPostImpactTime = 0;
 
   private readonly tmpVec = new THREE.Vector3();
@@ -3810,9 +3835,37 @@ class MechaRig implements IMechaRig {
     zero_blitz_ult: { spinYaw: false, snappy: true, leaping: false, burstJet: true, defaultFistGlow: 1.0, useClashIk: false, wholeBodyGround: false },
   };
 
-  /** 按优先级解析当前帧应执行的动作原语 ID 与合成修饰器（零硬编码机甲 ID） */
+  private static readonly ULT_CHARGE_POSE_META: Readonly<
+    Record<
+      UltChargePoseId,
+      {
+        readonly spinYaw: boolean;
+        readonly snappy: boolean;
+        readonly leaping: boolean;
+        readonly burstJet: boolean | { readonly minP: number; readonly maxP: number };
+        readonly defaultFistGlow: 'none' | 'charge' | number;
+        readonly useClashIk: boolean;
+        readonly wholeBodyGround: boolean;
+      }
+    >
+  > = {
+    valk_ult_charge: { spinYaw: false, snappy: false, leaping: true, burstJet: true, defaultFistGlow: 'charge', useClashIk: false, wholeBodyGround: false },
+    ronin_ult_charge: { spinYaw: false, snappy: false, leaping: false, burstJet: false, defaultFistGlow: 'charge', useClashIk: false, wholeBodyGround: false },
+    titan_ult_charge: { spinYaw: false, snappy: false, leaping: false, burstJet: { minP: 0.45, maxP: 1.0 }, defaultFistGlow: 'charge', useClashIk: false, wholeBodyGround: false },
+    phantom_ult_charge: { spinYaw: false, snappy: true, leaping: false, burstJet: { minP: 0.68, maxP: 1.0 }, defaultFistGlow: 'charge', useClashIk: false, wholeBodyGround: false },
+  };
+
+  private static getPoseMeta(poseId: InternalPoseId) {
+    return (
+      MechaRig.ULT_CHARGE_POSE_META[poseId as UltChargePoseId] ??
+      MechaRig.POSE_PRIMITIVE_META[poseId as PosePrimitiveId] ??
+      MechaRig.POSE_PRIMITIVE_META.ult_charge
+    );
+  }
+
+  /** 按优先级解析当前帧应执行的动作原语 ID 与合成修饰器（支持分机体大招蓄力英雄姿势） */
   private resolvePoseSpec(state: MechaRenderState): {
-    readonly poseId: PosePrimitiveId;
+    readonly poseId: InternalPoseId;
     readonly tempoScale: number;
     readonly amplitude: number;
     readonly snapScale: number;
@@ -3821,16 +3874,30 @@ class MechaRig implements IMechaRig {
   } {
     const profile = this.def.animProfile;
     const override = profile.actionOverrides?.[state.action];
-    const poseId: PosePrimitiveId =
-      state.poseId ?? override?.poseId ?? MechaRig.DEFAULT_ACTION_TO_POSE[state.action];
+    const rawPoseId: InternalPoseId =
+      (state.poseId as InternalPoseId | undefined) ??
+      override?.poseId ??
+      MechaRig.DEFAULT_ACTION_TO_POSE[state.action];
+    const poseId: InternalPoseId =
+      rawPoseId === 'ult_charge' && state.action === 'ult_startup'
+        ? resolveUltChargePoseId(this.def.id)
+        : rawPoseId;
 
     const base = profile.baseModifier;
     const ov = override?.modifier;
     const st = state.poseModifier;
 
+    const isUltChargePose =
+      poseId === 'valk_ult_charge' ||
+      poseId === 'ronin_ult_charge' ||
+      poseId === 'titan_ult_charge' ||
+      poseId === 'phantom_ult_charge';
+
     return {
       poseId,
-      tempoScale: st?.tempoScale ?? ov?.tempoScale ?? base.tempoScale ?? 1.0,
+      tempoScale: isUltChargePose
+        ? 1.0
+        : (st?.tempoScale ?? ov?.tempoScale ?? base.tempoScale ?? 1.0),
       amplitude: st?.amplitude ?? ov?.amplitude ?? base.amplitude ?? 1.0,
       snapScale: st?.snapScale ?? ov?.snapScale ?? base.snapScale ?? 1.0,
       pelvisYOffset: st?.pelvisYOffset ?? ov?.pelvisYOffset ?? base.pelvisYOffset ?? 0.0,
@@ -3845,14 +3912,14 @@ class MechaRig implements IMechaRig {
    */
   private applyPoseModifier(
     pose: PoseTarget,
-    poseId: PosePrimitiveId,
+    poseId: InternalPoseId,
     mod: {
       readonly amplitude: number;
       readonly pelvisYOffset: number;
       readonly mirror: boolean;
     },
   ): PoseTarget {
-    const meta = MechaRig.POSE_PRIMITIVE_META[poseId];
+    const meta = MechaRig.getPoseMeta(poseId);
     const hScale = this.bodyScale.height;
     const isIdentity =
       Math.abs(mod.amplitude - 1.0) < 1e-6 &&
@@ -3941,7 +4008,7 @@ class MechaRig implements IMechaRig {
   private computeTargetPose(
     state: MechaRenderState,
     t: number,
-    poseId: PosePrimitiveId,
+    poseId: InternalPoseId,
     tempoScale: number,
   ): PoseTarget {
     const rawP = Math.min(1, Math.max(0, state.actionProgress));
@@ -4524,6 +4591,170 @@ class MechaRig implements IMechaRig {
         target.rLegZ = -0.24;
         target.rKneeX = 0.88;
         target.rAnkleX = -0.38;
+        break;
+      }
+
+      case 'valk_ult_charge': {
+        // 圣洁浮空升起 + 双翼/双臂大展 + 昂首目镜直视低机位镜头
+        const charge = Math.max(state.chargeRatio, state.fistChargeGlow ?? 0, p);
+        const rise = easeOutExpo(Math.min(1, p / 0.55));
+        const hover = Math.sin(t * 4.2) * 0.045;
+        const vib = Math.sin(t * 48.0) * (0.008 + charge * 0.016);
+
+        target.pelvisY = THREE.MathUtils.lerp(1.86, 2.18, rise) + hover;
+        target.pelvisPitch = -0.06;
+        target.torsoPitch = THREE.MathUtils.lerp(-0.04, -0.16, rise) + vib * 0.3;
+        target.torsoYaw = THREE.MathUtils.lerp(-0.18, 0.06, rise);
+        target.torsoRoll = Math.sin(t * 2.6) * 0.03;
+        target.headPitch = THREE.MathUtils.lerp(-0.06, -0.22, rise);
+        target.headYaw = THREE.MathUtils.lerp(0.18, -0.06, rise);
+
+        // 双臂如炽天使羽翼般大角度向两侧展开 (rShZ < 0 外展, lShZ > 0 外展)
+        target.rShX = THREE.MathUtils.lerp(-0.28, -0.46, rise) + vib;
+        target.rShY = -0.25;
+        target.rShZ = THREE.MathUtils.lerp(-0.55, -1.16, rise);
+        target.rElX = -0.26;
+        target.rFistX = -0.10;
+
+        target.lShX = THREE.MathUtils.lerp(-0.28, -0.46, rise) - vib;
+        target.lShY = 0.25;
+        target.lShZ = THREE.MathUtils.lerp(0.55, 1.16, rise);
+        target.lElX = -0.26;
+        target.lFistX = -0.10;
+
+        // 双腿优雅微错浮空（配合 leaping: true 解除地面吸附）
+        target.lLegX = 0.14;
+        target.lLegZ = 0.12;
+        target.lKneeX = 0.24;
+        target.lAnkleX = 0.36;
+        target.rLegX = -0.16;
+        target.rLegZ = -0.12;
+        target.rKneeX = 0.38;
+        target.rAnkleX = 0.38;
+        break;
+      }
+
+      case 'ronin_ult_charge': {
+        // 深蹲居合拔刀蓄势：太刀横掠腰胸，低首蓄威随后骤然抬眸凌视镜头
+        const charge = Math.max(state.chargeRatio, state.fistChargeGlow ?? 0, p);
+        const coil = easeOutExpo(Math.min(1, p / 0.32));
+        const headRise = easeInOutQuad(THREE.MathUtils.clamp((p - 0.30) / 0.45, 0, 1));
+        const vib = Math.sin(t * 62.0) * (0.008 + charge * 0.018);
+
+        target.pelvisY = THREE.MathUtils.lerp(1.52, 1.38, coil);
+        target.pelvisPitch = 0.26;
+        target.torsoPitch = THREE.MathUtils.lerp(0.28, 0.16, headRise);
+        target.torsoYaw = THREE.MathUtils.lerp(-0.62, -0.84, coil) + vib * 0.35;
+        target.torsoRoll = -0.08;
+
+        // 兜盔压低藏锋 -> 中段凛然抬眸直锁镜头！
+        target.headPitch = THREE.MathUtils.lerp(0.24, -0.18, headRise);
+        target.headYaw = THREE.MathUtils.lerp(0.28, 0.56, headRise);
+        target.headRoll = 0.05;
+
+        // 右手斜跨左胯按柄拔刀 (rShZ > 0 向胸前内收)
+        target.rShX = THREE.MathUtils.lerp(-0.34, -0.58, headRise) + vib;
+        target.rShY = -0.78;
+        target.rShZ = 0.28;
+        target.rElX = THREE.MathUtils.lerp(-1.82, -1.36, headRise);
+        target.rElY = 0.52;
+        target.rFistX = 0.12;
+
+        // 左手扣住腰际刀鞘 (lShZ < 0 向腰腹内收)
+        target.lShX = -0.34;
+        target.lShY = -0.52;
+        target.lShZ = -0.18;
+        target.lElX = -1.56;
+        target.lElY = -0.20;
+
+        target.lLegX = -0.84;
+        target.lLegZ = 0.28;
+        target.lKneeX = 1.24;
+        target.lAnkleX = -0.38;
+        target.rLegX = 0.64;
+        target.rLegZ = -0.28;
+        target.rKneeX = 0.88;
+        target.rAnkleX = -0.18;
+        break;
+      }
+
+      case 'titan_ult_charge': {
+        // 巨兽宽步扎马：先双拳砸击胸甲反应堆 -> 随后高举过顶双桩轰鸣对撞前压
+        const charge = Math.max(state.chargeRatio, state.fistChargeGlow ?? 0, p);
+        const pound = Math.sin(t * 16.0) * 0.08 * (p < 0.45 ? 1 : 0);
+        const raise = easeOutExpo(THREE.MathUtils.clamp((p - 0.42) / 0.36, 0, 1));
+        const vib = Math.sin(t * 58.0) * (0.014 + charge * 0.028);
+
+        target.pelvisY = THREE.MathUtils.lerp(1.70, 1.56, p);
+        target.pelvisPitch = 0.22;
+        target.torsoPitch = THREE.MathUtils.lerp(0.20, 0.32, raise) + pound * 0.5;
+        target.torsoYaw = THREE.MathUtils.lerp(-0.20, 0.0, raise);
+        target.torsoRoll = Math.sin(t * 12.0) * 0.02;
+        target.headPitch = THREE.MathUtils.lerp(0.12, -0.24, raise);
+        target.headYaw = 0;
+
+        // 双臂：前段内扣捶胸堆 -> 后段举过头顶轰然对撞
+        target.rShX = THREE.MathUtils.lerp(-1.16 + pound, -2.42, raise) + vib;
+        target.rShY = THREE.MathUtils.lerp(0.46, 0.24, raise);
+        target.rShZ = THREE.MathUtils.lerp(0.38, 0.34, raise);
+        target.rElX = THREE.MathUtils.lerp(-1.48, -0.58, raise);
+        target.rElY = THREE.MathUtils.lerp(0.30, 0.12, raise);
+
+        target.lShX = THREE.MathUtils.lerp(-1.16 + pound, -2.42, raise) - vib;
+        target.lShY = THREE.MathUtils.lerp(-0.46, -0.24, raise);
+        target.lShZ = THREE.MathUtils.lerp(-0.38, -0.34, raise);
+        target.lElX = THREE.MathUtils.lerp(-1.48, -0.58, raise);
+        target.lElY = THREE.MathUtils.lerp(-0.30, -0.12, raise);
+
+        target.lLegX = -0.56;
+        target.lLegZ = 0.34;
+        target.lKneeX = 0.86;
+        target.lAnkleX = -0.28;
+        target.rLegX = 0.48;
+        target.rLegZ = -0.34;
+        target.rKneeX = 0.68;
+        target.rAnkleX = -0.22;
+        break;
+      }
+
+      case 'phantom_ult_charge': {
+        // 疾影低伏双刃 X 字交叉斩架 -> 瞬切翻转蓄势 -> 尾段翼展后掠准备瞬闪消失
+        const charge = Math.max(state.chargeRatio, state.fistChargeGlow ?? 0, p);
+        const crouch = easeOutExpo(Math.min(1, p / 0.24));
+        const flipped = rawP >= 0.5455;
+        const vanishCoil = easeOutExpo(THREE.MathUtils.clamp((p - 0.78) / 0.22, 0, 1));
+        const vib = Math.sin(t * 82.0) * (0.010 + charge * 0.022);
+
+        target.pelvisY = THREE.MathUtils.lerp(1.48, 1.34, crouch);
+        target.pelvisPitch = 0.36;
+        target.torsoPitch = 0.26 + vanishCoil * 0.18;
+        target.torsoYaw = flipped ? 0.36 : -0.34;
+        target.torsoRoll = flipped ? 0.14 : -0.14;
+        target.headPitch = -0.36;
+        target.headYaw = flipped ? -0.24 : 0.24;
+        target.headRoll = flipped ? -0.10 : 0.10;
+
+        // X 字交叉反握双刃 -> 瞬闪前双臂向后猛掠
+        target.rShX = THREE.MathUtils.lerp(-1.24, 0.65, vanishCoil) + vib;
+        target.rShY = THREE.MathUtils.lerp(0.56, -0.16, vanishCoil);
+        target.rShZ = THREE.MathUtils.lerp(0.34, -0.78, vanishCoil);
+        target.rElX = THREE.MathUtils.lerp(-1.16, -0.32, vanishCoil);
+        target.rElY = THREE.MathUtils.lerp(0.45, 0.0, vanishCoil);
+
+        target.lShX = THREE.MathUtils.lerp(-1.18, 0.65, vanishCoil) - vib;
+        target.lShY = THREE.MathUtils.lerp(-0.56, 0.16, vanishCoil);
+        target.lShZ = THREE.MathUtils.lerp(-0.34, 0.78, vanishCoil);
+        target.lElX = THREE.MathUtils.lerp(-1.26, -0.32, vanishCoil);
+        target.lElY = THREE.MathUtils.lerp(-0.45, 0.0, vanishCoil);
+
+        target.lLegX = -0.92;
+        target.lLegZ = 0.28;
+        target.lKneeX = 1.36;
+        target.lAnkleX = -0.42;
+        target.rLegX = 0.72;
+        target.rLegZ = -0.26;
+        target.rKneeX = 0.94;
+        target.rAnkleX = -0.20;
         break;
       }
 
@@ -7229,8 +7460,8 @@ class MechaRig implements IMechaRig {
 
   public updatePose(state: MechaRenderState, scaledDt: number, unscaledDt: number): void {
     const resolved = this.resolvePoseSpec(state);
-    const meta = MechaRig.POSE_PRIMITIVE_META[resolved.poseId];
-    const prevMeta = MechaRig.POSE_PRIMITIVE_META[this.lastPoseId];
+    const meta = MechaRig.getPoseMeta(resolved.poseId);
+    const prevMeta = MechaRig.getPoseMeta(this.lastPoseId);
 
     // KO 倒地动画在 hitstop 结束后使用真实展示步长
     const poseDt = meta.wholeBodyGround && scaledDt > 0 ? unscaledDt : scaledDt;
@@ -7405,6 +7636,8 @@ class MechaRig implements IMechaRig {
       const flarePose =
         pid === 'dash_burst' ||
         pid === 'ult_charge' ||
+        pid === 'valk_ult_charge' ||
+        pid === 'phantom_ult_charge' ||
         pid === 'ult_dash' ||
         pid === 'flying_knee' ||
         pid === 'spin_kick' ||
@@ -7437,6 +7670,9 @@ class MechaRig implements IMechaRig {
         targetDrawX = -0.45;
       } else if (pid === 'iaido_hilt_check') {
         targetDrawX = 0.84;
+      } else if (pid === 'ronin_ult_charge') {
+        targetDrawX = THREE.MathUtils.lerp(0.84, 0.34, pNorm);
+        targetDrawZ = 0.20;
       } else if (pid === 'iaido_moon_ult') {
         targetDrawX = pNorm < 0.18 ? 0.78 : -0.04;
       } else if (pid === 'low_lunge') {
@@ -7504,7 +7740,9 @@ class MechaRig implements IMechaRig {
 
     if (this.bunkerSpikeGroup) {
       let targetExt = 0.0;
-      if (pid === 'piston_hammer' && pNorm > 0.24 && pNorm < 0.72) {
+      if (pid === 'titan_ult_charge' && pNorm > 0.45) {
+        targetExt = -0.28;
+      } else if (pid === 'piston_hammer' && pNorm > 0.24 && pNorm < 0.72) {
         targetExt = -0.65;
       } else if (pid === 'bunker_counter' && pNorm > 0.30 && pNorm < 0.78) {
         targetExt = -0.65;
@@ -7519,7 +7757,7 @@ class MechaRig implements IMechaRig {
 
     if (this.clawFingerGroups.length > 0) {
       let targetSpread = Math.sin(t * 2.2) * 0.035;
-      if (pid === 'twin_smash' || pid === 'heavy_sweep' || pid === 'shoulder_ram') {
+      if (pid === 'twin_smash' || pid === 'heavy_sweep' || pid === 'shoulder_ram' || pid === 'titan_ult_charge') {
         targetSpread = 0.26;
       } else if (pid === 'fortress_brace' || pid === 'bunker_counter') {
         targetSpread = -0.22;
