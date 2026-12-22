@@ -1,0 +1,26 @@
+services:
+  owland:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: owland:latest
+    container_name: owland-server
+    restart: unless-stopped
+    ports:
+      - "18947:18947"
+    environment:
+      TZ: Asia/Shanghai
+      OWLAND_ADDR: ":18947"
+      OWLAND_DB_PATH: /app/runtime/owland.db
+      OWLAND_DATA_DIR: /app/data
+      OWLAND_WEB_DIR: /app/dist
+      OWLAND_COOKIE_SECURE: "false"
+    volumes:
+      - ./runtime:/app/runtime
+      - ./data:/app/data:ro
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:18947/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s

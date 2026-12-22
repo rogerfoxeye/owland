@@ -37,6 +37,7 @@ desktop.ini
 .serena/
 
 # Go server binaries & runtime database
+runtime/
 server/*.exe
 server/*.exe~
 server/owland-server
