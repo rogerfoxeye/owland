@@ -11,7 +11,15 @@
 
 import * as THREE from 'three';
 import './ui/styles.css';
-import { ApiError, apiClient, type MatchFinishResponse, type MatchSession } from './api/client';
+import {
+  ApiError,
+  apiClient,
+  type MatchFinishResponse,
+  type MatchSession,
+  type RoomCheerEvent,
+  type RoomSide,
+  type RoomView,
+} from './api/client';
 import { createArtContext, createMechaRig } from './art/index';
 import { acquireProceduralTextures } from './art/materials/proceduralTextures';
 import { DEFAULT_MATCHUP, MECHA_ORDER, MECHA_REGISTRY, getMechaDef } from './config/mechas';
@@ -32,7 +40,8 @@ import type {
   VfxPresetId,
 } from './types/game';
 import { HudOverlay } from './ui/HudOverlay';
-import { HubApp } from './ui/hub/HubApp';
+import { HubApp, type HubRoomStreamEvent } from './ui/hub/HubApp';
+import { RoomCheerOverlay } from './ui/hub/RoomCheerOverlay';
 
 interface OwlandReviewApi {
   getRoster(): readonly string[];
@@ -943,12 +952,38 @@ function bootstrap(): () => void {
   let reviewController: ReturnType<typeof createReviewController> | null = null;
   let onlineHub: HubApp | null = null;
   let onlineOverlay: ReturnType<typeof createOnlineBattleOverlay> | null = null;
+  let roomCheerOverlay: RoomCheerOverlay | null = null;
   let inHubView = false;
   let lowFxEnabled = false;
   let activeOnlineSession: MatchSession | null = null;
   let activeSessionFinished = false;
   let activeOnlineMatchup: MatchupConfig = urlMatchup ? { ...urlMatchup } : { ...DEFAULT_MATCHUP };
   let rematchBusy = false;
+
+  // v6.1 局域网约战房间对局状态（零燃料、观战加油、SSE 严格去重同步）
+  let activeRoomDuel: RoomView | null = null;
+  let activeRoomMySide: RoomSide | 'spectator' = 'spectator';
+  let activeRoomLaunchKey = '';
+  let lastAppliedCheerSeq = 0;
+  let roomFinishSubmitted = false;
+  let roomGuestFinishTimer: number | null = null;
+
+  const clearRoomGuestFinishTimer = (): void => {
+    if (roomGuestFinishTimer !== null) {
+      window.clearTimeout(roomGuestFinishTimer);
+      roomGuestFinishTimer = null;
+    }
+  };
+
+  const resetRoomDuelState = (): void => {
+    clearRoomGuestFinishTimer();
+    activeRoomDuel = null;
+    activeRoomMySide = 'spectator';
+    activeRoomLaunchKey = '';
+    lastAppliedCheerSeq = 0;
+    roomFinishSubmitted = false;
+    roomCheerOverlay?.hide();
+  };
 
   const setCombatHudVisible = (visible: boolean): void => {
     const nodes = appEl.querySelectorAll<HTMLElement>(
@@ -1039,7 +1074,7 @@ function bootstrap(): () => void {
     activeSessionFinished = false;
 
     art.audio.unlock();
-    onlineHub?.hide();
+    onlineHub?.hide({ preserveRoom: true });
     setViewportActiveForHub(false);
     setCombatHudVisible(true);
     onlineOverlay?.hideAll();
@@ -1068,21 +1103,198 @@ function bootstrap(): () => void {
     engine.setMatchup({ p1, p2 });
   };
 
-  const returnToOnlineHangar = (): void => {
+  const returnToOnlineHangar = (targetView: 'lobby' | 'rooms' = 'lobby'): void => {
     if (!onlineHub) return;
     inHubView = true;
     activeOnlineSession = null;
     activeSessionFinished = false;
+    resetRoomDuelState();
     engine.setOnlineCombatContext(null);
     onlineOverlay?.hideAll();
     setCombatHudVisible(false);
     art.audio.stopBgm();
     setViewportActiveForHub(true);
     onlineHub.show();
-    void onlineHub.refreshLobby();
+    if (targetView === 'rooms') {
+      onlineHub.openRoomsView();
+    } else {
+      void onlineHub.refreshLobby();
+    }
+  };
+
+  const submitRoomFinish = (payload: {
+    winnerSlot: RoomSide;
+    reason: 'ko' | 'timeout';
+    durationSec: number;
+  }): void => {
+    const hub = onlineHub;
+    if (!hub || !activeRoomDuel || roomFinishSubmitted) return;
+    roomFinishSubmitted = true;
+    void hub
+      .finishActiveRoomMatch(payload)
+      .then((finishedRoom) => {
+        if (!finishedRoom || !activeRoomDuel) return;
+        activeRoomDuel = finishedRoom;
+        roomCheerOverlay?.showFinish(finishedRoom, activeRoomMySide);
+      })
+      .catch(() => {
+        // 如果房间已由房主或服务器结算完毕，等待 SSE room_finish 同步即可
+        roomFinishSubmitted = false;
+      });
+  };
+
+  const handleRoomMatchEnd = (result: MatchResult): void => {
+    engine.cancelAutoCountdown();
+    const room = activeRoomDuel;
+    if (!room) return;
+    const winnerSlot: RoomSide =
+      result.winnerSlot ?? (result.winner === activeOnlineMatchup.p1 ? 'p1' : 'p2');
+    const payload = {
+      winnerSlot,
+      reason: result.reason,
+      durationSec: Math.max(1, Number(result.duration.toFixed(1))),
+    };
+
+    if (activeRoomMySide === 'p1') {
+      submitRoomFinish(payload);
+    } else if (activeRoomMySide === 'p2') {
+      clearRoomGuestFinishTimer();
+      roomGuestFinishTimer = window.setTimeout(() => {
+        roomGuestFinishTimer = null;
+        if (activeRoomDuel && activeRoomDuel.status === 'fighting' && !roomFinishSubmitted) {
+          submitRoomFinish(payload);
+        }
+      }, 4000);
+    }
+  };
+
+  const launchRoomBattle = (room: RoomView, mySide: RoomSide | 'spectator'): void => {
+    const launchKey = `${room.code}:${room.seed ?? 0}:${room.startedAtMs ?? room.roundNo ?? 0}`;
+    if (!inHubView && activeRoomDuel && activeRoomLaunchKey === launchKey && room.status === 'fighting') {
+      // 已在当前这一局中，忽略重复 start 推送
+      return;
+    }
+
+    clearRoomGuestFinishTimer();
+    inHubView = false;
+    activeOnlineSession = null;
+    activeSessionFinished = false;
+    activeRoomDuel = room;
+    activeRoomMySide = mySide;
+    activeRoomLaunchKey = launchKey;
+    lastAppliedCheerSeq = 0;
+    roomFinishSubmitted = false;
+
+    const p1: MechaId = room.host.mechaId;
+    const p2: MechaId = room.guest?.mechaId ?? (MECHA_ORDER.find((id) => id !== p1) ?? 'ronin');
+    activeOnlineMatchup = { p1, p2 };
+
+    art.audio.unlock();
+    onlineHub?.hide({ preserveRoom: true });
+    setViewportActiveForHub(false);
+    setCombatHudVisible(true);
+    onlineOverlay?.hideAll();
+    roomCheerOverlay?.show(room, mySide);
+
+    engine.setOnlineCombatContext({
+      p1Modifiers: toEngineModifiers(room.host.modifiers),
+      p2Modifiers: toEngineModifiers(room.guest?.modifiers),
+      seed: room.seed,
+      isRoomDuel: true,
+      onMatchEnd: (result) => {
+        handleRoomMatchEnd(result);
+      },
+    });
+    engine.setMatchup({ p1, p2 });
+  };
+
+  const applyIncomingCheer = (
+    cheer: RoomCheerEvent,
+    room: RoomView,
+    mySide: RoomSide | 'spectator',
+  ): void => {
+    if (!activeRoomDuel || activeRoomDuel.code !== room.code) return;
+    if (
+      activeRoomDuel.startedAtMs !== undefined &&
+      room.startedAtMs !== undefined &&
+      activeRoomDuel.startedAtMs !== room.startedAtMs
+    ) {
+      return;
+    }
+    if (
+      activeRoomDuel.seed !== undefined &&
+      room.seed !== undefined &&
+      activeRoomDuel.seed !== room.seed
+    ) {
+      return;
+    }
+    if (cheer.cheerSeq <= lastAppliedCheerSeq) return;
+    const applied = engine.applyCheerBoost(cheer.side, {
+      energyGain: cheer.energyGain,
+      healPct: cheer.healPct,
+    });
+    if (!applied) return;
+    lastAppliedCheerSeq = cheer.cheerSeq;
+    activeRoomDuel = room;
+    activeRoomMySide = mySide;
+
+    roomCheerOverlay?.updateRoom(room, mySide);
+    const mechaId = cheer.side === 'p1' ? room.host.mechaId : room.guest?.mechaId;
+    roomCheerOverlay?.pushCheerToast(cheer, mechaId ? MECHA_REGISTRY[mechaId]?.displayName : undefined);
+  };
+
+  const handleRoomStreamEvent = (ev: HubRoomStreamEvent): void => {
+    if (ev.type === 'status') {
+      roomCheerOverlay?.setStreamStatus(ev.status);
+      return;
+    }
+    if (ev.type === 'closed') {
+      const wasInRoomBattle = !inHubView && activeRoomDuel !== null;
+      resetRoomDuelState();
+      if (wasInRoomBattle) {
+        returnToOnlineHangar('rooms');
+        onlineHub?.notify(ev.reason || '约战房间已关闭', 'warn');
+      }
+      return;
+    }
+    if (ev.type === 'start') {
+      launchRoomBattle(ev.room, ev.mySide);
+      return;
+    }
+    if (ev.type === 'cheer') {
+      applyIncomingCheer(ev.cheer, ev.room, ev.mySide);
+      return;
+    }
+    if (ev.type === 'finish') {
+      clearRoomGuestFinishTimer();
+      roomFinishSubmitted = true;
+      if (activeRoomDuel && activeRoomDuel.code === ev.room.code) {
+        activeRoomDuel = ev.room;
+        activeRoomMySide = ev.mySide;
+        if (!inHubView) {
+          roomCheerOverlay?.showFinish(ev.room, ev.mySide);
+        }
+      }
+      return;
+    }
+    if ((ev.type === 'state' || ev.type === 'update') && activeRoomDuel && activeRoomDuel.code === ev.room.code) {
+      activeRoomDuel = ev.room;
+      activeRoomMySide = ev.mySide;
+      if (!inHubView) {
+        roomCheerOverlay?.updateRoom(ev.room, ev.mySide);
+        if (ev.room.status === 'finished' && ev.room.finish) {
+          clearRoomGuestFinishTimer();
+          roomCheerOverlay?.showFinish(ev.room, ev.mySide);
+        }
+      }
+    }
   };
 
   const restartDuelSmart = (): void => {
+    if (activeRoomDuel) {
+      // 约战房间的重开由房主通过 /api/rooms/:code/start 广播种子统一驱动
+      return;
+    }
     const hub = onlineHub;
     if (!hub || !apiClient.isServerOnline() || !activeOnlineSession) {
       engine.restartDuel();
@@ -1120,7 +1332,10 @@ function bootstrap(): () => void {
   };
 
   const controls: SpectatorControls = {
-    startDuel: () => engine.startDuel(),
+    startDuel: () => {
+      if (activeRoomDuel) return;
+      engine.startDuel();
+    },
     restartDuel: () => restartDuelSmart(),
     togglePause: () => engine.togglePause(),
     setCameraMode: (mode) => engine.setCameraMode(mode),
@@ -1136,6 +1351,7 @@ function bootstrap(): () => void {
     },
     cancelAutoCountdown: () => engine.cancelAutoCountdown(),
     setMatchup: (matchup: MatchupConfig) => {
+      if (activeRoomDuel) return;
       activeOnlineMatchup = { ...matchup };
       engine.setMatchup(matchup);
     },
@@ -1179,7 +1395,46 @@ function bootstrap(): () => void {
       engine.cancelAutoCountdown();
       art.audio.stopBgm();
 
-      onlineOverlay = createOnlineBattleOverlay(appEl, returnToOnlineHangar);
+      onlineOverlay = createOnlineBattleOverlay(appEl, () => returnToOnlineHangar('lobby'));
+      roomCheerOverlay = new RoomCheerOverlay(appEl, {
+        onCheer: async (side) => {
+          const hub = onlineHub;
+          if (!hub || !activeRoomDuel) return;
+          roomCheerOverlay?.setCheerBusy(true);
+          try {
+            const res = await hub.sendRoomCheer(side);
+            if (!res) return;
+            roomCheerOverlay?.startCooldown(
+              res.cheer.cooldownMs ?? res.room.cheerCooldownMs ?? 3000,
+            );
+            applyIncomingCheer(res.cheer, res.room, hub.getActiveRoomSide());
+          } catch (err) {
+            if (err instanceof ApiError && (err.status === 429 || err.retryAfterMs)) {
+              roomCheerOverlay?.startCooldown(err.retryAfterMs ?? 2000);
+            }
+            const msg = err instanceof Error ? err.message : '加油太快啦，稍等片刻';
+            hub.notify(msg, 'warn');
+          } finally {
+            roomCheerOverlay?.setCheerBusy(false);
+          }
+        },
+        onRematch: async () => {
+          const hub = onlineHub;
+          if (!hub || !activeRoomDuel) return;
+          try {
+            await hub.startActiveRoomRematch();
+          } catch (err) {
+            const msg = err instanceof Error ? err.message : '暂时无法发起下一局';
+            hub.notify(msg, 'warn');
+          }
+        },
+        onReturnToRoom: () => {
+          returnToOnlineHangar('rooms');
+        },
+        onReturnToLobby: () => {
+          returnToOnlineHangar('lobby');
+        },
+      });
       onlineHub = new HubApp(
         appEl,
         {
@@ -1194,6 +1449,12 @@ function bootstrap(): () => void {
             setCombatHudVisible(false);
             setViewportActiveForHub(true);
             art.audio.stopBgm();
+          },
+          onRoomBattleStart: (room, mySide) => {
+            launchRoomBattle(room, mySide);
+          },
+          onRoomStreamEvent: (ev) => {
+            handleRoomStreamEvent(ev);
           },
         },
         {
@@ -1257,8 +1518,10 @@ function bootstrap(): () => void {
     window.removeEventListener('beforeunload', cleanup);
     document.removeEventListener('visibilitychange', handleVisibilityChange);
     document.body.classList.remove('hub-focused-mode');
+    clearRoomGuestFinishTimer();
     onlineHub?.dispose();
     onlineOverlay?.dispose();
+    roomCheerOverlay?.dispose();
     if (reviewController) {
       reviewController.dispose();
       reviewController = null;

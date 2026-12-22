@@ -221,6 +221,7 @@ export interface OnlineCombatContext {
   readonly p1Modifiers?: OnlineCombatModifiers | null;
   readonly p2Modifiers?: OnlineCombatModifiers | null;
   readonly seed?: number;
+  readonly isRoomDuel?: boolean;
   readonly onMatchEnd?: (result: MatchResult) => void;
 }
 
@@ -265,6 +266,7 @@ export class BattleEngine implements SpectatorControls {
   // 自动开战 / 自动续播倒计时
   private autoStartCountdown: number | null = MATCH_CONFIG.autoStartIdleTimeout;
   private autoRematchCountdown: number | null = null;
+  private pendingRoomCheers: Array<{ slot: MatchSlot; energyGain?: number; healPct?: number }> = [];
 
   // 当前双机对阵配置（支持任意两机、对调与镜像战）
   private matchup: MatchupConfig = { ...DEFAULT_MATCHUP };
@@ -380,6 +382,62 @@ export class BattleEngine implements SpectatorControls {
   /** v6.0 设置可选在线对局全属性加成与完局回调（传 null 恢复离线 1.0x 纯净模式） */
   public setOnlineCombatContext(ctx: OnlineCombatContext | null): void {
     this.onlineCombatCtx = ctx;
+    if (!ctx?.isRoomDuel) {
+      this.pendingRoomCheers = [];
+    }
+    if (ctx?.isRoomDuel) {
+      this.playbackSpeed = 1.0;
+      this.isPaused = false;
+      this.autoStartCountdown = null;
+      this.autoRematchCountdown = null;
+    }
+  }
+
+  /** v6.1 观战加油应援增益（仅在战斗进行中且目标存活时生效，开场空降期自动排队待开战瞬间释放） */
+  public applyCheerBoost(
+    slot: MatchSlot,
+    opts?: { energyGain?: number; healPct?: number },
+  ): boolean {
+    if (this.phase === 'intro') {
+      this.pendingRoomCheers.push({ slot, energyGain: opts?.energyGain, healPct: opts?.healPct });
+      return true;
+    }
+    if ((this.phase !== 'fighting' && this.phase !== 'overdrive') || !this.p1 || !this.p2) {
+      return false;
+    }
+    const m = this.getMechaBySlot(slot);
+    if (!m || m.hp <= 0) {
+      return false;
+    }
+    const energyGain =
+      opts?.energyGain !== undefined && Number.isFinite(opts.energyGain)
+        ? Math.max(0, opts.energyGain)
+        : 14;
+    const healPct =
+      opts?.healPct !== undefined && Number.isFinite(opts.healPct)
+        ? Math.max(0, opts.healPct)
+        : 0.03;
+
+    const maxUlt = Math.max(COMBAT_RULES_CONFIG.ultimate.max, m.skills.ultimate.energyCost);
+    m.ult = Math.min(maxUlt, m.ult + energyGain);
+    this.checkUltReadyChime(m);
+
+    const healAmt = Math.round(m.cfg.maxHp * healPct);
+    m.hp = Math.min(m.cfg.maxHp, m.hp + healAmt);
+    m.hpDelayedRatio = Math.max(m.hpDelayedRatio, m.hp / Math.max(1, m.cfg.maxHp));
+
+    // 金色应援光环 + 机体主色地面波纹 + 跃升星火反馈
+    const accentHex = this.getAccentHex(m);
+    const cheerGoldHex = 0xfbbf24;
+    const airY = this.kungFu[slot]?.airHeight ?? 0;
+    this.tmpPosA.set(m.x, 0.22, m.z);
+    this.art.vfx.spawnShockwave(this.tmpPosA, cheerGoldHex, 5.4, 0.46);
+    this.art.arena.triggerFloorImpact(m.x, m.z, accentHex, 0.9);
+    this.tmpPosB.set(m.x, 1.9 + airY, m.z);
+    this.tmpDir.set(0, 1, 0);
+    this.art.vfx.spawnHitSparks(this.tmpPosB, this.tmpDir, cheerGoldHex, 18, 0.95);
+    this.art.audio.playSfx('node_captured', 0.65);
+    return true;
   }
 
   /** v6.0 在线机库 3D 预览：实时在雨夜楼顶展示选定机甲，禁止自动倒计时开战 */
@@ -408,18 +466,21 @@ export class BattleEngine implements SpectatorControls {
   }
 
   public startDuel(): void {
+    if (this.onlineCombatCtx?.isRoomDuel) return;
     this.art.audio.unlock();
     this.art.audio.playSfx('ui_click', 0.8);
     this.beginNewMatch();
   }
 
   public restartDuel(): void {
+    if (this.onlineCombatCtx?.isRoomDuel) return;
     this.art.audio.unlock();
     this.art.audio.playSfx('ui_click', 0.8);
     this.beginNewMatch();
   }
 
   public togglePause(): void {
+    if (this.onlineCombatCtx?.isRoomDuel) return;
     if (this.phase === 'title' || this.phase === 'result') return;
     this.art.audio.unlock();
     this.isPaused = !this.isPaused;
@@ -433,6 +494,10 @@ export class BattleEngine implements SpectatorControls {
   }
 
   public setPlaybackSpeed(speed: PlaybackSpeed): void {
+    if (this.onlineCombatCtx?.isRoomDuel) {
+      this.playbackSpeed = 1.0;
+      return;
+    }
     this.art.audio.unlock();
     this.playbackSpeed = speed;
     this.art.audio.playSfx('ui_click', 0.55);
@@ -884,7 +949,9 @@ export class BattleEngine implements SpectatorControls {
     this.currentArenaRadius = HELIPAD_RADIUS;
     this.activeBanner = null;
     this.matchResult = null;
-    this.autoStartCountdown = MATCH_CONFIG.autoStartIdleTimeout;
+    this.autoStartCountdown = this.onlineCombatCtx?.isRoomDuel
+      ? null
+      : MATCH_CONFIG.autoStartIdleTimeout;
     this.autoRematchCountdown = null;
   }
 
@@ -893,6 +960,7 @@ export class BattleEngine implements SpectatorControls {
     this.art.reset();
     this.directorCam.reset();
     this.matchEndCallbackFired = false;
+    this.pendingRoomCheers = [];
 
     this.matchNumber += 1;
     const resolvedSeed = fixedSeed !== undefined ? fixedSeed : this.onlineCombatCtx?.seed;
@@ -925,6 +993,9 @@ export class BattleEngine implements SpectatorControls {
 
     this.phase = 'intro';
     this.isPaused = false;
+    if (this.onlineCombatCtx?.isRoomDuel) {
+      this.playbackSpeed = 1.0;
+    }
     this.simAccumulator = 0;
     this.matchClock = 0;
     this.introElapsed = 0;
@@ -993,7 +1064,7 @@ export class BattleEngine implements SpectatorControls {
     }
 
     if (this.phase === 'title') {
-      if (this.autoStartCountdown !== null) {
+      if (!this.onlineCombatCtx?.isRoomDuel && this.autoStartCountdown !== null) {
         this.autoStartCountdown = Math.max(0, this.autoStartCountdown - unscaledDt);
         if (this.autoStartCountdown <= 0) {
           this.beginNewMatch();
@@ -1002,7 +1073,7 @@ export class BattleEngine implements SpectatorControls {
     }
 
     if (this.phase === 'result') {
-      if (this.autoRematchCountdown !== null) {
+      if (!this.onlineCombatCtx?.isRoomDuel && this.autoRematchCountdown !== null) {
         this.autoRematchCountdown = Math.max(0, this.autoRematchCountdown - unscaledDt);
         if (this.autoRematchCountdown <= 0) {
           this.beginNewMatch();
@@ -1205,6 +1276,13 @@ export class BattleEngine implements SpectatorControls {
       this.art.audio.speakBattleEvent?.('match_start', {
         speakerMechaId: this.p2.id,
       });
+      if (this.pendingRoomCheers.length > 0) {
+        const queued = this.pendingRoomCheers;
+        this.pendingRoomCheers = [];
+        for (const ch of queued) {
+          this.applyCheerBoost(ch.slot, { energyGain: ch.energyGain, healPct: ch.healPct });
+        }
+      }
     }
   }
 
@@ -4365,7 +4443,9 @@ export class BattleEngine implements SpectatorControls {
   private finalizeMatch(winnerSlot: MatchSlot, reason: MatchEndReason): void {
     const loserSlot = this.getOtherSlot(winnerSlot);
     this.phase = 'result';
-    this.autoRematchCountdown = MATCH_CONFIG.rematchAutoCountdown;
+    this.autoRematchCountdown = this.onlineCombatCtx?.isRoomDuel
+      ? null
+      : MATCH_CONFIG.rematchAutoCountdown;
 
     this.cancelUltTelegraph(this.p1, 0);
     this.cancelUltTelegraph(this.p2, 0);

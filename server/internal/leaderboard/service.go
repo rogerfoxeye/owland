@@ -6,7 +6,9 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	"owland/server/internal/catalog"
@@ -75,6 +77,18 @@ func DefaultBoardRegistry() map[string]BoardSpec {
 			BetterRankArgs: func(r rawStatsRow) []any {
 				return []any{r.Losses, r.Losses, r.Wins, r.Losses, r.Wins, r.UserID}
 			},
+		},
+		"vocab_mastery": {
+			Type:        "vocab_mastery",
+			Label:       "单词量榜",
+			Description: "小学 1000 词累计掌握量（进入 3 天+复习区间计为掌握，纯学不计箱、不限赛季）",
+			Enabled:     true,
+		},
+		"grammar_mastery": {
+			Type:        "grammar_mastery",
+			Label:       "语法榜",
+			Description: "小学英语语法专项累计掌握题数（进入 3 天+复习区间计为掌握，纯学不计箱、不限赛季）",
+			Enabled:     true,
 		},
 		// 以下 4 种为可扩展预留榜型（只需将 Enabled 置 true 即可零改 SQL 上线）
 		"net_wins": {
@@ -156,6 +170,14 @@ type LeaderboardEntry struct {
 	PeakRating       int     `json:"peakRating"`
 	TotalParries     int     `json:"totalParries"`
 	TotalDamageDealt int     `json:"totalDamageDealt"`
+	VocabMastered    *int    `json:"vocabMastered,omitempty"`
+	VocabLearned     *int    `json:"vocabLearned,omitempty"`
+	VocabDue         *int    `json:"vocabDue,omitempty"`
+	VocabTotal       *int    `json:"vocabTotal,omitempty"`
+	GrammarMastered  *int    `json:"grammarMastered,omitempty"`
+	GrammarSeen      *int    `json:"grammarSeen,omitempty"`
+	GrammarCorrect   *int    `json:"grammarCorrect,omitempty"`
+	GrammarTotal     *int    `json:"grammarTotal,omitempty"`
 }
 
 type LeaderboardQuery struct {
@@ -180,20 +202,39 @@ type LeaderboardResponse struct {
 }
 
 type Service struct {
-	sqlDB   *sql.DB
-	catalog *catalog.Store
-	boards  map[string]BoardSpec
-	Now     func() time.Time
+	sqlDB       *sql.DB
+	catalog     *catalog.Store
+	boards      map[string]BoardSpec
+	Now         func() time.Time
+	schemaMu    sync.Mutex
+	schemaReady bool
 }
 
 func NewService(sqlDB *sql.DB, cat *catalog.Store) *Service {
-	_ = EnsureSchema(context.Background(), sqlDB)
-	return &Service{
+	s := &Service{
 		sqlDB:   sqlDB,
 		catalog: cat,
 		boards:  DefaultBoardRegistry(),
 		Now:     time.Now,
 	}
+	if err := s.ensureSchemaOnce(context.Background()); err != nil {
+		// 保留 schemaReady=false 以便后续查询重试
+		_ = err
+	}
+	return s
+}
+
+func (s *Service) ensureSchemaOnce(ctx context.Context) error {
+	s.schemaMu.Lock()
+	defer s.schemaMu.Unlock()
+	if s.schemaReady {
+		return nil
+	}
+	if err := EnsureSchema(ctx, s.sqlDB); err != nil {
+		return err
+	}
+	s.schemaReady = true
+	return nil
 }
 
 // RegisterBoard 支持运行期扩展或启用新的排行榜类型。
@@ -218,6 +259,77 @@ func EnsureSchema(ctx context.Context, sqlDB *sql.DB) error {
 	for _, ddl := range indexes {
 		if _, err := sqlDB.ExecContext(ctx, ddl); err != nil {
 			return fmt.Errorf("create leaderboard index: %w", err)
+		}
+	}
+	if _, err := sqlDB.ExecContext(ctx, `
+		CREATE TABLE IF NOT EXISTS vocab_word_state (
+			user_id          INTEGER NOT NULL,
+			word_id          TEXT    NOT NULL,
+			times_seen       INTEGER NOT NULL DEFAULT 0,
+			times_correct    INTEGER NOT NULL DEFAULT 0,
+			last_seen_at     INTEGER NOT NULL DEFAULT 0,
+			mastery_level    INTEGER NOT NULL DEFAULT 0,
+			next_review_at   INTEGER NOT NULL DEFAULT 0,
+			sr_interval_days INTEGER NOT NULL DEFAULT 0,
+			PRIMARY KEY (user_id, word_id),
+			FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+		)
+	`); err != nil {
+		return fmt.Errorf("create vocab_word_state table: %w", err)
+	}
+	if err := ensureColumnsIfTableExists(ctx, sqlDB, "vocab_word_state", []columnDef{
+		{name: "mastery_level", ddl: `ALTER TABLE vocab_word_state ADD COLUMN mastery_level INTEGER NOT NULL DEFAULT 0`},
+		{name: "next_review_at", ddl: `ALTER TABLE vocab_word_state ADD COLUMN next_review_at INTEGER NOT NULL DEFAULT 0`},
+		{name: "sr_interval_days", ddl: `ALTER TABLE vocab_word_state ADD COLUMN sr_interval_days INTEGER NOT NULL DEFAULT 0`},
+	}); err != nil {
+		return err
+	}
+	if err := ensureColumnsIfTableExists(ctx, sqlDB, "quiz_questions_state", []columnDef{
+		{name: "mastery_level", ddl: `ALTER TABLE quiz_questions_state ADD COLUMN mastery_level INTEGER NOT NULL DEFAULT 0`},
+		{name: "next_review_at", ddl: `ALTER TABLE quiz_questions_state ADD COLUMN next_review_at INTEGER NOT NULL DEFAULT 0`},
+		{name: "sr_interval_days", ddl: `ALTER TABLE quiz_questions_state ADD COLUMN sr_interval_days INTEGER NOT NULL DEFAULT 0`},
+	}); err != nil {
+		return err
+	}
+	return nil
+}
+
+type columnDef struct {
+	name string
+	ddl  string
+}
+
+func ensureColumnsIfTableExists(ctx context.Context, sqlDB *sql.DB, table string, defs []columnDef) error {
+	rows, err := sqlDB.QueryContext(ctx, `PRAGMA table_info(`+table+`)`)
+	if err != nil {
+		return fmt.Errorf("pragma table_info(%s): %w", table, err)
+	}
+	existing := make(map[string]bool)
+	for rows.Next() {
+		var cid int
+		var name, colType string
+		var notNull, pk int
+		var dflt any
+		if err := rows.Scan(&cid, &name, &colType, &notNull, &dflt, &pk); err != nil {
+			rows.Close()
+			return fmt.Errorf("scan table_info(%s): %w", table, err)
+		}
+		existing[name] = true
+	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return fmt.Errorf("iterate table_info(%s): %w", table, err)
+	}
+	rows.Close()
+	if len(existing) == 0 {
+		return nil
+	}
+	for _, d := range defs {
+		if existing[d.name] {
+			continue
+		}
+		if _, err := sqlDB.ExecContext(ctx, d.ddl); err != nil {
+			return fmt.Errorf("alter %s add %s: %w", table, d.name, err)
 		}
 	}
 	return nil
@@ -263,7 +375,7 @@ func (s *Service) ListSeasons(ctx context.Context) ([]SeasonView, error) {
 
 // QueryLeaderboard 按指定榜型与赛季执行 Top-N 复合索引查询并精确计算 myRank。
 func (s *Service) QueryLeaderboard(ctx context.Context, q LeaderboardQuery) (*LeaderboardResponse, error) {
-	if err := EnsureSchema(ctx, s.sqlDB); err != nil {
+	if err := s.ensureSchemaOnce(ctx); err != nil {
 		return nil, err
 	}
 
@@ -296,16 +408,21 @@ func (s *Service) QueryLeaderboard(ctx context.Context, q LeaderboardQuery) (*Le
 		return nil, err
 	}
 
+	snap := s.catalog.Snapshot()
+	nowMs := s.Now().UnixMilli()
+	starterMecha := snap.Progression.StarterKit.MechaID
+	avail := availableBoards(s.boards)
+
+	if boardType == "vocab_mastery" || boardType == "grammar_mastery" {
+		return s.queryStudyMasteryLeaderboard(ctx, spec, avail, seasonView, snap, nowMs, starterMecha, limit, offset, q.ViewerID)
+	}
+
 	var total int
 	if err := s.sqlDB.QueryRowContext(ctx, `
 		SELECT COUNT(1) FROM season_stats WHERE season_id = ?
 	`, seasonView.ID).Scan(&total); err != nil {
 		return nil, fmt.Errorf("count season_stats: %w", err)
 	}
-
-	snap := s.catalog.Snapshot()
-	nowMs := s.Now().UnixMilli()
-	starterMecha := snap.Progression.StarterKit.MechaID
 
 	querySQL := fmt.Sprintf(`
 		SELECT
@@ -381,10 +498,180 @@ func (s *Service) QueryLeaderboard(ctx context.Context, q LeaderboardQuery) (*Le
 		}
 	}
 
-	avail := make([]BoardSpec, 0, 2)
-	for _, key := range []string{"wins", "losses", "net_wins", "win_rate", "best_streak", "total_parries"} {
-		if b, ok := s.boards[key]; ok && b.Enabled {
-			avail = append(avail, b)
+	return &LeaderboardResponse{
+		BoardType:       spec.Type,
+		BoardLabel:      spec.Label,
+		AvailableBoards: avail,
+		Season:          *seasonView,
+		Total:           total,
+		Limit:           limit,
+		Offset:          offset,
+		Entries:         entries,
+		MyRank:          myRank,
+		MyEntry:         myEntry,
+	}, nil
+}
+
+type studyStatsRow struct {
+	UserID           int64
+	Username         string
+	DisplayName      string
+	RegisteredGrade  string
+	GradeAnchorYear  int
+	AutoPromoteGrade bool
+	ActiveMechaID    string
+	Mastered         int
+	Secondary        int // vocab: learned; grammar: seen
+	Extra            int // vocab: due; grammar: 0
+	TotalCorrect     int
+}
+
+func (s *Service) queryStudyMasteryLeaderboard(
+	ctx context.Context,
+	spec BoardSpec,
+	avail []BoardSpec,
+	seasonView *SeasonView,
+	snap *catalog.Snapshot,
+	nowMs int64,
+	starterMecha string,
+	limit int,
+	offset int,
+	viewerID int64,
+) (*LeaderboardResponse, error) {
+	isVocab := spec.Type == "vocab_mastery"
+	var vocabIDs []string
+	var grammarIDs []string
+	if isVocab {
+		vocabIDs = activeVocabWordIDs(snap)
+	} else {
+		grammarIDs = enabledGrammarQuestionIDs(snap)
+	}
+	vocabTotal := len(vocabIDs)
+	grammarTotal := len(grammarIDs)
+
+	buildAgg := func(filterUserID int64) (string, []any) {
+		if isVocab {
+			return buildVocabAggSQL(vocabIDs, nowMs, filterUserID)
+		}
+		return buildGrammarAggSQL(grammarIDs, filterUserID)
+	}
+
+	var total int
+	if err := s.sqlDB.QueryRowContext(ctx, `SELECT COUNT(1) FROM users`).Scan(&total); err != nil {
+		return nil, fmt.Errorf("count users: %w", err)
+	}
+
+	aggSQL, aggArgs := buildAgg(0)
+	querySQL := fmt.Sprintf(`
+		SELECT
+			u.id,
+			u.username,
+			u.display_name,
+			u.grade,
+			u.grade_anchor_year,
+			u.auto_promote_grade,
+			COALESCE(
+				NULLIF(u.active_mecha_id, ''),
+				(SELECT um.mecha_id FROM user_mechas um WHERE um.user_id = u.id AND um.is_equipped = 1 LIMIT 1),
+				?
+			) AS active_mecha_id,
+			COALESCE(st.mastered, 0) AS mastered,
+			COALESCE(st.secondary, 0) AS secondary,
+			COALESCE(st.extra, 0) AS extra,
+			COALESCE(st.total_correct, 0) AS total_correct
+		FROM users u
+		LEFT JOIN (%s) st ON st.user_id = u.id
+		ORDER BY mastered DESC, secondary DESC, total_correct DESC, u.id ASC
+		LIMIT ? OFFSET ?
+	`, aggSQL)
+
+	args := make([]any, 0, 3+len(aggArgs))
+	args = append(args, starterMecha)
+	args = append(args, aggArgs...)
+	args = append(args, limit, offset)
+
+	rows, err := s.sqlDB.QueryContext(ctx, querySQL, args...)
+	if err != nil {
+		return nil, fmt.Errorf("query %s entries: %w", spec.Type, err)
+	}
+	defer rows.Close()
+
+	entries := make([]LeaderboardEntry, 0, limit)
+	idx := 0
+	for rows.Next() {
+		raw, err := scanStudyStatsRow(rows)
+		if err != nil {
+			return nil, fmt.Errorf("scan %s row: %w", spec.Type, err)
+		}
+		entries = append(entries, buildStudyEntry(offset+idx+1, raw, isVocab, vocabTotal, grammarTotal, nowMs, snap.QuizBank))
+		idx++
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate %s rows: %w", spec.Type, err)
+	}
+
+	var myRank *int
+	var myEntry *LeaderboardEntry
+	if viewerID > 0 {
+		selfAggSQL, selfAggArgs := buildAgg(viewerID)
+		selfSQL := fmt.Sprintf(`
+			SELECT
+				u.id,
+				u.username,
+				u.display_name,
+				u.grade,
+				u.grade_anchor_year,
+				u.auto_promote_grade,
+				COALESCE(
+					NULLIF(u.active_mecha_id, ''),
+					(SELECT um.mecha_id FROM user_mechas um WHERE um.user_id = u.id AND um.is_equipped = 1 LIMIT 1),
+					?
+				) AS active_mecha_id,
+				COALESCE(st.mastered, 0) AS mastered,
+				COALESCE(st.secondary, 0) AS secondary,
+				COALESCE(st.extra, 0) AS extra,
+				COALESCE(st.total_correct, 0) AS total_correct
+			FROM users u
+			LEFT JOIN (%s) st ON st.user_id = u.id
+			WHERE u.id = ?
+		`, selfAggSQL)
+		selfArgs := make([]any, 0, 2+len(selfAggArgs))
+		selfArgs = append(selfArgs, starterMecha)
+		selfArgs = append(selfArgs, selfAggArgs...)
+		selfArgs = append(selfArgs, viewerID)
+
+		rawSelf, err := scanStudyStatsRow(s.sqlDB.QueryRowContext(ctx, selfSQL, selfArgs...))
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return nil, fmt.Errorf("load %s viewer row: %w", spec.Type, err)
+		}
+		if err == nil {
+			countSQL := fmt.Sprintf(`
+				SELECT COUNT(1)
+				FROM users u
+				LEFT JOIN (%s) st ON st.user_id = u.id
+				WHERE (
+					COALESCE(st.mastered, 0) > ?
+					OR (COALESCE(st.mastered, 0) = ? AND COALESCE(st.secondary, 0) > ?)
+					OR (COALESCE(st.mastered, 0) = ? AND COALESCE(st.secondary, 0) = ? AND COALESCE(st.total_correct, 0) > ?)
+					OR (COALESCE(st.mastered, 0) = ? AND COALESCE(st.secondary, 0) = ? AND COALESCE(st.total_correct, 0) = ? AND u.id < ?)
+				)
+			`, aggSQL)
+			countArgs := make([]any, 0, len(aggArgs)+10)
+			countArgs = append(countArgs, aggArgs...)
+			countArgs = append(countArgs,
+				rawSelf.Mastered,
+				rawSelf.Mastered, rawSelf.Secondary,
+				rawSelf.Mastered, rawSelf.Secondary, rawSelf.TotalCorrect,
+				rawSelf.Mastered, rawSelf.Secondary, rawSelf.TotalCorrect, rawSelf.UserID,
+			)
+			var ahead int
+			if err := s.sqlDB.QueryRowContext(ctx, countSQL, countArgs...).Scan(&ahead); err != nil {
+				return nil, fmt.Errorf("count %s myRank: %w", spec.Type, err)
+			}
+			rankVal := ahead + 1
+			myRank = &rankVal
+			entry := buildStudyEntry(rankVal, rawSelf, isVocab, vocabTotal, grammarTotal, nowMs, snap.QuizBank)
+			myEntry = &entry
 		}
 	}
 
@@ -400,6 +687,163 @@ func (s *Service) QueryLeaderboard(ctx context.Context, q LeaderboardQuery) (*Le
 		MyRank:          myRank,
 		MyEntry:         myEntry,
 	}, nil
+}
+
+func availableBoards(boards map[string]BoardSpec) []BoardSpec {
+	ordered := []string{"wins", "losses", "vocab_mastery", "grammar_mastery", "net_wins", "win_rate", "best_streak", "total_parries"}
+	seen := make(map[string]bool, len(ordered))
+	avail := make([]BoardSpec, 0, 4)
+	for _, key := range ordered {
+		seen[key] = true
+		if b, ok := boards[key]; ok && b.Enabled {
+			avail = append(avail, b)
+		}
+	}
+	var extras []string
+	for key, b := range boards {
+		if !seen[key] && b.Enabled {
+			extras = append(extras, key)
+		}
+	}
+	sort.Strings(extras)
+	for _, key := range extras {
+		avail = append(avail, boards[key])
+	}
+	return avail
+}
+
+func enabledGrammarQuestionIDs(snap *catalog.Snapshot) []string {
+	if snap == nil || snap.QuizBank == nil {
+		return nil
+	}
+	ids := make([]string, 0, 256)
+	for _, q := range snap.QuizBank.Questions {
+		if q.Enabled && q.Subject == "english_grammar" && q.ID != "" {
+			ids = append(ids, q.ID)
+		}
+	}
+	return ids
+}
+
+func activeVocabWordIDs(snap *catalog.Snapshot) []string {
+	if snap == nil || snap.Vocab == nil {
+		return nil
+	}
+	ids := make([]string, 0, len(snap.Vocab.Words))
+	for _, w := range snap.Vocab.Words {
+		if w.ID != "" {
+			ids = append(ids, w.ID)
+		}
+	}
+	return ids
+}
+
+func buildVocabAggSQL(wordIDs []string, nowMs int64, filterUserID int64) (string, []any) {
+	if len(wordIDs) == 0 {
+		return `SELECT 0 AS user_id, 0 AS mastered, 0 AS secondary, 0 AS extra, 0 AS total_correct WHERE 1 = 0`, nil
+	}
+	ph := makePlaceholders(len(wordIDs))
+	args := make([]any, 0, len(wordIDs)+2)
+	args = append(args, nowMs)
+	where := "WHERE word_id IN (" + ph + ")"
+	for _, id := range wordIDs {
+		args = append(args, id)
+	}
+	if filterUserID > 0 {
+		where += " AND user_id = ?"
+		args = append(args, filterUserID)
+	}
+	q := fmt.Sprintf(`
+		SELECT
+			user_id,
+			SUM(CASE WHEN mastery_level >= 2 THEN 1 ELSE 0 END) AS mastered,
+			SUM(CASE WHEN times_seen > 0 THEN 1 ELSE 0 END) AS secondary,
+			SUM(CASE WHEN mastery_level > 0 AND next_review_at > 0 AND next_review_at <= ? THEN 1 ELSE 0 END) AS extra,
+			SUM(times_correct) AS total_correct
+		FROM vocab_word_state
+		%s
+		GROUP BY user_id
+	`, where)
+	return q, args
+}
+
+func buildGrammarAggSQL(grammarIDs []string, filterUserID int64) (string, []any) {
+	if len(grammarIDs) == 0 {
+		return `SELECT 0 AS user_id, 0 AS mastered, 0 AS secondary, 0 AS extra, 0 AS total_correct WHERE 1 = 0`, nil
+	}
+	ph := makePlaceholders(len(grammarIDs))
+	args := make([]any, 0, len(grammarIDs)+1)
+	where := "WHERE question_id IN (" + ph + ")"
+	for _, id := range grammarIDs {
+		args = append(args, id)
+	}
+	if filterUserID > 0 {
+		where += " AND user_id = ?"
+		args = append(args, filterUserID)
+	}
+	q := fmt.Sprintf(`
+		SELECT
+			user_id,
+			SUM(CASE WHEN mastery_level >= 2 THEN 1 ELSE 0 END) AS mastered,
+			SUM(CASE WHEN times_seen > 0 THEN 1 ELSE 0 END) AS secondary,
+			0 AS extra,
+			SUM(times_correct) AS total_correct
+		FROM quiz_questions_state
+		%s
+		GROUP BY user_id
+	`, where)
+	return q, args
+}
+
+func makePlaceholders(n int) string {
+	if n <= 0 {
+		return ""
+	}
+	return strings.TrimRight(strings.Repeat("?,", n), ",")
+}
+
+func scanStudyStatsRow(sc rowScanner) (studyStatsRow, error) {
+	var r studyStatsRow
+	var autoInt int
+	err := sc.Scan(
+		&r.UserID, &r.Username, &r.DisplayName,
+		&r.RegisteredGrade, &r.GradeAnchorYear, &autoInt,
+		&r.ActiveMechaID,
+		&r.Mastered, &r.Secondary, &r.Extra, &r.TotalCorrect,
+	)
+	r.AutoPromoteGrade = autoInt == 1
+	return r, err
+}
+
+func buildStudyEntry(rank int, r studyStatsRow, isVocab bool, vocabTotal, grammarTotal int, nowMs int64, qb *catalog.QuizBankFile) LeaderboardEntry {
+	gradeInfo := catalog.ResolveEffectiveGrade(catalog.GradeAnchorInput{
+		RegisteredGrade:  r.RegisteredGrade,
+		GradeAnchorYear:  r.GradeAnchorYear,
+		AutoPromoteGrade: r.AutoPromoteGrade,
+	}, nowMs, qb)
+
+	entry := LeaderboardEntry{
+		Rank:           rank,
+		UserID:         r.UserID,
+		Username:       r.Username,
+		DisplayName:    r.DisplayName,
+		EffectiveGrade: gradeInfo.EffectiveGrade,
+		ActiveMechaID:  r.ActiveMechaID,
+	}
+	if isVocab {
+		vm, vl, vd, vt := r.Mastered, r.Secondary, r.Extra, vocabTotal
+		entry.VocabMastered = &vm
+		entry.VocabLearned = &vl
+		entry.VocabDue = &vd
+		entry.VocabTotal = &vt
+	} else {
+		gm, gs, gc, gt := r.Mastered, r.Secondary, r.TotalCorrect, grammarTotal
+		entry.GrammarMastered = &gm
+		entry.GrammarSeen = &gs
+		entry.GrammarCorrect = &gc
+		entry.GrammarTotal = &gt
+	}
+	return entry
 }
 
 func (s *Service) resolveSeason(ctx context.Context, seasonID string) (*SeasonView, error) {

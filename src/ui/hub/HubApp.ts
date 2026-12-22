@@ -32,6 +32,11 @@ import {
   type QuizQuestion,
   type QuizSessionState,
   type QuizSubmitResponse,
+  type RoomCheerEvent,
+  type RoomSide,
+  type RoomStreamStatus,
+  type RoomSummary,
+  type RoomView,
   type SeasonInfo,
   type User,
   type UserChipStack,
@@ -73,12 +78,23 @@ import {
   renderTrueFalseWidget,
 } from './quizWidgets';
 
-export type HubView = 'lobby' | 'quiz' | 'gacha' | 'bag' | 'upgrade' | 'leaderboard' | 'settings';
+export type HubView = 'lobby' | 'quiz' | 'gacha' | 'bag' | 'upgrade' | 'leaderboard' | 'rooms' | 'settings';
+
+export type HubRoomStreamEvent =
+  | { readonly type: 'state'; readonly room: RoomView; readonly mySide: RoomSide | 'spectator' }
+  | { readonly type: 'update'; readonly room: RoomView; readonly mySide: RoomSide | 'spectator' }
+  | { readonly type: 'start'; readonly room: RoomView; readonly mySide: RoomSide | 'spectator' }
+  | { readonly type: 'cheer'; readonly cheer: RoomCheerEvent; readonly room: RoomView; readonly mySide: RoomSide | 'spectator' }
+  | { readonly type: 'finish'; readonly room: RoomView; readonly mySide: RoomSide | 'spectator' }
+  | { readonly type: 'closed'; readonly reason?: string }
+  | { readonly type: 'status'; readonly status: RoomStreamStatus };
 
 export interface HubAppCallbacks {
   onDeployMatch(p1MechaId: MechaId, p2MechaId: MechaId, session?: MatchSession | null): void;
   onPreviewMecha(mechaId: MechaId): void;
   onReturnToHub(): void;
+  onRoomBattleStart?(room: RoomView, mySide: RoomSide | 'spectator'): void;
+  onRoomStreamEvent?(event: HubRoomStreamEvent): void;
 }
 
 export interface HubAppOptions {
@@ -114,6 +130,32 @@ const RARITY_RANK: Readonly<Record<string, number>> = {
   SSR: 3,
   UR: 4,
 };
+
+const DEFAULT_LB_BOARDS: readonly LeaderboardBoardMeta[] = [
+  { key: 'wins', label: '胜场榜', unit: '胜' },
+  { key: 'losses', label: '败场榜', unit: '负' },
+  { key: 'vocab_mastery', label: '单词量榜', unit: '词' },
+  { key: 'grammar_mastery', label: '语法榜', unit: '题' },
+];
+
+function isPureStudyBoard(boardKey: string): boolean {
+  return boardKey === 'vocab_mastery' || boardKey === 'grammar_mastery';
+}
+
+function resolveLeaderboardUnit(boardKey: string, metaUnit?: string): string {
+  if (metaUnit && metaUnit.trim()) return metaUnit.trim();
+  switch (boardKey) {
+    case 'losses':
+      return '负';
+    case 'vocab_mastery':
+      return '词';
+    case 'grammar_mastery':
+      return '题';
+    case 'wins':
+    default:
+      return '胜';
+  }
+}
 
 const CRYSTAL_PULL_COST = 160;
 const QUIZ_COOLDOWN_STORAGE_KEY = 'owland_quiz_cooldown_card';
@@ -339,6 +381,21 @@ export class HubApp {
   private lbData: LeaderboardResponse | null = null;
   private lbLoading = false;
   private lbError = '';
+  private lbRequestSeq = 0;
+
+  // 局域网约战房间状态（单一 EventSource 归属 HubApp 管理，防重复加油）
+  private roomList: RoomSummary[] = [];
+  private roomListLoading = false;
+  private roomBusy = false;
+  private roomError = '';
+  private roomJoinCode = '';
+  private roomSelectedMechaId: MechaId = '';
+  private activeRoom: RoomView | null = null;
+  private roomStreamStatus: RoomStreamStatus = 'closed';
+  private roomUnsubscribe: (() => void) | null = null;
+  private roomSubscribedCode = '';
+  private roomSyncDotEl: HTMLElement | null = null;
+  private roomSyncTextEl: HTMLElement | null = null;
 
   // 通用定时器
   private readonly toastTimers = new Set<number>();
@@ -465,8 +522,9 @@ export class HubApp {
     const navBag = this.makeNavButton('bag', '卡包机库', '整备出战', () => this.openView('bag'));
     const navUpgrade = this.makeNavButton('upgrade', '机甲养成', '三轴强化', () => this.openView('upgrade'));
     this.navUpgradeDot = navUpgrade.dot;
-    const navRank = this.makeNavButton('leaderboard', '赛季排行', '胜负多榜', () => this.openView('leaderboard'));
-    navList.append(navQuiz.btn, navGacha.btn, navBag.btn, navUpgrade.btn, navRank.btn);
+    const navRank = this.makeNavButton('leaderboard', '赛季排行', '胜负/词法', () => this.openView('leaderboard'));
+    const navRooms = this.makeNavButton('swap', '约战房间', '0燃料约战', () => this.openView('rooms'));
+    navList.append(navQuiz.btn, navGacha.btn, navBag.btn, navUpgrade.btn, navRank.btn, navRooms.btn);
 
     this.rosterStrip = el('div', 'hub-roster-strip');
     leftDock.append(navList, this.rosterStrip);
@@ -537,7 +595,18 @@ export class HubApp {
       void this.handleDeploy();
     });
 
-    deployBox.append(oppRow, this.deployBtn);
+    const deployActions = el('div', 'hub-deploy-actions');
+    const roomQuickBtn = el('button', 'hub-room-quick-btn hub-chamfer-sm') as HTMLButtonElement;
+    roomQuickBtn.type = 'button';
+    roomQuickBtn.title = '创建或加入局域网友谊约战房间（0 燃料）';
+    roomQuickBtn.append(createIconEl('swap'), el('span', '', '约战房间'));
+    roomQuickBtn.addEventListener('click', () => {
+      this.coach.unlock();
+      this.coach.playSelect();
+      this.openView('rooms');
+    });
+    deployActions.append(this.deployBtn, roomQuickBtn);
+    deployBox.append(oppRow, deployActions);
     rightDock.append(summaryCard, deployBox);
     this.lobbyGrid.append(leftDock, centerHero, rightDock);
 
@@ -863,10 +932,13 @@ export class HubApp {
     }
   }
 
-  public hide(): void {
+  public hide(opts?: { preserveRoom?: boolean }): void {
     this.visible = false;
     this.clearQuizTimers();
     this.clearGachaTimers();
+    if (!opts?.preserveRoom) {
+      this.teardownRoomSession();
+    }
     this.stopRestTimer();
     this.listenAudio.stop();
     this.coach.cancelSpeech();
@@ -977,7 +1049,10 @@ export class HubApp {
     this.lobbyGrid.classList.add('hidden');
     this.bottomRail.classList.add('hidden');
     this.panelLayer.classList.remove('hidden');
-    this.panelLayer.classList.toggle('centered', view === 'quiz' || view === 'gacha' || view === 'leaderboard' || view === 'settings');
+    this.panelLayer.classList.toggle(
+      'centered',
+      view === 'quiz' || view === 'gacha' || view === 'leaderboard' || view === 'rooms' || view === 'settings',
+    );
 
     switch (view) {
       case 'quiz':
@@ -994,6 +1069,9 @@ export class HubApp {
         break;
       case 'leaderboard':
         void this.openLeaderboardDrawer();
+        break;
+      case 'rooms':
+        void this.openRoomsDrawer();
         break;
       case 'settings':
         this.renderSettingsDrawer();
@@ -1017,6 +1095,7 @@ export class HubApp {
     document.body.classList.remove('hub-quiz-active');
     this.clearQuizTimers();
     this.clearGachaTimers();
+    this.teardownRoomSession();
     this.stopRestTimer();
     this.listenAudio.stop();
     this.coach.dispose();
@@ -1632,6 +1711,16 @@ export class HubApp {
     this.lbSeasonId = '';
     this.lbLoading = false;
     this.lbError = '';
+    this.lbRequestSeq += 1;
+    const roomCodeToLeave = this.activeRoom?.code ?? '';
+    const hadActiveRoom = Boolean(roomCodeToLeave);
+    if (this.user && roomCodeToLeave) {
+      void this.api.leaveRoom(roomCodeToLeave).catch(() => {});
+    }
+    this.teardownRoomSession();
+    if (hadActiveRoom) {
+      this.callbacks.onRoomStreamEvent?.({ type: 'closed', reason: '已退出登录' });
+    }
     this.quizLockUntilMs = 0;
     this.stopRestTimer();
     this.resetQuizAnswerState();
@@ -4732,47 +4821,83 @@ export class HubApp {
   // ============================================================================
 
   private async openLeaderboardDrawer(): Promise<void> {
+    const reqSeq = ++this.lbRequestSeq;
     this.lbLoading = true;
     this.lbError = '';
     this.renderLeaderboardDrawer();
     if (this.user && this.api.isServerOnline()) {
       try {
-        if (this.seasons.length === 0) {
+        const isStudy = isPureStudyBoard(this.lbBoard);
+        if (!isStudy && this.seasons.length === 0) {
           const sr = await this.api.getSeasons();
+          if (reqSeq !== this.lbRequestSeq) return;
           this.seasons = [...(sr.seasons ?? [])];
         }
-        if (!this.lbSeasonId) {
+        if (!isStudy && !this.lbSeasonId) {
           this.lbSeasonId = this.season?.id ?? this.seasons[0]?.id ?? '';
         }
-        this.lbData = await this.api.getLeaderboards({
+        const data = await this.api.getLeaderboards({
           board: this.lbBoard,
-          seasonId: this.lbSeasonId || undefined,
+          seasonId: isStudy ? undefined : (this.lbSeasonId || undefined),
           limit: 50,
         });
+        if (reqSeq !== this.lbRequestSeq) return;
+        this.lbData = data;
       } catch (err) {
+        if (reqSeq !== this.lbRequestSeq) return;
         this.lbError = err instanceof Error ? err.message : '排行榜数据暂未上线';
       }
     }
+    if (reqSeq !== this.lbRequestSeq) return;
     this.lbLoading = false;
     if (this.activeView === 'leaderboard') this.renderLeaderboardDrawer();
   }
 
+  private resolveLeaderboardBoards(): LeaderboardBoardMeta[] {
+    const merged: LeaderboardBoardMeta[] = [];
+    const seen = new Set<string>();
+    const serverMap = new Map<string, LeaderboardBoardMeta>();
+    for (const b of this.lbData?.boards ?? []) {
+      serverMap.set(b.key, b);
+    }
+    for (const base of DEFAULT_LB_BOARDS) {
+      const fromSrv = serverMap.get(base.key);
+      merged.push({
+        key: base.key,
+        label: fromSrv?.label || base.label,
+        unit: resolveLeaderboardUnit(base.key, fromSrv?.unit ?? base.unit),
+      });
+      seen.add(base.key);
+    }
+    for (const b of this.lbData?.boards ?? []) {
+      if (seen.has(b.key)) continue;
+      merged.push({
+        key: b.key,
+        label: b.label,
+        unit: resolveLeaderboardUnit(b.key, b.unit),
+      });
+      seen.add(b.key);
+    }
+    return merged;
+  }
+
   private renderLeaderboardDrawer(): void {
+    const isStudy = isPureStudyBoard(this.lbBoard);
+    const isVocab = this.lbBoard === 'vocab_mastery';
+    const isGrammar = this.lbBoard === 'grammar_mastery';
+    const unit = resolveLeaderboardUnit(this.lbBoard);
+
     const { body, footer } = this.makePanelShell(
       'leaderboard',
       '赛季多榜排行',
-      '30 天月度赛季 · 所有对局统一入榜 · 支持历史赛季归档查询',
+      isStudy
+        ? '纯学榜单累计掌握统计 · 不限赛季 · 零宝箱无干扰'
+        : '30 天月度赛季 · 所有对局统一入榜 · 支持历史赛季归档查询',
       'wide',
     );
 
     const controls = el('div', 'lb-controls');
-    const boards: readonly LeaderboardBoardMeta[] =
-      this.lbData?.boards?.length
-        ? this.lbData.boards
-        : [
-            { key: 'wins', label: '胜场榜', unit: '胜' },
-            { key: 'losses', label: '败场榜', unit: '负' },
-          ];
+    const boards = this.resolveLeaderboardBoards();
     const tabs = el('div', 'hub-tabs');
     for (const b of boards) {
       const btn = el(
@@ -4782,6 +4907,7 @@ export class HubApp {
       ) as HTMLButtonElement;
       btn.type = 'button';
       btn.addEventListener('click', () => {
+        if (this.lbBoard === b.key && !this.lbLoading) return;
         this.lbBoard = b.key;
         void this.openLeaderboardDrawer();
       });
@@ -4789,28 +4915,33 @@ export class HubApp {
     }
     controls.appendChild(tabs);
 
-    const seasonSel = el('select', 'hub-select') as HTMLSelectElement;
-    if (this.seasons.length > 0) {
-      for (const s of this.seasons) {
-        const opt = el(
-          'option',
-          '',
-          `${s.name}${s.status === 'active' ? ' (当前)' : ' (归档)'}`,
-        ) as HTMLOptionElement;
-        opt.value = s.id;
-        if (s.id === this.lbSeasonId) opt.selected = true;
+    if (isStudy) {
+      const studyPill = el('span', 'lb-study-pill', '累计掌握 · 不限赛季（纯学无箱）');
+      controls.appendChild(studyPill);
+    } else {
+      const seasonSel = el('select', 'hub-select') as HTMLSelectElement;
+      if (this.seasons.length > 0) {
+        for (const s of this.seasons) {
+          const opt = el(
+            'option',
+            '',
+            `${s.name}${s.status === 'active' ? ' (当前)' : ' (归档)'}`,
+          ) as HTMLOptionElement;
+          opt.value = s.id;
+          if (s.id === this.lbSeasonId) opt.selected = true;
+          seasonSel.appendChild(opt);
+        }
+      } else {
+        const opt = el('option', '', this.season?.name ?? '当前赛季') as HTMLOptionElement;
+        opt.value = this.season?.id ?? '';
         seasonSel.appendChild(opt);
       }
-    } else {
-      const opt = el('option', '', this.season?.name ?? '当前赛季') as HTMLOptionElement;
-      opt.value = this.season?.id ?? '';
-      seasonSel.appendChild(opt);
+      seasonSel.addEventListener('change', () => {
+        this.lbSeasonId = seasonSel.value;
+        void this.openLeaderboardDrawer();
+      });
+      controls.appendChild(seasonSel);
     }
-    seasonSel.addEventListener('change', () => {
-      this.lbSeasonId = seasonSel.value;
-      void this.openLeaderboardDrawer();
-    });
-    controls.appendChild(seasonSel);
     body.appendChild(controls);
 
     if (!this.user || !this.api.isServerOnline()) {
@@ -4818,7 +4949,7 @@ export class HubApp {
       return;
     }
     if (this.lbLoading) {
-      body.appendChild(el('div', 'hub-empty-state', '正在读取赛季榜单...'));
+      body.appendChild(el('div', 'hub-empty-state', isStudy ? '正在读取学习掌握榜单...' : '正在读取赛季榜单...'));
       return;
     }
     if (this.lbError) {
@@ -4830,7 +4961,17 @@ export class HubApp {
 
     const entries = this.lbData?.entries ?? [];
     if (entries.length === 0) {
-      body.appendChild(el('div', 'hub-empty-state', '本赛季榜单虚位以待，快去打响第一场铁拳对决吧！'));
+      body.appendChild(
+        el(
+          'div',
+          'hub-empty-state',
+          isVocab
+            ? '单词量榜虚位以待，快去单词本打卡积累掌握量吧！'
+            : isGrammar
+            ? '语法榜虚位以待，快去挑战语法专项练习上榜吧！'
+            : '本赛季榜单虚位以待，快去打响第一场铁拳对决吧！',
+        ),
+      );
     } else {
       // Top 3 金属徽章梯队
       const top3 = entries.slice(0, 3);
@@ -4840,10 +4981,27 @@ export class HubApp {
           const pCard = el('div', `lb-podium-card rank-${e.rank} hub-chamfer-sm`);
           const badge = el('div', 'lb-rank-badge');
           badge.append(createIconEl('medal'), el('span', '', `#${e.rank}`));
+          const safeName = e.displayName.trim() || '机师';
+          let podiumSubText = '';
+          if (isVocab) {
+            const mastered = e.vocabMastered ?? e.score ?? 0;
+            const learned = e.vocabLearned ?? 0;
+            const total = e.vocabTotal ?? 0;
+            const due = e.vocabDue ?? 0;
+            podiumSubText = `${mastered} 词 · 已学 ${learned}/${total}${due > 0 ? ` · 待复习 ${due}` : ''}`;
+          } else if (isGrammar) {
+            const mastered = e.grammarMastered ?? e.score ?? 0;
+            const seen = e.grammarSeen ?? 0;
+            const total = e.grammarTotal ?? 0;
+            const correct = e.grammarCorrect ?? 0;
+            podiumSubText = `${mastered} 题 · 已练 ${seen}/${total} · 累计答对 ${correct} 次`;
+          } else {
+            podiumSubText = `${e.score} ${unit} · ${e.rating} 分`;
+          }
           pCard.append(
             badge,
-            el('strong', '', e.displayName),
-            el('span', 'hub-num hub-panel-subtitle', `${e.score} ${this.lbBoard === 'losses' ? '负' : '胜'} · ${e.rating} 分`),
+            el('strong', '', safeName),
+            el('span', 'hub-num hub-panel-subtitle', podiumSubText),
           );
           podium.appendChild(pCard);
         }
@@ -4853,23 +5011,56 @@ export class HubApp {
       const list = el('div', 'lb-list');
       let myRowEl: HTMLElement | null = null;
       for (const e of entries) {
-        const row = el('div', `lb-row hub-chamfer-sm ${e.isMe ? 'me' : ''}`);
+        const isSelf = Boolean(e.isMe || (this.user !== null && e.userId === this.user.id));
+        const row = el('div', `lb-row hub-chamfer-sm ${isSelf ? 'me' : ''} ${isStudy ? 'is-study' : ''}`);
         row.appendChild(el('span', 'hub-num', `#${e.rank}`));
-        row.appendChild(el('span', '', e.displayName));
+        row.appendChild(el('span', '', e.displayName.trim() || '机师'));
         const mDef = e.mechaId ? MECHA_REGISTRY[e.mechaId] : null;
         const mCell = el('span', '');
         const dot = el('span', 'lb-mecha-dot');
         dot.style.backgroundColor = mDef?.themeCss.accent ?? '#94a3b8';
         mCell.append(dot, el('span', '', mDef?.displayName ?? '未知机体'));
         row.appendChild(mCell);
-        const total = Math.max(1, e.wins + e.losses);
-        const wr = e.winRate !== undefined ? Math.round(e.winRate * 100) : Math.round((e.wins / total) * 100);
-        row.appendChild(el('span', 'hub-num lb-col-rate', `${wr}%`));
-        const scoreCell = el('strong', 'hub-num', `${e.score} ${this.lbBoard === 'losses' ? '负' : '胜'}`);
-        scoreCell.style.textAlign = 'right';
-        row.appendChild(scoreCell);
+
+        if (isVocab) {
+          const mastered = e.vocabMastered ?? e.score ?? 0;
+          const learned = e.vocabLearned ?? 0;
+          const total = e.vocabTotal ?? 0;
+          const due = e.vocabDue ?? 0;
+          row.appendChild(el('span', 'hub-num lb-col-rate', `已学 ${learned}/${total}`));
+          const scoreWrap = el('div', 'lb-score-stack');
+          const scoreCell = el('strong', 'hub-num', `${mastered} 词`);
+          scoreWrap.appendChild(scoreCell);
+          if (due > 0) {
+            const sub = el('span', 'lb-score-sub hub-num', `待复习 ${due}`);
+            scoreWrap.appendChild(sub);
+            scoreWrap.title = `已掌握 ${mastered} 词 · 已学 ${learned}/${total} · 待复习 ${due}`;
+          } else {
+            scoreWrap.title = `已掌握 ${mastered} 词 · 已学 ${learned}/${total}`;
+          }
+          row.appendChild(scoreWrap);
+        } else if (isGrammar) {
+          const mastered = e.grammarMastered ?? e.score ?? 0;
+          const seen = e.grammarSeen ?? 0;
+          const total = e.grammarTotal ?? 0;
+          const correct = e.grammarCorrect ?? 0;
+          row.appendChild(el('span', 'hub-num lb-col-rate', `已练 ${seen}/${total}`));
+          const scoreWrap = el('div', 'lb-score-stack');
+          scoreWrap.appendChild(el('strong', 'hub-num', `${mastered} 题`));
+          scoreWrap.appendChild(el('span', 'lb-score-sub hub-num', `累计答对 ${correct} 次`));
+          scoreWrap.title = `已掌握 ${mastered} 题 · 已练 ${seen}/${total} · 累计答对 ${correct} 次`;
+          row.appendChild(scoreWrap);
+        } else {
+          const total = Math.max(1, e.wins + e.losses);
+          const wr = e.winRate !== undefined ? Math.round(e.winRate * 100) : Math.round((e.wins / total) * 100);
+          row.appendChild(el('span', 'hub-num lb-col-rate', `${wr}%`));
+          const scoreCell = el('strong', 'hub-num', `${e.score} ${this.lbBoard === 'losses' ? '负' : '胜'}`);
+          scoreCell.style.textAlign = 'right';
+          row.appendChild(scoreCell);
+        }
+
         list.appendChild(row);
-        if (e.isMe) myRowEl = row;
+        if (isSelf) myRowEl = row;
       }
       body.appendChild(list);
 
@@ -4882,12 +5073,34 @@ export class HubApp {
           me.gapToPrev !== undefined && me.gapToPrev !== null && me.gapToPrev > 0
             ? ` · 距 #${me.prevRank ?? (me.rank ? me.rank - 1 : '?')} 差 ${me.gapToPrev}`
             : '';
+        let selfSubText = '';
+        if (isVocab) {
+          const mastered = me.vocabMastered ?? me.score ?? 0;
+          const learned = me.vocabLearned ?? 0;
+          const total = me.vocabTotal ?? 0;
+          const due = me.vocabDue ?? 0;
+          selfSubText = `已学 ${learned}/${total} · 掌握 ${mastered} 词${due > 0 ? ` · 待复习 ${due}` : ''}${gapText}`;
+        } else if (isGrammar) {
+          const mastered = me.grammarMastered ?? me.score ?? 0;
+          const seen = me.grammarSeen ?? 0;
+          const total = me.grammarTotal ?? 0;
+          const correct = me.grammarCorrect ?? 0;
+          selfSubText = `已练 ${seen}/${total} · 掌握 ${mastered} 题 · 累计答对 ${correct} 次${gapText}`;
+        } else {
+          selfSubText = `${me.wins}胜 ${me.losses}负 · ${me.score} ${this.lbBoard === 'losses' ? '负' : '胜'}${gapText}`;
+        }
         selfInfo.append(
-          el('strong', 'hub-num', `我的排名 ${me.rank ? `#${me.rank}` : '未入榜'} · ${me.displayName}`),
-          el('div', 'hub-panel-subtitle hub-num', `${me.wins}胜 ${me.losses}负 · ${me.score} ${this.lbBoard === 'losses' ? '负' : '胜'}${gapText}`),
+          el('strong', 'hub-num', `我的排名 ${me.rank ? `#${me.rank}` : '未入榜'} · ${me.displayName.trim() || '我'}`),
+          el('div', 'hub-panel-subtitle hub-num', selfSubText),
         );
       } else {
-        selfInfo.appendChild(el('span', 'hub-panel-subtitle', '暂无本赛季战绩，完成一局即可上榜！'));
+        selfInfo.appendChild(
+          el(
+            'span',
+            'hub-panel-subtitle',
+            isStudy ? '暂无学习统计，完成一次单词或语法练习即可上榜！' : '暂无本赛季战绩，完成一局即可上榜！',
+          ),
+        );
       }
       const locateBtn = el('button', 'hub-btn hub-btn-sm', '定位我') as HTMLButtonElement;
       locateBtn.type = 'button';
@@ -4903,6 +5116,720 @@ export class HubApp {
       selfWrap.append(selfInfo, locateBtn);
       footer.appendChild(selfWrap);
     }
+  }
+
+  // ============================================================================
+  // 模块 7：局域网约战房间与观战加油 (RoomsDrawer · 友谊约战 0 燃料)
+  // ============================================================================
+
+  public getActiveRoom(): RoomView | null {
+    return this.activeRoom;
+  }
+
+  public getActiveRoomSide(): RoomSide | 'spectator' {
+    return this.activeRoom ? this.getMySideForRoom(this.activeRoom) : 'spectator';
+  }
+
+  public openRoomsView(): void {
+    this.openView('rooms');
+  }
+
+  public async sendRoomCheer(
+    side: RoomSide,
+  ): Promise<{ cheer: RoomCheerEvent; room: RoomView } | null> {
+    const room = this.activeRoom;
+    if (!room) return null;
+    const res = await this.api.cheerRoom(room.code, side);
+    this.mergeRoomState(res.room);
+    return res;
+  }
+
+  public async startActiveRoomRematch(): Promise<RoomView | null> {
+    const room = this.activeRoom;
+    if (!room) return null;
+    const next = await this.api.startRoomMatch(room.code);
+    this.mergeRoomState(next);
+    this.callbacks.onRoomStreamEvent?.({
+      type: 'start',
+      room: next,
+      mySide: this.getMySideForRoom(next),
+    });
+    return next;
+  }
+
+  public async finishActiveRoomMatch(payload: {
+    winnerSlot: RoomSide;
+    reason: 'ko' | 'timeout';
+    durationSec: number;
+  }): Promise<RoomView | null> {
+    const room = this.activeRoom;
+    if (!room) return null;
+    const next = await this.api.finishRoomMatch(room.code, payload);
+    this.mergeRoomState(next);
+    return next;
+  }
+
+  private getMySideForRoom(room: RoomView): RoomSide | 'spectator' {
+    if (room.mySide === 'p1' || room.mySide === 'p2' || room.mySide === 'spectator') {
+      return room.mySide;
+    }
+    const uid = this.user?.id;
+    if (uid && room.host.userId === uid) return 'p1';
+    if (uid && room.guest?.userId === uid) return 'p2';
+    return 'spectator';
+  }
+
+  private getRoomSelectableMechaId(): MechaId {
+    if (this.roomSelectedMechaId && this.getUserMecha(this.roomSelectedMechaId)) {
+      return this.roomSelectedMechaId;
+    }
+    const eq = this.getEquippedMechaId();
+    this.roomSelectedMechaId = eq;
+    return eq;
+  }
+
+  private mergeRoomState(next: RoomView): void {
+    const prev = this.activeRoom;
+    const sameRound =
+      prev !== null &&
+      prev.code === next.code &&
+      (prev.startedAtMs ?? 0) === (next.startedAtMs ?? 0) &&
+      (prev.seed ?? 0) === (next.seed ?? 0);
+    if (sameRound && prev.lastCheerSeq > next.lastCheerSeq) {
+      this.activeRoom = {
+        ...next,
+        p1Cheers: Math.max(prev.p1Cheers, next.p1Cheers),
+        p2Cheers: Math.max(prev.p2Cheers, next.p2Cheers),
+        lastCheerSeq: prev.lastCheerSeq,
+      };
+    } else {
+      this.activeRoom = next;
+    }
+  }
+
+  private ensureRoomSubscription(code: string): void {
+    if (!code) return;
+    if (this.roomUnsubscribe && this.roomSubscribedCode === code) return;
+    this.unsubscribeRoomStream();
+    this.roomSubscribedCode = code;
+    this.roomStreamStatus = 'connecting';
+    this.roomUnsubscribe = this.api.subscribeRoomEvents(code, {
+      onStatusChange: (status) => {
+        if (this.disposed) return;
+        this.roomStreamStatus = status;
+        this.syncRoomStatusBadge();
+        this.callbacks.onRoomStreamEvent?.({ type: 'status', status });
+      },
+      onState: (room) => {
+        if (this.disposed) return;
+        this.mergeRoomState(room);
+        const mySide = this.getMySideForRoom(this.activeRoom ?? room);
+        if (this.activeView === 'rooms') this.renderRoomsDrawer();
+        this.callbacks.onRoomStreamEvent?.({
+          type: 'state',
+          room: this.activeRoom ?? room,
+          mySide,
+        });
+      },
+      onUpdate: (room) => {
+        if (this.disposed) return;
+        this.mergeRoomState(room);
+        const mySide = this.getMySideForRoom(this.activeRoom ?? room);
+        if (this.activeView === 'rooms') this.renderRoomsDrawer();
+        this.callbacks.onRoomStreamEvent?.({
+          type: 'update',
+          room: this.activeRoom ?? room,
+          mySide,
+        });
+      },
+      onStart: (room) => {
+        if (this.disposed) return;
+        this.activeRoom = room;
+        const mySide = this.getMySideForRoom(room);
+        if (this.activeView === 'rooms') this.renderRoomsDrawer();
+        this.callbacks.onRoomStreamEvent?.({ type: 'start', room, mySide });
+      },
+      onCheer: (cheer, maybeRoom) => {
+        if (this.disposed) return;
+        if (maybeRoom) {
+          this.mergeRoomState(maybeRoom);
+        } else if (this.activeRoom) {
+          this.activeRoom = {
+            ...this.activeRoom,
+            p1Cheers: Math.max(this.activeRoom.p1Cheers, cheer.p1Cheers),
+            p2Cheers: Math.max(this.activeRoom.p2Cheers, cheer.p2Cheers),
+            lastCheerSeq: Math.max(this.activeRoom.lastCheerSeq, cheer.cheerSeq),
+          };
+        }
+        const snap = this.activeRoom;
+        if (snap) {
+          const mySide = this.getMySideForRoom(snap);
+          this.callbacks.onRoomStreamEvent?.({
+            type: 'cheer',
+            cheer,
+            room: snap,
+            mySide,
+          });
+        }
+      },
+      onFinish: (room) => {
+        if (this.disposed) return;
+        this.mergeRoomState(room);
+        const mySide = this.getMySideForRoom(this.activeRoom ?? room);
+        if (this.activeView === 'rooms') this.renderRoomsDrawer();
+        this.callbacks.onRoomStreamEvent?.({
+          type: 'finish',
+          room: this.activeRoom ?? room,
+          mySide,
+        });
+      },
+      onClosed: (reason) => {
+        if (this.disposed) return;
+        this.unsubscribeRoomStream();
+        this.activeRoom = null;
+        this.roomError = '';
+        const friendlyReason =
+          reason === 'host_left'
+            ? '房主已离开，房间已关闭'
+            : reason === 'host_new_room'
+            ? '房主已创建新房间，旧房间已关闭'
+            : reason === 'idle_expired'
+            ? '房间长时间未操作，已自动关闭'
+            : reason === 'server_shutdown'
+            ? '服务器正在重启，房间已关闭'
+            : reason || '约战房间已关闭';
+        this.showToast(friendlyReason, 'warn');
+        this.callbacks.onRoomStreamEvent?.({ type: 'closed', reason: friendlyReason });
+        if (this.activeView === 'rooms') {
+          void this.refreshRoomList();
+        }
+      },
+    });
+  }
+
+  private unsubscribeRoomStream(): void {
+    if (this.roomUnsubscribe) {
+      this.roomUnsubscribe();
+      this.roomUnsubscribe = null;
+    }
+    this.roomSubscribedCode = '';
+    this.roomStreamStatus = 'closed';
+  }
+
+  private teardownRoomSession(): void {
+    this.unsubscribeRoomStream();
+    this.activeRoom = null;
+    this.roomList = [];
+    this.roomListLoading = false;
+    this.roomBusy = false;
+    this.roomError = '';
+    this.roomJoinCode = '';
+    this.roomSelectedMechaId = '';
+    this.roomSyncDotEl = null;
+    this.roomSyncTextEl = null;
+  }
+
+  private syncRoomStatusBadge(): void {
+    if (!this.roomSyncDotEl || !this.roomSyncTextEl) return;
+    this.roomSyncDotEl.classList.remove('is-ok', 'is-warn', 'is-err');
+    switch (this.roomStreamStatus) {
+      case 'connected':
+        this.roomSyncDotEl.classList.add('is-ok');
+        this.roomSyncTextEl.textContent = '实时同步中';
+        break;
+      case 'connecting':
+        this.roomSyncDotEl.classList.add('is-warn');
+        this.roomSyncTextEl.textContent = '连接中';
+        break;
+      case 'reconnecting':
+        this.roomSyncDotEl.classList.add('is-warn');
+        this.roomSyncTextEl.textContent = '重连中';
+        break;
+      case 'closed':
+      default:
+        this.roomSyncDotEl.classList.add('is-err');
+        this.roomSyncTextEl.textContent = '未连接';
+        break;
+    }
+  }
+
+  private async openRoomsDrawer(): Promise<void> {
+    this.roomError = '';
+    if (!this.roomSelectedMechaId) {
+      this.roomSelectedMechaId = this.getEquippedMechaId();
+    }
+    if (this.activeRoom) {
+      this.ensureRoomSubscription(this.activeRoom.code);
+      this.renderRoomsDrawer();
+      return;
+    }
+    this.renderRoomsDrawer();
+    if (this.user && this.api.isServerOnline()) {
+      await this.refreshRoomList();
+    }
+  }
+
+  private async refreshRoomList(): Promise<void> {
+    if (!this.user || !this.api.isServerOnline()) return;
+    this.roomListLoading = true;
+    this.roomError = '';
+    if (this.activeView === 'rooms') this.renderRoomsDrawer();
+    try {
+      this.roomList = await this.api.listRooms();
+    } catch (err) {
+      this.roomError = err instanceof Error ? err.message : '暂时无法获取房间列表';
+    } finally {
+      this.roomListLoading = false;
+      if (this.activeView === 'rooms') this.renderRoomsDrawer();
+    }
+  }
+
+  private async handleCreateRoom(): Promise<void> {
+    if (this.roomBusy) return;
+    this.roomBusy = true;
+    this.roomError = '';
+    this.renderRoomsDrawer();
+    try {
+      const room = await this.api.createRoom(this.getRoomSelectableMechaId());
+      this.activeRoom = room;
+      this.ensureRoomSubscription(room.code);
+      this.showToast(`房间 ${room.code} 已创建，快把房号告诉伙伴吧！`);
+    } catch (err) {
+      this.roomError = err instanceof Error ? err.message : '创建房间失败';
+    } finally {
+      this.roomBusy = false;
+      if (this.activeView === 'rooms') this.renderRoomsDrawer();
+    }
+  }
+
+  private async handleJoinRoom(codeInput: string): Promise<void> {
+    const clean = codeInput.trim();
+    if (!/^\d{4}$/.test(clean)) {
+      this.roomError = '请输入 4 位数字房号';
+      this.renderRoomsDrawer();
+      return;
+    }
+    if (this.roomBusy) return;
+    this.roomBusy = true;
+    this.roomError = '';
+    this.renderRoomsDrawer();
+    try {
+      const room = await this.api.joinRoom(clean, this.getRoomSelectableMechaId());
+      this.activeRoom = room;
+      this.ensureRoomSubscription(room.code);
+      this.showToast(`已加入房间 ${room.code}`);
+      if (room.status === 'fighting') {
+        this.callbacks.onRoomStreamEvent?.({ type: 'start', room, mySide: this.getMySideForRoom(room) });
+      }
+    } catch (err) {
+      this.roomError = err instanceof Error ? err.message : '加入房间失败，请核对房号';
+    } finally {
+      this.roomBusy = false;
+      if (this.activeView === 'rooms') this.renderRoomsDrawer();
+    }
+  }
+
+  private async handleLeaveRoom(): Promise<void> {
+    const room = this.activeRoom;
+    if (!room || this.roomBusy) return;
+    this.roomBusy = true;
+    this.roomError = '';
+    this.renderRoomsDrawer();
+    try {
+      await this.api.leaveRoom(room.code);
+    } catch {
+      // 即使房间已过期也清理本地状态
+    } finally {
+      this.unsubscribeRoomStream();
+      this.activeRoom = null;
+      this.roomBusy = false;
+      this.callbacks.onRoomStreamEvent?.({ type: 'closed', reason: '你已离开约战房间' });
+      if (this.activeView === 'rooms') {
+        await this.refreshRoomList();
+      }
+    }
+  }
+
+  private renderRoomsDrawer(): void {
+    this.roomSyncDotEl = null;
+    this.roomSyncTextEl = null;
+
+    const { body, footer } = this.makePanelShell(
+      'swap',
+      '约战房间',
+      '友谊约战 · 0 燃料 · 观战加油（不计排位）',
+      'wide',
+    );
+
+    if (!this.user || !this.api.isServerOnline()) {
+      body.appendChild(el('div', 'hub-empty-state', '登录并连接机库服务器后即可创建或加入局域网约战房间！'));
+      const backBtn = el('button', 'hub-btn hub-btn-ghost hub-btn-sm', '返回大厅') as HTMLButtonElement;
+      backBtn.type = 'button';
+      backBtn.addEventListener('click', () => this.openView('lobby'));
+      footer.appendChild(backBtn);
+      return;
+    }
+
+    const ownedMechas = this.mechas.length > 0
+      ? this.mechas
+      : [{ mechaId: this.getEquippedMechaId(), level: 1, star: 0, shards: 0, chipSlot1: '', chipSlot2: '', isEquipped: true }];
+    const pickedMechaId = this.getRoomSelectableMechaId();
+
+    const makeMechaSelector = (disabled: boolean, onPick: (id: MechaId) => void): HTMLElement => {
+      const strip = el('div', 'room-mecha-strip');
+      for (const um of ownedMechas) {
+        const def = MECHA_REGISTRY[um.mechaId];
+        if (!def) continue;
+        const active = um.mechaId === pickedMechaId;
+        const btn = el('button', `room-mecha-chip hub-chamfer-sm ${active ? 'active' : ''}`) as HTMLButtonElement;
+        btn.type = 'button';
+        btn.disabled = disabled;
+        btn.style.setProperty('--card-accent', def.themeCss.accent);
+        const dot = el('span', 'lb-mecha-dot');
+        dot.style.backgroundColor = def.themeCss.accent;
+        btn.append(dot, el('span', 'room-mecha-chip-name', def.displayName), el('span', 'hub-num room-mecha-chip-lv', `Lv.${um.level} · ${um.star}★`));
+        btn.addEventListener('click', () => onPick(um.mechaId));
+        strip.appendChild(btn);
+      }
+      return strip;
+    };
+
+    if (this.activeRoom) {
+      const room = this.activeRoom;
+      const mySide = this.getMySideForRoom(room);
+      const isHost = mySide === 'p1';
+      const isGuest = mySide === 'p2';
+      const canEditMecha = room.status !== 'fighting' && (isHost || isGuest);
+      if (isHost) this.roomSelectedMechaId = room.host.mechaId;
+      else if (isGuest && room.guest) this.roomSelectedMechaId = room.guest.mechaId;
+
+      const hero = el('div', 'room-code-hero hub-chamfer-md');
+      const codeCol = el('div', 'room-code-col');
+      codeCol.append(
+        el('div', 'hub-summary-eyebrow', 'ROOM CODE // 局域网约战房号'),
+        el('div', 'room-code-digits hub-num', room.code),
+      );
+      const heroRight = el('div', 'room-code-meta');
+      const syncPill = el('div', 'room-sync-pill');
+      this.roomSyncDotEl = el('span', 'room-sync-dot');
+      this.roomSyncTextEl = el('span', '', '连接中');
+      syncPill.append(this.roomSyncDotEl, this.roomSyncTextEl);
+      this.syncRoomStatusBadge();
+
+      const statusLabel =
+        room.status === 'fighting'
+          ? room.guestLeft
+            ? '激战中 · 对手已暂时离场'
+            : '激战进行中'
+          : room.status === 'finished'
+          ? '本局已完赛'
+          : room.guest
+          ? '双方已就位'
+          : '等待伙伴加入';
+      heroRight.append(
+        syncPill,
+        el('span', 'room-friendly-pill', '友谊约战 · 0 燃料 · 观战加油'),
+        el('span', 'hub-panel-subtitle', statusLabel),
+      );
+      hero.append(codeCol, heroRight);
+      body.appendChild(hero);
+
+      // P1 vs P2 对阵卡
+      const grid = el('div', 'room-matchup-grid');
+      const makeSlotCard = (slotLabel: string, member: RoomView['host'] | null, side: RoomSide) => {
+        const card = el('div', `room-slot-card hub-chamfer-md is-${side} ${member ? '' : 'is-empty'}`);
+        const head = el('div', 'room-slot-head');
+        head.appendChild(el('span', 'hub-num room-slot-tag', slotLabel));
+        if (member) {
+          const badgeText = side === 'p1' ? '房主' : member.ready ? '已准备' : '未准备';
+          const badgeCls =
+            side === 'p1' ? 'is-host' : member.ready ? 'is-ready' : 'is-wait';
+          head.appendChild(el('span', `room-ready-badge ${badgeCls}`, badgeText));
+        }
+        card.appendChild(head);
+        if (!member) {
+          card.append(
+            el('div', 'room-slot-empty-title', '虚位以待'),
+            el('div', 'hub-panel-subtitle', `把房号 ${room.code} 告诉小伙伴即可加入`),
+          );
+          return card;
+        }
+        const mDef = MECHA_REGISTRY[member.mechaId];
+        const accent = mDef?.themeCss.accent ?? '#94a3b8';
+        card.style.setProperty('--slot-accent', accent);
+        const info = el('div', 'room-slot-mecha');
+        const dot = el('span', 'room-slot-dot');
+        dot.style.backgroundColor = accent;
+        const nameCol = el('div', 'room-slot-names');
+        nameCol.append(
+          el('strong', 'room-slot-player', `${member.displayName}${mySide === side ? '（我）' : ''}`),
+          el('div', 'hub-panel-subtitle hub-num', `${mDef?.displayName ?? member.mechaId} · Lv.${member.level} · ${member.star}★`),
+        );
+        info.append(dot, nameCol);
+        card.appendChild(info);
+        if (room.status === 'fighting' || room.status === 'finished') {
+          const cheers = side === 'p1' ? room.p1Cheers : room.p2Cheers;
+          card.appendChild(el('div', 'hub-num room-slot-cheer', `本局应援 ${cheers}/${room.maxCheersPerSide}`));
+        }
+        return card;
+      };
+
+      grid.append(
+        makeSlotCard('P1 // 房主席', room.host, 'p1'),
+        el('div', 'room-vs-badge hub-num', 'VS'),
+        makeSlotCard('P2 // 挑战席', room.guest, 'p2'),
+      );
+      body.appendChild(grid);
+
+      if (canEditMecha) {
+        const switchBox = el('div', 'room-section-box hub-chamfer-sm');
+        switchBox.appendChild(el('div', 'room-section-label', '切换本局出战机甲'));
+        switchBox.appendChild(
+          makeMechaSelector(this.roomBusy, (mechaId) => {
+            if (mechaId === pickedMechaId || this.roomBusy) return;
+            this.roomSelectedMechaId = mechaId;
+            this.roomBusy = true;
+            this.roomError = '';
+            this.renderRoomsDrawer();
+            void this.api
+              .updateRoomMecha(room.code, mechaId)
+              .then((next) => {
+                this.mergeRoomState(next);
+              })
+              .catch((err) => {
+                this.roomError = err instanceof Error ? err.message : '切换机甲失败';
+              })
+              .finally(() => {
+                this.roomBusy = false;
+                if (this.activeView === 'rooms') this.renderRoomsDrawer();
+              });
+          }),
+        );
+        body.appendChild(switchBox);
+      }
+
+      if (this.roomError) {
+        const errBox = el('div', 'hub-error-line');
+        errBox.append(createIconEl('warning'), el('span', '', this.roomError));
+        body.appendChild(errBox);
+      }
+
+      const leftActs = el('div', 'room-footer-acts');
+      const leaveBtn = el('button', 'hub-btn hub-btn-ghost hub-btn-sm', '离开房间') as HTMLButtonElement;
+      leaveBtn.type = 'button';
+      leaveBtn.disabled = this.roomBusy;
+      leaveBtn.addEventListener('click', () => {
+        void this.handleLeaveRoom();
+      });
+      leftActs.appendChild(leaveBtn);
+
+      const rightActs = el('div', 'room-footer-acts');
+      if (room.status === 'fighting') {
+        const watchBtn = el('button', 'hub-btn hub-btn-primary hub-chamfer-sm', '进入观战加油') as HTMLButtonElement;
+        watchBtn.type = 'button';
+        watchBtn.addEventListener('click', () => {
+          this.callbacks.onRoomStreamEvent?.({ type: 'start', room, mySide });
+        });
+        rightActs.appendChild(watchBtn);
+      } else if (isHost) {
+        const startBtn = el(
+          'button',
+          'hub-btn hub-btn-primary hub-chamfer-sm',
+          room.status === 'finished' ? '再来一局' : '开始对决',
+        ) as HTMLButtonElement;
+        startBtn.type = 'button';
+        startBtn.disabled = this.roomBusy || !room.guest;
+        if (!room.guest) {
+          startBtn.title = '需等待一名伙伴加入房间后方可开始';
+        }
+        startBtn.addEventListener('click', () => {
+          if (this.roomBusy || !room.guest) return;
+          this.roomBusy = true;
+          this.roomError = '';
+          this.renderRoomsDrawer();
+          void this.api
+            .startRoomMatch(room.code)
+            .then((next) => {
+              this.activeRoom = next;
+              this.callbacks.onRoomStreamEvent?.({ type: 'start', room: next, mySide: this.getMySideForRoom(next) });
+            })
+            .catch((err) => {
+              this.roomError = err instanceof Error ? err.message : '发起对决失败';
+            })
+            .finally(() => {
+              this.roomBusy = false;
+              if (this.activeView === 'rooms') this.renderRoomsDrawer();
+            });
+        });
+        if (!room.guest) {
+          rightActs.appendChild(el('span', 'hub-panel-subtitle', '等待对手加入...'));
+        } else if (!room.guest.ready) {
+          rightActs.appendChild(el('span', 'hub-panel-subtitle', '对手未准备，也可直接开战'));
+        }
+        rightActs.appendChild(startBtn);
+      } else if (isGuest && room.guest) {
+        const curReady = room.guest.ready;
+        const readyBtn = el(
+          'button',
+          `hub-btn ${curReady ? '' : 'hub-btn-primary'} hub-chamfer-sm`,
+          curReady ? '取消准备' : '准备',
+        ) as HTMLButtonElement;
+        readyBtn.type = 'button';
+        readyBtn.disabled = this.roomBusy;
+        readyBtn.addEventListener('click', () => {
+          if (this.roomBusy) return;
+          this.roomBusy = true;
+          this.roomError = '';
+          this.renderRoomsDrawer();
+          void this.api
+            .setRoomReady(room.code, !curReady)
+            .then((next) => {
+              this.mergeRoomState(next);
+            })
+            .catch((err) => {
+              this.roomError = err instanceof Error ? err.message : '切换准备状态失败';
+            })
+            .finally(() => {
+              this.roomBusy = false;
+              if (this.activeView === 'rooms') this.renderRoomsDrawer();
+            });
+        });
+        rightActs.appendChild(readyBtn);
+      }
+
+      footer.append(leftActs, rightActs);
+      return;
+    }
+
+    // ---- 未入房大厅视图 ----
+    const introBanner = el('div', 'room-intro-banner hub-chamfer-sm');
+    introBanner.append(
+      el('span', 'room-friendly-pill', '友谊约战 · 0 燃料 · 观战加油'),
+      el('span', 'hub-panel-subtitle', '同局域网双人实时同步种子与招式 · 不计排位胜负 · 双方可加油充能'),
+    );
+    body.appendChild(introBanner);
+
+    const mechaBox = el('div', 'room-section-box hub-chamfer-sm');
+    mechaBox.appendChild(el('div', 'room-section-label', '选择出战机甲'));
+    mechaBox.appendChild(
+      makeMechaSelector(this.roomBusy, (mechaId) => {
+        this.roomSelectedMechaId = mechaId;
+        this.renderRoomsDrawer();
+      }),
+    );
+    body.appendChild(mechaBox);
+
+    const actionRow = el('div', 'room-entry-grid');
+    const createCard = el('div', 'room-entry-card hub-chamfer-sm');
+    createCard.append(
+      el('strong', '', '创建新房间'),
+      el('span', 'hub-panel-subtitle', '生成 4 位房号，邀请小伙伴同屏/双端观战加油'),
+    );
+    const createBtn = el('button', 'hub-btn hub-btn-primary hub-chamfer-sm', '创建房间') as HTMLButtonElement;
+    createBtn.type = 'button';
+    createBtn.disabled = this.roomBusy;
+    createBtn.addEventListener('click', () => {
+      void this.handleCreateRoom();
+    });
+    createCard.appendChild(createBtn);
+
+    const joinCard = el('div', 'room-entry-card hub-chamfer-sm');
+    joinCard.append(
+      el('strong', '', '输入房号加入'),
+      el('span', 'hub-panel-subtitle', '输入房主屏幕显示的 4 位数字房号'),
+    );
+    const joinForm = el('form', 'room-join-form') as HTMLFormElement;
+    const codeInput = el('input', 'hub-input room-code-input hub-num') as HTMLInputElement;
+    codeInput.type = 'text';
+    codeInput.inputMode = 'numeric';
+    codeInput.maxLength = 4;
+    codeInput.placeholder = '例如 8848';
+    codeInput.value = this.roomJoinCode;
+    codeInput.addEventListener('input', () => {
+      const cleaned = codeInput.value.replace(/\D/g, '').slice(0, 4);
+      codeInput.value = cleaned;
+      this.roomJoinCode = cleaned;
+    });
+    const joinBtn = el('button', 'hub-btn hub-chamfer-sm', '输入房号加入') as HTMLButtonElement;
+    joinBtn.type = 'submit';
+    joinBtn.disabled = this.roomBusy;
+    joinForm.append(codeInput, joinBtn);
+    joinForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      void this.handleJoinRoom(this.roomJoinCode);
+    });
+    joinCard.appendChild(joinForm);
+    actionRow.append(createCard, joinCard);
+    body.appendChild(actionRow);
+
+    if (this.roomError) {
+      const errBox = el('div', 'hub-error-line');
+      errBox.append(createIconEl('warning'), el('span', '', this.roomError));
+      body.appendChild(errBox);
+    }
+
+    const listHead = el('div', 'room-list-head');
+    listHead.appendChild(el('strong', '', '当前可加入房间'));
+    const refreshBtn = el('button', 'hub-btn hub-btn-sm hub-btn-ghost') as HTMLButtonElement;
+    refreshBtn.type = 'button';
+    refreshBtn.disabled = this.roomListLoading;
+    refreshBtn.append(createIconEl('refresh'), el('span', '', this.roomListLoading ? '刷新中...' : '刷新'));
+    refreshBtn.addEventListener('click', () => {
+      void this.refreshRoomList();
+    });
+    listHead.appendChild(refreshBtn);
+    body.appendChild(listHead);
+
+    if (this.roomListLoading && this.roomList.length === 0) {
+      body.appendChild(el('div', 'hub-empty-state', '正在扫描局域网活跃房间...'));
+    } else if (this.roomList.length === 0) {
+      body.appendChild(el('div', 'hub-empty-state', '当前暂无开放房间，点击上方「创建房间」开启友谊约战吧！'));
+    } else {
+      const listEl = el('div', 'room-list-grid');
+      for (const r of this.roomList) {
+        const card = el('div', 'room-summary-card hub-chamfer-sm');
+        const hDef = MECHA_REGISTRY[r.hostMechaId];
+        const left = el('div', 'room-summary-left');
+        const codeTag = el('span', 'room-summary-code hub-num', r.code);
+        const info = el('div', 'room-summary-info');
+        const dot = el('span', 'lb-mecha-dot');
+        dot.style.backgroundColor = hDef?.themeCss.accent ?? '#38bdf8';
+        const line1 = el('div', 'room-summary-host');
+        line1.append(dot, el('strong', '', r.hostName || '房主'));
+        const statusText =
+          r.status === 'fighting'
+            ? '激战中'
+            : r.status === 'finished'
+            ? '刚完赛'
+            : '等待中';
+        const lvStr = r.hostLevel ? ` · Lv.${r.hostLevel}` : '';
+        info.append(
+          line1,
+          el('div', 'hub-panel-subtitle hub-num', `${hDef?.displayName ?? r.hostMechaId}${lvStr} · ${r.playerCount}/${r.maxPlayers} · ${statusText}`),
+        );
+        left.append(codeTag, info);
+
+        const canJoin = r.status === 'waiting' && r.playerCount < r.maxPlayers;
+        const jBtn = el(
+          'button',
+          `hub-btn hub-btn-sm ${canJoin ? 'hub-btn-primary' : ''}`,
+          canJoin ? '加入' : r.status === 'fighting' ? '已开战' : '已满',
+        ) as HTMLButtonElement;
+        jBtn.type = 'button';
+        jBtn.disabled = this.roomBusy || !canJoin;
+        jBtn.addEventListener('click', () => {
+          void this.handleJoinRoom(r.code);
+        });
+        card.append(left, jBtn);
+        listEl.appendChild(card);
+      }
+      body.appendChild(listEl);
+    }
+
+    const backBtn = el('button', 'hub-btn hub-btn-ghost hub-btn-sm', '返回大厅') as HTMLButtonElement;
+    backBtn.type = 'button';
+    backBtn.addEventListener('click', () => this.openView('lobby'));
+    footer.appendChild(backBtn);
   }
 
   // ============================================================================

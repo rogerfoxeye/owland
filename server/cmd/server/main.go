@@ -21,6 +21,7 @@ import (
 	"owland/server/internal/match"
 	"owland/server/internal/progression"
 	"owland/server/internal/quiz"
+	"owland/server/internal/room"
 	"owland/server/internal/roster"
 )
 
@@ -93,6 +94,10 @@ func main() {
 
 	lobbyHandler := httpapi.NewLobbyHandler(sqlDB, catStore, rosterSvc, lbSvc, quizSvc)
 
+	roomSvc := room.NewService(sqlDB, catStore)
+	roomSvc.StartCleanup(ctx)
+	roomHandler := room.NewHandler(roomSvc)
+
 	// 4. 装配全站路由器（含 Recover / CORS+CSRF / RateLimit / SPA dist/ 托管）
 	router := httpapi.NewRouter(httpapi.RouterDeps{
 		Catalog:     catStore,
@@ -105,6 +110,7 @@ func main() {
 			quizHandler,
 			gachaHandler,
 			lobbyHandler,
+			roomHandler,
 		},
 		WebDir:     cfg.WebDir,
 		CookieName: cfg.CookieName,
@@ -148,7 +154,10 @@ func main() {
 			log.Fatalf("[owland-server] HTTP 服务异常退出: %v", err)
 		}
 	case <-ctx.Done():
-		log.Printf("[shutdown] 收到退出信号，正在优雅关闭 HTTP 服务...")
+		log.Printf("[shutdown] 收到退出信号，正在关闭 SSE 房间流并优雅停止 HTTP 服务...")
+		if closed := roomSvc.CloseAll("server_shutdown"); closed > 0 {
+			log.Printf("[shutdown] 已通知关闭 %d 个活跃房间", closed)
+		}
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
 		if err := srv.Shutdown(shutdownCtx); err != nil {

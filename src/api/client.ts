@@ -485,6 +485,14 @@ export interface LeaderboardEntry {
   readonly winRate?: number;
   readonly score: number;
   readonly isMe?: boolean;
+  readonly vocabMastered?: number;
+  readonly vocabLearned?: number;
+  readonly vocabDue?: number;
+  readonly vocabTotal?: number;
+  readonly grammarMastered?: number;
+  readonly grammarSeen?: number;
+  readonly grammarCorrect?: number;
+  readonly grammarTotal?: number;
 }
 
 export interface LeaderboardMyRank {
@@ -497,6 +505,14 @@ export interface LeaderboardMyRank {
   readonly score: number;
   readonly gapToPrev?: number | null;
   readonly prevRank?: number | null;
+  readonly vocabMastered?: number;
+  readonly vocabLearned?: number;
+  readonly vocabDue?: number;
+  readonly vocabTotal?: number;
+  readonly grammarMastered?: number;
+  readonly grammarSeen?: number;
+  readonly grammarCorrect?: number;
+  readonly grammarTotal?: number;
 }
 
 export interface LeaderboardResponse {
@@ -943,6 +959,105 @@ export interface MatchFinishResponse {
   readonly alloyReward: number;
   readonly wallet?: Wallet;
   readonly seasonStats?: SeasonStatsSummary;
+}
+
+// ============================================================================
+// 6.5 局域网约战房间与观战加油类型（友谊约战 · 0 燃料 · 不计排位）
+// ============================================================================
+
+export type RoomStatus = 'waiting' | 'fighting' | 'finished' | 'closed' | string;
+export type RoomSide = 'p1' | 'p2';
+export type RoomStreamStatus = 'connecting' | 'connected' | 'reconnecting' | 'closed';
+
+export interface RoomSlot {
+  readonly userId: number;
+  readonly displayName: string;
+  readonly grade?: string;
+  readonly mechaId: MechaId;
+  readonly level: number;
+  readonly star: number;
+  readonly ready: boolean;
+  readonly modifiers?: MatchMechaModifiers;
+  readonly cheers: number;
+  readonly lastCheerAtMs?: number;
+}
+
+export interface RoomFinishResult {
+  readonly winnerSlot: RoomSide;
+  readonly winnerUserId?: number;
+  readonly winnerName?: string;
+  readonly reason: 'ko' | 'timeout';
+  readonly durationSec: number;
+  readonly p1Cheers: number;
+  readonly p2Cheers: number;
+  readonly finishedAtMs?: number;
+}
+
+export interface RoomCheerEvent {
+  readonly code?: string;
+  readonly cheerSeq: number;
+  readonly side: RoomSide;
+  readonly userId?: number;
+  readonly displayName: string;
+  readonly mechaId?: MechaId;
+  readonly energyGain: number;
+  readonly healPct: number;
+  readonly p1Cheers: number;
+  readonly p2Cheers: number;
+  readonly sideCheers?: number;
+  readonly maxCheersPerSide?: number;
+  readonly cooldownMs?: number;
+  readonly createdAtMs?: number;
+}
+
+export interface RoomView {
+  readonly code: string;
+  readonly status: RoomStatus;
+  readonly seed?: number;
+  readonly roundNo?: number;
+  readonly maxCheersPerSide: number;
+  readonly cheerCooldownMs: number;
+  readonly host: RoomSlot;
+  readonly guest: RoomSlot | null;
+  readonly guestLeft?: boolean;
+  readonly p1Cheers: number;
+  readonly p2Cheers: number;
+  readonly lastCheerSeq: number;
+  readonly viewerCount?: number;
+  readonly startedAtMs?: number;
+  readonly mySide?: RoomSide | 'spectator';
+  readonly myUserId?: number;
+  readonly finish?: RoomFinishResult | null;
+  readonly createdAtMs?: number;
+  readonly updatedAtMs?: number;
+}
+
+export interface RoomSummary {
+  readonly code: string;
+  readonly status: RoomStatus;
+  readonly hostName: string;
+  readonly hostMechaId: MechaId;
+  readonly hostLevel?: number;
+  readonly hostStar?: number;
+  readonly guestName?: string;
+  readonly guestMechaId?: MechaId;
+  readonly cheerP1?: number;
+  readonly cheerP2?: number;
+  readonly viewerCount?: number;
+  readonly playerCount: number;
+  readonly maxPlayers: number;
+  readonly createdAtMs?: number;
+  readonly updatedAtMs?: number;
+}
+
+export interface RoomEventHandlers {
+  readonly onState?: (room: RoomView) => void;
+  readonly onUpdate?: (room: RoomView) => void;
+  readonly onStart?: (room: RoomView) => void;
+  readonly onCheer?: (event: RoomCheerEvent, room?: RoomView) => void;
+  readonly onFinish?: (room: RoomView) => void;
+  readonly onClosed?: (reason?: string) => void;
+  readonly onStatusChange?: (status: RoomStreamStatus) => void;
 }
 
 // ============================================================================
@@ -1458,7 +1573,43 @@ function normalizeSeasonStats(raw: unknown): SeasonStatsSummary | null {
   };
 }
 
+function resolveBoardUnit(boardKey: string, rawUnit?: unknown): string {
+  if (typeof rawUnit === 'string' && rawUnit.trim()) return rawUnit.trim();
+  switch (boardKey) {
+    case 'wins':
+      return '胜';
+    case 'losses':
+      return '负';
+    case 'vocab_mastery':
+      return '词';
+    case 'grammar_mastery':
+      return '题';
+    default:
+      return '';
+  }
+}
+
+function cleanDisplayName(rawName: unknown, rawUsername: unknown, fallback: string): string {
+  const dn = typeof rawName === 'string' ? rawName.trim() : '';
+  if (dn) return dn;
+  const un = typeof rawUsername === 'string' ? rawUsername.trim() : '';
+  if (un) return un;
+  return fallback;
+}
+
 function extractBoardScore(boardType: string, o: AnyRec): number {
+  if (boardType === 'vocab_mastery') {
+    const vm = optNum(o, 'vocabMastered', 'vocab_mastered');
+    if (vm !== undefined) return vm;
+    if (o.score !== undefined) return Number(o.score);
+    return 0;
+  }
+  if (boardType === 'grammar_mastery') {
+    const gm = optNum(o, 'grammarMastered', 'grammar_mastered');
+    if (gm !== undefined) return gm;
+    if (o.score !== undefined) return Number(o.score);
+    return 0;
+  }
   if (o.score !== undefined) return Number(o.score);
   switch (boardType) {
     case 'losses':
@@ -1475,6 +1626,19 @@ function extractBoardScore(boardType: string, o: AnyRec): number {
     default:
       return Number(o.wins ?? 0);
   }
+}
+
+function normalizeStudyFields(o: AnyRec) {
+  return {
+    vocabMastered: optNum(o, 'vocabMastered', 'vocab_mastered'),
+    vocabLearned: optNum(o, 'vocabLearned', 'vocab_learned'),
+    vocabDue: optNum(o, 'vocabDue', 'vocab_due'),
+    vocabTotal: optNum(o, 'vocabTotal', 'vocab_total'),
+    grammarMastered: optNum(o, 'grammarMastered', 'grammar_mastered'),
+    grammarSeen: optNum(o, 'grammarSeen', 'grammar_seen'),
+    grammarCorrect: optNum(o, 'grammarCorrect', 'grammar_correct'),
+    grammarTotal: optNum(o, 'grammarTotal', 'grammar_total'),
+  };
 }
 
 function normalizeLeaderboardResponse(raw: unknown, fallbackBoard = 'wins'): LeaderboardResponse {
@@ -1496,14 +1660,7 @@ function normalizeLeaderboardResponse(raw: unknown, fallbackBoard = 'wins'): Lea
     const key = String(bo.type ?? bo.key ?? '');
     if (!key) continue;
     const label = String(bo.label ?? key);
-    const unit =
-      typeof bo.unit === 'string'
-        ? bo.unit
-        : key === 'losses'
-        ? '负'
-        : key === 'wins'
-        ? '胜'
-        : '';
+    const unit = resolveBoardUnit(key, bo.unit);
     boards.push({ key, label, unit });
   }
 
@@ -1519,10 +1676,11 @@ function normalizeLeaderboardResponse(raw: unknown, fallbackBoard = 'wins'): Lea
         : matchesPlayed > 0
         ? wins / matchesPlayed
         : 0;
+    const study = normalizeStudyFields(e);
     return {
       rank: Number(e.rank ?? idx + 1),
       userId: Number(e.userId ?? 0),
-      displayName: String(e.displayName ?? e.username ?? '机师'),
+      displayName: cleanDisplayName(e.displayName, e.username, '机师'),
       grade:
         typeof e.effectiveGrade === 'string'
           ? e.effectiveGrade
@@ -1542,6 +1700,7 @@ function normalizeLeaderboardResponse(raw: unknown, fallbackBoard = 'wins'): Lea
       winRate,
       score: extractBoardScore(board, e),
       isMe: Boolean(e.isMe),
+      ...study,
     };
   });
 
@@ -1556,7 +1715,7 @@ function normalizeLeaderboardResponse(raw: unknown, fallbackBoard = 'wins'): Lea
         : null;
     myRank = {
       rank: rankNum,
-      displayName: String(rawMyEntry.displayName ?? rawMyEntry.username ?? '我'),
+      displayName: cleanDisplayName(rawMyEntry.displayName, rawMyEntry.username, '我'),
       mechaId:
         typeof rawMyEntry.activeMechaId === 'string'
           ? rawMyEntry.activeMechaId
@@ -1567,12 +1726,13 @@ function normalizeLeaderboardResponse(raw: unknown, fallbackBoard = 'wins'): Lea
       losses: Number(rawMyEntry.losses ?? 0),
       rating: Number(rawMyEntry.rating ?? 1000),
       score: extractBoardScore(board, rawMyEntry),
+      ...normalizeStudyFields(rawMyEntry),
     };
   } else if (o.myRank && typeof o.myRank === 'object') {
     const mr = o.myRank as AnyRec;
     myRank = {
       rank: mr.rank !== undefined && mr.rank !== null ? Number(mr.rank) : null,
-      displayName: String(mr.displayName ?? '我'),
+      displayName: cleanDisplayName(mr.displayName, mr.username, '我'),
       mechaId: typeof mr.mechaId === 'string' ? mr.mechaId : undefined,
       wins: Number(mr.wins ?? 0),
       losses: Number(mr.losses ?? 0),
@@ -1580,6 +1740,7 @@ function normalizeLeaderboardResponse(raw: unknown, fallbackBoard = 'wins'): Lea
       score: extractBoardScore(board, mr),
       gapToPrev: mr.gapToPrev !== undefined ? Number(mr.gapToPrev) : null,
       prevRank: mr.prevRank !== undefined ? Number(mr.prevRank) : null,
+      ...normalizeStudyFields(mr),
     };
   }
 
@@ -1591,6 +1752,211 @@ function normalizeLeaderboardResponse(raw: unknown, fallbackBoard = 'wins'): Lea
     entries,
     myRank,
     totalPlayers: o.total !== undefined ? Number(o.total) : o.totalPlayers !== undefined ? Number(o.totalPlayers) : entries.length,
+  };
+}
+
+function normalizeRoomSide(raw: unknown, fallback: RoomSide = 'p1'): RoomSide {
+  return raw === 'p2' ? 'p2' : raw === 'p1' ? 'p1' : fallback;
+}
+
+function normalizeRoomSlot(raw: unknown, fallbackMecha: MechaId = 'valkyrie'): RoomSlot {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as AnyRec;
+  const mechaId = String(pick(o, 'mechaId', 'mecha_id', fallbackMecha)) || fallbackMecha;
+  const level = Math.max(1, Number(o.level ?? 1));
+  const star = Math.max(0, Number(o.star ?? 0));
+  const rawMod = pick<unknown>(o, 'modifiers', 'combatModifiers', undefined);
+  return {
+    userId: Number(pick(o, 'userId', 'user_id', 0)),
+    displayName: cleanDisplayName(
+      pick(o, 'displayName', 'display_name', ''),
+      o.username,
+      '机师',
+    ),
+    grade:
+      typeof o.effectiveGrade === 'string'
+        ? o.effectiveGrade
+        : typeof o.grade === 'string'
+        ? o.grade
+        : undefined,
+    mechaId,
+    level,
+    star,
+    ready: Boolean(o.ready),
+    modifiers: normalizeCombatModifiers(rawMod, mechaId, level, star),
+    cheers: Math.max(0, Number(pick(o, 'cheers', 'cheer_count', 0))),
+    lastCheerAtMs: optNum(o, 'lastCheerAtMs', 'last_cheer_at_ms'),
+  };
+}
+
+function normalizeRoomFinish(raw: unknown): RoomFinishResult | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const o = raw as AnyRec;
+  const winnerRaw = pick(o, 'winnerSlot', 'winner_slot', 'p1');
+  const reasonRaw = String(o.reason ?? 'ko');
+  const p1Cheers = optNum(o, 'cheerP1', 'cheer_p1') ?? optNum(o, 'p1Cheers', 'p1_cheers') ?? 0;
+  const p2Cheers = optNum(o, 'cheerP2', 'cheer_p2') ?? optNum(o, 'p2Cheers', 'p2_cheers') ?? 0;
+  return {
+    winnerSlot: normalizeRoomSide(winnerRaw, 'p1'),
+    winnerUserId: optNum(o, 'winnerUserId', 'winner_user_id'),
+    winnerName: typeof pick(o, 'winnerName', 'winner_name', undefined) === 'string'
+      ? String(pick(o, 'winnerName', 'winner_name', ''))
+      : undefined,
+    reason: reasonRaw === 'timeout' ? 'timeout' : 'ko',
+    durationSec: Number(pick(o, 'durationSec', 'duration_sec', 0)),
+    p1Cheers: Math.max(0, p1Cheers),
+    p2Cheers: Math.max(0, p2Cheers),
+    finishedAtMs: optNum(o, 'finishedAtMs', 'finished_at_ms'),
+  };
+}
+
+function normalizeRoomCheerEvent(raw: unknown): RoomCheerEvent {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as AnyRec;
+  const inner = o.cheer && typeof o.cheer === 'object' ? (o.cheer as AnyRec) : o;
+  const p1Cheers = Math.max(
+    0,
+    optNum(inner, 'cheerP1', 'cheer_p1')
+      ?? optNum(inner, 'p1Cheers', 'p1_cheers')
+      ?? optNum(o, 'cheerP1', 'cheer_p1')
+      ?? optNum(o, 'p1Cheers', 'p1_cheers')
+      ?? 0,
+  );
+  const p2Cheers = Math.max(
+    0,
+    optNum(inner, 'cheerP2', 'cheer_p2')
+      ?? optNum(inner, 'p2Cheers', 'p2_cheers')
+      ?? optNum(o, 'cheerP2', 'cheer_p2')
+      ?? optNum(o, 'p2Cheers', 'p2_cheers')
+      ?? 0,
+  );
+  const side = normalizeRoomSide(inner.side, 'p1');
+  const codeRaw = pick<unknown>(inner, 'code', 'code', pick(o, 'code', 'code', undefined));
+  return {
+    code: typeof codeRaw === 'string' && codeRaw ? codeRaw : undefined,
+    cheerSeq: Number(pick(inner, 'cheerSeq', 'cheer_seq', inner.seq ?? 0)),
+    side,
+    userId: optNum(inner, 'senderUserId', 'sender_user_id') ?? optNum(inner, 'userId', 'user_id'),
+    displayName: cleanDisplayName(
+      pick(inner, 'senderName', 'sender_name', pick(inner, 'displayName', 'display_name', '')),
+      pick(inner, 'cheererName', 'username', ''),
+      '观众',
+    ),
+    mechaId:
+      typeof pick(inner, 'mechaId', 'mecha_id', undefined) === 'string'
+        ? String(pick(inner, 'mechaId', 'mecha_id', ''))
+        : undefined,
+    energyGain: Number(pick(inner, 'energyGain', 'energy_gain', 14)),
+    healPct: Number(pick(inner, 'healPct', 'heal_pct', 0.03)),
+    p1Cheers,
+    p2Cheers,
+    sideCheers: optNum(inner, 'sideCheers', 'side_cheers'),
+    maxCheersPerSide: optNum(inner, 'cheerCap', 'cheer_cap') ?? optNum(inner, 'maxCheersPerSide', 'max_cheers_per_side'),
+    cooldownMs: optNum(inner, 'cheerCdMs', 'cheer_cd_ms') ?? optNum(inner, 'cooldownMs', 'cooldown_ms'),
+    createdAtMs: optNum(inner, 'tsMs', 'ts_ms') ?? optNum(inner, 'createdAtMs', 'created_at_ms'),
+  };
+}
+
+function normalizeRoomView(raw: unknown): RoomView {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as AnyRec;
+  const root = o.room && typeof o.room === 'object' ? (o.room as AnyRec) : o;
+  const host = normalizeRoomSlot(root.host ?? root.p1, 'valkyrie');
+  const guestRaw = root.guest ?? root.p2;
+  const guest = guestRaw && typeof guestRaw === 'object' ? normalizeRoomSlot(guestRaw, 'ronin') : null;
+  const p1Cheers = Math.max(
+    0,
+    optNum(root, 'cheerP1', 'cheer_p1')
+      ?? optNum(root, 'p1Cheers', 'p1_cheers')
+      ?? host.cheers,
+  );
+  const p2Cheers = Math.max(
+    0,
+    optNum(root, 'cheerP2', 'cheer_p2')
+      ?? optNum(root, 'p2Cheers', 'p2_cheers')
+      ?? guest?.cheers
+      ?? 0,
+  );
+  const maxCheersPerSide = Math.max(
+    1,
+    optNum(root, 'cheerCap', 'cheer_cap')
+      ?? optNum(root, 'maxCheersPerSide', 'max_cheers_per_side')
+      ?? 12,
+  );
+  const cheerCooldownMs = Math.max(
+    0,
+    optNum(root, 'cheerCdMs', 'cheer_cd_ms')
+      ?? optNum(root, 'cheerCooldownMs', 'cheer_cooldown_ms')
+      ?? 3000,
+  );
+  const lastCheerSeq = Math.max(
+    0,
+    optNum(root, 'cheerSeq', 'cheer_seq')
+      ?? optNum(root, 'lastCheerSeq', 'last_cheer_seq')
+      ?? 0,
+  );
+  const mySideRaw = pick<unknown>(root, 'mySide', 'my_side', undefined);
+  const mySide: RoomView['mySide'] =
+    mySideRaw === 'p1' || mySideRaw === 'p2' || mySideRaw === 'spectator'
+      ? mySideRaw
+      : undefined;
+  return {
+    code: String(root.code ?? ''),
+    status: String(root.status ?? 'waiting'),
+    seed: optNum(root, 'seed', 'seed'),
+    roundNo: optNum(root, 'roundNo', 'round_no'),
+    maxCheersPerSide,
+    cheerCooldownMs,
+    host,
+    guest,
+    guestLeft: Boolean(root.guestLeft ?? root.guest_left ?? false),
+    p1Cheers,
+    p2Cheers,
+    lastCheerSeq,
+    viewerCount: optNum(root, 'viewerCount', 'viewer_count'),
+    startedAtMs: optNum(root, 'startedAtMs', 'started_at_ms'),
+    mySide,
+    myUserId: optNum(root, 'myUserId', 'my_user_id'),
+    finish: normalizeRoomFinish(root.finishResult ?? root.finish_result ?? root.finish ?? root.result),
+    createdAtMs: optNum(root, 'createdAtMs', 'created_at_ms'),
+    updatedAtMs: optNum(root, 'updatedAtMs', 'updated_at_ms'),
+  };
+}
+
+function normalizeRoomSummary(raw: unknown): RoomSummary {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as AnyRec;
+  const hostObj = o.host && typeof o.host === 'object' ? (o.host as AnyRec) : null;
+  const guestObj = o.guest && typeof o.guest === 'object' ? (o.guest as AnyRec) : null;
+  const guestName =
+    typeof pick(o, 'guestName', 'guest_name', undefined) === 'string'
+      ? String(pick(o, 'guestName', 'guest_name', '')).trim() || undefined
+      : guestObj
+      ? cleanDisplayName(pick(guestObj, 'displayName', 'display_name', ''), guestObj.username, '') || undefined
+      : undefined;
+  const guestMechaRaw = pick(o, 'guestMechaId', 'guest_mecha_id', guestObj?.mechaId);
+  const guestMechaId = typeof guestMechaRaw === 'string' && guestMechaRaw ? guestMechaRaw : undefined;
+  const playerCount = Number(
+    pick(o, 'playerCount', 'player_count', guestName || guestMechaId ? 2 : 1),
+  );
+  return {
+    code: String(o.code ?? ''),
+    status: String(o.status ?? 'waiting'),
+    hostName: cleanDisplayName(
+      pick(o, 'hostName', 'host_name', hostObj?.displayName ?? ''),
+      hostObj?.username,
+      '房主',
+    ),
+    hostMechaId: String(
+      pick(o, 'hostMechaId', 'host_mecha_id', hostObj?.mechaId ?? 'valkyrie'),
+    ),
+    hostLevel: optNum(o, 'hostLevel', 'host_level') ?? (hostObj ? optNum(hostObj, 'level', 'level') : undefined),
+    hostStar: optNum(o, 'hostStar', 'host_star') ?? (hostObj ? optNum(hostObj, 'star', 'star') : undefined),
+    guestName,
+    guestMechaId,
+    cheerP1: optNum(o, 'cheerP1', 'cheer_p1'),
+    cheerP2: optNum(o, 'cheerP2', 'cheer_p2'),
+    viewerCount: optNum(o, 'viewerCount', 'viewer_count'),
+    playerCount: Math.max(1, playerCount),
+    maxPlayers: Math.max(2, Number(pick(o, 'maxPlayers', 'max_players', 2))),
+    createdAtMs: optNum(o, 'createdAtMs', 'created_at_ms'),
+    updatedAtMs: optNum(o, 'updatedAtMs', 'updated_at_ms'),
   };
 }
 
@@ -2329,6 +2695,199 @@ export class ApiClient {
     if (params.offset !== undefined) q.set('offset', String(params.offset));
     const raw = await this.request<unknown>(`/api/leaderboards?${q.toString()}`, { method: 'GET' });
     return normalizeLeaderboardResponse(raw, boardType);
+  }
+
+  // ---- 局域网约战房间与观战加油 ----
+  public async listRooms(): Promise<RoomSummary[]> {
+    const raw = await this.request<unknown>('/api/rooms', { method: 'GET' });
+    const list = Array.isArray(raw)
+      ? raw
+      : raw && typeof raw === 'object' && Array.isArray((raw as AnyRec).rooms)
+      ? ((raw as AnyRec).rooms as unknown[])
+      : [];
+    return list.map(normalizeRoomSummary).filter((r) => r.code.length > 0);
+  }
+
+  public async createRoom(mechaId: string): Promise<RoomView> {
+    const raw = await this.request<unknown>('/api/rooms', {
+      method: 'POST',
+      body: JSON.stringify({ mechaId }),
+    });
+    return normalizeRoomView(raw);
+  }
+
+  public async joinRoom(code: string, mechaId: string): Promise<RoomView> {
+    const clean = encodeURIComponent(code.trim());
+    const raw = await this.request<unknown>(`/api/rooms/${clean}/join`, {
+      method: 'POST',
+      body: JSON.stringify({ mechaId }),
+    });
+    return normalizeRoomView(raw);
+  }
+
+  public async updateRoomMecha(code: string, mechaId: string): Promise<RoomView> {
+    const clean = encodeURIComponent(code.trim());
+    const raw = await this.request<unknown>(`/api/rooms/${clean}/mecha`, {
+      method: 'POST',
+      body: JSON.stringify({ mechaId }),
+    });
+    return normalizeRoomView(raw);
+  }
+
+  public async setRoomReady(code: string, ready: boolean): Promise<RoomView> {
+    const clean = encodeURIComponent(code.trim());
+    const raw = await this.request<unknown>(`/api/rooms/${clean}/ready`, {
+      method: 'POST',
+      body: JSON.stringify({ ready }),
+    });
+    return normalizeRoomView(raw);
+  }
+
+  public async startRoomMatch(code: string): Promise<RoomView> {
+    const clean = encodeURIComponent(code.trim());
+    const raw = await this.request<unknown>(`/api/rooms/${clean}/start`, {
+      method: 'POST',
+    });
+    return normalizeRoomView(raw);
+  }
+
+  public async cheerRoom(
+    code: string,
+    side: RoomSide,
+  ): Promise<{ cheer: RoomCheerEvent; room: RoomView }> {
+    const clean = encodeURIComponent(code.trim());
+    const raw = await this.request<AnyRec>(`/api/rooms/${clean}/cheer`, {
+      method: 'POST',
+      body: JSON.stringify({ side }),
+    });
+    const cheer = normalizeRoomCheerEvent(raw.cheer ?? raw);
+    const room = normalizeRoomView(raw.room ?? raw);
+    return { cheer, room };
+  }
+
+  public async finishRoomMatch(
+    code: string,
+    payload: { winnerSlot: RoomSide; reason: 'ko' | 'timeout'; durationSec: number },
+  ): Promise<RoomView> {
+    const clean = encodeURIComponent(code.trim());
+    const raw = await this.request<unknown>(`/api/rooms/${clean}/finish`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    return normalizeRoomView(raw);
+  }
+
+  public async leaveRoom(code: string): Promise<void> {
+    const clean = encodeURIComponent(code.trim());
+    await this.request<unknown>(`/api/rooms/${clean}/leave`, {
+      method: 'POST',
+    });
+  }
+
+  public subscribeRoomEvents(code: string, handlers: RoomEventHandlers): () => void {
+    const clean = encodeURIComponent(code.trim());
+    const url = `${this.baseUrl}/api/rooms/${clean}/events`;
+    let closed = false;
+    handlers.onStatusChange?.('connecting');
+
+    const es = new EventSource(url, { withCredentials: true });
+
+    const parseJson = (ev: MessageEvent): AnyRec | null => {
+      if (!ev || typeof ev.data !== 'string' || !ev.data) return null;
+      try {
+        const parsed = JSON.parse(ev.data);
+        return parsed && typeof parsed === 'object' ? (parsed as AnyRec) : null;
+      } catch {
+        return null;
+      }
+    };
+
+    const dispatch = (eventType: string, payload: AnyRec | null): void => {
+      if (closed || !payload) return;
+      switch (eventType) {
+        case 'room_state':
+        case 'state':
+          handlers.onState?.(normalizeRoomView(payload));
+          break;
+        case 'room_update':
+        case 'update':
+          handlers.onUpdate?.(normalizeRoomView(payload));
+          break;
+        case 'room_start':
+        case 'start':
+          handlers.onStart?.(normalizeRoomView(payload));
+          break;
+        case 'room_cheer':
+        case 'cheer': {
+          const cheer = normalizeRoomCheerEvent(payload);
+          const room =
+            payload.room && typeof payload.room === 'object'
+              ? normalizeRoomView(payload.room)
+              : undefined;
+          handlers.onCheer?.(cheer, room);
+          break;
+        }
+        case 'room_finish':
+        case 'finish':
+          handlers.onFinish?.(normalizeRoomView(payload));
+          break;
+        case 'room_closed':
+        case 'closed': {
+          const reason = typeof payload.reason === 'string' ? payload.reason : undefined;
+          handlers.onClosed?.(reason);
+          break;
+        }
+        default:
+          break;
+      }
+    };
+
+    const bind = (eventName: string): void => {
+      es.addEventListener(eventName, (rawEv) => {
+        dispatch(eventName, parseJson(rawEv as MessageEvent));
+      });
+    };
+
+    for (const name of [
+      'room_state',
+      'state',
+      'room_update',
+      'update',
+      'room_start',
+      'start',
+      'room_cheer',
+      'cheer',
+      'room_finish',
+      'finish',
+      'room_closed',
+      'closed',
+    ]) {
+      bind(name);
+    }
+
+    es.onopen = () => {
+      if (!closed) handlers.onStatusChange?.('connected');
+    };
+    es.onerror = () => {
+      if (closed) return;
+      handlers.onStatusChange?.(
+        es.readyState === EventSource.CLOSED ? 'closed' : 'reconnecting',
+      );
+    };
+    es.onmessage = (ev) => {
+      if (closed) return;
+      const payload = parseJson(ev);
+      if (!payload) return;
+      const kind = String(payload.type ?? payload.event ?? '');
+      if (kind) dispatch(kind, payload);
+    };
+
+    return () => {
+      if (closed) return;
+      closed = true;
+      es.close();
+      handlers.onStatusChange?.('closed');
+    };
   }
 }
 
