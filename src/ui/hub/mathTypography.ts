@@ -472,7 +472,7 @@ export function drawSvgMathLabelGroup(
   x: number,
   y: number,
   text: string,
-  color = '#e0f2fe',
+  color = 'var(--qw-svg-ink, #e0f2fe)',
   anchor: 'start' | 'middle' | 'end' = 'middle',
   size = 13,
 ): void {
@@ -492,7 +492,7 @@ export function drawSvgMathLabelGroup(
     bg.setAttribute('width', String(totalW));
     bg.setAttribute('height', String(size * 2 + 2));
     bg.setAttribute('rx', '3');
-    bg.setAttribute('fill', 'rgba(11, 21, 36, 0.88)');
+    bg.setAttribute('fill', 'var(--qw-svg-label-bg, rgba(11, 21, 36, 0.88))');
     parent.appendChild(bg);
 
     if (prefix) {
@@ -556,7 +556,7 @@ export function drawSvgMathLabelGroup(
   bg.setAttribute('width', String(bgEstW));
   bg.setAttribute('height', String(size + 5));
   bg.setAttribute('rx', '3');
-  bg.setAttribute('fill', 'rgba(11, 21, 36, 0.88)');
+  bg.setAttribute('fill', 'var(--qw-svg-label-bg, rgba(11, 21, 36, 0.88))');
   parent.appendChild(bg);
 
   const txtEl = document.createElementNS(SVG_NS, 'text');

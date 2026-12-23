@@ -405,6 +405,7 @@ export class HudOverlay {
   private readonly pauseBtn: HTMLButtonElement;
   private readonly muteBtn: HTMLButtonElement;
   private readonly qualityBtn: HTMLButtonElement;
+  private readonly softFxBtn: HTMLButtonElement;
   private readonly freeLookChip: HTMLElement;
   private readonly fpsReadout: HTMLElement;
   private readonly camButtons = new Map<CameraMode, HTMLButtonElement>();
@@ -446,6 +447,7 @@ export class HudOverlay {
   private lastCameraMode: CameraMode = 'auto_cinematic';
   private lastSpeed: PlaybackSpeed = 1.0;
   private lastQuality: QualityLevel = 'high';
+  private lastReducedFlash: boolean | null = null;
   private lastMuted: boolean | null = null;
   private lastPaused: boolean | null = null;
   private lastFps = -1;
@@ -726,6 +728,12 @@ export class HudOverlay {
       this.attemptAudioUnlock();
       this.controls.setQuality(this.lastQuality === 'high' ? 'standard' : 'high');
     });
+    this.softFxBtn = this.makeCtrlBtn('柔和特效: 关', () => {
+      this.attemptAudioUnlock();
+      const next = !(this.lastReducedFlash ?? false);
+      this.controls.setReducedFlash?.(next);
+    });
+    this.softFxBtn.title = '降低战斗闪光、黑白冲击帧与特效强度';
     const uiBtn = this.makeCtrlBtn('界面 (H)', () => {
       this.toggleMinimalHud();
     });
@@ -741,7 +749,7 @@ export class HudOverlay {
     this.fpsReadout = document.createElement('span');
     this.fpsReadout.className = 'fps-readout';
     this.fpsReadout.textContent = '60 FPS';
-    sysGroup.append(this.muteBtn, this.qualityBtn, uiBtn, collapseBtn, this.fpsReadout);
+    sysGroup.append(this.muteBtn, this.qualityBtn, this.softFxBtn, uiBtn, collapseBtn, this.fpsReadout);
 
     this.directorBar.append(matchupGroup, matchGroup, camGroup, speedGroup, sysGroup);
     barWrap.appendChild(this.directorBar);
@@ -1378,6 +1386,13 @@ export class HudOverlay {
     if (snap.quality !== this.lastQuality) {
       this.lastQuality = snap.quality;
       this.qualityBtn.textContent = `画质: ${snap.quality === 'high' ? '高' : '标准'}`;
+    }
+
+    const reducedFlash = Boolean(snap.reducedFlash);
+    if (reducedFlash !== this.lastReducedFlash) {
+      this.lastReducedFlash = reducedFlash;
+      this.softFxBtn.textContent = reducedFlash ? '柔和特效: 开' : '柔和特效: 关';
+      this.softFxBtn.classList.toggle('active', reducedFlash);
     }
 
     const needsUnlock = !snap.muted && !audioRunning;

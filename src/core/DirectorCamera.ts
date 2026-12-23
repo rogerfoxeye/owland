@@ -654,6 +654,7 @@ export class DirectorCamera {
   private shakeElapsed = 0;
   private shakeDuration = 0;
   private shakeCooldown = 0;
+  private reducedFlash = false;
   private readonly shakeDirWorld = new THREE.Vector3(0.75, -0.66, 0);
 
   // 遥测诊断缓存（供自动化防眩晕验收读取）
@@ -793,6 +794,16 @@ export class DirectorCamera {
    * - 黄金裁决重击/破盾/弹反/必杀/KO：接收区间 [0.05m..0.17m] / [0.08s..0.15s]
    * - 全局最小间隔 0.22s，绝不叠加延寿；输出阶段经距离自适应护栏硬钳 Peak α_shake <= 1.65°
    */
+  public setReducedFlash(enabled: boolean): void {
+    this.reducedFlash = enabled;
+    if (enabled) {
+      this.shakeAmplitude = 0;
+      this.shakeDuration = 0;
+      this.shakeElapsed = 0;
+      this.pendingImpactFrame = null;
+    }
+  }
+
   public addShake(amplitude: number, duration = 0.1, impactDir?: ReadonlyVec3): void {
     if (this.mode === 'auto_cinematic' || !Number.isFinite(amplitude) || amplitude <= 0.03) {
       return;
@@ -838,7 +849,7 @@ export class DirectorCamera {
       }
     }
 
-    this.shakeAmplitude = mappedAmp;
+    this.shakeAmplitude = this.reducedFlash ? mappedAmp * 0.35 : mappedAmp;
     this.shakeDuration = Math.max(SHAKE_MIN_DURATION_SEC, mappedDur);
     this.shakeElapsed = 0;
     this.shakeCooldown = SHAKE_MIN_INTERVAL_SEC;

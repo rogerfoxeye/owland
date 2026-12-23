@@ -255,6 +255,7 @@ export class RenderPipeline implements IRenderPipeline {
   private readonly vignettePass: ShaderPass;
 
   private quality: QualityLevel;
+  private reducedFlash = false;
   private isOverdrive = false;
   private overdriveBlend = 0;
   private chromaticPulse = 0;
@@ -405,6 +406,19 @@ export class RenderPipeline implements IRenderPipeline {
     return this.quality;
   }
 
+  public setReducedFlash(enabled: boolean): void {
+    this.reducedFlash = enabled;
+    if (enabled) {
+      this.chromaticPulse = 0;
+      this.impactStyle = 'none';
+      this.impactTimer = 0;
+    }
+  }
+
+  public isReducedFlash(): boolean {
+    return this.reducedFlash;
+  }
+
   public setOverdrive(active: boolean): void {
     this.isOverdrive = active;
   }
@@ -418,6 +432,7 @@ export class RenderPipeline implements IRenderPipeline {
   }
 
   public triggerChromaticPulse(intensity: number): void {
+    if (this.reducedFlash) return;
     this.chromaticPulse = Math.min(1.0, Math.max(this.chromaticPulse, intensity));
   }
 
@@ -432,6 +447,11 @@ export class RenderPipeline implements IRenderPipeline {
     durationSec = 0.068,
     override?: ImpactFrameOverride,
   ): void {
+    if (this.reducedFlash) {
+      this.impactStyle = 'none';
+      this.impactTimer = 0;
+      return;
+    }
     if (style === 'none' || durationSec <= 0) {
       this.impactStyle = 'none';
       this.impactTimer = 0;
@@ -504,31 +524,38 @@ export class RenderPipeline implements IRenderPipeline {
   public render(dt: number): void {
     const safeDt = Math.min(Math.max(dt, 0), 0.1);
 
-    const targetOd = this.isOverdrive ? 1.0 : 0.0;
+    const targetOd = this.isOverdrive ? (this.reducedFlash ? 0.5 : 1.0) : 0.0;
     this.overdriveBlend += (targetOd - this.overdriveBlend) * Math.min(1, safeDt * 4.5);
 
-    this.ultDimBlend += (this.ultDimTarget - this.ultDimBlend) * Math.min(1, safeDt * 10.0);
-    if (this.ultDimTarget <= 0.001 && this.ultDimBlend < 0.002) {
+    const effectiveUltDimTarget = this.reducedFlash
+      ? Math.min(this.ultDimTarget, 0.35)
+      : this.ultDimTarget;
+    this.ultDimBlend += (effectiveUltDimTarget - this.ultDimBlend) * Math.min(1, safeDt * 10.0);
+    if (effectiveUltDimTarget <= 0.001 && this.ultDimBlend < 0.002) {
       this.ultDimBlend = 0;
     }
 
-    this.chromaticPulse = Math.max(0, this.chromaticPulse - safeDt * 6.5);
+    this.chromaticPulse = this.reducedFlash ? 0 : Math.max(0, this.chromaticPulse - safeDt * 6.5);
     this.impactCooldownRemaining = Math.max(0, this.impactCooldownRemaining - safeDt);
 
+    const bloomDamp = this.reducedFlash ? 0.45 : 1.0;
+    const thresholdBump = this.reducedFlash ? 0.35 : 0.0;
     if (this.supportsHdrHalfFloat) {
       // 极致锐利电影 Bloom：threshold 2.85 (OD 2.65) / strength 0.05 (OD 0.07) / radius 0.06 —— 彻底消除实体装甲反光白雾球
-      this.bloomPass.threshold = THREE.MathUtils.lerp(2.85, 2.65, this.overdriveBlend);
+      this.bloomPass.threshold = THREE.MathUtils.lerp(2.85, 2.65, this.overdriveBlend) + thresholdBump;
       const baseStrength = this.quality === 'high' ? 0.05 : 0.04;
       const odStrength = this.quality === 'high' ? 0.07 : 0.06;
       this.bloomPass.strength =
-        THREE.MathUtils.lerp(baseStrength, odStrength, this.overdriveBlend) +
-        Math.min(0.018, this.chromaticPulse * 0.018);
+        (THREE.MathUtils.lerp(baseStrength, odStrength, this.overdriveBlend) +
+          Math.min(0.018, this.chromaticPulse * 0.018)) *
+        bloomDamp;
       this.bloomPass.radius = THREE.MathUtils.lerp(0.06, 0.08, this.overdriveBlend);
     } else {
-      this.bloomPass.threshold = THREE.MathUtils.lerp(1.35, 1.25, this.overdriveBlend);
+      this.bloomPass.threshold = THREE.MathUtils.lerp(1.35, 1.25, this.overdriveBlend) + thresholdBump * 0.6;
       this.bloomPass.strength =
-        THREE.MathUtils.lerp(0.04, 0.06, this.overdriveBlend) +
-        Math.min(0.015, this.chromaticPulse * 0.015);
+        (THREE.MathUtils.lerp(0.04, 0.06, this.overdriveBlend) +
+          Math.min(0.015, this.chromaticPulse * 0.015)) *
+        bloomDamp;
       this.bloomPass.radius = THREE.MathUtils.lerp(0.06, 0.08, this.overdriveBlend);
     }
 

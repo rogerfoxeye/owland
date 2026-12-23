@@ -39,6 +39,7 @@ import type {
   SpectatorControls,
   VfxPresetId,
 } from './types/game';
+import { EyeCareManager } from './ui/EyeCareManager';
 import { HudOverlay } from './ui/HudOverlay';
 import { HubApp, type HubRoomStreamEvent } from './ui/hub/HubApp';
 import { RoomCheerOverlay } from './ui/hub/RoomCheerOverlay';
@@ -1006,6 +1007,7 @@ function bootstrap(): () => void {
   let roomCheerOverlay: RoomCheerOverlay | null = null;
   let inHubView = false;
   let lowFxEnabled = false;
+  let eyeCare: EyeCareManager | null = null;
   let activeOnlineSession: MatchSession | null = null;
   let activeSessionFinished = false;
   let activeOnlineMatchup: MatchupConfig = urlMatchup ? { ...urlMatchup } : { ...DEFAULT_MATCHUP };
@@ -1396,6 +1398,10 @@ function bootstrap(): () => void {
       engine.setQuality(quality);
       onlineHub?.setLowFx(lowFxEnabled);
     },
+    setReducedFlash: (enabled) => {
+      eyeCare?.setReducedFlash(enabled);
+      engine.setReducedFlash(enabled);
+    },
     toggleMute: () => {
       engine.toggleMute();
       onlineHub?.setMuted(art.audio.isMuted());
@@ -1421,6 +1427,20 @@ function bootstrap(): () => void {
     },
     isAudioRunning,
   );
+
+  eyeCare = new EyeCareManager(appEl, {
+    disableReminder: reviewMode,
+    isInActiveBattle: () => {
+      if (inHubView) return false;
+      const phase = engine.getPhase();
+      return phase === 'intro' || phase === 'fighting' || phase === 'overdrive' || phase === 'ko_slowmo';
+    },
+    onSettingsChange: (settings) => {
+      engine.setReducedFlash(settings.reducedFlash);
+      onlineHub?.syncEyeCareState(settings);
+    },
+  });
+  engine.setReducedFlash(eyeCare.isReducedFlash());
 
   let rafId = 0;
   let lastNow = performance.now();
@@ -1512,6 +1532,9 @@ function bootstrap(): () => void {
           api: apiClient,
           initialMuted: art.audio.isMuted(),
           initialLowFx: lowFxEnabled,
+          initialHubTheme: eyeCare?.getHubTheme() ?? 'jade',
+          initialReducedFlash: eyeCare?.isReducedFlash() ?? false,
+          initialRestReminderEnabled: eyeCare?.isRestReminderEnabled() ?? true,
           onToggleMute: () => {
             engine.toggleMute();
             return art.audio.isMuted();
@@ -1521,6 +1544,25 @@ function bootstrap(): () => void {
             engine.setQuality(lowFxEnabled ? 'standard' : 'high');
             return lowFxEnabled;
           },
+          onSelectHubTheme: (mode) => {
+            eyeCare?.setHubTheme(mode);
+            return eyeCare?.getHubTheme() ?? mode;
+          },
+          onToggleReducedFlash: () => {
+            const next = !(eyeCare?.isReducedFlash() ?? false);
+            eyeCare?.setReducedFlash(next);
+            engine.setReducedFlash(next);
+            return next;
+          },
+          onToggleRestReminder: () => {
+            const next = !(eyeCare?.isRestReminderEnabled() ?? true);
+            eyeCare?.setRestReminderEnabled(next);
+            return next;
+          },
+          onStartEyeCareRest: () => {
+            eyeCare?.startRestCountdown();
+          },
+          getContinuousUsageMinutes: () => eyeCare?.getContinuousMinutes() ?? 0,
         },
       );
 
@@ -1573,6 +1615,8 @@ function bootstrap(): () => void {
     onlineHub?.dispose();
     onlineOverlay?.dispose();
     roomCheerOverlay?.dispose();
+    eyeCare?.dispose();
+    eyeCare = null;
     if (reviewController) {
       reviewController.dispose();
       reviewController = null;

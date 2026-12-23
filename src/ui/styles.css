@@ -2688,3 +2688,294 @@ body,
     transform: scale(1.04);
   }
 }
+
+/* 用户主动开启「降低闪光与特效强度」时的战斗 HUD 护眼规则 */
+body.reduced-flash .ult-meter.is-near .ult-fill::after,
+body.reduced-flash .ult-meter.is-near .ult-status-text,
+body.reduced-flash .ult-meter.is-ready .ult-fill,
+body.reduced-flash .ult-meter.is-telegraph .ult-track,
+body.reduced-flash .ult-meter.is-telegraph .ult-fill,
+body.reduced-flash .ult-meter.is-telegraph .ult-fill::after,
+body.reduced-flash .ult-meter.is-telegraph .ult-status-text,
+body.reduced-flash .unit-panel.dmg-shake-heavy,
+body.reduced-flash .unit-panel.dmg-shake-break,
+body.reduced-flash .unit-panel.dmg-shake-ult,
+body.reduced-flash .hp-delayed.is-heavy,
+body.reduced-flash .hp-delayed.is-ult,
+body.reduced-flash .damage-stamp.visible,
+body.reduced-flash .ult-cutin-flash.visible,
+body.reduced-flash .ult-cutin-top-rail.visible,
+body.reduced-flash .ult-move-stamp.visible {
+  animation: none !important;
+  transform: none;
+}
+
+body.reduced-flash .ult-cutin-flash,
+body.reduced-flash .ult-cutin-flash.visible {
+  opacity: 0 !important;
+  visibility: hidden !important;
+}
+
+body.reduced-flash .unit-panel.dmg-shake-heavy {
+  border-color: rgba(255, 77, 94, 0.72);
+  box-shadow: inset 0 0 8px rgba(255, 77, 94, 0.3);
+}
+
+body.reduced-flash .unit-panel.dmg-shake-break {
+  border-color: rgba(253, 230, 138, 0.78);
+  box-shadow: inset 0 0 10px rgba(255, 170, 80, 0.35);
+}
+
+body.reduced-flash .unit-panel.dmg-shake-ult {
+  border-color: var(--dmg-flash-accent, #b18ade);
+  box-shadow: inset 0 0 10px rgba(var(--dmg-flash-rgb, 177, 138, 222), 0.35);
+}
+
+body.reduced-flash .hp-delayed.is-heavy {
+  background: #e58a94;
+}
+
+body.reduced-flash .hp-delayed.is-ult {
+  background: #f2e4bd;
+  filter: none;
+}
+
+body.reduced-flash .damage-stamp.visible {
+  opacity: 1;
+}
+
+body.reduced-flash .ult-cutin-top-rail.visible {
+  opacity: 0.55;
+  filter: none;
+  transform: skewX(-18deg);
+}
+
+body.reduced-flash .ult-cutin-top-rail.p2.visible {
+  transform: scaleX(-1) skewX(-18deg);
+}
+
+body.reduced-flash .ult-move-stamp.visible {
+  transform: skewX(-10deg) translate3d(0, 0, 0);
+  opacity: 1;
+  filter: none;
+}
+
+body.reduced-flash .ult-move-stamp.p2.visible {
+  transform: skewX(10deg) translate3d(0, 0, 0);
+}
+
+/* ==========================================================================
+   20-20-20 护眼远眺提醒浮卡（每连续使用 20 分钟提醒远眺 6 米外 20 秒）
+   ========================================================================== */
+.eyecare-reminder-card {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 60;
+  width: min(360px, calc(100vw - 24px));
+  padding: 14px 16px;
+  border: 1px solid rgba(177, 138, 222, 0.48);
+  border-left: 3px solid #b18ade;
+  border-radius: 6px;
+  background: rgba(36, 51, 64, 0.96);
+  color: #e2e8ec;
+  box-shadow: 0 14px 36px rgba(8, 13, 20, 0.48);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: auto;
+  font-family: var(--font-display);
+}
+
+.eyecare-reminder-card.hidden {
+  display: none !important;
+}
+
+.eyecare-reminder-card.is-resting {
+  border-color: rgba(52, 211, 153, 0.55);
+  border-left-color: #34d399;
+}
+
+.eyecare-reminder-card.is-complete {
+  border-color: rgba(52, 211, 153, 0.72);
+  border-left-color: #34d399;
+}
+
+.eyecare-reminder-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.eyecare-reminder-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: rgba(177, 138, 222, 0.18);
+  border: 1px solid rgba(177, 138, 222, 0.45);
+  color: #d8c3f2;
+}
+
+.eyecare-reminder-card.is-resting .eyecare-reminder-badge,
+.eyecare-reminder-card.is-complete .eyecare-reminder-badge {
+  background: rgba(52, 211, 153, 0.16);
+  border-color: rgba(52, 211, 153, 0.48);
+  color: #a7f3d0;
+}
+
+.eyecare-reminder-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #e2e8ec;
+}
+
+.eyecare-reminder-desc {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: #a3b4c2;
+}
+
+.eyecare-reminder-track {
+  width: 100%;
+  height: 7px;
+  border-radius: 99px;
+  background: rgba(24, 35, 45, 0.85);
+  overflow: hidden;
+  border: 1px solid rgba(163, 180, 194, 0.22);
+}
+
+.eyecare-reminder-track.hidden {
+  display: none;
+}
+
+.eyecare-reminder-fill {
+  width: 0%;
+  height: 100%;
+  background: #34d399;
+  transition: width 0.35s linear;
+}
+
+.eyecare-reminder-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 2px;
+}
+
+.eyecare-btn {
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 4px;
+  border: 1px solid rgba(163, 180, 194, 0.32);
+  background: #18232d;
+  color: #e2e8ec;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.eyecare-btn:hover {
+  border-color: #b18ade;
+  background: rgba(177, 138, 222, 0.16);
+}
+
+.eyecare-btn.hidden {
+  display: none;
+}
+
+.eyecare-btn-primary {
+  border-color: rgba(177, 138, 222, 0.72);
+  background: rgba(177, 138, 222, 0.26);
+  color: #f3eff9;
+}
+
+.eyecare-btn-primary:hover {
+  background: rgba(177, 138, 222, 0.36);
+}
+
+.eyecare-btn-ghost {
+  background: transparent;
+  border-color: transparent;
+  color: #a3b4c2;
+}
+
+.eyecare-btn-ghost:hover {
+  border-color: rgba(163, 180, 194, 0.28);
+  color: #e2e8ec;
+}
+
+/* 玉石青绿模式下的 20-20-20 护眼提醒浮卡 */
+body[data-hub-theme='jade'] .eyecare-reminder-card {
+  background: rgba(228, 242, 230, 0.98);
+  border-color: rgba(16, 114, 105, 0.36);
+  border-left-color: #1f7c71;
+  color: #14261e;
+  box-shadow: 0 12px 32px rgba(20, 38, 30, 0.16);
+}
+
+body[data-hub-theme='jade'] .eyecare-reminder-badge {
+  background: #c7e6dc;
+  border-color: rgba(14, 94, 86, 0.35);
+  color: #0e5e56;
+}
+
+body[data-hub-theme='jade'] .eyecare-reminder-card.is-resting .eyecare-reminder-badge,
+body[data-hub-theme='jade'] .eyecare-reminder-card.is-complete .eyecare-reminder-badge {
+  background: #cbefd9;
+  border-color: rgba(15, 122, 82, 0.45);
+  color: #0b5338;
+}
+
+body[data-hub-theme='jade'] .eyecare-reminder-title {
+  color: #0e5e56;
+}
+
+body[data-hub-theme='jade'] .eyecare-reminder-desc {
+  color: #2d473c;
+}
+
+body[data-hub-theme='jade'] .eyecare-reminder-track {
+  background: #cfe6d3;
+  border-color: rgba(16, 114, 105, 0.28);
+}
+
+body[data-hub-theme='jade'] .eyecare-reminder-fill {
+  background: #0f7a52;
+}
+
+body[data-hub-theme='jade'] .eyecare-btn {
+  background: #eef7f0;
+  border-color: rgba(16, 114, 105, 0.32);
+  color: #14261e;
+}
+
+body[data-hub-theme='jade'] .eyecare-btn:hover {
+  border-color: #1f7c71;
+  background: #d8ecdc;
+}
+
+body[data-hub-theme='jade'] .eyecare-btn-primary {
+  background: #3f5549;
+  border-color: #1f7c71;
+  color: #f4faf5;
+}
+
+body[data-hub-theme='jade'] .eyecare-btn-primary:hover {
+  background: #1f7c71;
+}
+
+body[data-hub-theme='jade'] .eyecare-btn-ghost {
+  background: transparent;
+  border-color: transparent;
+  color: #465b50;
+}
+
+body[data-hub-theme='jade'] .eyecare-btn-ghost:hover {
+  border-color: rgba(16, 114, 105, 0.28);
+  color: #0e5e56;
+}

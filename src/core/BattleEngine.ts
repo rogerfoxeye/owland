@@ -523,6 +523,15 @@ export class BattleEngine implements SpectatorControls {
     this.art.audio.playSfx('ui_click', 0.55);
   }
 
+  public setReducedFlash(enabled: boolean): void {
+    this.art.pipeline.setReducedFlash?.(enabled);
+    this.directorCam.setReducedFlash(enabled);
+  }
+
+  public isReducedFlash(): boolean {
+    return this.art.pipeline.isReducedFlash?.() ?? false;
+  }
+
   public toggleMute(): void {
     this.art.audio.unlock();
     const nextMuted = !this.art.audio.isMuted();
@@ -4910,6 +4919,7 @@ export class BattleEngine implements SpectatorControls {
       isUserCameraOverride: this.directorCam.isUserOverriding(),
       playbackSpeed: this.playbackSpeed,
       quality: this.art.pipeline.getQuality(),
+      reducedFlash: this.isReducedFlash(),
       muted: this.art.audio.isMuted(),
       p1: toHud(this.p1, 'UNIT-01'),
       p2: toHud(this.p2, 'UNIT-02'),

@@ -47,6 +47,7 @@ import {
 import { MECHA_ORDER, MECHA_REGISTRY, getMechaDef, resolveMechaSkills } from '../../config/mechas';
 import { hydrateRuntimeCatalog } from '../../config/catalogRuntime';
 import type { MechaId } from '../../types/game';
+import type { HubThemeMode } from '../EyeCareManager';
 import './hub.css';
 import { ChestCeremony, type ChestVoiceEvent, type RevealCtaConfig } from './ChestCeremony';
 import { createIconEl, createMechaEmblemEl, type HubIconName } from './icons';
@@ -102,8 +103,16 @@ export interface HubAppOptions {
   readonly api?: ApiClient;
   readonly initialMuted?: boolean;
   readonly initialLowFx?: boolean;
+  readonly initialHubTheme?: HubThemeMode;
+  readonly initialReducedFlash?: boolean;
+  readonly initialRestReminderEnabled?: boolean;
   readonly onToggleMute?: () => boolean | void;
   readonly onToggleQuality?: () => boolean | void;
+  readonly onSelectHubTheme?: (mode: HubThemeMode) => HubThemeMode | void;
+  readonly onToggleReducedFlash?: () => boolean | void;
+  readonly onToggleRestReminder?: () => boolean | void;
+  readonly onStartEyeCareRest?: () => void;
+  readonly getContinuousUsageMinutes?: () => number;
 }
 
 type HubSkillCategory = 'BASIC_COMBO' | 'DEFENSE' | 'OFFENSE' | 'ULTIMATE';
@@ -232,7 +241,30 @@ function clear(node: HTMLElement): void {
   node.textContent = '';
 }
 
-function formatRarityColor(rarity: string): { hex: string; rgb: string } {
+const JADE_MECHA_ACCENT_MAP: Readonly<Record<string, { hex: string; rgb: string; deep: string }>> = {
+  valkyrie: { hex: '#6f2dbd', rgb: '111, 45, 189', deep: '#4c1d85' },
+  ronin: { hex: '#9a4a00', rgb: '154, 74, 0', deep: '#6c3400' },
+  titan: { hex: '#b92018', rgb: '185, 32, 24', deep: '#7f1610' },
+  phantom: { hex: '#006b80', rgb: '0, 107, 128', deep: '#004957' },
+  wukong: { hex: '#0a6b45', rgb: '10, 107, 69', deep: '#074b30' },
+  glacier: { hex: '#1b56b5', rgb: '27, 86, 181', deep: '#123b7d' },
+  reaper: { hex: '#b0185b', rgb: '176, 24, 91', deep: '#7a103f' },
+  raijin: { hex: '#4a6b00', rgb: '74, 107, 0', deep: '#324a00' },
+};
+
+function formatRarityColor(rarity: string, isJade = false): { hex: string; rgb: string } {
+  if (isJade) {
+    switch (rarity.toUpperCase()) {
+      case 'UR':
+        return { hex: '#9a4a00', rgb: '154, 74, 0' };
+      case 'SSR':
+        return { hex: '#6f2dbd', rgb: '111, 45, 189' };
+      case 'SR':
+        return { hex: '#006b80', rgb: '0, 107, 128' };
+      default:
+        return { hex: '#465b50', rgb: '70, 91, 80' };
+    }
+  }
   switch (rarity.toUpperCase()) {
     case 'UR':
       return { hex: '#f59e0b', rgb: '245, 158, 11' };
@@ -348,6 +380,9 @@ export class HubApp {
   private visible = false;
   private muted = false;
   private lowFx = false;
+  private hubTheme: HubThemeMode = 'jade';
+  private reducedFlash = false;
+  private restReminderEnabled = true;
   private promoteDismissed = false;
   private guestOfflineMode = false;
 
@@ -454,6 +489,9 @@ export class HubApp {
     this.options = options;
     this.muted = Boolean(options.initialMuted);
     this.lowFx = Boolean(options.initialLowFx);
+    this.hubTheme = options.initialHubTheme ?? 'jade';
+    this.reducedFlash = Boolean(options.initialReducedFlash);
+    this.restReminderEnabled = options.initialRestReminderEnabled ?? true;
 
     this.root = el('div', 'hub-root hidden');
     this.root.dataset.mecha = this.selectedMechaId;
@@ -1013,6 +1051,31 @@ export class HubApp {
     this.root.classList.toggle('low-fx', lowFx);
   }
 
+  public syncEyeCareState(state: {
+    readonly hubTheme?: HubThemeMode;
+    readonly reducedFlash?: boolean;
+    readonly restReminderEnabled?: boolean;
+  }): void {
+    let themeChanged = false;
+    if (state.hubTheme && state.hubTheme !== this.hubTheme) {
+      this.hubTheme = state.hubTheme;
+      themeChanged = true;
+    }
+    if (typeof state.reducedFlash === 'boolean') {
+      this.reducedFlash = state.reducedFlash;
+    }
+    if (typeof state.restReminderEnabled === 'boolean') {
+      this.restReminderEnabled = state.restReminderEnabled;
+    }
+    if (themeChanged) {
+      this.applyMechaTheme(this.selectedMechaId);
+      this.renderRosterStrip();
+    }
+    if (this.activeView === 'settings' && this.visible) {
+      this.renderSettingsDrawer();
+    }
+  }
+
   public notifyToast(message: string, variant: 'info' | 'warn' | 'error' = 'info'): void {
     this.showToast(message, variant);
   }
@@ -1367,18 +1430,34 @@ export class HubApp {
     this.opponentSelect.value = this.opponentMechaId;
   }
 
+  private resolveMechaAccent(mechaId: MechaId | undefined, fallback = '#94a3b8'): string {
+    if (!mechaId) return this.hubTheme === 'jade' ? '#465b50' : fallback;
+    if (this.hubTheme === 'jade') {
+      return JADE_MECHA_ACCENT_MAP[mechaId]?.hex ?? '#0e5e56';
+    }
+    return MECHA_REGISTRY[mechaId]?.themeCss.accent ?? fallback;
+  }
+
   private applyMechaTheme(mechaId: MechaId): void {
     const def = MECHA_REGISTRY[mechaId] ?? getMechaDef(MECHA_ORDER[0]);
     const t = def.themeCss;
+    const isJade = this.hubTheme === 'jade';
+    const jadeAccent = isJade
+      ? (JADE_MECHA_ACCENT_MAP[def.id] ?? { hex: '#0e5e56', rgb: '14, 94, 86', deep: '#0a443e' })
+      : null;
+    const accentHex = jadeAccent ? jadeAccent.hex : t.accent;
+    const accentRgb = jadeAccent ? jadeAccent.rgb : t.accentRgb;
+    const accentDeep = jadeAccent ? jadeAccent.deep : t.deep;
+
     this.root.dataset.mecha = def.id;
-    document.body.style.setProperty('--hub-bg-accent-rgb', t.accentRgb);
+    document.body.style.setProperty('--hub-bg-accent-rgb', accentRgb);
     const targets = [this.root, this.panelLayer, this.gachaOverlay, this.authOverlay, this.toastLayer];
     for (const node of targets) {
-      node.style.setProperty('--mecha-accent', t.accent);
-      node.style.setProperty('--mecha-accent-rgb', t.accentRgb);
-      node.style.setProperty('--mecha-accent-soft', `rgba(${t.accentRgb}, 0.16)`);
-      node.style.setProperty('--mecha-accent-border', `rgba(${t.accentRgb}, 0.54)`);
-      node.style.setProperty('--mecha-accent-deep', t.deep);
+      node.style.setProperty('--mecha-accent', accentHex);
+      node.style.setProperty('--mecha-accent-rgb', accentRgb);
+      node.style.setProperty('--mecha-accent-soft', `rgba(${accentRgb}, ${isJade ? '0.13' : '0.16'})`);
+      node.style.setProperty('--mecha-accent-border', `rgba(${accentRgb}, ${isJade ? '0.48' : '0.54'})`);
+      node.style.setProperty('--mecha-accent-deep', accentDeep);
     }
   }
 
@@ -1468,7 +1547,7 @@ export class HubApp {
         `hub-roster-card hub-chamfer-sm ${isSelected ? 'active' : ''} ${owned ? '' : 'locked'}`,
       ) as HTMLButtonElement;
       card.type = 'button';
-      card.style.setProperty('--card-accent', def.themeCss.accent);
+      card.style.setProperty('--card-accent', this.resolveMechaAccent(id));
       card.appendChild(createMechaEmblemEl(id));
       const shortName =
         def.shortName ?? (def.displayName.length > 3 ? def.displayName.slice(-3) : def.displayName);
@@ -3007,14 +3086,14 @@ export class HubApp {
         this.quizThinkRingFg.style.strokeDashoffset = `${circ * (1 - ratio)}`;
         if (ratio >= 1) {
           this.quizThinkLabel.textContent = isRival ? '可以作答' : '可以作答啦';
-          this.quizThinkRingFg.style.stroke = '#34d399';
+          this.quizThinkRingFg.style.stroke = this.hubTheme === 'jade' ? '#0f7a52' : '#34d399';
           if (this.quizUnlockedPlayedForInstance !== this.quizQuestion.instanceId) {
             this.quizUnlockedPlayedForInstance = this.quizQuestion.instanceId;
           }
         } else {
           const left = ((minMs - elapsed) / 1000).toFixed(1);
           this.quizThinkLabel.textContent = isRival ? `看题 ${left}s` : `先读题 ${left}s`;
-          this.quizThinkRingFg.style.stroke = '#fbbf24';
+          this.quizThinkRingFg.style.stroke = this.hubTheme === 'jade' ? '#b57a08' : '#fbbf24';
         }
         if (this.quizHintBtn && this.quizQuestion.hint) {
           this.quizHintBtn.disabled = elapsed < 1500 && !this.quizHintOpen;
@@ -3027,14 +3106,15 @@ export class HubApp {
         const circ = 2 * Math.PI * 11;
         this.quizThinkRingFg.style.strokeDasharray = `${circ}`;
         this.quizThinkRingFg.style.strokeDashoffset = '0';
+        const isJade = this.hubTheme === 'jade';
         if (this.quizResult.verdict === 'correct') {
-          this.quizThinkRingFg.style.stroke = '#34d399';
+          this.quizThinkRingFg.style.stroke = isJade ? '#0f7a52' : '#34d399';
           this.quizThinkLabel.textContent = '命中！';
         } else if (this.quizResult.verdict === 'too_fast') {
-          this.quizThinkRingFg.style.stroke = '#fbbf24';
+          this.quizThinkRingFg.style.stroke = isJade ? '#b57a08' : '#fbbf24';
           this.quizThinkLabel.textContent = '重读';
         } else {
-          this.quizThinkRingFg.style.stroke = '#fb923c';
+          this.quizThinkRingFg.style.stroke = isJade ? '#c2591a' : '#fb923c';
           this.quizThinkLabel.textContent = isRival ? '失误' : '差一点';
         }
       }
@@ -3387,9 +3467,15 @@ export class HubApp {
         ),
       );
       if (this.quizRestSecondsLeft === 0) {
-        const restBtn = el('button', 'quiz-eyecare-rest-btn hub-chamfer-sm', '开启 20s 远眺计时') as HTMLButtonElement;
+        const restBtn = el('button', 'quiz-eyecare-rest-btn hub-chamfer-sm', '远眺 6 米外 · 20s 计时') as HTMLButtonElement;
         restBtn.type = 'button';
-        restBtn.addEventListener('click', () => this.startEyeCareRest());
+        restBtn.addEventListener('click', () => {
+          if (this.options.onStartEyeCareRest) {
+            this.options.onStartEyeCareRest();
+          } else {
+            this.startEyeCareRest();
+          }
+        });
         eyeReminder.appendChild(restBtn);
       }
       body.appendChild(eyeReminder);
@@ -3548,7 +3634,7 @@ export class HubApp {
       );
       const track = el('div', 'quiz-progress-track');
       this.quizCooldownFill = el('div', 'quiz-progress-fill');
-      this.quizCooldownFill.style.background = '#38bdf8';
+      this.quizCooldownFill.style.background = this.hubTheme === 'jade' ? '#0e5e56' : '#38bdf8';
       track.appendChild(this.quizCooldownFill);
       this.quizCooldownLabel = el('div', 'hub-panel-subtitle', '中场休息充能中...');
       cdCard.append(track, this.quizCooldownLabel);
@@ -4262,7 +4348,8 @@ export class HubApp {
                 ? 'alloy'
                 : 'credits',
             );
-      center.style.color = formatRarityColor(item.rarity).hex;
+      // 抽卡结果浮层渲染在深色聚光遮罩（.hub-gacha-overlay）内，始终使用高对比暗底稀有度色
+      center.style.color = formatRarityColor(item.rarity, false).hex;
       card.append(top, center, el('div', '', item.name));
 
       if (item.wasDuplicate && item.convertedShards > 0) {
@@ -4339,10 +4426,11 @@ export class HubApp {
 
     // 保底进度条（10 SR+ / 30 软 / 40 硬）
     const pityGrid = el('div', 'gacha-pity-grid');
+    const isJade = this.hubTheme === 'jade';
     const pityItems = [
-      { label: 'SR+ 保底', cur: pity.srPityCount, max: pool.pity.srGuaranteeInterval, color: '#38bdf8' },
-      { label: 'SSR 软保底', cur: Math.min(pity.ssrPityCount, pool.pity.ssrSoftPityStart), max: pool.pity.ssrSoftPityStart, color: '#b44cff' },
-      { label: 'SSR 硬保底', cur: pity.ssrPityCount, max: pool.pity.ssrHardPity, color: '#f59e0b' },
+      { label: 'SR+ 保底', cur: pity.srPityCount, max: pool.pity.srGuaranteeInterval, color: isJade ? '#006b80' : '#38bdf8' },
+      { label: 'SSR 软保底', cur: Math.min(pity.ssrPityCount, pool.pity.ssrSoftPityStart), max: pool.pity.ssrSoftPityStart, color: isJade ? '#6f2dbd' : '#b44cff' },
+      { label: 'SSR 硬保底', cur: pity.ssrPityCount, max: pool.pity.ssrHardPity, color: isJade ? '#9a4a00' : '#f59e0b' },
     ];
     for (const pi of pityItems) {
       const box = el('div', 'gacha-pity-item hub-chamfer-sm');
@@ -4439,7 +4527,7 @@ export class HubApp {
       const def = MECHA_REGISTRY[fId];
       if (!def) continue;
       const fc = el('div', 'bag-card hub-chamfer-sm');
-      fc.style.setProperty('--card-accent', def.themeCss.accent);
+      fc.style.setProperty('--card-accent', this.resolveMechaAccent(fId));
       const b = el('div', 'bag-card-body');
       b.appendChild(createMechaEmblemEl(fId));
       const info = el('div', 'hub-roster-meta');
@@ -4586,7 +4674,7 @@ export class HubApp {
         'div',
         `bag-card hub-chamfer-sm ${this.selectedMechaId === id ? 'selected' : ''} ${owned ? '' : 'unowned'}`,
       );
-      card.style.setProperty('--card-accent', def.themeCss.accent);
+      card.style.setProperty('--card-accent', this.resolveMechaAccent(id));
       const head = el('div', 'bag-card-head');
       head.appendChild(el('span', 'hub-num quiz-tag', owned ? `Lv.${owned.level}` : '未解锁'));
       if (owned?.isEquipped) {
@@ -4620,7 +4708,12 @@ export class HubApp {
       shFill.style.width = isMaxStar
         ? '100%'
         : `${Math.min(100, (curShards / Math.max(1, needShards)) * 100).toFixed(1)}%`;
-      shFill.style.background = isMaxStar || curShards >= needShards ? '#34d399' : def.themeCss.accent;
+      shFill.style.background =
+        isMaxStar || curShards >= needShards
+          ? this.hubTheme === 'jade'
+            ? '#0f7a52'
+            : '#34d399'
+          : this.resolveMechaAccent(id);
       shTrack.appendChild(shFill);
 
       card.append(
@@ -5294,7 +5387,7 @@ export class HubApp {
         const mDef = e.mechaId ? MECHA_REGISTRY[e.mechaId] : null;
         const mCell = el('span', '');
         const dot = el('span', 'lb-mecha-dot');
-        dot.style.backgroundColor = mDef?.themeCss.accent ?? '#94a3b8';
+        dot.style.backgroundColor = this.resolveMechaAccent(e.mechaId as MechaId | undefined, '#94a3b8');
         mCell.append(dot, el('span', '', mDef?.displayName ?? '未知机体'));
         row.appendChild(mCell);
 
@@ -5766,9 +5859,10 @@ export class HubApp {
         const btn = el('button', `room-mecha-chip hub-chamfer-sm ${active ? 'active' : ''}`) as HTMLButtonElement;
         btn.type = 'button';
         btn.disabled = disabled;
-        btn.style.setProperty('--card-accent', def.themeCss.accent);
+        const accent = this.resolveMechaAccent(um.mechaId);
+        btn.style.setProperty('--card-accent', accent);
         const dot = el('span', 'lb-mecha-dot');
-        dot.style.backgroundColor = def.themeCss.accent;
+        dot.style.backgroundColor = accent;
         btn.append(dot, el('span', 'room-mecha-chip-name', def.displayName), el('span', 'hub-num room-mecha-chip-lv', `Lv.${um.level} · ${um.star}★`));
         btn.addEventListener('click', () => onPick(um.mechaId));
         strip.appendChild(btn);
@@ -5866,7 +5960,7 @@ export class HubApp {
           return card;
         }
         const mDef = MECHA_REGISTRY[member.mechaId];
-        const accent = mDef?.themeCss.accent ?? '#94a3b8';
+        const accent = this.resolveMechaAccent(member.mechaId, '#94a3b8');
         card.style.setProperty('--slot-accent', accent);
         const info = el('div', 'room-slot-mecha');
         const dot = el('span', 'room-slot-dot');
@@ -6121,7 +6215,7 @@ export class HubApp {
         const codeTag = el('span', 'room-summary-code hub-num', r.code);
         const info = el('div', 'room-summary-info');
         const dot = el('span', 'lb-mecha-dot');
-        dot.style.backgroundColor = hDef?.themeCss.accent ?? '#38bdf8';
+        dot.style.backgroundColor = this.resolveMechaAccent(r.hostMechaId, '#38bdf8');
         const line1 = el('div', 'room-summary-host');
         line1.append(dot, el('strong', '', r.hostName || '房主'));
         const statusText =
@@ -6380,6 +6474,126 @@ export class HubApp {
     row.append(mBtn, bgmBtn, qBtn);
     fxBox.appendChild(row);
     body.appendChild(fxBox);
+
+    // 护眼与视觉舒适度设置区
+    const eyeBox = el('div', 'upgrade-box hub-chamfer-sm');
+    eyeBox.appendChild(el('strong', '', '护眼与视觉主题'));
+
+    const themeOptions: readonly {
+      readonly id: HubThemeMode;
+      readonly name: string;
+      readonly desc: string;
+      readonly dots: readonly string[];
+    }[] = [
+      {
+        id: 'jade',
+        name: '玉石青绿（推荐）',
+        desc: '柔和青玉纸感，适合白天长时间答题与浏览大厅',
+        dots: ['#cfe6d3', '#e4f2e6', '#0e5e56'],
+      },
+      {
+        id: 'slate',
+        name: '静夜暗蓝',
+        desc: '柔和深灰蓝答题面板，适合夜间弱光学习',
+        dots: ['#18232d', '#243340', '#b18ade'],
+      },
+      {
+        id: 'cyber',
+        name: '科幻深色',
+        desc: '原生深海科幻霓虹风格，与 3D 舞台一致',
+        dots: ['#06090e', '#101622', '#b44cff'],
+      },
+    ];
+
+    const themeGrid = el('div', 'hub-theme-grid');
+    for (const opt of themeOptions) {
+      const cardBtn = el(
+        'button',
+        `hub-theme-card hub-chamfer-sm ${this.hubTheme === opt.id ? 'active' : ''}`,
+      ) as HTMLButtonElement;
+      cardBtn.type = 'button';
+      const swatchRow = el('div', 'hub-theme-swatch-row');
+      for (const hex of opt.dots) {
+        const dot = el('span', 'hub-theme-dot');
+        dot.style.backgroundColor = hex;
+        swatchRow.appendChild(dot);
+      }
+      cardBtn.append(
+        swatchRow,
+        el('div', 'hub-theme-name', opt.name),
+        el('div', 'hub-theme-desc', opt.desc),
+      );
+      cardBtn.addEventListener('click', () => {
+        if (this.options.onSelectHubTheme) {
+          this.options.onSelectHubTheme(opt.id);
+        } else {
+          this.hubTheme = opt.id;
+          document.body.dataset.hubTheme = opt.id;
+          document.body.classList.toggle('quiz-comfort-theme', opt.id === 'slate');
+          this.applyMechaTheme(this.selectedMechaId);
+          this.renderRosterStrip();
+          this.renderSettingsDrawer();
+        }
+        this.showToast(`已切换为「${opt.name.replace('（推荐）', '')}」主题`);
+      });
+      themeGrid.appendChild(cardBtn);
+    }
+    eyeBox.appendChild(themeGrid);
+
+    const eyeRow = el('div', 'hub-tabs');
+
+    const flashBtn = el(
+      'button',
+      `hub-btn hub-btn-sm ${this.reducedFlash ? 'hub-btn-primary' : ''}`,
+      this.reducedFlash ? '降低闪光特效：开' : '降低闪光特效：关',
+    ) as HTMLButtonElement;
+    flashBtn.type = 'button';
+    flashBtn.title = '减弱战斗黑白冲击帧、大招闪光、剧烈震屏与强辉光刺激';
+    flashBtn.addEventListener('click', () => {
+      const next = this.options.onToggleReducedFlash?.();
+      this.reducedFlash = typeof next === 'boolean' ? next : !this.reducedFlash;
+      document.body.classList.toggle('reduced-flash', this.reducedFlash);
+      this.showToast(
+        this.reducedFlash ? '已开启柔和特效：降低战斗闪光与黑白反转强度' : '已恢复标准战斗特效强度',
+      );
+      this.renderSettingsDrawer();
+    });
+
+    const reminderBtn = el(
+      'button',
+      `hub-btn hub-btn-sm ${this.restReminderEnabled ? 'hub-btn-primary' : ''}`,
+      this.restReminderEnabled ? '20分钟远眺提醒：开' : '20分钟远眺提醒：关',
+    ) as HTMLButtonElement;
+    reminderBtn.type = 'button';
+    reminderBtn.title = '每连续使用 20 分钟，提醒远眺 6 米外至少 20 秒';
+    reminderBtn.addEventListener('click', () => {
+      const next = this.options.onToggleRestReminder?.();
+      this.restReminderEnabled = typeof next === 'boolean' ? next : !this.restReminderEnabled;
+      this.showToast(
+        this.restReminderEnabled ? '已开启每 20 分钟远眺护眼提醒' : '已关闭 20 分钟远眺提醒',
+      );
+      this.renderSettingsDrawer();
+    });
+
+    const restNowBtn = el('button', 'hub-btn hub-btn-sm', '立即远眺 20 秒') as HTMLButtonElement;
+    restNowBtn.type = 'button';
+    restNowBtn.addEventListener('click', () => {
+      if (this.options.onStartEyeCareRest) {
+        this.options.onStartEyeCareRest();
+      } else {
+        this.showToast('请抬头远眺 6 米外景物至少 20 秒，放松眼部肌肉～');
+      }
+    });
+
+    eyeRow.append(flashBtn, reminderBtn, restNowBtn);
+    const usedMins = this.options.getContinuousUsageMinutes?.() ?? 0;
+    const eyeHint = el(
+      'div',
+      'hub-eyecare-status',
+      `本次已连续使用约 ${usedMins} 分钟 · 遵循 20-20-20 原则：每用眼 20 分钟，远眺 6 米外至少 20 秒（3D 实战与开箱仪式保持深色光影）。`,
+    );
+    eyeBox.append(eyeRow, eyeHint);
+    body.appendChild(eyeBox);
 
     footer.appendChild(el('span', 'hub-panel-subtitle', this.api.isServerOnline() ? 'Go 服务端在线' : '离线演示模式'));
     const backBtn = el('button', 'hub-btn hub-btn-sm', '返回机库') as HTMLButtonElement;

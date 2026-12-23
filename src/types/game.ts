@@ -346,6 +346,7 @@ export interface MatchHudSnapshot {
   readonly isUserCameraOverride: boolean;
   readonly playbackSpeed: PlaybackSpeed;
   readonly quality: QualityLevel;
+  readonly reducedFlash?: boolean;
   readonly muted: boolean;
   readonly p1: MechaHudState;
   readonly p2: MechaHudState;
@@ -626,6 +627,9 @@ export interface IRenderPipeline {
   readonly domElement: HTMLCanvasElement;
   setQuality(quality: QualityLevel): void;
   getQuality(): QualityLevel;
+  /** 护眼柔和特效模式：抑制冲击帧闪屏、强色散脉冲与大招剧烈明暗跳变 */
+  setReducedFlash?(enabled: boolean): void;
+  isReducedFlash?(): boolean;
   setOverdrive(active: boolean): void;
   /** v4.3 设置大招舞台压暗去饱和强度 [0, 1] 与主题强调色（豁免高饱和电弧） */
   setUltDim?(intensity: number, accentHex?: number): void;
@@ -786,6 +790,7 @@ export interface SpectatorControls {
   setCameraMode(mode: CameraMode): void;
   setPlaybackSpeed(speed: PlaybackSpeed): void;
   setQuality(quality: QualityLevel): void;
+  setReducedFlash?(enabled: boolean): void;
   toggleMute(): void;
   cancelAutoCountdown(): void;
   /** v5.0 可选局间换机对阵切换回调 */

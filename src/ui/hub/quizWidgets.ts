@@ -343,10 +343,10 @@ function addBlueprintBackdrop(svg: SVGSVGElement, w: number, h: number): void {
     height: 18,
     patternUnits: 'userSpaceOnUse',
   });
-  pat.appendChild(svgEl('circle', { cx: 1.5, cy: 1.5, r: 0.85, fill: 'rgba(56,189,248,0.16)' }));
+  pat.appendChild(svgEl('circle', { cx: 1.5, cy: 1.5, r: 0.85, fill: 'var(--qw-svg-dot, rgba(56,189,248,0.16))' }));
   defs.appendChild(pat);
   svg.appendChild(defs);
-  svg.appendChild(svgEl('rect', { x: 0, y: 0, width: w, height: h, fill: '#0b1524' }));
+  svg.appendChild(svgEl('rect', { x: 0, y: 0, width: w, height: h, fill: 'var(--qw-svg-bg, #0b1524)' }));
   svg.appendChild(svgEl('rect', { x: 0, y: 0, width: w, height: h, fill: `url(#${patId})` }));
 }
 
@@ -363,7 +363,7 @@ function drawRightAngleMark(
     svgEl('path', {
       d,
       fill: 'none',
-      stroke: '#fbbf24',
+      stroke: 'var(--qw-svg-alt, #fbbf24)',
       'stroke-width': 1.4,
       'stroke-linejoin': 'miter',
     }),
@@ -375,7 +375,7 @@ function drawDimLabel(
   x: number,
   y: number,
   text: string,
-  color = '#e0f2fe',
+  color = 'var(--qw-svg-ink, #e0f2fe)',
   anchor: 'start' | 'middle' | 'end' = 'middle',
   size = 13,
 ): void {
@@ -393,15 +393,15 @@ function drawFigureCaption(svg: SVGSVGElement, w: number, label: string | undefi
       width: estW,
       height: 22,
       rx: 4,
-      fill: 'rgba(15, 23, 42, 0.92)',
-      stroke: 'rgba(251, 191, 36, 0.55)',
+      fill: 'var(--qw-svg-label-bg, rgba(15, 23, 42, 0.92))',
+      stroke: 'var(--qw-svg-alt, rgba(251, 191, 36, 0.55))',
       'stroke-width': 1,
     }),
   );
   const txtEl = svgEl('text', {
     x: w - 10 - estW / 2,
     y: 23,
-    fill: '#fde68a',
+    fill: 'var(--qw-svg-alt-ink, #fde68a)',
     'font-size': 11.5,
     'font-weight': 700,
     'text-anchor': 'middle',
@@ -427,13 +427,13 @@ function drawAltitudeLine(
       y1: topY,
       x2: x,
       y2: bottomY,
-      stroke: '#fbbf24',
+      stroke: 'var(--qw-svg-alt, #fbbf24)',
       'stroke-width': 1.8,
       'stroke-dasharray': '5 4',
     }),
   );
   drawRightAngleMark(g, x, bottomY, markDirX, -1, 8);
-  drawDimLabel(g, x + labelOffsetX, (topY + bottomY) / 2, text, '#fde68a', anchor, 12.5);
+  drawDimLabel(g, x + labelOffsetX, (topY + bottomY) / 2, text, 'var(--qw-svg-alt-ink, #fde68a)', anchor, 12.5);
 }
 
 export function renderQuizFigure(figure: QuizFigure): HTMLElement {
@@ -478,19 +478,19 @@ export function renderQuizFigure(figure: QuizFigure): HTMLElement {
           y,
           width: pw,
           height: ph,
-          fill: 'rgba(56, 189, 248, 0.16)',
-          stroke: '#38bdf8',
+          fill: 'var(--qw-svg-fill, rgba(56, 189, 248, 0.16))',
+          stroke: 'var(--qw-svg-line, #38bdf8)',
           'stroke-width': 2.3,
         }),
       );
       drawRightAngleMark(g, x, y + ph, 1, -1, 7);
-      drawDimLabel(g, x + pw / 2, y + ph + 20, fmtDim(figure.width, unit), '#bae6fd');
+      drawDimLabel(g, x + pw / 2, y + ph + 20, fmtDim(figure.width, unit), 'var(--qw-svg-ink-soft, #bae6fd)');
       drawDimLabel(
         g,
         x + pw + 10,
         y + ph / 2,
         fmtDim(figure.height, unit, '?'),
-        '#fde68a',
+        'var(--qw-svg-alt-ink, #fde68a)',
         'start',
       );
       drawFigureCaption(svg, vw, figure.label);
@@ -513,8 +513,8 @@ export function renderQuizFigure(figure: QuizFigure): HTMLElement {
       g.appendChild(
         svgEl('polygon', {
           points: pts,
-          fill: 'rgba(56, 189, 248, 0.16)',
-          stroke: '#38bdf8',
+          fill: 'var(--qw-svg-fill, rgba(56, 189, 248, 0.16))',
+          stroke: 'var(--qw-svg-line, #38bdf8)',
           'stroke-width': 2.3,
           'stroke-linejoin': 'round',
         }),
@@ -523,7 +523,7 @@ export function renderQuizFigure(figure: QuizFigure): HTMLElement {
         const hText = rawH !== undefined && rawH > 0 ? fmtDim(rawH, unit) : missingHText;
         drawAltitudeLine(g, x0 + ps, yTop, yBottom, 1, hText, 8, 'start');
       }
-      drawDimLabel(g, x0 + pb / 2, yBottom + 20, fmtDim(figure.base ?? figure.width, unit), '#bae6fd');
+      drawDimLabel(g, x0 + pb / 2, yBottom + 20, fmtDim(figure.base ?? figure.width, unit), 'var(--qw-svg-ink-soft, #bae6fd)');
       const altAlreadyShowsHeightQ =
         showAlt &&
         (rawH === undefined || rawH <= 0) &&
@@ -551,15 +551,15 @@ export function renderQuizFigure(figure: QuizFigure): HTMLElement {
         g.appendChild(
           svgEl('polygon', {
             points: pts,
-            fill: 'rgba(56, 189, 248, 0.16)',
-            stroke: '#38bdf8',
+            fill: 'var(--qw-svg-fill, rgba(56, 189, 248, 0.16))',
+            stroke: 'var(--qw-svg-line, #38bdf8)',
             'stroke-width': 2.3,
             'stroke-linejoin': 'round',
           }),
         );
         drawRightAngleMark(g, x0, yBottom, 1, -1, 9);
-        drawDimLabel(g, x0 - 10, (yTop + yBottom) / 2, hText, '#fde68a', 'end');
-        drawDimLabel(g, x0 + pb / 2, yBottom + 20, fmtDim(figure.base ?? figure.width, unit), '#bae6fd');
+        drawDimLabel(g, x0 - 10, (yTop + yBottom) / 2, hText, 'var(--qw-svg-alt-ink, #fde68a)', 'end');
+        drawDimLabel(g, x0 + pb / 2, yBottom + 20, fmtDim(figure.base ?? figure.width, unit), 'var(--qw-svg-ink-soft, #bae6fd)');
       } else if (variant === 'obtuse') {
         const ext = 58;
         const xBaseStart = (vw - (pb + ext)) / 2 + ext;
@@ -572,7 +572,7 @@ export function renderQuizFigure(figure: QuizFigure): HTMLElement {
             y1: yBottom,
             x2: xBaseStart,
             y2: yBottom,
-            stroke: 'rgba(186, 230, 253, 0.65)',
+            stroke: 'var(--qw-svg-axis, rgba(186, 230, 253, 0.65))',
             'stroke-width': 1.6,
             'stroke-dasharray': '5 4',
           }),
@@ -581,8 +581,8 @@ export function renderQuizFigure(figure: QuizFigure): HTMLElement {
         g.appendChild(
           svgEl('polygon', {
             points: pts,
-            fill: 'rgba(56, 189, 248, 0.16)',
-            stroke: '#38bdf8',
+            fill: 'var(--qw-svg-fill, rgba(56, 189, 248, 0.16))',
+            stroke: 'var(--qw-svg-line, #38bdf8)',
             'stroke-width': 2.3,
             'stroke-linejoin': 'round',
           }),
@@ -590,7 +590,7 @@ export function renderQuizFigure(figure: QuizFigure): HTMLElement {
         if (showAlt) {
           drawAltitudeLine(g, xApex, yTop, yBottom, 1, hText, -8, 'end');
         }
-        drawDimLabel(g, (xBaseStart + xBaseEnd) / 2, yBottom + 20, fmtDim(figure.base ?? figure.width, unit), '#bae6fd');
+        drawDimLabel(g, (xBaseStart + xBaseEnd) / 2, yBottom + 20, fmtDim(figure.base ?? figure.width, unit), 'var(--qw-svg-ink-soft, #bae6fd)');
       } else {
         const x0 = (vw - pb) / 2;
         const xApex = x0 + pb * 0.36;
@@ -598,8 +598,8 @@ export function renderQuizFigure(figure: QuizFigure): HTMLElement {
         g.appendChild(
           svgEl('polygon', {
             points: pts,
-            fill: 'rgba(56, 189, 248, 0.16)',
-            stroke: '#38bdf8',
+            fill: 'var(--qw-svg-fill, rgba(56, 189, 248, 0.16))',
+            stroke: 'var(--qw-svg-line, #38bdf8)',
             'stroke-width': 2.3,
             'stroke-linejoin': 'round',
           }),
@@ -607,7 +607,7 @@ export function renderQuizFigure(figure: QuizFigure): HTMLElement {
         if (showAlt) {
           drawAltitudeLine(g, xApex, yTop, yBottom, 1, hText, 8, 'start');
         }
-        drawDimLabel(g, x0 + pb / 2, yBottom + 20, fmtDim(figure.base ?? figure.width, unit), '#bae6fd');
+        drawDimLabel(g, x0 + pb / 2, yBottom + 20, fmtDim(figure.base ?? figure.width, unit), 'var(--qw-svg-ink-soft, #bae6fd)');
       }
       drawFigureCaption(svg, vw, figure.label);
       break;
@@ -633,8 +633,8 @@ export function renderQuizFigure(figure: QuizFigure): HTMLElement {
       g.appendChild(
         svgEl('polygon', {
           points: `${bL},${yBot} ${bR},${yBot} ${tR},${yTop} ${tL},${yTop}`,
-          fill: 'rgba(56, 189, 248, 0.16)',
-          stroke: '#38bdf8',
+          fill: 'var(--qw-svg-fill, rgba(56, 189, 248, 0.16))',
+          stroke: 'var(--qw-svg-line, #38bdf8)',
           'stroke-width': 2.3,
           'stroke-linejoin': 'round',
         }),
@@ -644,8 +644,8 @@ export function renderQuizFigure(figure: QuizFigure): HTMLElement {
         const hText = rawH !== undefined && rawH > 0 ? fmtDim(rawH, unit) : missingHText;
         drawAltitudeLine(g, altX, yTop, yBot, 1, hText, 8, 'start');
       }
-      drawDimLabel(g, cx, yTop - 10, fmtDim(figure.top, unit), '#bae6fd');
-      drawDimLabel(g, cx, yBot + 20, fmtDim(figure.bottom ?? figure.base, unit), '#bae6fd');
+      drawDimLabel(g, cx, yTop - 10, fmtDim(figure.top, unit), 'var(--qw-svg-ink-soft, #bae6fd)');
+      drawDimLabel(g, cx, yBot + 20, fmtDim(figure.bottom ?? figure.base, unit), 'var(--qw-svg-ink-soft, #bae6fd)');
       drawFigureCaption(svg, vw, figure.label);
       break;
     }
@@ -678,7 +678,7 @@ export function renderQuizFigure(figure: QuizFigure): HTMLElement {
             y: yLeftTop,
             width: pw1,
             height: ph1,
-            fill: 'rgba(56, 189, 248, 0.16)',
+            fill: 'var(--qw-svg-fill, rgba(56, 189, 248, 0.16))',
           }),
         );
         g.appendChild(
@@ -687,7 +687,7 @@ export function renderQuizFigure(figure: QuizFigure): HTMLElement {
             y: yRightTop,
             width: pw2,
             height: ph2,
-            fill: 'rgba(251, 191, 36, 0.12)',
+            fill: 'var(--qw-svg-alt-fill, rgba(251, 191, 36, 0.12))',
           }),
         );
         // Outer L outline
@@ -704,7 +704,7 @@ export function renderQuizFigure(figure: QuizFigure): HTMLElement {
           svgEl('path', {
             d,
             fill: 'none',
-            stroke: '#38bdf8',
+            stroke: 'var(--qw-svg-line, #38bdf8)',
             'stroke-width': 2.3,
             'stroke-linejoin': 'round',
           }),
@@ -716,15 +716,15 @@ export function renderQuizFigure(figure: QuizFigure): HTMLElement {
             y1: yRightTop,
             x2: xSplit,
             y2: yBot,
-            stroke: '#fbbf24',
+            stroke: 'var(--qw-svg-alt, #fbbf24)',
             'stroke-width': 1.7,
             'stroke-dasharray': '5 4',
           }),
         );
-        drawDimLabel(g, x0 + pw1 / 2, yLeftTop - 10, fmtDim(figure.w1 ?? w1, unit), '#bae6fd');
-        drawDimLabel(g, x0 - 8, yLeftTop + ph1 / 2, fmtDim(figure.h1 ?? h1, unit), '#bae6fd', 'end');
-        drawDimLabel(g, xSplit + pw2 / 2, yBot + 20, fmtDim(figure.w2 ?? w2, unit), '#fde68a');
-        drawDimLabel(g, xSplit + pw2 + 8, yRightTop + ph2 / 2, fmtDim(figure.h2 ?? h2, unit), '#fde68a', 'start');
+        drawDimLabel(g, x0 + pw1 / 2, yLeftTop - 10, fmtDim(figure.w1 ?? w1, unit), 'var(--qw-svg-ink-soft, #bae6fd)');
+        drawDimLabel(g, x0 - 8, yLeftTop + ph1 / 2, fmtDim(figure.h1 ?? h1, unit), 'var(--qw-svg-ink-soft, #bae6fd)', 'end');
+        drawDimLabel(g, xSplit + pw2 / 2, yBot + 20, fmtDim(figure.w2 ?? w2, unit), 'var(--qw-svg-alt-ink, #fde68a)');
+        drawDimLabel(g, xSplit + pw2 + 8, yRightTop + ph2 / 2, fmtDim(figure.h2 ?? h2, unit), 'var(--qw-svg-alt-ink, #fde68a)', 'start');
       } else {
         const yLeftTop = yBot - ph1;
         const yRightTop = yBot - ph2;
@@ -735,7 +735,7 @@ export function renderQuizFigure(figure: QuizFigure): HTMLElement {
             y: yLeftTop,
             width: pw1,
             height: ph1,
-            fill: 'rgba(251, 191, 36, 0.12)',
+            fill: 'var(--qw-svg-alt-fill, rgba(251, 191, 36, 0.12))',
           }),
         );
         g.appendChild(
@@ -744,7 +744,7 @@ export function renderQuizFigure(figure: QuizFigure): HTMLElement {
             y: yRightTop,
             width: pw2,
             height: ph2,
-            fill: 'rgba(56, 189, 248, 0.16)',
+            fill: 'var(--qw-svg-fill, rgba(56, 189, 248, 0.16))',
           }),
         );
         const d = [
@@ -760,7 +760,7 @@ export function renderQuizFigure(figure: QuizFigure): HTMLElement {
           svgEl('path', {
             d,
             fill: 'none',
-            stroke: '#38bdf8',
+            stroke: 'var(--qw-svg-line, #38bdf8)',
             'stroke-width': 2.3,
             'stroke-linejoin': 'round',
           }),
@@ -771,15 +771,15 @@ export function renderQuizFigure(figure: QuizFigure): HTMLElement {
             y1: yLeftTop,
             x2: xSplit,
             y2: yBot,
-            stroke: '#fbbf24',
+            stroke: 'var(--qw-svg-alt, #fbbf24)',
             'stroke-width': 1.7,
             'stroke-dasharray': '5 4',
           }),
         );
-        drawDimLabel(g, x0 + pw1 / 2, yBot + 20, fmtDim(figure.w1 ?? w1, unit), '#fde68a');
-        drawDimLabel(g, x0 - 8, yLeftTop + ph1 / 2, fmtDim(figure.h1 ?? h1, unit), '#fde68a', 'end');
-        drawDimLabel(g, xSplit + pw2 / 2, yRightTop - 10, fmtDim(figure.w2 ?? w2, unit), '#bae6fd');
-        drawDimLabel(g, xSplit + pw2 + 8, yRightTop + ph2 / 2, fmtDim(figure.h2 ?? h2, unit), '#bae6fd', 'start');
+        drawDimLabel(g, x0 + pw1 / 2, yBot + 20, fmtDim(figure.w1 ?? w1, unit), 'var(--qw-svg-alt-ink, #fde68a)');
+        drawDimLabel(g, x0 - 8, yLeftTop + ph1 / 2, fmtDim(figure.h1 ?? h1, unit), 'var(--qw-svg-alt-ink, #fde68a)', 'end');
+        drawDimLabel(g, xSplit + pw2 / 2, yRightTop - 10, fmtDim(figure.w2 ?? w2, unit), 'var(--qw-svg-ink-soft, #bae6fd)');
+        drawDimLabel(g, xSplit + pw2 + 8, yRightTop + ph2 / 2, fmtDim(figure.h2 ?? h2, unit), 'var(--qw-svg-ink-soft, #bae6fd)', 'start');
       }
       drawFigureCaption(svg, vw, figure.label);
       break;
@@ -812,7 +812,7 @@ export function renderQuizFigure(figure: QuizFigure): HTMLElement {
           y1: 0,
           x2: 0,
           y2: 8,
-          stroke: 'rgba(56, 189, 248, 0.52)',
+          stroke: 'var(--qw-svg-line-soft, rgba(56, 189, 248, 0.52))',
           'stroke-width': 2,
         }),
       );
@@ -825,7 +825,7 @@ export function renderQuizFigure(figure: QuizFigure): HTMLElement {
           y: y0,
           width: pw,
           height: ph,
-          fill: 'rgba(56, 189, 248, 0.22)',
+          fill: 'var(--qw-svg-fill-strong, rgba(56, 189, 248, 0.22))',
         }),
       );
       g.appendChild(
@@ -835,7 +835,7 @@ export function renderQuizFigure(figure: QuizFigure): HTMLElement {
           width: pw,
           height: ph,
           fill: `url(#${hatchId})`,
-          stroke: '#38bdf8',
+          stroke: 'var(--qw-svg-line, #38bdf8)',
           'stroke-width': 2.3,
         }),
       );
@@ -850,16 +850,16 @@ export function renderQuizFigure(figure: QuizFigure): HTMLElement {
       g.appendChild(
         svgEl('polygon', {
           points: `${triStart},${y0 + ph} ${triEnd},${y0 + ph} ${triApexX},${triApexY}`,
-          fill: '#0b1524',
-          stroke: '#fbbf24',
+          fill: 'var(--qw-svg-bg, #0b1524)',
+          stroke: 'var(--qw-svg-alt, #fbbf24)',
           'stroke-width': 2,
           'stroke-linejoin': 'round',
         }),
       );
       drawAltitudeLine(g, triApexX, triApexY, y0 + ph, 1, fmtDim(figure.cutHeight, unit, '?'), 6, 'start');
-      drawDimLabel(g, x0 + pw / 2, y0 - 10, fmtDim(figure.width, unit), '#bae6fd');
-      drawDimLabel(g, x0 - 8, y0 + ph / 2, fmtDim(figure.height, unit), '#bae6fd', 'end');
-      drawDimLabel(g, triApexX, y0 + ph + 19, `底 ${fmtDim(figure.cutBase, unit)}`, '#fde68a');
+      drawDimLabel(g, x0 + pw / 2, y0 - 10, fmtDim(figure.width, unit), 'var(--qw-svg-ink-soft, #bae6fd)');
+      drawDimLabel(g, x0 - 8, y0 + ph / 2, fmtDim(figure.height, unit), 'var(--qw-svg-ink-soft, #bae6fd)', 'end');
+      drawDimLabel(g, triApexX, y0 + ph + 19, `底 ${fmtDim(figure.cutBase, unit)}`, 'var(--qw-svg-alt-ink, #fde68a)');
       drawFigureCaption(svg, vw, figure.label);
       break;
     }
@@ -881,7 +881,7 @@ export function renderQuizFigure(figure: QuizFigure): HTMLElement {
             y1: gy0,
             x2: gx0 + c * cell,
             y2: gy0 + rows * cell,
-            stroke: 'rgba(148, 163, 184, 0.28)',
+            stroke: 'var(--qw-svg-grid, rgba(148, 163, 184, 0.28))',
             'stroke-width': c === 0 || c === cols ? 1.4 : 0.9,
           }),
         );
@@ -893,7 +893,7 @@ export function renderQuizFigure(figure: QuizFigure): HTMLElement {
             y1: gy0 + r * cell,
             x2: gx0 + cols * cell,
             y2: gy0 + r * cell,
-            stroke: 'rgba(148, 163, 184, 0.28)',
+            stroke: 'var(--qw-svg-grid, rgba(148, 163, 184, 0.28))',
             'stroke-width': r === 0 || r === rows ? 1.4 : 0.9,
           }),
         );
@@ -905,8 +905,8 @@ export function renderQuizFigure(figure: QuizFigure): HTMLElement {
           g.appendChild(
             svgEl('polygon', {
               points: mapped,
-              fill: resolveShadeFill(figure.shade, 'rgba(56, 189, 248, 0.34)'),
-              stroke: '#38bdf8',
+              fill: resolveShadeFill(figure.shade, 'var(--qw-svg-fill-strong, rgba(56, 189, 248, 0.34))'),
+              stroke: 'var(--qw-svg-line, #38bdf8)',
               'stroke-width': 2.2,
               'stroke-linejoin': 'round',
             }),
@@ -916,7 +916,7 @@ export function renderQuizFigure(figure: QuizFigure): HTMLElement {
             svgEl('polyline', {
               points: mapped,
               fill: 'none',
-              stroke: '#38bdf8',
+              stroke: 'var(--qw-svg-line, #38bdf8)',
               'stroke-width': 2.2,
             }),
           );
@@ -927,8 +927,8 @@ export function renderQuizFigure(figure: QuizFigure): HTMLElement {
               cx: gx0 + px * cell,
               cy: gy0 + py * cell,
               r: 3.6,
-              fill: '#38bdf8',
-              stroke: '#f8fafc',
+              fill: 'var(--qw-svg-line, #38bdf8)',
+              stroke: 'var(--qw-svg-dot-stroke, #f8fafc)',
               'stroke-width': 1.2,
             }),
           );
@@ -940,7 +940,7 @@ export function renderQuizFigure(figure: QuizFigure): HTMLElement {
         svgEl('path', {
           d: `M ${gx0} ${sy - 3} L ${gx0} ${sy + 2} L ${gx0 + cell} ${sy + 2} L ${gx0 + cell} ${sy - 3}`,
           fill: 'none',
-          stroke: '#fbbf24',
+          stroke: 'var(--qw-svg-alt, #fbbf24)',
           'stroke-width': 1.4,
         }),
       );
@@ -950,7 +950,7 @@ export function renderQuizFigure(figure: QuizFigure): HTMLElement {
           {
             x: gx0 + cell + 6,
             y: sy + 5,
-            fill: '#fde68a',
+            fill: 'var(--qw-svg-alt-ink, #fde68a)',
             'font-size': 11,
             'font-weight': 700,
           },
@@ -979,9 +979,9 @@ export function renderQuizFigure(figure: QuizFigure): HTMLElement {
             width: segW,
             height: bh,
             fill: filled
-              ? resolveShadeFill(figure.shade, 'rgba(56, 189, 248, 0.72)')
-              : 'rgba(15, 23, 42, 0.9)',
-            stroke: '#e0f2fe',
+              ? resolveShadeFill(figure.shade, 'var(--qw-svg-frac-fill, rgba(56, 189, 248, 0.72))')
+              : 'var(--qw-svg-cell-empty, rgba(15, 23, 42, 0.9))',
+            stroke: 'var(--qw-svg-cell-border, #e0f2fe)',
             'stroke-width': 1.4,
           }),
         );
@@ -993,12 +993,12 @@ export function renderQuizFigure(figure: QuizFigure): HTMLElement {
           width: bw,
           height: bh,
           fill: 'none',
-          stroke: '#38bdf8',
+          stroke: 'var(--qw-svg-line, #38bdf8)',
           'stroke-width': 2.2,
         }),
       );
       if (figure.showFractionLbl === true) {
-        drawDimLabel(g, vw / 2, y0 + bh + 20, `${num} / ${den}`, '#fde68a', 'middle', 14);
+        drawDimLabel(g, vw / 2, y0 + bh + 20, `${num} / ${den}`, 'var(--qw-svg-alt-ink, #fde68a)', 'middle', 14);
       }
       drawFigureCaption(svg, vw, figure.label);
       break;
@@ -1016,8 +1016,8 @@ export function renderQuizFigure(figure: QuizFigure): HTMLElement {
           cx,
           cy,
           r,
-          fill: 'rgba(15, 23, 42, 0.9)',
-          stroke: '#38bdf8',
+          fill: 'var(--qw-svg-cell-empty, rgba(15, 23, 42, 0.9))',
+          stroke: 'var(--qw-svg-line, #38bdf8)',
           'stroke-width': 2.2,
         }),
       );
@@ -1027,7 +1027,7 @@ export function renderQuizFigure(figure: QuizFigure): HTMLElement {
             cx,
             cy,
             r: r - 1,
-            fill: resolveShadeFill(figure.shade, 'rgba(56, 189, 248, 0.72)'),
+            fill: resolveShadeFill(figure.shade, 'var(--qw-svg-frac-fill, rgba(56, 189, 248, 0.72))'),
           }),
         );
       } else if (num > 0) {
@@ -1043,7 +1043,7 @@ export function renderQuizFigure(figure: QuizFigure): HTMLElement {
           g.appendChild(
             svgEl('path', {
               d,
-              fill: resolveShadeFill(figure.shade, 'rgba(56, 189, 248, 0.72)'),
+              fill: resolveShadeFill(figure.shade, 'var(--qw-svg-frac-fill, rgba(56, 189, 248, 0.72))'),
               stroke: 'none',
             }),
           );
@@ -1059,7 +1059,7 @@ export function renderQuizFigure(figure: QuizFigure): HTMLElement {
               y1: cy,
               x2: cx + r * Math.cos(a),
               y2: cy + r * Math.sin(a),
-              stroke: '#e0f2fe',
+              stroke: 'var(--qw-svg-cell-border, #e0f2fe)',
               'stroke-width': 1.4,
             }),
           );
@@ -1071,12 +1071,12 @@ export function renderQuizFigure(figure: QuizFigure): HTMLElement {
           cy,
           r,
           fill: 'none',
-          stroke: '#38bdf8',
+          stroke: 'var(--qw-svg-line, #38bdf8)',
           'stroke-width': 2.2,
         }),
       );
       if (figure.showFractionLbl === true) {
-        drawDimLabel(g, cx, cy + r + 20, `${num} / ${den}`, '#fde68a', 'middle', 14);
+        drawDimLabel(g, cx, cy + r + 20, `${num} / ${den}`, 'var(--qw-svg-alt-ink, #fde68a)', 'middle', 14);
       }
       drawFigureCaption(svg, vw, figure.label);
       break;
@@ -1127,7 +1127,7 @@ export function renderQuizFigure(figure: QuizFigure): HTMLElement {
             y1: p1[1],
             x2: p2[0],
             y2: p2[1],
-            stroke: 'rgba(148, 163, 184, 0.5)',
+            stroke: 'var(--qw-svg-src-stroke, rgba(148, 163, 184, 0.5))',
             'stroke-width': 1.3,
             'stroke-dasharray': '4 4',
           }),
@@ -1138,8 +1138,8 @@ export function renderQuizFigure(figure: QuizFigure): HTMLElement {
       g.appendChild(
         svgEl('polygon', {
           points: pStr([flb, frb, frt, flt]),
-          fill: 'rgba(56, 189, 248, 0.16)',
-          stroke: '#38bdf8',
+          fill: 'var(--qw-svg-fill, rgba(56, 189, 248, 0.16))',
+          stroke: 'var(--qw-svg-line, #38bdf8)',
           'stroke-width': 2.2,
           'stroke-linejoin': 'round',
         }),
@@ -1148,8 +1148,8 @@ export function renderQuizFigure(figure: QuizFigure): HTMLElement {
       g.appendChild(
         svgEl('polygon', {
           points: pStr([frb, brb, brt, frt]),
-          fill: 'rgba(14, 165, 233, 0.28)',
-          stroke: '#38bdf8',
+          fill: 'var(--qw-svg-fill-strong, rgba(14, 165, 233, 0.28))',
+          stroke: 'var(--qw-svg-line, #38bdf8)',
           'stroke-width': 2.2,
           'stroke-linejoin': 'round',
         }),
@@ -1158,8 +1158,8 @@ export function renderQuizFigure(figure: QuizFigure): HTMLElement {
       g.appendChild(
         svgEl('polygon', {
           points: pStr([flt, frt, brt, blt]),
-          fill: openTop ? 'rgba(251, 191, 36, 0.08)' : 'rgba(125, 211, 252, 0.26)',
-          stroke: openTop ? '#fbbf24' : '#7dd3fc',
+          fill: openTop ? 'var(--qw-svg-alt-fill, rgba(251, 191, 36, 0.08))' : 'var(--qw-svg-fill-strong, rgba(125, 211, 252, 0.26))',
+          stroke: openTop ? 'var(--qw-svg-alt, #fbbf24)' : 'var(--qw-svg-line-soft, #7dd3fc)',
           'stroke-width': openTop ? 1.8 : 2.1,
           'stroke-dasharray': openTop ? '5 4' : 'none',
           'stroke-linejoin': 'round',
@@ -1174,7 +1174,7 @@ export function renderQuizFigure(figure: QuizFigure): HTMLElement {
             {
               x: tcx,
               y: tcy + 4,
-              fill: '#fde68a',
+              fill: 'var(--qw-svg-alt-ink, #fde68a)',
               'font-size': 11.5,
               'font-weight': 800,
               'text-anchor': 'middle',
@@ -1185,13 +1185,13 @@ export function renderQuizFigure(figure: QuizFigure): HTMLElement {
       }
 
       // Dimension labels: 长 / 宽 / 高
-      drawDimLabel(g, (flb[0] + frb[0]) / 2, yBottom + 19, `长 ${fmtDim(figure.length, unit)}`, '#bae6fd', 'middle', 12);
+      drawDimLabel(g, (flb[0] + frb[0]) / 2, yBottom + 19, `长 ${fmtDim(figure.length, unit)}`, 'var(--qw-svg-ink-soft, #bae6fd)', 'middle', 12);
       drawDimLabel(
         g,
         (frb[0] + brb[0]) / 2 + 8,
         (frb[1] + brb[1]) / 2 + 12,
         `宽 ${fmtDim(figure.width, unit)}`,
-        '#7dd3fc',
+        'var(--qw-svg-line-soft, #7dd3fc)',
         'start',
         11.5,
       );
@@ -1200,7 +1200,7 @@ export function renderQuizFigure(figure: QuizFigure): HTMLElement {
         brt[0] + 10,
         (brt[1] + brb[1]) / 2,
         `高 ${fmtDim(figure.height, unit)}`,
-        '#fde68a',
+        'var(--qw-svg-alt-ink, #fde68a)',
         'start',
         12,
       );
@@ -1222,8 +1222,8 @@ export function renderQuizFigure(figure: QuizFigure): HTMLElement {
           cx,
           cy,
           r: radius,
-          fill: 'rgba(15, 23, 42, 0.55)',
-          stroke: 'rgba(148, 163, 184, 0.3)',
+          fill: 'var(--qw-svg-label-bg, rgba(15, 23, 42, 0.55))',
+          stroke: 'var(--qw-svg-grid, rgba(148, 163, 184, 0.3))',
           'stroke-width': 1.2,
           'stroke-dasharray': '3 4',
         }),
@@ -1231,23 +1231,23 @@ export function renderQuizFigure(figure: QuizFigure): HTMLElement {
 
       // Cardinal axes (E-W & N-S)
       g.appendChild(
-        svgEl('line', { x1: cx - radius - 14, y1: cy, x2: cx + radius + 14, y2: cy, stroke: 'rgba(148, 163, 184, 0.65)', 'stroke-width': 1.4 }),
+        svgEl('line', { x1: cx - radius - 14, y1: cy, x2: cx + radius + 14, y2: cy, stroke: 'var(--qw-svg-axis, rgba(148, 163, 184, 0.65))', 'stroke-width': 1.4 }),
       );
       g.appendChild(
-        svgEl('line', { x1: cx, y1: cy - radius - 14, x2: cx, y2: cy + radius + 14, stroke: 'rgba(148, 163, 184, 0.65)', 'stroke-width': 1.4 }),
+        svgEl('line', { x1: cx, y1: cy - radius - 14, x2: cx, y2: cy + radius + 14, stroke: 'var(--qw-svg-axis, rgba(148, 163, 184, 0.65))', 'stroke-width': 1.4 }),
       );
       // North arrow tip
       g.appendChild(
         svgEl('polygon', {
           points: `${cx},${cy - radius - 19} ${cx - 4.5},${cy - radius - 10} ${cx + 4.5},${cy - radius - 10}`,
-          fill: '#38bdf8',
+          fill: 'var(--qw-svg-line, #38bdf8)',
         }),
       );
       const cardLbls: [number, number, string, string][] = [
-        [cx, cy - radius - 22, '北 (N)', '#7dd3fc'],
-        [cx, cy + radius + 25, '南 (S)', '#cbd5e1'],
-        [cx + radius + 28, cy + 4, '东 (E)', '#cbd5e1'],
-        [cx - radius - 28, cy + 4, '西 (W)', '#cbd5e1'],
+        [cx, cy - radius - 22, '北 (N)', 'var(--qw-svg-line-soft, #7dd3fc)'],
+        [cx, cy + radius + 25, '南 (S)', 'var(--qw-svg-ink-muted, #cbd5e1)'],
+        [cx + radius + 28, cy + 4, '东 (E)', 'var(--qw-svg-ink-muted, #cbd5e1)'],
+        [cx - radius - 28, cy + 4, '西 (W)', 'var(--qw-svg-ink-muted, #cbd5e1)'],
       ];
       for (const [lx, ly, txt, col] of cardLbls) {
         g.appendChild(
@@ -1275,7 +1275,7 @@ export function renderQuizFigure(figure: QuizFigure): HTMLElement {
         svgEl('path', {
           d: `M ${ax0.toFixed(1)} ${ay0.toFixed(1)} A ${arcR} ${arcR} 0 0 ${sweep} ${ax1.toFixed(1)} ${ay1.toFixed(1)}`,
           fill: 'none',
-          stroke: '#fbbf24',
+          stroke: 'var(--qw-svg-alt, #fbbf24)',
           'stroke-width': 2,
         }),
       );
@@ -1284,7 +1284,7 @@ export function renderQuizFigure(figure: QuizFigure): HTMLElement {
       const angLblX = cx + (isEast ? 1 : -1) * Math.sin(midRad) * lblR;
       const angLblY = cy + (isNorth ? -1 : 1) * Math.cos(midRad) * lblR + 4;
       g.appendChild(
-        svgEl('text', { x: angLblX, y: angLblY, fill: '#fde68a', 'font-size': 11, 'font-weight': 800, 'text-anchor': 'middle' }, `${fmtNum(angleDeg)}°`),
+        svgEl('text', { x: angLblX, y: angLblY, fill: 'var(--qw-svg-alt-ink, #fde68a)', 'font-size': 11, 'font-weight': 800, 'text-anchor': 'middle' }, `${fmtNum(angleDeg)}°`),
       );
 
       // Dashed direction ray
@@ -1294,24 +1294,24 @@ export function renderQuizFigure(figure: QuizFigure): HTMLElement {
           y1: cy,
           x2: tx,
           y2: ty,
-          stroke: '#38bdf8',
+          stroke: 'var(--qw-svg-line, #38bdf8)',
           'stroke-width': 2.2,
           'stroke-dasharray': '5 3',
         }),
       );
 
       // Center origin node + fromLabel
-      g.appendChild(svgEl('circle', { cx, cy, r: 4.5, fill: '#f8fafc', stroke: '#38bdf8', 'stroke-width': 1.8 }));
+      g.appendChild(svgEl('circle', { cx, cy, r: 4.5, fill: 'var(--qw-svg-dot-stroke, #f8fafc)', stroke: 'var(--qw-svg-line, #38bdf8)', 'stroke-width': 1.8 }));
       if (figure.fromLabel) {
-        drawDimLabel(g, cx + (isEast ? -10 : 10), cy + (isNorth ? 18 : -10), figure.fromLabel, '#e2e8f0', isEast ? 'end' : 'start', 11.5);
+        drawDimLabel(g, cx + (isEast ? -10 : 10), cy + (isNorth ? 18 : -10), figure.fromLabel, 'var(--qw-svg-ink, #e2e8f0)', isEast ? 'end' : 'start', 11.5);
       }
 
       // Destination pin + toLabel
-      g.appendChild(svgEl('circle', { cx: tx, cy: ty, r: 5.5, fill: '#fbbf24', stroke: '#0f172a', 'stroke-width': 1.5 }));
+      g.appendChild(svgEl('circle', { cx: tx, cy: ty, r: 5.5, fill: 'var(--qw-svg-alt, #fbbf24)', stroke: 'var(--qw-svg-bg, #0f172a)', 'stroke-width': 1.5 }));
       if (figure.toLabel) {
         const toOffX = isEast ? 10 : -10;
         const toOffY = isNorth ? -8 : 14;
-        drawDimLabel(g, tx + toOffX, ty + toOffY, figure.toLabel, '#fde68a', isEast ? 'start' : 'end', 11.5);
+        drawDimLabel(g, tx + toOffX, ty + toOffY, figure.toLabel, 'var(--qw-svg-alt-ink, #fde68a)', isEast ? 'start' : 'end', 11.5);
       }
 
       // Distance badge (top-left pill so it never overlaps ray)
@@ -1324,15 +1324,15 @@ export function renderQuizFigure(figure: QuizFigure): HTMLElement {
             width: distW,
             height: 22,
             rx: 4,
-            fill: 'rgba(15, 23, 42, 0.92)',
-            stroke: 'rgba(56, 189, 248, 0.55)',
+            fill: 'var(--qw-svg-label-bg, rgba(15, 23, 42, 0.92))',
+            stroke: 'var(--qw-svg-line-soft, rgba(56, 189, 248, 0.55))',
             'stroke-width': 1,
           }),
         );
         g.appendChild(
           svgEl(
             'text',
-            { x: 10 + distW / 2, y: 25, fill: '#bae6fd', 'font-size': 11, 'font-weight': 700, 'text-anchor': 'middle' },
+            { x: 10 + distW / 2, y: 25, fill: 'var(--qw-svg-ink-soft, #bae6fd)', 'font-size': 11, 'font-weight': 700, 'text-anchor': 'middle' },
             figure.distanceLabel,
           ),
         );
@@ -1377,13 +1377,13 @@ export function renderQuizFigure(figure: QuizFigure): HTMLElement {
       const nameA = figure.seriesAName || 'A组';
       const nameB = figure.seriesBName || 'B组';
       const legendItems: [number, string, string][] = [
-        [padL, '#38bdf8', nameA],
-        [padL + Math.max(70, Math.min(180, nameA.length * 13 + 32)), '#fbbf24', nameB],
+        [padL, 'var(--qw-svg-line, #38bdf8)', nameA],
+        [padL + Math.max(70, Math.min(180, nameA.length * 13 + 32)), 'var(--qw-svg-alt, #fbbf24)', nameB],
       ];
       for (const [lx, color, name] of legendItems) {
         g.appendChild(svgEl('rect', { x: lx, y: legendY, width: 11, height: 11, rx: 2, fill: color }));
         g.appendChild(
-          svgEl('text', { x: lx + 16, y: legendY + 9, fill: '#e2e8f0', 'font-size': 11, 'font-weight': 700 }, name),
+          svgEl('text', { x: lx + 16, y: legendY + 9, fill: 'var(--qw-svg-ink, #e2e8f0)', 'font-size': 11, 'font-weight': 700 }, name),
         );
       }
 
@@ -1397,7 +1397,7 @@ export function renderQuizFigure(figure: QuizFigure): HTMLElement {
             y1: gy,
             x2: padL + plotW,
             y2: gy,
-            stroke: t === 0 ? 'rgba(226, 232, 240, 0.7)' : 'rgba(148, 163, 184, 0.28)',
+            stroke: t === 0 ? 'var(--qw-svg-axis, rgba(226, 232, 240, 0.7))' : 'var(--qw-svg-grid, rgba(148, 163, 184, 0.28))',
             'stroke-width': t === 0 ? 1.5 : 1,
             'stroke-dasharray': t === 0 ? 'none' : '4 4',
           }),
@@ -1405,7 +1405,7 @@ export function renderQuizFigure(figure: QuizFigure): HTMLElement {
         g.appendChild(
           svgEl(
             'text',
-            { x: padL - 6, y: gy + 4, fill: '#cbd5e1', 'font-size': 10.5, 'text-anchor': 'end', 'font-weight': 600 },
+            { x: padL - 6, y: gy + 4, fill: 'var(--qw-svg-ink-muted, #cbd5e1)', 'font-size': 10.5, 'text-anchor': 'end', 'font-weight': 600 },
             fmtNum(val),
           ),
         );
@@ -1413,7 +1413,7 @@ export function renderQuizFigure(figure: QuizFigure): HTMLElement {
 
       // Y-axis line
       g.appendChild(
-        svgEl('line', { x1: padL, y1: padT, x2: padL, y2: baseY, stroke: 'rgba(226, 232, 240, 0.7)', 'stroke-width': 1.5 }),
+        svgEl('line', { x1: padL, y1: padT, x2: padL, y2: baseY, stroke: 'var(--qw-svg-axis, rgba(226, 232, 240, 0.7))', 'stroke-width': 1.5 }),
       );
 
       // Paired bars
@@ -1436,15 +1436,15 @@ export function renderQuizFigure(figure: QuizFigure): HTMLElement {
             width: barW,
             height: hA,
             rx: 2,
-            fill: 'rgba(56, 189, 248, 0.85)',
-            stroke: '#7dd3fc',
+            fill: 'var(--qw-svg-bar-a, rgba(56, 189, 248, 0.85))',
+            stroke: 'var(--qw-svg-line-soft, #7dd3fc)',
             'stroke-width': 1,
           }),
         );
         g.appendChild(
           svgEl(
             'text',
-            { x: xA + barW / 2, y: baseY - hA - 4, fill: '#bae6fd', 'font-size': 10, 'font-weight': 700, 'text-anchor': 'middle' },
+            { x: xA + barW / 2, y: baseY - hA - 4, fill: 'var(--qw-svg-ink-soft, #bae6fd)', 'font-size': 10, 'font-weight': 700, 'text-anchor': 'middle' },
             fmtNum(vA),
           ),
         );
@@ -1456,15 +1456,15 @@ export function renderQuizFigure(figure: QuizFigure): HTMLElement {
             width: barW,
             height: hB,
             rx: 2,
-            fill: 'rgba(251, 191, 36, 0.85)',
-            stroke: '#fde68a',
+            fill: 'var(--qw-svg-bar-b, rgba(251, 191, 36, 0.85))',
+            stroke: 'var(--qw-svg-alt-ink, #fde68a)',
             'stroke-width': 1,
           }),
         );
         g.appendChild(
           svgEl(
             'text',
-            { x: xB + barW / 2, y: baseY - hB - 4, fill: '#fde68a', 'font-size': 10, 'font-weight': 700, 'text-anchor': 'middle' },
+            { x: xB + barW / 2, y: baseY - hB - 4, fill: 'var(--qw-svg-alt-ink, #fde68a)', 'font-size': 10, 'font-weight': 700, 'text-anchor': 'middle' },
             fmtNum(vB),
           ),
         );
@@ -1472,7 +1472,7 @@ export function renderQuizFigure(figure: QuizFigure): HTMLElement {
         g.appendChild(
           svgEl(
             'text',
-            { x: cx, y: baseY + 17, fill: '#e2e8f0', 'font-size': 11, 'font-weight': 700, 'text-anchor': 'middle' },
+            { x: cx, y: baseY + 17, fill: 'var(--qw-svg-ink, #e2e8f0)', 'font-size': 11, 'font-weight': 700, 'text-anchor': 'middle' },
             cats[i] ?? '',
           ),
         );
@@ -1583,11 +1583,11 @@ export function renderGridPlotWidget(opts: GridPlotWidgetOptions): HTMLElement {
       markerHeight: 6,
       orient: 'auto',
     });
-    marker.appendChild(svgEl('path', { d: 'M 0 1 L 10 5 L 0 9 z', fill: '#fbbf24' }));
+    marker.appendChild(svgEl('path', { d: 'M 0 1 L 10 5 L 0 9 z', fill: 'var(--qw-svg-alt, #fbbf24)' }));
     defs.appendChild(marker);
     svg.appendChild(defs);
 
-    svg.appendChild(svgEl('rect', { x: 0, y: 0, width: vw, height: vh, fill: '#08111f' }));
+    svg.appendChild(svgEl('rect', { x: 0, y: 0, width: vw, height: vh, fill: 'var(--qw-svg-bg-deep, #08111f)' }));
 
     // Grid lines & labels
     for (let x = 0; x <= cols; x++) {
@@ -1598,7 +1598,7 @@ export function renderGridPlotWidget(opts: GridPlotWidgetOptions): HTMLElement {
           y1: padT,
           x2: px,
           y2: toY(rows),
-          stroke: x === 0 ? 'rgba(186,230,253,0.72)' : 'rgba(148,163,184,0.25)',
+          stroke: x === 0 ? 'var(--qw-svg-axis, rgba(186,230,253,0.72))' : 'var(--qw-svg-grid, rgba(148,163,184,0.25))',
           'stroke-width': x === 0 ? 1.6 : 1,
         }),
       );
@@ -1608,7 +1608,7 @@ export function renderGridPlotWidget(opts: GridPlotWidgetOptions): HTMLElement {
           {
             x: px,
             y: padT - 9,
-            fill: '#94a3b8',
+            fill: 'var(--qw-svg-src-stroke, #94a3b8)',
             'font-size': 11,
             'text-anchor': 'middle',
             'font-family': 'Cascadia Mono, JetBrains Mono, Consolas, ui-monospace, monospace',
@@ -1625,7 +1625,7 @@ export function renderGridPlotWidget(opts: GridPlotWidgetOptions): HTMLElement {
           y1: py,
           x2: toX(cols),
           y2: py,
-          stroke: y === 0 ? 'rgba(186,230,253,0.72)' : 'rgba(148,163,184,0.25)',
+          stroke: y === 0 ? 'var(--qw-svg-axis, rgba(186,230,253,0.72))' : 'var(--qw-svg-grid, rgba(148,163,184,0.25))',
           'stroke-width': y === 0 ? 1.6 : 1,
         }),
       );
@@ -1635,7 +1635,7 @@ export function renderGridPlotWidget(opts: GridPlotWidgetOptions): HTMLElement {
           {
             x: padL - 10,
             y: py + 4,
-            fill: '#94a3b8',
+            fill: 'var(--qw-svg-src-stroke, #94a3b8)',
             'font-size': 11,
             'text-anchor': 'end',
             'font-family': 'Cascadia Mono, JetBrains Mono, Consolas, ui-monospace, monospace',
@@ -1646,13 +1646,13 @@ export function renderGridPlotWidget(opts: GridPlotWidgetOptions): HTMLElement {
     }
     // Explicit origin (0,0), x → and y ↓ indicators for 5th-grade clarity
     svg.appendChild(
-      svgEl('text', { x: padL - 22, y: padT - 9, fill: '#38bdf8', 'font-size': 9.5, 'font-weight': 700 }, '(0,0)'),
+      svgEl('text', { x: padL - 22, y: padT - 9, fill: 'var(--qw-svg-line, #38bdf8)', 'font-size': 9.5, 'font-weight': 700 }, '(0,0)'),
     );
     svg.appendChild(
-      svgEl('text', { x: toX(cols) + 6, y: padT + 4, fill: '#7dd3fc', 'font-size': 10.5, 'font-weight': 700 }, 'x →'),
+      svgEl('text', { x: toX(cols) + 6, y: padT + 4, fill: 'var(--qw-svg-line-soft, #7dd3fc)', 'font-size': 10.5, 'font-weight': 700 }, 'x →'),
     );
     svg.appendChild(
-      svgEl('text', { x: padL, y: toY(rows) + 14, fill: '#7dd3fc', 'font-size': 10.5, 'font-weight': 700, 'text-anchor': 'middle' }, 'y ↓'),
+      svgEl('text', { x: padL, y: toY(rows) + 14, fill: 'var(--qw-svg-line-soft, #7dd3fc)', 'font-size': 10.5, 'font-weight': 700, 'text-anchor': 'middle' }, 'y ↓'),
     );
 
     // Symmetry axes
@@ -1664,13 +1664,13 @@ export function renderGridPlotWidget(opts: GridPlotWidgetOptions): HTMLElement {
           y1: padT - 4,
           x2: ax,
           y2: toY(rows) + 4,
-          stroke: '#fb7185',
+          stroke: 'var(--qw-svg-sym, #fb7185)',
           'stroke-width': 2.1,
           'stroke-dasharray': '6 4',
         }),
       );
       svg.appendChild(
-        svgEl('text', { x: ax, y: toY(rows) + 15, fill: '#fda4af', 'font-size': 10.5, 'font-weight': 700, 'text-anchor': 'middle' }, '对称轴'),
+        svgEl('text', { x: ax, y: toY(rows) + 15, fill: 'var(--qw-svg-sym-ink, #fda4af)', 'font-size': 10.5, 'font-weight': 700, 'text-anchor': 'middle' }, '对称轴'),
       );
     }
     if (spec.axisY !== undefined) {
@@ -1681,13 +1681,13 @@ export function renderGridPlotWidget(opts: GridPlotWidgetOptions): HTMLElement {
           y1: ay,
           x2: toX(cols) + 4,
           y2: ay,
-          stroke: '#fb7185',
+          stroke: 'var(--qw-svg-sym, #fb7185)',
           'stroke-width': 2.1,
           'stroke-dasharray': '6 4',
         }),
       );
       svg.appendChild(
-        svgEl('text', { x: toX(cols) + 4, y: ay + 4, fill: '#fda4af', 'font-size': 10, 'font-weight': 700, 'text-anchor': 'start' }, '轴'),
+        svgEl('text', { x: toX(cols) + 4, y: ay + 4, fill: 'var(--qw-svg-sym-ink, #fda4af)', 'font-size': 10, 'font-weight': 700, 'text-anchor': 'start' }, '轴'),
       );
     }
 
@@ -1699,8 +1699,8 @@ export function renderGridPlotWidget(opts: GridPlotWidgetOptions): HTMLElement {
         svg.appendChild(
           svgEl('polygon', {
             points: gPts,
-            fill: 'rgba(148, 163, 184, 0.24)',
-            stroke: '#94a3b8',
+            fill: 'var(--qw-svg-src-fill, rgba(148, 163, 184, 0.24))',
+            stroke: 'var(--qw-svg-src-stroke, #94a3b8)',
             'stroke-width': 2,
             'stroke-linejoin': 'round',
           }),
@@ -1710,7 +1710,7 @@ export function renderGridPlotWidget(opts: GridPlotWidgetOptions): HTMLElement {
           svgEl('polyline', {
             points: gPts,
             fill: 'none',
-            stroke: '#94a3b8',
+            stroke: 'var(--qw-svg-src-stroke, #94a3b8)',
             'stroke-width': 2,
           }),
         );
@@ -1721,8 +1721,8 @@ export function renderGridPlotWidget(opts: GridPlotWidgetOptions): HTMLElement {
             cx: toX(gx),
             cy: toY(gy),
             r: 4.5,
-            fill: '#cbd5e1',
-            stroke: '#0f172a',
+            fill: 'var(--qw-svg-ink-muted, #cbd5e1)',
+            stroke: 'var(--qw-svg-bg, #0f172a)',
             'stroke-width': 1.4,
           }),
         );
@@ -1749,7 +1749,7 @@ export function renderGridPlotWidget(opts: GridPlotWidgetOptions): HTMLElement {
           y1,
           x2,
           y2,
-          stroke: '#fbbf24',
+          stroke: 'var(--qw-svg-alt, #fbbf24)',
           'stroke-width': 2,
           'stroke-dasharray': '5 3',
           'marker-end': `url(#${arrowId})`,
@@ -1765,7 +1765,7 @@ export function renderGridPlotWidget(opts: GridPlotWidgetOptions): HTMLElement {
             {
               x: (x1 + x2) / 2,
               y: (y1 + y2) / 2 - 7,
-              fill: '#fde68a',
+              fill: 'var(--qw-svg-alt-ink, #fde68a)',
               'font-size': 11,
               'font-weight': 700,
               'text-anchor': 'middle',
@@ -1783,8 +1783,8 @@ export function renderGridPlotWidget(opts: GridPlotWidgetOptions): HTMLElement {
         svg.appendChild(
           svgEl('polygon', {
             points: cPts,
-            fill: 'rgba(52, 211, 153, 0.14)',
-            stroke: '#34d399',
+            fill: 'var(--qw-svg-ok-fill, rgba(52, 211, 153, 0.14))',
+            stroke: 'var(--qw-svg-ok, #34d399)',
             'stroke-width': 2.6,
             'stroke-dasharray': '6 4',
             'stroke-linejoin': 'round',
@@ -1795,7 +1795,7 @@ export function renderGridPlotWidget(opts: GridPlotWidgetOptions): HTMLElement {
           svgEl('polyline', {
             points: cPts,
             fill: 'none',
-            stroke: '#34d399',
+            stroke: 'var(--qw-svg-ok, #34d399)',
             'stroke-width': 2.6,
             'stroke-dasharray': '6 4',
           }),
@@ -1808,7 +1808,7 @@ export function renderGridPlotWidget(opts: GridPlotWidgetOptions): HTMLElement {
             cy: toY(cy),
             r: 7,
             fill: 'none',
-            stroke: '#34d399',
+            stroke: 'var(--qw-svg-ok, #34d399)',
             'stroke-width': 2.2,
           }),
         );
@@ -1824,8 +1824,8 @@ export function renderGridPlotWidget(opts: GridPlotWidgetOptions): HTMLElement {
           svg.appendChild(
             svgEl('polygon', {
               points: uPts,
-              fill: 'rgba(56, 189, 248, 0.24)',
-              stroke: '#38bdf8',
+              fill: 'var(--qw-svg-fill-strong, rgba(56, 189, 248, 0.24))',
+              stroke: 'var(--qw-svg-line, #38bdf8)',
               'stroke-width': 2.4,
               'stroke-linejoin': 'round',
             }),
@@ -1836,7 +1836,7 @@ export function renderGridPlotWidget(opts: GridPlotWidgetOptions): HTMLElement {
             svgEl('polyline', {
               points: uPts,
               fill: 'none',
-              stroke: '#38bdf8',
+              stroke: 'var(--qw-svg-line, #38bdf8)',
               'stroke-width': 2.4,
             }),
           );
@@ -1850,7 +1850,7 @@ export function renderGridPlotWidget(opts: GridPlotWidgetOptions): HTMLElement {
             cx: px,
             cy: py,
             r: 9,
-            fill: 'rgba(56, 189, 248, 0.24)',
+            fill: 'var(--qw-svg-fill-strong, rgba(56, 189, 248, 0.24))',
           }),
         );
         svg.appendChild(
@@ -1858,8 +1858,8 @@ export function renderGridPlotWidget(opts: GridPlotWidgetOptions): HTMLElement {
             cx: px,
             cy: py,
             r: 6.2,
-            fill: '#0ea5e9',
-            stroke: '#f0f9ff',
+            fill: 'var(--qw-svg-dot-fill, #0ea5e9)',
+            stroke: 'var(--qw-svg-dot-stroke, #f0f9ff)',
             'stroke-width': 1.8,
           }),
         );
@@ -1869,7 +1869,7 @@ export function renderGridPlotWidget(opts: GridPlotWidgetOptions): HTMLElement {
             {
               x: px,
               y: py + 3.5,
-              fill: '#08111f',
+              fill: 'var(--qw-svg-dot-num, #08111f)',
               'font-size': 8.5,
               'font-weight': 800,
               'text-anchor': 'middle',

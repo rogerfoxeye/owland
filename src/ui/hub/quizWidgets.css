@@ -128,15 +128,15 @@
 }
 
 .qw-passage-body {
-  font-size: 13px;
-  line-height: 1.52;
-  color: #e2e8f0;
-  max-height: 92px;
+  font-size: 15px;
+  line-height: 1.62;
+  color: #e2e8ec;
+  max-height: 120px;
   overflow-y: auto;
   white-space: pre-wrap;
   padding-right: 4px;
   scrollbar-width: thin;
-  scrollbar-color: rgba(56, 189, 248, 0.45) rgba(15, 23, 42, 0.5);
+  scrollbar-color: rgba(163, 180, 194, 0.48) rgba(24, 35, 45, 0.5);
 }
 
 .qw-passage-body::-webkit-scrollbar {
@@ -1045,4 +1045,332 @@
     font-size: 12px;
     padding: 1px 4px;
   }
+}
+
+/* 答题护眼柔和配色：协调几何题、阅读短文、填空、排序与听力控件底色 */
+:where(body.hub-quiz-active.quiz-comfort-theme) .qw-passage-card,
+:where(body.hub-quiz-active.quiz-comfort-theme) .qw-figure-card,
+:where(body.hub-quiz-active.quiz-comfort-theme) .qw-grid-widget,
+:where(body.hub-quiz-active.quiz-comfort-theme) .qw-audio-deck {
+  background: #1b2834;
+  border-color: rgba(163, 180, 194, 0.32);
+}
+
+:where(body.hub-quiz-active.quiz-comfort-theme) .qw-tf-btn,
+:where(body.hub-quiz-active.quiz-comfort-theme) .qw-blank-row,
+:where(body.hub-quiz-active.quiz-comfort-theme) .qw-order-slot-zone,
+:where(body.hub-quiz-active.quiz-comfort-theme) .qw-order-pool-zone,
+:where(body.hub-quiz-active.quiz-comfort-theme) .qw-token-chip,
+:where(body.hub-quiz-active.quiz-comfort-theme) .qw-mini-btn,
+:where(body.hub-quiz-active.quiz-comfort-theme) .qw-grid-pill,
+:where(body.hub-quiz-active.quiz-comfort-theme) .math-sym-key {
+  background: #18232d;
+  border-color: rgba(163, 180, 194, 0.3);
+  color: #e2e8ec;
+}
+
+:where(body.hub-quiz-active.quiz-comfort-theme) .qw-tf-btn.selected {
+  border-color: #b18ade;
+  background: rgba(177, 138, 222, 0.22);
+}
+
+:where(body.hub-quiz-active.quiz-comfort-theme) .qw-widget-note,
+:where(body.hub-quiz-active.quiz-comfort-theme) .qw-grid-hint,
+:where(body.hub-quiz-active.quiz-comfort-theme) .qw-order-placeholder {
+  color: #a3b4c2;
+}
+
+/* ==========================================================================
+   晨雾青玉纸感（Celadon Paper）多题型与 SVG 几何图全量适配
+   ========================================================================== */
+body[data-hub-theme='jade'] {
+  --qw-svg-bg: #dcefe0;
+  --qw-svg-bg-deep: #d5ebda;
+  --qw-svg-dot: rgba(14, 94, 86, 0.18);
+  --qw-svg-line: #0e5e56;
+  --qw-svg-line-soft: #1f7c71;
+  --qw-svg-fill: rgba(14, 94, 86, 0.14);
+  --qw-svg-fill-strong: rgba(14, 94, 86, 0.24);
+  --qw-svg-bar-a: rgba(14, 110, 100, 0.86);
+  --qw-svg-bar-b: rgba(194, 107, 18, 0.86);
+  --qw-svg-frac-fill: #7cc6a6;
+  --qw-svg-alt: #b5620a;
+  --qw-svg-alt-fill: rgba(181, 98, 10, 0.13);
+  --qw-svg-alt-ink: #8a4506;
+  --qw-svg-ink: #14261e;
+  --qw-svg-ink-soft: #0e5e56;
+  --qw-svg-ink-muted: #2d473c;
+  --qw-svg-grid: rgba(16, 114, 105, 0.22);
+  --qw-svg-axis: rgba(14, 94, 86, 0.72);
+  --qw-svg-label-bg: rgba(220, 239, 224, 0.92);
+  --qw-svg-cell-empty: #eef7f0;
+  --qw-svg-cell-border: #0e5e56;
+  --qw-svg-sym: #b82043;
+  --qw-svg-sym-ink: #9e1c3f;
+  --qw-svg-ok: #0f7a52;
+  --qw-svg-ok-fill: rgba(15, 122, 82, 0.16);
+  --qw-svg-dot-fill: #0e5e56;
+  --qw-svg-dot-stroke: #eef7f0;
+  --qw-svg-dot-num: #f4faf5;
+  --qw-svg-src-fill: rgba(70, 91, 80, 0.18);
+  --qw-svg-src-stroke: #465b50;
+}
+
+/* 8 种题型徽章反转：浅柔纸底 + 深同色墨字 */
+body[data-hub-theme='jade'] .qw-type-badge.type-choice {
+  color: #0b4f71;
+  border-color: rgba(11, 79, 113, 0.34);
+  background: #d0ecfa;
+}
+
+body[data-hub-theme='jade'] .qw-type-badge.type-tf {
+  color: #0b5338;
+  border-color: rgba(15, 122, 82, 0.36);
+  background: #cbefd9;
+}
+
+body[data-hub-theme='jade'] .qw-type-badge.type-multi {
+  color: #5b229e;
+  border-color: rgba(111, 45, 189, 0.34);
+  background: #e9ddf8;
+}
+
+body[data-hub-theme='jade'] .qw-type-badge.type-fill,
+body[data-hub-theme='jade'] .qw-type-badge.type-multiblank {
+  color: #734a03;
+  border-color: rgba(181, 122, 8, 0.42);
+  background: #f6edc8;
+}
+
+body[data-hub-theme='jade'] .qw-type-badge.type-text {
+  color: #9e1c3f;
+  border-color: rgba(184, 32, 67, 0.34);
+  background: #f8dce3;
+}
+
+body[data-hub-theme='jade'] .qw-type-badge.type-order {
+  color: #0e5e56;
+  border-color: rgba(14, 94, 86, 0.36);
+  background: #c7e6dc;
+}
+
+body[data-hub-theme='jade'] .qw-type-badge.type-listen {
+  color: #343a8f;
+  border-color: rgba(52, 58, 143, 0.34);
+  background: #e0e4fa;
+}
+
+body[data-hub-theme='jade'] .qw-type-badge.type-grid {
+  color: #005b6e;
+  border-color: rgba(0, 107, 128, 0.38);
+  background: #c8ebf2;
+}
+
+body[data-hub-theme='jade'] .qw-widget-note,
+body[data-hub-theme='jade'] .qw-grid-hint,
+body[data-hub-theme='jade'] .qw-order-placeholder {
+  color: #465b50;
+}
+
+body[data-hub-theme='jade'] .qw-mini-btn {
+  background: #eef7f0;
+  border-color: rgba(16, 114, 105, 0.32);
+  color: #14261e;
+}
+
+body[data-hub-theme='jade'] .qw-mini-btn:hover:not(:disabled) {
+  border-color: #1f7c71;
+  background: #d8ecdc;
+  color: #0e5e56;
+}
+
+body[data-hub-theme='jade'] .qw-mini-btn.is-active {
+  border-color: #b57a08;
+  background: #f6edc8;
+  color: #734a03;
+}
+
+/* 短文阅读与 SVG 几何图外框 */
+body[data-hub-theme='jade'] .qw-passage-card {
+  background: #d8ecdc;
+  border-color: rgba(16, 114, 105, 0.28);
+  border-left-color: #1f7c71;
+}
+
+body[data-hub-theme='jade'] .qw-passage-title {
+  color: #0e5e56;
+}
+
+body[data-hub-theme='jade'] .qw-passage-body {
+  color: #14261e;
+  scrollbar-color: rgba(16, 114, 105, 0.38) rgba(190, 218, 194, 0.5);
+}
+
+body[data-hub-theme='jade'] .qw-figure-card,
+body[data-hub-theme='jade'] .qw-grid-widget {
+  background: #dcefe0;
+  border-color: rgba(16, 114, 105, 0.3);
+}
+
+body[data-hub-theme='jade'] .qw-grid-pill {
+  background: #eef7f0;
+  border-color: rgba(16, 114, 105, 0.28);
+  color: #2d473c;
+}
+
+body[data-hub-theme='jade'] .qw-grid-pill.is-count {
+  border-color: rgba(14, 94, 86, 0.42);
+  color: #0e5e56;
+}
+
+body[data-hub-theme='jade'] .qw-grid-pill.is-count.is-ready,
+body[data-hub-theme='jade'] .qw-coord-chip.is-answer {
+  border-color: rgba(15, 122, 82, 0.5);
+  background: #cbefd9;
+  color: #0b5338;
+}
+
+body[data-hub-theme='jade'] .qw-grid-pill.is-target {
+  border-color: rgba(181, 122, 8, 0.5);
+  background: #f6edc8;
+  color: #734a03;
+}
+
+body[data-hub-theme='jade'] .qw-coord-chip {
+  background: #d0ecfa;
+  border-color: rgba(11, 79, 113, 0.34);
+  color: #0b4f71;
+}
+
+/* 判断、多选、多空、排序、听力与数学符号 */
+body[data-hub-theme='jade'] .qw-tf-btn {
+  background: #eef7f0;
+  border-color: rgba(16, 114, 105, 0.3);
+  color: #14261e;
+}
+
+body[data-hub-theme='jade'] .qw-tf-btn:hover:not(:disabled) {
+  border-color: #1f7c71;
+  background: #d8ecdc;
+}
+
+body[data-hub-theme='jade'] .qw-tf-btn.is-true .qw-tf-icon { color: #0f7a52; }
+body[data-hub-theme='jade'] .qw-tf-btn.is-false .qw-tf-icon { color: #b82043; }
+
+body[data-hub-theme='jade'] .qw-tf-btn.selected {
+  background: #c7e6dc;
+  border-color: #1f7c71;
+  color: #0e5e56;
+}
+
+body[data-hub-theme='jade'] .qw-tf-btn.correct {
+  background: #cbefd9;
+  border-color: #0f7a52;
+  color: #0b5338;
+}
+
+body[data-hub-theme='jade'] .qw-tf-btn.wrong {
+  background: #f7e3d2;
+  border-color: #c2591a;
+  color: #8a340b;
+}
+
+body[data-hub-theme='jade'] .qw-checkbox { color: #5b7266; }
+body[data-hub-theme='jade'] .qw-checkbox.is-checked { color: #0e5e56; }
+
+body[data-hub-theme='jade'] .quiz-option-btn.qw-missed {
+  border-color: #b57a08;
+  background: #f6edc8;
+  color: #734a03;
+}
+
+body[data-hub-theme='jade'] .qw-blank-row {
+  background: #d8ecdc;
+  border-color: rgba(16, 114, 105, 0.26);
+}
+
+body[data-hub-theme='jade'] .qw-blank-label {
+  color: #0e5e56;
+}
+
+body[data-hub-theme='jade'] .qw-order-slot-zone {
+  background: #eef7f0;
+  border-color: rgba(14, 94, 86, 0.48);
+}
+
+body[data-hub-theme='jade'] .qw-order-pool-zone {
+  background: #d8ecdc;
+  border-color: rgba(16, 114, 105, 0.24);
+}
+
+body[data-hub-theme='jade'] .qw-token-chip {
+  background: #eef7f0;
+  border-color: rgba(16, 114, 105, 0.38);
+  color: #14261e;
+}
+
+body[data-hub-theme='jade'] .qw-token-chip:hover:not(:disabled) {
+  border-color: #1f7c71;
+  background: #d8ecdc;
+}
+
+body[data-hub-theme='jade'] .qw-token-chip.is-selected {
+  background: #cbefd9;
+  border-color: #0f7a52;
+  color: #0b5338;
+}
+
+body[data-hub-theme='jade'] .qw-token-seq-num {
+  background: rgba(15, 122, 82, 0.2);
+  color: #0b5338;
+}
+
+body[data-hub-theme='jade'] .qw-audio-deck,
+body[data-hub-theme='jade'] .qw-transcript-box,
+body[data-hub-theme='jade'] .math-live-preview,
+body[data-hub-theme='jade'] .math-sym-drawer {
+  background: #d8ecdc;
+  border-color: rgba(16, 114, 105, 0.28);
+  color: #14261e;
+}
+
+body[data-hub-theme='jade'] .qw-audio-play-btn {
+  background: #1f7c71;
+  border-color: #0e5e56;
+  color: #f4faf5;
+}
+
+body[data-hub-theme='jade'] .qw-audio-play-btn.is-playing {
+  background: #b57a08;
+  border-color: #8a4506;
+  color: #fffdf5;
+}
+
+body[data-hub-theme='jade'] .qw-audio-error {
+  color: #9e1c3f;
+}
+
+body[data-hub-theme='jade'] .math-live-preview-label {
+  color: #0e5e56;
+}
+
+body[data-hub-theme='jade'] .math-live-preview .math-frac {
+  color: #14261e;
+}
+
+body[data-hub-theme='jade'] .math-sym-toggle-btn,
+body[data-hub-theme='jade'] .math-sym-key {
+  background: #eef7f0;
+  border-color: rgba(16, 114, 105, 0.3);
+  color: #14261e;
+}
+
+body[data-hub-theme='jade'] .math-sym-key:hover {
+  border-color: #1f7c71;
+  background: #c7e6dc;
+  color: #0e5e56;
+}
+
+body[data-hub-theme='jade'] .math-sym-group-label {
+  color: #465b50;
 }
