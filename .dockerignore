@@ -1,5 +1,6 @@
 .git
 .gitignore
+.deploy-local
 .serena
 .vscode
 .idea
