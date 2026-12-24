@@ -648,32 +648,61 @@ func TestL5FocusModeSameSlotAndRecovery(t *testing.T) {
 func TestL7EyeCareCapAndAcademicYearAutoGradeSwitch(t *testing.T) {
 	env := setupQuizTest(t, "kid_eyecare")
 
-	// 直接将今日已答题数推进到 30 题，验证第 31 题 0.5x 且满 5 题宝箱停产整券
+	// 工作日（2026-12-21 周一）：先在 29 题时预取一题，再推进到 30 题，验证 /next 与 /submit 均触发 403 硬拦截
 	dayKey := shanghaiDayKey(*env.now, "Asia/Shanghai")
-	// 先初始化当日记录
 	recSt := env.doReq(http.MethodGet, "/api/quiz/state", nil)
 	if recSt.Code != http.StatusOK {
 		t.Fatalf("state failed: %d", recSt.Code)
 	}
+	recPre := env.doReq(http.MethodPost, "/api/quiz/next", NextRequest{Subject: "all"})
+	if recPre.Code != http.StatusOK {
+		t.Fatalf("pre-cap next failed: %d %s", recPre.Code, recPre.Body.String())
+	}
+	var qPre QuestionPayload
+	_ = json.Unmarshal(recPre.Body.Bytes(), &qPre)
+	if qPre.Grade != "g5" {
+		t.Fatalf("expected g5 question on 2026-12-21, got %s", qPre.Grade)
+	}
+
 	if _, err := env.quizSvc.sqlDB.Exec(`
-		UPDATE user_daily_quiz SET answered_count = 30, current_set_progress = 4, current_set_first_try_correct = 4
+		UPDATE user_daily_quiz SET answered_count = 30, current_set_progress = 0, current_set_first_try_correct = 0
 		WHERE user_id = ? AND day_key = ?
 	`, env.user.ID, dayKey); err != nil {
 		t.Fatal(err)
 	}
 
-	recN := env.doReq(http.MethodPost, "/api/quiz/next", NextRequest{Subject: "all"})
-	var q QuestionPayload
-	_ = json.Unmarshal(recN.Body.Bytes(), &q)
-	if q.Grade != "g5" {
-		t.Fatalf("expected g5 question on 2026-12-21, got %s", q.Grade)
-	}
+	// 1. /api/quiz/submit 对满 30 题后的常规预取题直接返回 403 QUIZ_DAILY_LIMIT_REACHED
 	*env.now = env.now.Add(10 * time.Second)
-	recS := env.doReq(http.MethodPost, "/api/quiz/submit", env.buildSubmit(q, true))
-	var sr SubmitResponse
-	_ = json.Unmarshal(recS.Body.Bytes(), &sr)
-	if sr.ChestReward == nil || sr.ChestReward.Tier != "gold" || sr.ChestReward.Tickets != 0 {
-		t.Fatalf("expected gold chest at 31st question to stop whole ticket drop (tickets=0), got %+v", sr.ChestReward)
+	recSubBlocked := env.doReq(http.MethodPost, "/api/quiz/submit", env.buildSubmit(qPre, true))
+	if recSubBlocked.Code != http.StatusForbidden {
+		t.Fatalf("expected 403 on submit after 30 weekday questions, got %d %s", recSubBlocked.Code, recSubBlocked.Body.String())
+	}
+	if !strings.Contains(recSubBlocked.Body.String(), "QUIZ_DAILY_LIMIT_REACHED") {
+		t.Fatalf("expected QUIZ_DAILY_LIMIT_REACHED on submit, got %s", recSubBlocked.Body.String())
+	}
+
+	// 2. /api/quiz/next 对常规科目直接返回 403 QUIZ_DAILY_LIMIT_REACHED
+	recN := env.doReq(http.MethodPost, "/api/quiz/next", NextRequest{Subject: "all"})
+	if recN.Code != http.StatusForbidden || !strings.Contains(recN.Body.String(), "QUIZ_DAILY_LIMIT_REACHED") {
+		t.Fatalf("expected 403 QUIZ_DAILY_LIMIT_REACHED on next after 30 weekday questions, got %d %s", recN.Code, recN.Body.String())
+	}
+
+	// 3. 纯学专项（数学专项）不受 30 题限制，且 0 奖励、不累加每日计数
+	recPureNext := env.doReq(http.MethodPost, "/api/quiz/next", NextRequest{Subject: "math_practice", Topic: "brackets"})
+	if recPureNext.Code != http.StatusOK {
+		t.Fatalf("expected pure-study math_practice next to succeed after daily cap, got %d %s", recPureNext.Code, recPureNext.Body.String())
+	}
+	var qPure QuestionPayload
+	_ = json.Unmarshal(recPureNext.Body.Bytes(), &qPure)
+	*env.now = env.now.Add(10 * time.Second)
+	recPureSub := env.doReq(http.MethodPost, "/api/quiz/submit", env.buildSubmit(qPure, true))
+	if recPureSub.Code != http.StatusOK {
+		t.Fatalf("expected pure-study math_practice submit to succeed after daily cap, got %d %s", recPureSub.Code, recPureSub.Body.String())
+	}
+	var pureResp SubmitResponse
+	_ = json.Unmarshal(recPureSub.Body.Bytes(), &pureResp)
+	if pureResp.Reward.Credits != 0 || pureResp.Reward.Alloys != 0 || pureResp.Reward.BattleFuel != 0 || pureResp.Session.DailyAnsweredCount != 30 {
+		t.Fatalf("expected pure-study submit to award 0 and keep daily_answered_count=30, got reward=%+v session=%+v", pureResp.Reward, pureResp.Session)
 	}
 
 	// 推进时钟至 2027-09-01 00:00:00 -> 自动升为 g6，发出的题目自动切换为 g6！
@@ -2599,6 +2628,8 @@ func TestReviewFixesHalfMultZeroAndLegacyRoundDiff(t *testing.T) {
 	qEnMed.Answer = "star"
 
 	env := setupV7FixtureEnvWithProgMutator(t, []catalog.QuizQuestion{qMathHardTF, qEnMed}, func(pf *catalog.ProgressionFile) {
+		hardOff := false
+		pf.Quiz.DailyEyeCareCap.HardLimitEnabled = &hardOff
 		pf.Quiz.DailyEyeCareCap.HalfRewardMultiplier = 0
 		pf.Quiz.DailyEyeCareCap.OverCapMultiplier = 0.2
 	})
@@ -3270,5 +3301,177 @@ func TestG5BStrengthenedBankAndNewTemplates(t *testing.T) {
 				t.Fatalf("g5_math_irr03 should accept both 20 and 23 (answer=%s tol=%v)", q.Answer, q.Tolerance)
 			}
 		}
+	}
+}
+
+func TestWeekday30Weekend60HardLimitAndPureStudyBypass(t *testing.T) {
+	env := setupQuizTest(t, "kid_hardcap")
+	loc, err := time.LoadLocation("Asia/Shanghai")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// 1. 周五（2026-12-25，工作日）上限 30 题：第 30 题成功结算并可开箱，第 31 题 /next 与 /submit 硬拦截 403
+	*env.now = time.Date(2026, 12, 25, 19, 0, 0, 0, loc)
+	dayFri := shanghaiDayKey(*env.now, "Asia/Shanghai")
+	recSt := env.doReq(http.MethodGet, "/api/quiz/state", nil)
+	if recSt.Code != http.StatusOK {
+		t.Fatalf("friday state failed: %d", recSt.Code)
+	}
+	var stFri SessionState
+	_ = json.Unmarshal(recSt.Body.Bytes(), &stFri)
+	if stFri.DailyFullLimit != 30 || stFri.IsWeekendLimit || stFri.DailyLimitReached {
+		t.Fatalf("expected Friday limit=30 isWeekend=false reached=false, got %+v", stFri)
+	}
+
+	if _, err := env.quizSvc.sqlDB.Exec(`
+		UPDATE user_daily_quiz
+		SET answered_count = 29, current_set_progress = 4, current_set_first_try_correct = 4,
+		    recent_fast_json = '{"roundSlots":["correct","correct","correct","correct","pending"],"roundDiffSum":8,"subjectAnswered":{"math":10,"english":10,"chinese":9}}'
+		WHERE user_id = ? AND day_key = ?
+	`, env.user.ID, dayFri); err != nil {
+		t.Fatal(err)
+	}
+
+	// 第 30 题应正常出题与提交，结算黄金宝箱且标记 daily_limit_reached=true
+	rec30N := env.doReq(http.MethodPost, "/api/quiz/next", NextRequest{Subject: "math"})
+	if rec30N.Code != http.StatusOK {
+		t.Fatalf("expected 30th weekday question to succeed, got %d %s", rec30N.Code, rec30N.Body.String())
+	}
+	var q30 QuestionPayload
+	_ = json.Unmarshal(rec30N.Body.Bytes(), &q30)
+	*env.now = env.now.Add(10 * time.Second)
+	rec30S := env.doReq(http.MethodPost, "/api/quiz/submit", env.buildSubmit(q30, true))
+	if rec30S.Code != http.StatusOK {
+		t.Fatalf("expected 30th weekday submit to succeed, got %d %s", rec30S.Code, rec30S.Body.String())
+	}
+	var r30 SubmitResponse
+	_ = json.Unmarshal(rec30S.Body.Bytes(), &r30)
+	if r30.Session.DailyAnsweredCount != 30 || r30.Session.DailyFullLimit != 30 || !r30.Session.DailyLimitReached || r30.Session.DailyRewardMult != 0 {
+		t.Fatalf("expected 30th weekday submit to reach hard limit, got %+v", r30.Session)
+	}
+	if r30.ChestReward == nil || r30.ChestReward.Tier != "gold" || r30.ChestReward.Tickets != 1 {
+		t.Fatalf("expected 30th weekday gold chest with 1 ticket, got %+v", r30.ChestReward)
+	}
+
+	// 满 30 题后仍可正常开启已获得的宝箱
+	recOpen := env.doReq(http.MethodPost, fmt.Sprintf("/api/quiz/chests/%d/open", r30.ChestReward.ID), nil)
+	if recOpen.Code != http.StatusOK {
+		t.Fatalf("expected chest open to remain allowed after daily cap, got %d %s", recOpen.Code, recOpen.Body.String())
+	}
+
+	// 满 30 题后常规科目全部被 /api/quiz/next 403 拒绝
+	for _, sub := range []string{"all", "math", "english", "chinese"} {
+		recBlk := env.doReq(http.MethodPost, "/api/quiz/next", NextRequest{Subject: sub})
+		if recBlk.Code != http.StatusForbidden || !strings.Contains(recBlk.Body.String(), "QUIZ_DAILY_LIMIT_REACHED") {
+			t.Fatalf("expected 403 QUIZ_DAILY_LIMIT_REACHED for subject=%s on Friday cap, got %d %s", sub, recBlk.Code, recBlk.Body.String())
+		}
+	}
+
+	// 满 30 题后三个纯学专项均可正常出题与作答（0 奖励、不加每日计数）
+	for _, pure := range []NextRequest{
+		{Subject: "english_vocab"},
+		{Subject: "english_grammar"},
+		{Subject: "math_practice", Topic: "brackets"},
+	} {
+		recPN := env.doReq(http.MethodPost, "/api/quiz/next", pure)
+		if recPN.Code != http.StatusOK {
+			t.Fatalf("expected pure subject %+v next 200 after weekday cap, got %d %s", pure, recPN.Code, recPN.Body.String())
+		}
+		var qp QuestionPayload
+		_ = json.Unmarshal(recPN.Body.Bytes(), &qp)
+		*env.now = env.now.Add(10 * time.Second)
+		recPS := env.doReq(http.MethodPost, "/api/quiz/submit", env.buildSubmit(qp, true))
+		if recPS.Code != http.StatusOK {
+			t.Fatalf("expected pure subject %+v submit 200 after weekday cap, got %d %s", pure, recPS.Code, recPS.Body.String())
+		}
+		var rp SubmitResponse
+		_ = json.Unmarshal(recPS.Body.Bytes(), &rp)
+		if rp.RewardEnabled || rp.Reward.Credits != 0 || rp.Reward.Alloys != 0 || rp.Session.DailyAnsweredCount != 30 {
+			t.Fatalf("expected pure subject %+v zero reward & daily=30, got %+v", pure, rp)
+		}
+	}
+
+	// 2. 周六（2026-12-26）开放到 60 题（单科全额上限 30 题）
+	*env.now = time.Date(2026, 12, 26, 10, 0, 0, 0, loc)
+	daySat := shanghaiDayKey(*env.now, "Asia/Shanghai")
+	recSatSt := env.doReq(http.MethodGet, "/api/quiz/state", nil)
+	if recSatSt.Code != http.StatusOK {
+		t.Fatalf("saturday state failed: %d", recSatSt.Code)
+	}
+	var stSat SessionState
+	_ = json.Unmarshal(recSatSt.Body.Bytes(), &stSat)
+	if stSat.DailyFullLimit != 60 || !stSat.IsWeekendLimit || stSat.DailyLimitReached {
+		t.Fatalf("expected Saturday limit=60 isWeekend=true reached=false, got %+v", stSat)
+	}
+
+	// 周六答满 30 题后（第 31 题）仍可继续且拿全额倍率 1.0x（数学本学科第 21 题 <= 周末单科上限 30）
+	if _, err := env.quizSvc.sqlDB.Exec(`
+		UPDATE user_daily_quiz
+		SET answered_count = 30, current_set_progress = 0, current_set_first_try_correct = 0,
+		    recent_fast_json = '{"roundSlots":["pending","pending","pending","pending","pending"],"roundDiffSum":0,"subjectAnswered":{"math":20,"english":10}}'
+		WHERE user_id = ? AND day_key = ?
+	`, env.user.ID, daySat); err != nil {
+		t.Fatal(err)
+	}
+	recSat31N := env.doReq(http.MethodPost, "/api/quiz/next", NextRequest{Subject: "math"})
+	if recSat31N.Code != http.StatusOK {
+		t.Fatalf("expected Saturday 31st question to succeed, got %d %s", recSat31N.Code, recSat31N.Body.String())
+	}
+	var qSat31 QuestionPayload
+	_ = json.Unmarshal(recSat31N.Body.Bytes(), &qSat31)
+	if math.Abs(qSat31.Session.DailyRewardMult-1.0) > 1e-9 {
+		t.Fatalf("expected Saturday 31st math question full multiplier 1.0, got %v", qSat31.Session.DailyRewardMult)
+	}
+
+	// 周六第 60 题（59 -> 60）正常结算黄金宝箱（含 1 券），之后第 61 题硬拦截 403
+	if _, err := env.quizSvc.sqlDB.Exec(`
+		UPDATE user_daily_quiz
+		SET answered_count = 59, current_set_progress = 4, current_set_first_try_correct = 4,
+		    recent_fast_json = '{"roundSlots":["correct","correct","correct","correct","pending"],"roundDiffSum":8,"subjectAnswered":{"math":20,"english":20,"chinese":19}}'
+		WHERE user_id = ? AND day_key = ?
+	`, env.user.ID, daySat); err != nil {
+		t.Fatal(err)
+	}
+	recSat60N := env.doReq(http.MethodPost, "/api/quiz/next", NextRequest{Subject: "chinese"})
+	if recSat60N.Code != http.StatusOK {
+		t.Fatalf("expected Saturday 60th question to succeed, got %d %s", recSat60N.Code, recSat60N.Body.String())
+	}
+	var qSat60 QuestionPayload
+	_ = json.Unmarshal(recSat60N.Body.Bytes(), &qSat60)
+	*env.now = env.now.Add(10 * time.Second)
+	recSat60S := env.doReq(http.MethodPost, "/api/quiz/submit", env.buildSubmit(qSat60, true))
+	if recSat60S.Code != http.StatusOK {
+		t.Fatalf("expected Saturday 60th submit to succeed, got %d %s", recSat60S.Code, recSat60S.Body.String())
+	}
+	var rSat60 SubmitResponse
+	_ = json.Unmarshal(recSat60S.Body.Bytes(), &rSat60)
+	if rSat60.Session.DailyAnsweredCount != 60 || rSat60.Session.DailyFullLimit != 60 || !rSat60.Session.DailyLimitReached || !rSat60.Session.IsWeekendLimit {
+		t.Fatalf("expected Saturday 60th submit to reach weekend cap, got %+v", rSat60.Session)
+	}
+	if rSat60.ChestReward == nil || rSat60.ChestReward.Tier != "gold" || rSat60.ChestReward.Tickets != 1 {
+		t.Fatalf("expected Saturday 60th gold chest with 1 ticket, got %+v", rSat60.ChestReward)
+	}
+
+	// 周六第 61 题被硬拦截 403，纯学专项仍放行
+	recSat61 := env.doReq(http.MethodPost, "/api/quiz/next", NextRequest{Subject: "all"})
+	if recSat61.Code != http.StatusForbidden || !strings.Contains(recSat61.Body.String(), "QUIZ_DAILY_LIMIT_REACHED") {
+		t.Fatalf("expected 403 QUIZ_DAILY_LIMIT_REACHED on Saturday 61st question, got %d %s", recSat61.Code, recSat61.Body.String())
+	}
+	recSatPure := env.doReq(http.MethodPost, "/api/quiz/next", NextRequest{Subject: "english_vocab"})
+	if recSatPure.Code != http.StatusOK {
+		t.Fatalf("expected pure-study vocab to succeed after Saturday 60 cap, got %d %s", recSatPure.Code, recSatPure.Body.String())
+	}
+
+	// 3. 周日（2026-12-27）同样开放到 60 题并按新日期清零计数
+	*env.now = time.Date(2026, 12, 27, 9, 0, 0, 0, loc)
+	recSunSt := env.doReq(http.MethodGet, "/api/quiz/state", nil)
+	if recSunSt.Code != http.StatusOK {
+		t.Fatalf("sunday state failed: %d", recSunSt.Code)
+	}
+	var stSun SessionState
+	_ = json.Unmarshal(recSunSt.Body.Bytes(), &stSun)
+	if stSun.DailyFullLimit != 60 || !stSun.IsWeekendLimit || stSun.DailyLimitReached || stSun.DailyAnsweredCount != 0 {
+		t.Fatalf("expected Sunday fresh limit=60 isWeekend=true reached=false answered=0, got %+v", stSun)
 	}
 }

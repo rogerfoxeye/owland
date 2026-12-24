@@ -213,12 +213,15 @@
     "setSize": 5,
     "dailyEyeCareCap": {
       "fullRewardLimit": 30,
+      "weekendFullRewardLimit": 60,
+      "hardLimitEnabled": true,
       "fullRewardMultiplier": 1.0,
       "maxFullPerSubject": 15,
+      "weekendMaxFullPerSubject": 30,
       "halfRewardLimit": 45,
       "halfRewardMultiplier": 0.5,
       "overCapMultiplier": 0.2,
-      "reminderMessage": "今天已经认真练习满 30 题啦！记得远眺放松眼睛 20 秒，继续答题仍可获得 50% 补给奖励哦。"
+      "reminderMessage": "今天已经认真练习满 30 题啦！常规科目已达今日上限，去单词、语法或数学专项继续巩固吧~"
     },
     "perCorrectRewards": {
       "easy": { "credits": 50, "alloy": 3 },

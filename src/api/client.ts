@@ -463,6 +463,8 @@ export interface LobbyResponse {
   readonly quizSummary?: {
     readonly dailyAnsweredCount: number;
     readonly dailyFullLimit: number;
+    readonly dailyLimitReached?: boolean;
+    readonly isWeekendLimit?: boolean;
     readonly roundProgress: number;
     readonly roundFirstTryCorrect?: number;
     readonly roundSize: number;
@@ -706,6 +708,8 @@ export interface QuizSessionState {
   readonly dailyAnsweredCount: number;
   readonly dailyFullLimit: number;
   readonly dailyHalfLimit: number;
+  readonly dailyLimitReached?: boolean;
+  readonly isWeekendLimit?: boolean;
   readonly dailyRewardMultiplier: number;
   readonly currentDifficulty: QuizDifficulty;
   readonly streak: number;
@@ -1141,13 +1145,24 @@ function normalizeQuizSession(raw: unknown): QuizSessionState {
   const currentDifficulty: QuizDifficulty =
     diffRaw === 'medium' || diffRaw === 'hard' ? diffRaw : 'easy';
 
+  const dailyAnsweredCount = Number(pick(o, 'dailyAnsweredCount', 'daily_answered_count', 0));
+  const dailyFullLimit = Number(pick(o, 'dailyFullLimit', 'daily_full_limit', 30));
+  const dailyLimitReachedRaw = pick<unknown>(o, 'dailyLimitReached', 'daily_limit_reached', undefined);
+  const dailyLimitReached =
+    dailyLimitReachedRaw !== undefined
+      ? Boolean(dailyLimitReachedRaw)
+      : dailyFullLimit > 0 && dailyAnsweredCount >= dailyFullLimit;
+  const isWeekendLimit = Boolean(pick(o, 'isWeekendLimit', 'is_weekend_limit', false));
+
   return {
     effectiveGrade: o.effectiveGrade !== undefined ? String(o.effectiveGrade) : undefined,
     effectiveTerm: o.effectiveTerm !== undefined ? String(o.effectiveTerm) : undefined,
-    dailyAnsweredCount: Number(pick(o, 'dailyAnsweredCount', 'daily_answered_count', 0)),
-    dailyFullLimit: Number(pick(o, 'dailyFullLimit', 'daily_full_limit', 30)),
-    dailyHalfLimit: Number(pick(o, 'dailyHalfLimit', 'daily_half_limit', 45)),
-    dailyRewardMultiplier: Number(pick(o, 'dailyRewardMultiplier', 'daily_reward_multiplier', 1)),
+    dailyAnsweredCount,
+    dailyFullLimit,
+    dailyHalfLimit: Number(pick(o, 'dailyHalfLimit', 'daily_half_limit', dailyFullLimit)),
+    dailyLimitReached,
+    isWeekendLimit,
+    dailyRewardMultiplier: Number(pick(o, 'dailyRewardMultiplier', 'daily_reward_multiplier', dailyLimitReached ? 0 : 1)),
     currentDifficulty,
     streak: Number(o.streak ?? 0),
     consecutiveWrong: Number(pick(o, 'consecutiveWrong', 'consecutive_wrong', 0)),
@@ -2279,6 +2294,8 @@ export class ApiClient {
         ? {
             dailyAnsweredCount: quizState.dailyAnsweredCount,
             dailyFullLimit: quizState.dailyFullLimit,
+            dailyLimitReached: quizState.dailyLimitReached,
+            isWeekendLimit: quizState.isWeekendLimit,
             roundProgress: quizState.roundProgress,
             roundFirstTryCorrect: quizState.roundFirstTryCorrect,
             roundSize: quizState.roundSize,

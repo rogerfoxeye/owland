@@ -3,6 +3,7 @@ package quiz
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"strconv"
 
@@ -62,7 +63,20 @@ func (h *Handler) handleNext(w http.ResponseWriter, r *http.Request) {
 	payload, err := h.svc.nextQuestion(r.Context(), user, subject, topic)
 	if err != nil {
 		var cdErr *CooldownError
+		var dlErr *DailyLimitError
 		switch {
+		case errors.As(err, &dlErr):
+			dayText := "周一至周五"
+			if dlErr.IsWeekend {
+				dayText = "周末"
+			}
+			writeJSON(w, http.StatusForbidden, map[string]any{
+				"error":          "QUIZ_DAILY_LIMIT_REACHED",
+				"message":        fmt.Sprintf("今日（%s）常规答题已满 %d 题，常规科目已锁定，请前往纯学专项（单词 / 英语语法 / 数学专项）继续巩固！", dayText, dlErr.DailyLimit),
+				"daily_answered": dlErr.AnsweredCount,
+				"daily_limit":    dlErr.DailyLimit,
+				"is_weekend":     dlErr.IsWeekend,
+			})
 		case errors.As(err, &cdErr):
 			writeJSON(w, http.StatusTooManyRequests, map[string]any{
 				"error":             "QUIZ_COOLDOWN_ACTIVE",
@@ -110,7 +124,20 @@ func (h *Handler) handleSubmit(w http.ResponseWriter, r *http.Request) {
 	resp, err := h.svc.SubmitAnswer(r.Context(), user, req)
 	if err != nil {
 		var cdErr *CooldownError
+		var dlErr *DailyLimitError
 		switch {
+		case errors.As(err, &dlErr):
+			dayText := "周一至周五"
+			if dlErr.IsWeekend {
+				dayText = "周末"
+			}
+			writeJSON(w, http.StatusForbidden, map[string]any{
+				"error":          "QUIZ_DAILY_LIMIT_REACHED",
+				"message":        fmt.Sprintf("今日（%s）常规答题已满 %d 题，常规科目已锁定，请前往纯学专项（单词 / 英语语法 / 数学专项）继续巩固！", dayText, dlErr.DailyLimit),
+				"daily_answered": dlErr.AnsweredCount,
+				"daily_limit":    dlErr.DailyLimit,
+				"is_weekend":     dlErr.IsWeekend,
+			})
 		case errors.As(err, &cdErr):
 			writeJSON(w, http.StatusTooManyRequests, map[string]any{
 				"error":           "QUIZ_COOLDOWN_ACTIVE",

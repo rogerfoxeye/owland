@@ -20,14 +20,15 @@ import (
 )
 
 var (
-	ErrNoQuestionsForGrade  = errors.New("NO_QUESTIONS_FOR_GRADE")
-	ErrCooldownActive       = errors.New("QUIZ_COOLDOWN_ACTIVE")
-	ErrInstanceNotFound     = errors.New("QUIZ_INSTANCE_NOT_FOUND")
-	ErrInstanceConsumed     = errors.New("QUIZ_INSTANCE_CONSUMED")
-	ErrInvalidPayload       = errors.New("QUIZ_INVALID_PAYLOAD")
-	ErrChestNotFound        = errors.New("CHEST_NOT_FOUND")
-	ErrChestAlreadyOpened   = errors.New("CHEST_ALREADY_OPENED")
-	ErrAdminOnly            = errors.New("ADMIN_ONLY")
+	ErrNoQuestionsForGrade = errors.New("NO_QUESTIONS_FOR_GRADE")
+	ErrCooldownActive      = errors.New("QUIZ_COOLDOWN_ACTIVE")
+	ErrDailyLimitReached   = errors.New("QUIZ_DAILY_LIMIT_REACHED")
+	ErrInstanceNotFound    = errors.New("QUIZ_INSTANCE_NOT_FOUND")
+	ErrInstanceConsumed    = errors.New("QUIZ_INSTANCE_CONSUMED")
+	ErrInvalidPayload      = errors.New("QUIZ_INVALID_PAYLOAD")
+	ErrChestNotFound       = errors.New("CHEST_NOT_FOUND")
+	ErrChestAlreadyOpened  = errors.New("CHEST_ALREADY_OPENED")
+	ErrAdminOnly           = errors.New("ADMIN_ONLY")
 )
 
 type CooldownError struct {
@@ -41,6 +42,18 @@ func (e *CooldownError) Error() string {
 
 func (e *CooldownError) Unwrap() error { return ErrCooldownActive }
 
+type DailyLimitError struct {
+	AnsweredCount int
+	DailyLimit    int
+	IsWeekend     bool
+}
+
+func (e *DailyLimitError) Error() string {
+	return fmt.Sprintf("%s (answered=%d, limit=%d)", ErrDailyLimitReached.Error(), e.AnsweredCount, e.DailyLimit)
+}
+
+func (e *DailyLimitError) Unwrap() error { return ErrDailyLimitReached }
+
 // SessionState 对应 GET /api/quiz/state 以及发题/判题同步返回的会话状态。
 type SessionState struct {
 	EffectiveGrade       string   `json:"effectiveGrade"`
@@ -48,6 +61,8 @@ type SessionState struct {
 	DailyAnsweredCount   int      `json:"daily_answered_count"`
 	DailyFullLimit       int      `json:"daily_full_limit"`
 	DailyHalfLimit       int      `json:"daily_half_limit"`
+	DailyLimitReached    bool     `json:"daily_limit_reached"`
+	IsWeekendLimit       bool     `json:"is_weekend_limit"`
 	DailyRewardMult      float64  `json:"daily_reward_multiplier"`
 	CurrentDifficulty    string   `json:"current_difficulty"`
 	Streak               int      `json:"streak"`
@@ -428,6 +443,7 @@ func (s *Service) GetState(ctx context.Context, user *auth.User) (*SessionState,
 	now := s.Now()
 	nowMs := now.UnixMilli()
 	dayKey := shanghaiDayKey(now, snap.QuizBank.AcademicYear.Timezone)
+	isWeekend := isWeekendInTZ(now, snap.QuizBank.AcademicYear.Timezone)
 	effGrade, effTerm := s.resolveGradeAndTerm(user, nowMs, snap)
 
 	var out SessionState
@@ -444,7 +460,7 @@ func (s *Service) GetState(ctx context.Context, user *auth.User) (*SessionState,
 		if err != nil {
 			return err
 		}
-		out = buildSessionState(dr, effGrade, effTerm, "", pendingRetry, unopenedChests, snap)
+		out = buildSessionState(dr, effGrade, effTerm, "", pendingRetry, unopenedChests, snap, isWeekend)
 		return nil
 	})
 	if err != nil {
@@ -463,6 +479,9 @@ func (s *Service) nextQuestion(ctx context.Context, user *auth.User, subjectFilt
 	now := s.Now()
 	nowMs := now.UnixMilli()
 	dayKey := shanghaiDayKey(now, snap.QuizBank.AcademicYear.Timezone)
+	isWeekend := isWeekendInTZ(now, snap.QuizBank.AcademicYear.Timezone)
+	dailyLimit := snap.Progression.Quiz.EffectiveDailyLimit(isWeekend)
+	hardLimitEnabled := snap.Progression.Quiz.DailyEyeCareCap.IsHardLimitEnabled()
 	effGrade, effTerm := s.resolveGradeAndTerm(user, nowMs, snap)
 
 	subjectFilter = strings.TrimSpace(strings.ToLower(subjectFilter))
@@ -524,6 +543,14 @@ func (s *Service) nextQuestion(ctx context.Context, user *auth.User, subjectFilt
 			return err
 		}
 		subjectIsPureStudy := subjectFilter != "all" && !isSubjectRewardEnabled(subjectFilter, snap)
+		// L7: 常规有奖励科目每日硬上限拦截（周一至周五 30 题 / 周六周日 60 题；纯学专项豁免）
+		if !subjectIsPureStudy && hardLimitEnabled && dr.AnsweredCount >= dailyLimit {
+			return &DailyLimitError{
+				AnsweredCount: dr.AnsweredCount,
+				DailyLimit:    dailyLimit,
+				IsWeekend:     isWeekend,
+			}
+		}
 		// L4: 冷静期拦截 -> 429（纯学专项不受激励冷静期阻断）
 		if !subjectIsPureStudy && dr.CooldownUntilMs > nowMs {
 			return &CooldownError{
@@ -808,7 +835,7 @@ func (s *Service) nextQuestion(ctx context.Context, user *auth.User, subjectFilt
 			IsRetry:       isRetry,
 			AttemptNo:     attemptNo,
 			RewardEnabled: isSubjectRewardEnabled(picked.Subject, snap),
-			Session:       buildSessionState(dr, effGrade, effTerm, picked.Subject, pendingRetry, unopenedChests, snap),
+			Session:       buildSessionState(dr, effGrade, effTerm, picked.Subject, pendingRetry, unopenedChests, snap, isWeekend),
 		}
 		return nil
 	})
@@ -831,6 +858,9 @@ func (s *Service) SubmitAnswer(ctx context.Context, user *auth.User, req SubmitR
 	now := s.Now()
 	nowMs := now.UnixMilli()
 	dayKey := shanghaiDayKey(now, snap.QuizBank.AcademicYear.Timezone)
+	isWeekend := isWeekendInTZ(now, snap.QuizBank.AcademicYear.Timezone)
+	dailyLimit := quizCfg.EffectiveDailyLimit(isWeekend)
+	hardLimitEnabled := quizCfg.DailyEyeCareCap.IsHardLimitEnabled()
 	effGrade, effTerm := s.resolveGradeAndTerm(user, nowMs, snap)
 
 	var resp *SubmitResponse
@@ -1068,6 +1098,14 @@ func (s *Service) SubmitAnswer(ctx context.Context, user *auth.User, req SubmitR
 			return err
 		}
 		rewardEnabled := isSubjectRewardEnabled(subject, snap)
+		// L7: 防止提前预取/并发绕过每日硬上限（周一至周五 30 题 / 周六周日 60 题；纯学专项豁免）
+		if rewardEnabled && hardLimitEnabled && dr.AnsweredCount >= dailyLimit {
+			return &DailyLimitError{
+				AnsweredCount: dr.AnsweredCount,
+				DailyLimit:    dailyLimit,
+				IsWeekend:     isWeekend,
+			}
+		}
 		// 防止提前批量预取多题绕过连错冷静期（纯学专项豁免）
 		if rewardEnabled && dr.CooldownUntilMs > nowMs {
 			return &CooldownError{
@@ -1231,16 +1269,16 @@ func (s *Service) SubmitAnswer(ctx context.Context, user *auth.User, req SubmitR
 				}
 			}
 
-			// L7: 每日护眼软上限倍率 + 单科每日全额上限（防避开薄弱科刷满）
+			// L7: 每日护眼上限倍率 + 单科每日全额上限（防避开薄弱科刷满）
 			focusBlocked := dr.Meta.FocusMode && !exitedFocusThisTurn
 			nextDailyCount := dr.AnsweredCount + 1
-			dailyMult := dailyMultiplierFor(nextDailyCount, quizCfg.DailyEyeCareCap)
+			dailyMult := dailyMultiplierForLimit(nextDailyCount, dailyLimit, quizCfg.DailyEyeCareCap)
 			if dr.Meta.SubjectAnswered == nil {
 				dr.Meta.SubjectAnswered = make(map[string]int)
 			}
 			nextSubCount := dr.Meta.SubjectAnswered[subject] + 1
 			dr.Meta.SubjectAnswered[subject] = nextSubCount
-			maxFullPerSub := quizCfg.MaxFullPerSubjectOrDefault()
+			maxFullPerSub := quizCfg.EffectiveMaxFullPerSubject(isWeekend)
 			halfMult := normalizedHalfMultiplier(quizCfg.DailyEyeCareCap)
 			subCappedThisTurn := false
 			if nextSubCount > maxFullPerSub && dailyMult > halfMult {
@@ -1395,12 +1433,26 @@ func (s *Service) SubmitAnswer(ctx context.Context, user *auth.User, req SubmitR
 				notice = "已进入专注充能模式 · 静心连续答对 2 题就能恢复全部奖励哦 (0/2)"
 			}
 
-			// L7: 满 30 / 45 题温柔护眼提示（不覆盖冷静期/专注模式核心提示）
+			// L7: 满每日上限护眼提示（不覆盖冷静期/专注模式核心提示）
 			dr.AnsweredCount = nextDailyCount
-			if notice == "" && dr.AnsweredCount == quizCfg.DailyEyeCareCap.FullRewardLimit {
-				notice = quizCfg.DailyEyeCareCap.ReminderMessage
-			} else if notice == "" && dr.AnsweredCount == quizCfg.DailyEyeCareCap.HalfRewardLimit+1 {
-				notice = "今天已经练习超过 45 题啦！快让眼睛远眺休息一下，后续练习将保持 20% 轻奖励哦~"
+			if notice == "" && dr.AnsweredCount == dailyLimit {
+				if hardLimitEnabled {
+					if isWeekend {
+						notice = fmt.Sprintf("周末 %d 题常规额度已完成！常规科目已锁定，去单词、语法或数学专项继续巩固吧~", dailyLimit)
+					} else {
+						notice = fmt.Sprintf("今日 %d 题常规额度已完成！常规科目已锁定，去单词、语法或数学专项继续巩固吧~", dailyLimit)
+					}
+				} else {
+					notice = quizCfg.DailyEyeCareCap.ReminderMessage
+				}
+			} else if !hardLimitEnabled && notice == "" {
+				halfLimit := quizCfg.DailyEyeCareCap.HalfRewardLimit
+				if halfLimit < dailyLimit {
+					halfLimit = dailyLimit
+				}
+				if dr.AnsweredCount == halfLimit+1 {
+					notice = fmt.Sprintf("今天已经练习超过 %d 题啦！快让眼睛远眺休息一下，后续练习将保持 20%% 轻奖励哦~", halfLimit)
+				}
 			}
 
 			// 发放单题信用点 & 强化合金并写入不可变账本 currency_ledger
@@ -1413,8 +1465,8 @@ func (s *Service) SubmitAnswer(ctx context.Context, user *auth.User, req SubmitR
 			// 答对有效题目（首答或二答订正，非专注惩戒期，且在每日全额额度内）按难度、学科与题型权重补充出击燃料点数
 			fuelCfg := snap.Progression.Rules.NormalizedBattleFuel()
 			if verdict == "correct" && !dr.Meta.FocusMode && attemptNo <= 2 {
-				if dr.AnsweredCount > quizCfg.DailyEyeCareCap.FullRewardLimit {
-					notice = appendNotice(notice, fmt.Sprintf("今日护眼燃料已达上限（%d题/%d格），继续答题可巩固知识！", quizCfg.DailyEyeCareCap.FullRewardLimit, fuelCfg.MaxFuel))
+				if dr.AnsweredCount > dailyLimit {
+					notice = appendNotice(notice, fmt.Sprintf("今日护眼燃料已达上限（%d题/%d格），继续答题可巩固知识！", dailyLimit, fuelCfg.MaxFuel))
 				} else {
 					fuelPoints := quizCfg.FuelPointsForType(subject, difficulty, qType)
 					if subCappedThisTurn {
@@ -1477,9 +1529,9 @@ func (s *Service) SubmitAnswer(ctx context.Context, user *auth.User, req SubmitR
 				}
 
 				if dr.CurrentSetProgress >= setSize {
-					chest, err := createSetSupplyChest(
+					chest, err := createSetSupplyChestForDay(
 						ctx, conn, user.ID, dr.CurrentSetID, dr.CurrentSetFirstTryCorrect, setSize,
-						dr.AnsweredCount, dr.Meta.RoundDiffSum, dr.Meta.RoundSubCappedCount, quizCfg, nowMs,
+						dr.AnsweredCount, dailyLimit, dr.Meta.RoundDiffSum, dr.Meta.RoundSubCappedCount, quizCfg, nowMs,
 					)
 					if err != nil {
 						return err
@@ -1603,7 +1655,7 @@ func (s *Service) SubmitAnswer(ctx context.Context, user *auth.User, req SubmitR
 			ChestReward:   chestReward,
 			CooldownCard:  cooldownCard,
 			NoticeMessage: noticePtr,
-			Session:       buildSessionState(dr, effGrade, effTerm, subject, pendingRetry, unopenedChests, snap),
+			Session:       buildSessionState(dr, effGrade, effTerm, subject, pendingRetry, unopenedChests, snap, isWeekend),
 			Wallet:        wallet,
 			RewardEnabled: rewardEnabled,
 		}
@@ -2327,7 +2379,7 @@ func questionMatchesGradeTermUnit(q catalog.QuizQuestion, effGrade, effTerm stri
 	return true
 }
 
-func shanghaiDayKey(now time.Time, tz string) string {
+func shanghaiTime(now time.Time, tz string) time.Time {
 	if tz == "" {
 		tz = "Asia/Shanghai"
 	}
@@ -2335,7 +2387,16 @@ func shanghaiDayKey(now time.Time, tz string) string {
 	if err != nil {
 		loc = time.FixedZone("CST", 8*3600)
 	}
-	return now.In(loc).Format("2006-01-02")
+	return now.In(loc)
+}
+
+func shanghaiDayKey(now time.Time, tz string) string {
+	return shanghaiTime(now, tz).Format("2006-01-02")
+}
+
+func isWeekendInTZ(now time.Time, tz string) bool {
+	wd := shanghaiTime(now, tz).Weekday()
+	return wd == time.Saturday || wd == time.Sunday
 }
 
 func makePendingSlots(n int) []string {
@@ -2465,6 +2526,26 @@ func createSetSupplyChest(
 	quizCfg catalog.QuizProgressionConfig,
 	nowMs int64,
 ) (*ChestSummary, error) {
+	return createSetSupplyChestForDay(
+		ctx, conn, userID, setID, firstTryCorrect, setSize,
+		dailyAnswered, quizCfg.EffectiveDailyLimit(false), roundDiffSum, roundSubCappedCount, quizCfg, nowMs,
+	)
+}
+
+func createSetSupplyChestForDay(
+	ctx context.Context,
+	conn *sql.Conn,
+	userID int64,
+	setID string,
+	firstTryCorrect int,
+	setSize int,
+	dailyAnswered int,
+	dailyLimit int,
+	roundDiffSum int,
+	roundSubCappedCount int,
+	quizCfg catalog.QuizProgressionConfig,
+	nowMs int64,
+) (*ChestSummary, error) {
 	key := fmt.Sprintf("%d", firstTryCorrect)
 	spec, ok := quizCfg.ChestsByFirstTryCorrect[key]
 	if !ok {
@@ -2500,14 +2581,21 @@ func createSetSupplyChest(
 		crystals = 0
 	}
 
-	// L7: 每日护眼软上限及本轮单科超额影响宝箱产出（46+ 题停产券与晶核且 20%；31~45 题或含单科超额题时停产整券，按 160 晶核/券折算后再乘 halfMult）
+	// L7: 每日护眼上限及本轮单科超额影响宝箱产出（超半额线停产券与晶核且 20%；超全额线或含单科超额题时停产整券，按 160 晶核/券折算后再乘 halfMult）
 	capCfg := quizCfg.DailyEyeCareCap
 	halfMult := normalizedHalfMultiplier(capCfg)
 	overMult := capCfg.OverCapMultiplier
 	if overMult <= 0 {
 		overMult = 0.2
 	}
-	if dailyAnswered > capCfg.HalfRewardLimit {
+	if dailyLimit <= 0 {
+		dailyLimit = capCfg.FullRewardLimit
+	}
+	halfLimit := capCfg.HalfRewardLimit
+	if halfLimit < dailyLimit {
+		halfLimit = dailyLimit
+	}
+	if dailyAnswered > halfLimit {
 		tickets = 0
 		crystals = 0
 		credits = int(math.Round(float64(credits) * overMult))
@@ -2515,7 +2603,7 @@ func createSetSupplyChest(
 		if alloy < 1 && spec.Alloy > 0 {
 			alloy = 1
 		}
-	} else if dailyAnswered > capCfg.FullRewardLimit || roundSubCappedCount > 0 {
+	} else if dailyAnswered > dailyLimit || roundSubCappedCount > 0 {
 		if tickets > 0 {
 			// 与 data/gacha_pools.json 单抽 160 水晶对齐：先折算再乘 halfMult，保证 5/5 (100晶核) > 4/5 (45晶核) 不倒挂
 			crystals += tickets * 160
@@ -2757,14 +2845,25 @@ func countUnopenedChests(ctx context.Context, conn *sql.Conn, userID int64) (int
 	return n, err
 }
 
-func buildSessionState(dr *dailyRow, effGrade, effTerm, subject string, pendingRetry, unopenedChests int, snap *catalog.Snapshot) SessionState {
-	capCfg := snap.Progression.Quiz.DailyEyeCareCap
-	mult := dailyMultiplierFor(dr.AnsweredCount+1, capCfg)
+func buildSessionState(dr *dailyRow, effGrade, effTerm, subject string, pendingRetry, unopenedChests int, snap *catalog.Snapshot, isWeekend bool) SessionState {
+	quizCfg := snap.Progression.Quiz
+	capCfg := quizCfg.DailyEyeCareCap
+	dailyLimit := quizCfg.EffectiveDailyLimit(isWeekend)
+	hardLimit := capCfg.IsHardLimitEnabled()
+	limitReached := hardLimit && dr.AnsweredCount >= dailyLimit
+	halfLimit := capCfg.HalfRewardLimit
+	if hardLimit || halfLimit < dailyLimit {
+		halfLimit = dailyLimit
+	}
+	mult := 0.0
+	if !limitReached {
+		mult = dailyMultiplierForLimit(dr.AnsweredCount+1, dailyLimit, capCfg)
+	}
 	halfMult := normalizedHalfMultiplier(capCfg)
 	curDiff := dr.Meta.CurrentDifficulty
 	if subject != "" && subject != "all" && isSubjectRewardEnabled(subject, snap) {
-		maxFullPerSub := snap.Progression.Quiz.MaxFullPerSubjectOrDefault()
-		if dr.Meta.SubjectAnswered != nil && dr.Meta.SubjectAnswered[subject] >= maxFullPerSub && mult > halfMult {
+		maxFullPerSub := quizCfg.EffectiveMaxFullPerSubject(isWeekend)
+		if !limitReached && dr.Meta.SubjectAnswered != nil && dr.Meta.SubjectAnswered[subject] >= maxFullPerSub && mult > halfMult {
 			mult = halfMult
 		}
 		curDiff = dr.Meta.difficultyForSubject(subject)
@@ -2774,8 +2873,10 @@ func buildSessionState(dr *dailyRow, effGrade, effTerm, subject string, pendingR
 		EffectiveGrade:       effGrade,
 		EffectiveTerm:        effTerm,
 		DailyAnsweredCount:   dr.AnsweredCount,
-		DailyFullLimit:       capCfg.FullRewardLimit,
-		DailyHalfLimit:       capCfg.HalfRewardLimit,
+		DailyFullLimit:       dailyLimit,
+		DailyHalfLimit:       halfLimit,
+		DailyLimitReached:    limitReached,
+		IsWeekendLimit:       isWeekend,
 		DailyRewardMult:      mult,
 		CurrentDifficulty:    curDiff,
 		Streak:               dr.Meta.Streak,
@@ -2799,13 +2900,24 @@ func normalizedHalfMultiplier(cfg catalog.DailyEyeCareCapConfig) float64 {
 }
 
 func dailyMultiplierFor(questionOrder int, cfg catalog.DailyEyeCareCapConfig) float64 {
-	if questionOrder <= cfg.FullRewardLimit {
+	return dailyMultiplierForLimit(questionOrder, cfg.FullRewardLimit, cfg)
+}
+
+func dailyMultiplierForLimit(questionOrder, fullLimit int, cfg catalog.DailyEyeCareCapConfig) float64 {
+	if fullLimit <= 0 {
+		fullLimit = cfg.FullRewardLimit
+	}
+	if questionOrder <= fullLimit {
 		if cfg.FullRewardMultiplier <= 0 {
 			return 1.0
 		}
 		return cfg.FullRewardMultiplier
 	}
-	if questionOrder <= cfg.HalfRewardLimit {
+	halfLimit := cfg.HalfRewardLimit
+	if halfLimit < fullLimit {
+		halfLimit = fullLimit
+	}
+	if questionOrder <= halfLimit {
 		return normalizedHalfMultiplier(cfg)
 	}
 	if cfg.OverCapMultiplier <= 0 {

@@ -274,14 +274,52 @@ func (c QuizProgressionConfig) MaxFullPerSubjectOrDefault() int {
 	return 15
 }
 
+// EffectiveDailyLimit 返回指定日期（工作日/周末）的常规科目每日题数上限。
+func (c QuizProgressionConfig) EffectiveDailyLimit(isWeekend bool) int {
+	weekdayLimit := c.DailyEyeCareCap.FullRewardLimit
+	if weekdayLimit <= 0 {
+		weekdayLimit = 30
+	}
+	if isWeekend {
+		if c.DailyEyeCareCap.WeekendFullRewardLimit > 0 {
+			return c.DailyEyeCareCap.WeekendFullRewardLimit
+		}
+		return weekdayLimit * 2
+	}
+	return weekdayLimit
+}
+
+// EffectiveMaxFullPerSubject 返回指定日期（工作日/周末）的单科每日全额上限。
+func (c QuizProgressionConfig) EffectiveMaxFullPerSubject(isWeekend bool) int {
+	weekdaySub := c.MaxFullPerSubjectOrDefault()
+	if isWeekend {
+		if c.DailyEyeCareCap.WeekendMaxFullPerSubject > 0 {
+			return c.DailyEyeCareCap.WeekendMaxFullPerSubject
+		}
+		return weekdaySub * 2
+	}
+	return weekdaySub
+}
+
+// IsHardLimitEnabled 返回是否开启每日常规科目硬拦截（默认开启）。
+func (c DailyEyeCareCapConfig) IsHardLimitEnabled() bool {
+	if c.HardLimitEnabled == nil {
+		return true
+	}
+	return *c.HardLimitEnabled
+}
+
 type DailyEyeCareCapConfig struct {
-	FullRewardLimit      int     `json:"fullRewardLimit"`
-	FullRewardMultiplier float64 `json:"fullRewardMultiplier"`
-	MaxFullPerSubject    int     `json:"maxFullPerSubject,omitempty"`
-	HalfRewardLimit      int     `json:"halfRewardLimit"`
-	HalfRewardMultiplier float64 `json:"halfRewardMultiplier"`
-	OverCapMultiplier    float64 `json:"overCapMultiplier"`
-	ReminderMessage      string  `json:"reminderMessage"`
+	FullRewardLimit          int     `json:"fullRewardLimit"`
+	WeekendFullRewardLimit   int     `json:"weekendFullRewardLimit,omitempty"`
+	HardLimitEnabled         *bool   `json:"hardLimitEnabled,omitempty"`
+	FullRewardMultiplier     float64 `json:"fullRewardMultiplier"`
+	MaxFullPerSubject        int     `json:"maxFullPerSubject,omitempty"`
+	WeekendMaxFullPerSubject int     `json:"weekendMaxFullPerSubject,omitempty"`
+	HalfRewardLimit          int     `json:"halfRewardLimit"`
+	HalfRewardMultiplier     float64 `json:"halfRewardMultiplier"`
+	OverCapMultiplier        float64 `json:"overCapMultiplier"`
+	ReminderMessage          string  `json:"reminderMessage"`
 }
 
 type QuizRewardAmount struct {

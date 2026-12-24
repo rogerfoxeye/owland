@@ -949,6 +949,11 @@ export class HubApp {
         this.quizRoundSnapshot = null;
         this.quizLockUntilMs = 0;
         if (this.activeView === 'quiz') {
+          if (!this.isCurrentQuizPureStudy() && this.getDailyLimitStatus().reached) {
+            this.renderHeroCard();
+            this.enterDailyLimitGuideView();
+            return;
+          }
           void this.fetchNextQuestion(true).then(() => {
             if (!(this.quizSession && this.quizSession.cooldownUntilMs > Date.now())) {
               this.triggerCoach('welcome', 'encourage', undefined, undefined, true);
@@ -1187,6 +1192,30 @@ export class HubApp {
       const lobby = await this.api.getLobby();
       if (this.disposed || reqSeq !== this.lobbyRequestSeq || !this.user) return;
       this.lobby = lobby;
+      if (lobby.quizSummary && this.quizSession) {
+        const s = lobby.quizSummary;
+        const nextReached = s.dailyLimitReached ?? (s.dailyFullLimit > 0 && s.dailyAnsweredCount >= s.dailyFullLimit);
+        this.quizSession = {
+          ...this.quizSession,
+          dailyAnsweredCount: s.dailyAnsweredCount,
+          dailyFullLimit: s.dailyFullLimit,
+          dailyHalfLimit: s.dailyFullLimit,
+          dailyLimitReached: nextReached,
+          isWeekendLimit: s.isWeekendLimit ?? this.quizSession.isWeekendLimit,
+          dailyRewardMultiplier: nextReached
+            ? 0
+            : this.quizSession.dailyRewardMultiplier > 0
+            ? this.quizSession.dailyRewardMultiplier
+            : 1,
+          roundProgress: s.roundProgress,
+          roundFirstTryCorrect: s.roundFirstTryCorrect ?? this.quizSession.roundFirstTryCorrect,
+          roundSize: s.roundSize,
+          roundSlots: s.roundSlots ? [...s.roundSlots] : this.quizSession.roundSlots,
+          streak: s.streak,
+          focusMode: s.focusMode,
+          pendingRetryCount: s.pendingRetryCount ?? this.quizSession.pendingRetryCount,
+        };
+      }
       const gift = lobby.firstWeek?.giftId;
       if (gift) {
         const key = 'first-week-gift-' + lobby.user.id;
@@ -1475,6 +1504,133 @@ export class HubApp {
     return !this.isSubjectRewardEnabled(this.quizSubject);
   }
 
+  private getDailyLimitStatus(): {
+    readonly count: number;
+    readonly limit: number;
+    readonly reached: boolean;
+    readonly isWeekend: boolean;
+  } {
+    const sess = this.quizSession;
+    const summary = this.lobby?.quizSummary;
+    const count = sess?.dailyAnsweredCount ?? summary?.dailyAnsweredCount ?? 0;
+    const limit = sess?.dailyFullLimit ?? summary?.dailyFullLimit ?? 30;
+    const reached = sess?.dailyLimitReached ?? summary?.dailyLimitReached ?? (limit > 0 && count >= limit);
+    const isWeekend = sess?.isWeekendLimit ?? summary?.isWeekendLimit ?? limit >= 60;
+    return { count, limit, reached, isWeekend };
+  }
+
+  private getEnabledPureStudySubjects(): Array<{ readonly id: string; readonly label: string; readonly mark: string; readonly desc: string }> {
+    const descById: Readonly<Record<string, { readonly label: string; readonly mark: string; readonly desc: string }>> = {
+      english_vocab: { label: '单词 1000', mark: 'Aa', desc: '艾宾浩斯智能复习 · 不限题数' },
+      english_grammar: { label: '英语语法', mark: 'S+V', desc: '分单元语法巩固 · 不限题数' },
+      math_practice: { label: '数学专项', mark: '÷', desc: '动态专项计算训练 · 不限题数' },
+    };
+    const fromCatalog = (this.catalog?.quizMeta.subjects ?? [])
+      .filter((s) => s.enabled && s.rewardEnabled === false)
+      .map((s) => ({
+        id: s.id,
+        label: descById[s.id]?.label ?? s.label,
+        mark: descById[s.id]?.mark ?? '★',
+        desc: descById[s.id]?.desc ?? '纯学巩固 · 不限题数、不计分',
+      }));
+    if (fromCatalog.length > 0) return fromCatalog;
+    return practiceSubjects.map(([id, , mark]) => ({
+      id,
+      label: descById[id]?.label ?? id,
+      mark,
+      desc: descById[id]?.desc ?? '纯学巩固 · 不限题数、不计分',
+    }));
+  }
+
+  private switchToPureStudySubject(subjectId: string): void {
+    if (this.quizBusy || this.quizLockUntilMs > Date.now()) {
+      this.showToast('请等当前题目处理完再切换专项', 'warn');
+      return;
+    }
+    this.quizSubject = subjectId;
+    if (subjectId === 'english_vocab') {
+      void this.refreshVocabOverview(true);
+    } else {
+      this.vocabBookOpen = false;
+    }
+    if (subjectId === 'math_practice' && !this.mathTopic) {
+      const units = this.catalog?.quizMeta.banks?.find((b) => b.subject === 'math_practice')?.units;
+      this.mathTopic = units?.[0]?.id ?? 'brackets';
+    }
+    void this.fetchNextQuestion(true);
+  }
+
+  private enterDailyLimitGuideView(): void {
+    this.clearQuizTimers();
+    this.quizQuestion = null;
+    this.quizResult = null;
+    this.quizError = '';
+    this.resetQuizAnswerState();
+    this.renderQuizDrawer();
+  }
+
+  private applyDailyLimitError(err: ApiError): void {
+    this.clearQuizTimers();
+    this.resetQuizAnswerState();
+    const details = err.details && typeof err.details === 'object' ? (err.details as Record<string, unknown>) : undefined;
+    const prev = this.getDailyLimitStatus();
+    const limit = Number(details?.daily_limit ?? details?.dailyLimit ?? prev.limit ?? 30);
+    const count = Number(details?.daily_answered ?? details?.dailyAnswered ?? Math.max(prev.count, limit));
+    const isWeekend =
+      details?.is_weekend !== undefined
+        ? Boolean(details.is_weekend)
+        : details?.isWeekend !== undefined
+        ? Boolean(details.isWeekend)
+        : prev.isWeekend;
+    if (this.quizSession) {
+      this.quizSession = {
+        ...this.quizSession,
+        dailyAnsweredCount: count,
+        dailyFullLimit: limit,
+        dailyHalfLimit: limit,
+        dailyLimitReached: true,
+        isWeekendLimit: isWeekend,
+        dailyRewardMultiplier: 0,
+      };
+    } else {
+      this.quizSession = {
+        dailyAnsweredCount: count,
+        dailyFullLimit: limit,
+        dailyHalfLimit: limit,
+        dailyLimitReached: true,
+        isWeekendLimit: isWeekend,
+        dailyRewardMultiplier: 0,
+        currentDifficulty: 'easy',
+        streak: 0,
+        consecutiveWrong: 0,
+        roundProgress: 0,
+        roundFirstTryCorrect: 0,
+        roundSize: 5,
+        roundSlots: ['pending', 'pending', 'pending', 'pending', 'pending'],
+        focusMode: false,
+        focusRecoveryStreak: 0,
+        cooldownUntilMs: 0,
+        pendingRetryCount: 0,
+        unopenedChests: [],
+      };
+    }
+    if (this.lobby?.quizSummary) {
+      this.lobby = {
+        ...this.lobby,
+        quizSummary: {
+          ...this.lobby.quizSummary,
+          dailyAnsweredCount: count,
+          dailyFullLimit: limit,
+          dailyLimitReached: true,
+          isWeekendLimit: isWeekend,
+        },
+      };
+    }
+    this.quizQuestion = null;
+    this.quizError = '';
+    this.renderHeroCard();
+  }
+
   private async refreshVocabOverview(rerender = true): Promise<void> {
     if (!this.user || !this.api.isServerOnline()) return;
     const reqSeq = ++this.vocabRequestSeq;
@@ -1664,8 +1820,7 @@ export class HubApp {
 
     const summary = this.lobby?.quizSummary;
     const sess = this.quizSession;
-    const dailyCount = sess?.dailyAnsweredCount ?? summary?.dailyAnsweredCount ?? 0;
-    const dailyFull = sess?.dailyFullLimit ?? summary?.dailyFullLimit ?? 30;
+    const { count: dailyCount, limit: dailyFull, reached: dailyLimitReached, isWeekend } = this.getDailyLimitStatus();
     const roundSize = sess?.roundSize ?? summary?.roundSize ?? 5;
     const roundProgress = sess?.roundProgress ?? summary?.roundProgress ?? 0;
     const slots = sess?.roundSlots ?? summary?.roundSlots ?? [];
@@ -1674,8 +1829,15 @@ export class HubApp {
       ? sess.unopenedChests.length
       : (this.lobby?.unopenedChests ?? 0);
 
-    this.heroTitleEl.textContent = '答 ' + roundSize + ' 题，赢宝箱';
-    this.heroSubEl.textContent = '本轮全对可得黄金箱';
+    if (dailyLimitReached && unopenedCount === 0) {
+      this.heroTitleEl.textContent = '今日常规答题已满额';
+      this.heroSubEl.textContent = isWeekend
+        ? `周末 ${dailyFull} 题已达上限 · 去下方专项训练继续巩固`
+        : `周一至周五限 ${dailyFull} 题（周末 60 题）· 去专项训练吧`;
+    } else {
+      this.heroTitleEl.textContent = '答 ' + roundSize + ' 题，赢宝箱';
+      this.heroSubEl.textContent = isWeekend ? '周末开放 60 题 · 本轮全对可得黄金箱' : '本轮全对可得黄金箱';
+    }
     this.heroDailyEl.textContent = '本轮 ' + roundProgress + ' / ' + roundSize;
     this.heroStreakEl.textContent = '连续答对 ' + streak + ' 题';
 
@@ -1691,7 +1853,9 @@ export class HubApp {
     }
 
     this.heroCtaBtn.classList.toggle('has-chest', unopenedCount > 0);
+    this.heroCtaBtn.classList.toggle('is-daily-capped', dailyLimitReached && unopenedCount === 0);
     this.heroCtaTextEl.textContent = unopenedCount > 0 ? '查看待开宝箱 × ' + unopenedCount
+      : dailyLimitReached ? '常规已锁定 · 去纯学专项'
       : roundProgress ? '继续答题' : '开始答题';
     this.heroCtaBadgeEl.textContent = '今日 ' + dailyCount + ' / ' + dailyFull + ' 题  →';
     this.renderPractice();
@@ -2353,8 +2517,6 @@ export class HubApp {
   private buildChestRevealCtaConfig(chest: QuizChestItem): RevealCtaConfig {
     const remainingChests = this.quizSession?.unopenedChests?.length ?? 0;
     const isRival = this.coach.getPersona() === 'rival';
-    const dailyCount = this.quizSession?.dailyAnsweredCount ?? 0;
-    const dailyFull = this.quizSession?.dailyFullLimit ?? 30;
     const crystals = this.wallet.crystals ?? 0;
     const pullsByCrystal = Math.floor(crystals / CRYSTAL_PULL_COST);
     const gapCrystal = Math.max(0, CRYSTAL_PULL_COST - (crystals % CRYSTAL_PULL_COST));
@@ -2373,12 +2535,17 @@ export class HubApp {
       };
     }
 
-    if (dailyCount >= dailyFull) {
+    const { limit: dailyFull, reached: dailyLimitReached, isWeekend } = this.getDailyLimitStatus();
+    if (dailyLimitReached) {
       return {
         hookText: isRival
-          ? '宿敌举白旗：“三十球全额赛打完！先远眺 20 秒护眼，明天再决战！”'
-          : '今日 30 题满额达成！远眺放松眼睛 20 秒，明天继续冲黄金箱～',
-        primaryLabel: isRival ? '加时 5 球（护眼半额）' : '再练 5 题（半额护眼）',
+          ? isWeekend
+            ? `宿敌举白旗：“周末 ${dailyFull} 球打满！常规赛锁定，去纯学专项练功吧！”`
+            : `宿敌举白旗：“今日 ${dailyFull} 球满额！常规赛锁定（周末开放 60 题），去纯学专项练功吧！”`
+          : isWeekend
+          ? `周末 ${dailyFull} 题常规额度满额毕业！远眺放松 20 秒，继续巩固请前往纯学专项～`
+          : `工作日 ${dailyFull} 题常规额度满额毕业！周末开放 60 题，现在去纯学专项继续巩固吧～`,
+        primaryLabel: '前往纯学专项',
         secondaryLabel: this.wallet.tickets > 0 ? `去抽新机甲(${this.wallet.tickets}券)` : '回机库看机甲',
         secondaryAction: this.wallet.tickets > 0 ? 'gacha' : 'close',
       };
@@ -2634,6 +2801,17 @@ export class HubApp {
       };
     }
 
+    const dailyStatus = this.getDailyLimitStatus();
+    if (!isPureStudy && dailyStatus.reached) {
+      return {
+        label: '今日额度已满 · 去纯学专项 →',
+        sub: dailyStatus.isWeekend
+          ? `周末 ${dailyStatus.limit} 题已完成，常规科目已锁定`
+          : `工作日 ${dailyStatus.limit} 题已完成（周末 60 题），常规科目已锁定`,
+        cls: 'is-ready-teal',
+      };
+    }
+
     if (r?.verdict === 'too_fast') {
       return {
         label: isRival ? '看清再点 →' : '读满再出发 →',
@@ -2746,6 +2924,11 @@ export class HubApp {
         if (pendingChest) {
           event.preventDefault();
           this.chestCeremony.showDrop(pendingChest, false);
+        } else if (!this.isCurrentQuizPureStudy() && this.getDailyLimitStatus().reached) {
+          if (this.quizLockUntilMs <= Date.now() && !this.quizBusy) {
+            event.preventDefault();
+            this.enterDailyLimitGuideView();
+          }
         } else if (!inCooldown && this.quizLockUntilMs <= Date.now() && !this.quizBusy) {
           event.preventDefault();
           void this.fetchNextQuestion(true);
@@ -2799,12 +2982,19 @@ export class HubApp {
     this.renderQuizDrawer();
     try {
       this.quizSession = await this.api.getQuizState();
+      this.renderHeroCard();
       if ((this.quizSession.cooldownUntilMs ?? 0) <= Date.now()) {
         this.quizCooldownCard = null;
         this.persistQuizCooldownCard(null);
       }
       const curIsPure = !this.isSubjectRewardEnabled(this.quizSubject);
-      if (!this.quizQuestion && (curIsPure || !(this.quizSession.cooldownUntilMs > Date.now()))) {
+      const dailyCapped = !curIsPure && this.getDailyLimitStatus().reached;
+      if (dailyCapped) {
+        if (!this.quizResult) {
+          this.quizQuestion = null;
+          this.resetQuizAnswerState();
+        }
+      } else if (!this.quizQuestion && (curIsPure || !(this.quizSession.cooldownUntilMs > Date.now()))) {
         await this.fetchNextQuestion(false);
       }
       if (!this.quizLastBubble) {
@@ -2821,6 +3011,15 @@ export class HubApp {
   private async fetchNextQuestion(rerender = true): Promise<void> {
     if (this.quizLockUntilMs > Date.now()) {
       this.showToast('先瞄完小提示再切换下一题哦~', 'warn');
+      return;
+    }
+    if (this.isSubjectRewardEnabled(this.quizSubject) && this.getDailyLimitStatus().reached) {
+      this.clearQuizTimers();
+      this.quizQuestion = null;
+      this.quizResult = null;
+      this.quizError = '';
+      this.resetQuizAnswerState();
+      if (rerender && this.activeView === 'quiz') this.renderQuizDrawer();
       return;
     }
     this.clearQuizTimers();
@@ -2864,7 +3063,10 @@ export class HubApp {
       this.startQuizTicker();
     } catch (err) {
       if (reqSeq !== this.quizRequestSeq) return;
-      if (err instanceof ApiError && err.status === 429) {
+      if (err instanceof ApiError && err.code === 'QUIZ_DAILY_LIMIT_REACHED') {
+        this.applyDailyLimitError(err);
+        this.triggerCoach('daily_cap', 'rest');
+      } else if (err instanceof ApiError && err.status === 429) {
         const retryMs = err.retryAfterMs ?? 10000;
         this.quizQuestion = null;
         if (this.quizSession) {
@@ -3159,7 +3361,12 @@ export class HubApp {
         this.toastTimers.add(dropDelay);
       }
     } catch (err) {
-      this.quizError = err instanceof Error ? err.message : '提交失败，请重试';
+      if (err instanceof ApiError && err.code === 'QUIZ_DAILY_LIMIT_REACHED') {
+        this.applyDailyLimitError(err);
+        this.showToast(err.message, 'warn');
+      } else {
+        this.quizError = err instanceof Error ? err.message : '提交失败，请重试';
+      }
     } finally {
       this.quizBusy = false;
       if (this.activeView === 'quiz') this.renderQuizDrawer();
@@ -3233,21 +3440,33 @@ export class HubApp {
         }
       }
 
-      // L2 阅读解析倒计时锁（锁定期间禁切科；奖励轨冷静期内仍允许切换至纯学无奖励学科）
+      // L2 阅读解析倒计时锁（锁定期间禁切科；奖励轨冷静期或每日满额锁定期间仍允许切换至纯学无奖励学科）
       const isPure = this.isCurrentQuizPureStudy();
+      const dailyStatus = this.getDailyLimitStatus();
       const lockLeft = Math.max(0, this.quizLockUntilMs - now);
       const cdUntil = this.quizSession?.cooldownUntilMs ?? 0;
       const tabCdLeft = Math.max(0, cdUntil - now);
       const cdLeft = isPure ? 0 : tabCdLeft;
       for (const tabBtn of this.quizSubjectBtns) {
         const tabRewarded = this.isSubjectRewardEnabled(tabBtn.dataset.subjectId ?? 'all');
-        const tabLocked = lockLeft > 0 || (tabCdLeft > 0 && tabRewarded);
+        const cappedLock = tabRewarded && dailyStatus.reached;
+        const tabLocked = lockLeft > 0 || (tabRewarded && tabCdLeft > 0) || cappedLock;
         tabBtn.disabled = tabLocked;
-        tabBtn.title = tabLocked ? '读完解析/暂停结束后可切换该学科' : '';
+        tabBtn.classList.toggle('is-locked', cappedLock);
+        tabBtn.title = cappedLock
+          ? `今日常规答题已满 ${dailyStatus.limit} 题（周一至周五 30 题 / 周末 60 题），请切换到纯学专项`
+          : tabLocked
+          ? '读完解析/暂停结束后可切换该学科'
+          : '';
       }
 
       if (this.quizNextBtn && (this.quizResult || cdLeft > 0 || !this.quizQuestion)) {
-        if (cdLeft > 0) {
+        const resultCappedBypassCd = !isPure && dailyStatus.reached && !!this.quizResult;
+        if (!isPure && dailyStatus.reached && !this.quizResult) {
+          const hasUnopened = (this.quizSession?.unopenedChests?.length ?? 0) > 0;
+          const hasPure = this.getEnabledPureStudySubjects().length > 0;
+          this.quizNextBtn.disabled = this.quizBusy || (!hasUnopened && !hasPure);
+        } else if (cdLeft > 0 && !resultCappedBypassCd) {
           this.quizNextBtn.disabled = true;
           this.quizNextBtn.textContent = isRival
             ? `稍等呼吸一下 (${Math.ceil(cdLeft / 1000)}s)`
@@ -3373,43 +3592,59 @@ export class HubApp {
       { id: 'all', label: '全部' },
       ...enabledSubjects.map((s) => ({ id: s.id, label: s.label })),
     ];
+    const isPureStudy = this.isCurrentQuizPureStudy();
+    const sess = this.quizSession;
+    const { count: dailyCount, limit: dailyFull, reached: dailyLimitReached, isWeekend } = this.getDailyLimitStatus();
+    const dailyMult = sess?.dailyRewardMultiplier ?? (dailyLimitReached ? 0 : 1);
+    const streak = sess?.streak ?? 0;
+
     for (const s of subjects) {
+      const isRewardedTab = this.isSubjectRewardEnabled(s.id);
+      const isLockedTab = isRewardedTab && dailyLimitReached;
       const btn = el(
         'button',
-        `hub-tab ${this.quizSubject === s.id ? 'active' : ''}`,
-        s.label,
+        `hub-tab ${this.quizSubject === s.id ? 'active' : ''}${isLockedTab ? ' is-locked' : ''}`,
+        isLockedTab ? `🔒 ${s.label}` : s.label,
       ) as HTMLButtonElement;
       btn.type = 'button';
       btn.dataset.subjectId = s.id;
+      if (isLockedTab) {
+        btn.disabled = true;
+        btn.title = `今日常规答题已满 ${dailyFull} 题（周一至周五 30 题 / 周末 60 题），请切换到纯学专项`;
+      }
       btn.addEventListener('click', () => {
-        this.quizSubject = s.id;
-        if (s.id === 'english_vocab') {
-          void this.refreshVocabOverview(true);
-        } else {
-          this.vocabBookOpen = false;
+        if (!isRewardedTab) {
+          this.switchToPureStudySubject(s.id);
+          return;
         }
+        if (this.getDailyLimitStatus().reached) return;
+        this.quizSubject = s.id;
+        this.vocabBookOpen = false;
         void this.fetchNextQuestion(true);
       });
       this.quizSubjectBtns.push(btn);
       tabs.appendChild(btn);
     }
 
-    const isPureStudy = this.isCurrentQuizPureStudy();
-    const sess = this.quizSession;
-    const dailyCount = sess?.dailyAnsweredCount ?? 0;
-    const dailyFull = sess?.dailyFullLimit ?? 30;
-    const dailyMult = sess?.dailyRewardMultiplier ?? 1;
-    const streak = sess?.streak ?? 0;
     const statusStrip = el('div', 'quiz-status-strip');
     if (isPureStudy) {
       statusStrip.appendChild(
-        el('span', 'quiz-tag pure-study-badge', '纯学模式 · 不计货币/宝箱/每日配额'),
+        el('span', 'quiz-tag pure-study-badge', '纯学模式 · 不限题数 / 不计分'),
       );
     } else {
       const eyeWrap = el('div', 'quiz-eyecare-bar-wrap');
       const eyeLabel = el('div', 'quiz-eyecare-label');
+      const limitLabel = dailyLimitReached
+        ? `今日已满额（${isWeekend ? '周末' : '工作日'}锁定）`
+        : dailyMult < 1
+        ? isWeekend
+          ? '单科半额（周末换科全额）'
+          : '单科半额（换科全额）'
+        : isWeekend
+        ? '周末充能（60题上限）'
+        : '今日高效充能（30题上限）';
       eyeLabel.append(
-        el('span', '', dailyMult < 1 ? (dailyMult <= 0.25 ? '超量漫游（护眼）' : '护眼轻享（×0.5）') : '今日高效充能'),
+        el('span', '', limitLabel),
         el('span', 'hub-num', `${dailyCount} / ${dailyFull} 题`),
       );
       const eyeTrack = el('div', 'quiz-progress-track');
@@ -3417,11 +3652,16 @@ export class HubApp {
       eyeFill.style.width = `${Math.min(100, (dailyCount / Math.max(1, dailyFull)) * 100).toFixed(1)}%`;
       eyeTrack.appendChild(eyeFill);
       const nodes = el('div', 'quiz-expedition-nodes');
-      for (const milestone of [5, 10, 15, 20, 25, 30]) {
+      const milestones =
+        dailyFull >= 60
+          ? [10, 20, 30, 40, 50, dailyFull]
+          : [1, 2, 3, 4, 5, 6].map((i) => Math.round((dailyFull * i) / 6));
+      for (const milestone of milestones) {
+        const isCapNode = milestone === dailyFull;
         const nd = el(
           'span',
-          `quiz-exp-node ${dailyCount >= milestone ? 'reached' : ''} ${milestone === 30 ? 'is-cap' : ''}`,
-          milestone === 30 ? '30 毕业' : String(milestone),
+          `quiz-exp-node ${dailyCount >= milestone ? 'reached' : ''} ${isCapNode ? 'is-cap' : ''}`,
+          isCapNode ? `${dailyFull} 满额` : String(milestone),
         );
         nodes.appendChild(nd);
       }
@@ -3586,8 +3826,8 @@ export class HubApp {
       }
     }
 
-    // 每日满 30 题护眼毕业横幅 + 20s 远眺呼吸计时器（仅奖励模式显示）
-    if (!isPureStudy && dailyCount >= dailyFull) {
+    // 每日满额护眼毕业横幅 + 20s 远眺呼吸计时器（仅奖励模式显示）
+    if (!isPureStudy && dailyLimitReached) {
       const eyeReminder = el('div', 'quiz-notice-bar');
       eyeReminder.appendChild(
         el(
@@ -3596,8 +3836,8 @@ export class HubApp {
           this.quizRestSecondsLeft > 0
             ? `远眺绿植放松中… 还剩 ${this.quizRestSecondsLeft} 秒！眼睛真舒服～`
             : isRival
-            ? `三十球全额赛打完！宿敌宣布休战，先远眺 20 秒护眼（继续练为半额奖励）`
-            : `今日 ${dailyFull} 题高效充能完成！远眺 20 秒放松眼睛吧~`,
+            ? `今日 ${dailyFull} 球常规赛已锁门！先远眺 20 秒护眼，想继续练请切去纯学专项！`
+            : `今日 ${dailyFull} 题常规额度已完成！常规科目已锁定，先远眺 20 秒，再去纯学专项巩固吧~`,
         ),
       );
       if (this.quizRestSecondsLeft === 0) {
@@ -3735,7 +3975,8 @@ export class HubApp {
     }
 
     // L4 单一战术暂停卡（仅奖励模式受冷静期阻断，纯学模式豁免）
-    const inCooldown = !isPureStudy && (sess?.cooldownUntilMs ?? 0) > Date.now();
+    const isDailyLockedView = !isPureStudy && dailyLimitReached && !this.quizResult;
+    const inCooldown = !isPureStudy && !isDailyLockedView && (sess?.cooldownUntilMs ?? 0) > Date.now();
     this.quizCooldownFill = null;
     this.quizCooldownLabel = null;
     this.quizThinkRingFg = null;
@@ -3747,7 +3988,36 @@ export class HubApp {
     this.quizOptionBtns = [];
     this.quizFillInput = null;
 
-    if (inCooldown) {
+    if (isDailyLockedView) {
+      const lockCard = el('div', 'quiz-daily-limit-card hub-chamfer-md');
+      const lockHead = el('div', 'quiz-daily-limit-head');
+      lockHead.append(
+        el('span', 'quiz-tag pure-study-badge', isWeekend ? `周末上限 · ${dailyCount} / ${dailyFull} 题` : `工作日上限 · ${dailyCount} / ${dailyFull} 题`),
+        el('span', 'hub-panel-subtitle', '周一至周五限 30 题 · 周六周日开放 60 题'),
+      );
+      lockCard.append(
+        lockHead,
+        el('div', 'quiz-daily-limit-title', `今日常规答题已满 ${dailyFull} 题，常规科目已锁定`),
+        el(
+          'div',
+          'quiz-daily-limit-desc',
+          '数学、英语、语文等常规奖励科目今日已达护眼上限（明日 00:00 重置）。如果想继续巩固练习，欢迎切换到下方纯学专项——不限题数、不计分：',
+        ),
+      );
+      const guideGrid = el('div', 'quiz-pure-guide-grid');
+      for (const item of this.getEnabledPureStudySubjects()) {
+        const gBtn = el('button', 'quiz-pure-guide-btn hub-chamfer-sm') as HTMLButtonElement;
+        gBtn.type = 'button';
+        const markEl = el('span', 'quiz-pure-guide-mark', item.mark);
+        const textWrap = el('span', 'quiz-pure-guide-text');
+        textWrap.append(el('strong', '', item.label), el('small', '', item.desc));
+        gBtn.append(markEl, textWrap);
+        gBtn.addEventListener('click', () => this.switchToPureStudySubject(item.id));
+        guideGrid.appendChild(gBtn);
+      }
+      lockCard.appendChild(guideGrid);
+      body.appendChild(lockCard);
+    } else if (inCooldown) {
       const cdCard = el('div', 'quiz-cooldown-card hub-chamfer-sm');
       cdCard.appendChild(
         el(
@@ -4214,14 +4484,47 @@ export class HubApp {
     const subEl = el('span', 'quiz-cta-sub', '');
     this.quizSubmitSubEl = subEl;
 
-    if (this.quizResult || inCooldown || !this.quizQuestion) {
+    if (isDailyLockedView) {
+      const unopened = sess?.unopenedChests ?? [];
+      const firstPure = this.getEnabledPureStudySubjects()[0];
+      const guideBtn = el(
+        'button',
+        'hub-btn hub-btn-primary hub-chamfer-sm quiz-cta is-ready-teal',
+        unopened.length > 0
+          ? `🎁 先开待领宝箱 (${unopened.length})`
+          : firstPure
+          ? `去练${firstPure.label}（不限题）→`
+          : '常规科目明日再战',
+      ) as HTMLButtonElement;
+      guideBtn.type = 'button';
+      guideBtn.disabled = this.quizBusy || (unopened.length === 0 && !firstPure);
+      guideBtn.addEventListener('click', () => {
+        if (unopened.length > 0 && unopened[0].id !== undefined) {
+          this.handleOpenChest(unopened[0].id);
+          return;
+        }
+        if (firstPure) {
+          this.switchToPureStudySubject(firstPure.id);
+        }
+      });
+      subEl.textContent = isWeekend
+        ? `周末 ${dailyFull} 题常规额度已满 · 纯学专项不限题`
+        : `工作日 ${dailyFull} 题常规额度已满 · 周末开放 60 题`;
+      this.quizNextBtn = guideBtn;
+      ctaWrap.append(guideBtn, subEl);
+    } else if (this.quizResult || inCooldown || !this.quizQuestion) {
+      const resultBypassCooldown = !isPureStudy && dailyLimitReached && !!this.quizResult;
       const nextBtn = el('button', 'hub-btn hub-btn-primary hub-chamfer-sm quiz-cta', '下一题') as HTMLButtonElement;
       nextBtn.type = 'button';
-      nextBtn.disabled = this.quizBusy || this.quizLockUntilMs > Date.now() || inCooldown;
+      nextBtn.disabled = this.quizBusy || this.quizLockUntilMs > Date.now() || (inCooldown && !resultBypassCooldown);
       nextBtn.addEventListener('click', () => {
         const pendingChest = this.getPendingResultChest();
         if (pendingChest) {
           this.chestCeremony.showDrop(pendingChest, false);
+          return;
+        }
+        if (!this.isCurrentQuizPureStudy() && this.getDailyLimitStatus().reached) {
+          this.enterDailyLimitGuideView();
           return;
         }
         void this.fetchNextQuestion(true);
@@ -4239,7 +4542,9 @@ export class HubApp {
     }
     footer.appendChild(ctaWrap);
 
-    if (this.quizQuestion || inCooldown || this.quizLockUntilMs > 0 || this.quizResult) {
+    if (isDailyLockedView) {
+      this.clearQuizTimers();
+    } else if (this.quizQuestion || inCooldown || this.quizLockUntilMs > 0 || this.quizResult) {
       this.startQuizTicker();
     }
   }
