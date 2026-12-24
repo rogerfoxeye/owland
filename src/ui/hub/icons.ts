@@ -57,7 +57,9 @@ export type HubIconName =
   | 'rotate_phone'
   | 'locate'
   | 'backspace'
-  | 'clock';
+  | 'clock'
+  | 'fullscreen'
+  | 'fullscreen_exit';
 
 const ICON_SVG_MAP: Readonly<Record<HubIconName, string>> = {
   // ---- 4 大技能分类 ----
@@ -111,6 +113,8 @@ const ICON_SVG_MAP: Readonly<Record<HubIconName, string>> = {
   locate: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><circle cx="12" cy="12" r="5.5"/><path d="M12 2.5v3.5M12 18v3.5M2.5 12H6M18 12h3.5"/></svg>`,
   backspace: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><polygon points="8,5 21,5 21,19 8,19 2.5,12"/><path d="M11.5 9l5 6M16.5 9l-5 6"/></svg>`,
   clock: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><polygon points="8,3 16,3 21,8 21,16 16,21 8,21 3,16 3,8"/><path d="M12 7v5l3.5 2.2"/></svg>`,
+  fullscreen: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="square"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>`,
+  fullscreen_exit: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="square"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg>`,
 };
 
 /** 按 emblemStyle 预设索引的工业几何轮廓徽记（任意新机可在配置中选用或自动回退 hex_core） */

@@ -49,6 +49,13 @@ import { MECHA_ORDER, MECHA_REGISTRY, getMechaDef, resolveMechaSkills } from '..
 import { hydrateRuntimeCatalog } from '../../config/catalogRuntime';
 import type { MechaId } from '../../types/game';
 import type { HubThemeMode } from '../EyeCareManager';
+import {
+  isFullscreenActive,
+  isStandalonePwa,
+  onFullscreenChange,
+  toggleFullscreen,
+  tryAutoFullscreenOnTouch,
+} from '../fullscreen';
 import './hub.css';
 import './academy.css';
 import { practiceSubjects, readPractice, recordPractice } from './practiceHistory';
@@ -316,6 +323,8 @@ export class HubApp {
   private readonly deployTitleEl: HTMLElement;
   private readonly deploySubEl: HTMLElement;
   private readonly muteBtn: HTMLButtonElement;
+  private readonly fullscreenBtn: HTMLButtonElement;
+  private readonly stopFullscreenListener: () => void;
   private readonly offlineChip: HTMLElement;
 
   // 大厅可变节点
@@ -445,6 +454,10 @@ export class HubApp {
 
   // 抽卡状态
   private gachaPools: GachaPoolView[] = [];
+  private gachaPoolsSynced = false;
+  private gachaRequestSeq = 0;
+  private gachaPreviewMechaId: MechaId | null = null;
+  private gachaPreviewKeydown: ((e: KeyboardEvent) => void) | null = null;
   private rotationTimer?: number;
   private shopBusy = false;
   private gachaSelectedPoolId = '';
@@ -466,6 +479,7 @@ export class HubApp {
   private lbRequestSeq = 0;
   private lobbyRequestSeq = 0;
   private bagRequestSeq = 0;
+  private bagMutationSeq = 0;
 
   // 局域网约战房间状态（单一 EventSource 归属 HubApp 管理，防重复加油）
   private roomList: RoomSummary[] = [];
@@ -569,6 +583,25 @@ export class HubApp {
       }
     });
 
+    this.fullscreenBtn = el('button', 'hub-btn hub-btn-icon hub-btn-ghost') as HTMLButtonElement;
+    this.fullscreenBtn.type = 'button';
+    this.fullscreenBtn.hidden = isStandalonePwa();
+    this.syncFullscreenIcon();
+    this.fullscreenBtn.addEventListener('click', () => {
+      void toggleFullscreen().then((res) => {
+        if (this.disposed) return;
+        this.syncFullscreenIcon();
+        if (res === 'unsupported_ios') {
+          this.showToast('iPhone 浏览器请点底部「分享」→「添加到主屏幕」，打开即可全屏无地址栏', 'info');
+        } else if (res === 'unsupported') {
+          this.showToast('当前浏览器不支持网页全屏，可尝试添加到主屏幕打开', 'warn');
+        }
+      });
+    });
+    this.stopFullscreenListener = onFullscreenChange(() => {
+      if (!this.disposed) this.syncFullscreenIcon();
+    });
+
     const settingsBtn = el('button', 'hub-btn hub-btn-icon hub-btn-ghost') as HTMLButtonElement;
     settingsBtn.type = 'button';
     settingsBtn.title = '年级与设置';
@@ -583,7 +616,7 @@ export class HubApp {
       void this.handleLogout();
     });
 
-    topActions.append(this.muteBtn, settingsBtn, logoutBtn);
+    topActions.append(this.fullscreenBtn, this.muteBtn, settingsBtn, logoutBtn);
     topRight.append(currencies, topActions);
     this.topRail.append(topLeft, topRight);
 
@@ -968,7 +1001,7 @@ export class HubApp {
   // ============================================================================
 
   /** 启动大厅：探测服务端 `/api/health`、拉取目录并尝试恢复登录态 */
-  public async init(): Promise<void> {
+  public async init(healthAlreadyVerified = false): Promise<void> {
     this.show();
     const card = this.authOverlay.querySelector<HTMLElement>('.hub-auth-card')!;
     const status = el('div', 'hub-auth-hint', '正在检查登录状态…');
@@ -976,20 +1009,22 @@ export class HubApp {
     card.hidden = true;
     this.authOverlay.appendChild(status);
     try {
-      await this.restoreSession();
+      await this.restoreSession(healthAlreadyVerified);
     } finally {
       status.remove();
       card.hidden = false;
     }
   }
 
-  private async restoreSession(): Promise<void> {
-    const health = await this.api.probeHealth();
-    if (!health) {
-      this.offlineChip.hidden = false;
-      this.setAuthError('暂未连上机库服务器，可先点击下方体验本地演示对决');
-      this.authOverlay.classList.remove('hidden');
-      return;
+  private async restoreSession(healthAlreadyVerified = false): Promise<void> {
+    if (!healthAlreadyVerified) {
+      const health = await this.api.probeHealth();
+      if (!health) {
+        this.offlineChip.hidden = false;
+        this.setAuthError('暂未连上机库服务器，可先点击下方体验本地演示对决');
+        this.authOverlay.classList.remove('hidden');
+        return;
+      }
     }
 
     try {
@@ -1029,6 +1064,7 @@ export class HubApp {
     this.visible = false;
     this.clearQuizTimers();
     this.clearGachaTimers();
+    this.closeGachaMechaPreview();
     if (!opts?.preserveRoom) {
       this.teardownRoomSession();
     }
@@ -1168,6 +1204,7 @@ export class HubApp {
 
   public openView(view: HubView): void {
     window.clearTimeout(this.rotationTimer);
+    this.closeGachaMechaPreview();
     this.activeView = view;
     this.clearQuizTimers();
     document.body.classList.toggle('hub-quiz-active', view === 'quiz' && this.visible);
@@ -1236,9 +1273,11 @@ export class HubApp {
     window.removeEventListener('keydown', this.handleQuizKeyDown);
     window.removeEventListener('pointerdown', this.handleLobbyAudioGesture);
     window.removeEventListener('keydown', this.handleLobbyAudioGesture);
+    this.stopFullscreenListener();
     document.body.classList.remove('hub-quiz-active');
     this.clearQuizTimers();
     this.clearGachaTimers();
+    this.closeGachaMechaPreview();
     this.teardownRoomSession();
     this.stopRestTimer();
     this.listenAudio.stop();
@@ -1300,6 +1339,7 @@ export class HubApp {
     subtitle: string,
     extraSheetClass = '',
   ): { sheet: HTMLElement; body: HTMLElement; footer: HTMLElement; headerRight: HTMLElement } {
+    this.closeGachaMechaPreview();
     clear(this.panelLayer);
     const sheet = el('section', `hub-panel-sheet hub-chamfer-md ${extraSheetClass}`);
     const header = el('div', 'hub-panel-header');
@@ -1337,6 +1377,14 @@ export class HubApp {
   private syncMuteIcon(): void {
     clear(this.muteBtn);
     this.muteBtn.appendChild(createIconEl(this.muted ? 'sound_off' : 'sound_on'));
+  }
+
+  private syncFullscreenIcon(): void {
+    const active = isFullscreenActive();
+    clear(this.fullscreenBtn);
+    this.fullscreenBtn.appendChild(createIconEl(active ? 'fullscreen_exit' : 'fullscreen'));
+    this.fullscreenBtn.title = active ? '退出全屏' : '全屏模式（隐藏浏览器头）';
+    this.fullscreenBtn.setAttribute('aria-label', this.fullscreenBtn.title);
   }
 
   private getGrades(): readonly GradeDef[] {
@@ -1827,6 +1875,10 @@ export class HubApp {
     this.wallet = { credits: 0, alloy: 0, crystals: 0, tickets: 0, battleFuel: 0, maxBattleFuel: 6, battleFuelProgress: 0, questionsPerBattle: 10 };
     this.clearQuizTimers();
     this.clearGachaTimers();
+    this.closeGachaMechaPreview();
+    this.gachaPools = [];
+    this.gachaPoolsSynced = false;
+    this.gachaRequestSeq += 1;
     this.chestCeremony.hide();
     this.quizRequestSeq += 1;
     this.quizSession = null;
@@ -1845,6 +1897,7 @@ export class HubApp {
     this.lbRequestSeq += 1;
     this.lobbyRequestSeq += 1;
     this.bagRequestSeq += 1;
+    this.bagMutationSeq += 1;
     this.teardownRoomSession();
     if (hadActiveRoom) {
       this.callbacks.onRoomStreamEvent?.({ type: 'closed', reason: '已退出登录' });
@@ -1906,6 +1959,7 @@ export class HubApp {
         : pool[Math.floor(Math.random() * pool.length)] ?? MECHA_ORDER[1];
 
     if (!this.user || !this.api.isServerOnline()) {
+      tryAutoFullscreenOnTouch();
       this.callbacks.onDeployMatch(p1, p2, null);
       return;
     }
@@ -1919,6 +1973,7 @@ export class HubApp {
       return;
     }
 
+    tryAutoFullscreenOnTouch();
     this.deployBtn.disabled = true;
     try {
       const session = await this.api.startMatch({ p1MechaId: p1, p2MechaId: p2 });
@@ -4212,10 +4267,32 @@ export class HubApp {
   }
 
   private async openGachaDrawer(): Promise<void> {
+    if (this.gachaBusy) {
+      if (this.gachaPoolsSynced && this.gachaPools.length > 0) this.renderGachaDrawer();
+      return;
+    }
+    const reqSeq = ++this.gachaRequestSeq;
+    if (this.gachaPoolsSynced && this.gachaPools.length > 0) {
+      if (!this.gachaPools.some((p) => p.id === this.gachaSelectedPoolId)) {
+        this.gachaSelectedPoolId = this.gachaPools[0].id;
+      }
+      this.renderGachaDrawer();
+    } else {
+      const { body } = this.makePanelShell(
+        'gacha',
+        '补给抽卡',
+        '每周 1 台 SSR 和 1 台 SR · 保底跨周保留',
+        'wide supply-sheet',
+      );
+      body.appendChild(el('div', 'hub-empty-state', '正在同步当周卡池与保底进度…'));
+    }
+
     if (this.user && this.api.isServerOnline()) {
       try {
         const res = await this.api.getGachaPools(this.catalog?.gachaPools.pools);
-        if (this.activeView !== 'gacha') return;
+        if (this.disposed || reqSeq !== this.gachaRequestSeq || !this.user || this.activeView !== 'gacha' || this.gachaBusy) {
+          return;
+        }
         if (res.pools?.length) {
           this.gachaPools = [...res.pools];
           if (res.pity) {
@@ -4224,6 +4301,7 @@ export class HubApp {
               pityState: res.pity?.[p.id] ?? p.pityState,
             }));
           }
+          this.gachaPoolsSynced = true;
         }
         if (res.wallet) {
           this.mergeWallet(res.wallet);
@@ -4233,11 +4311,21 @@ export class HubApp {
         // 回退使用 catalog 中的卡池元数据
       }
     }
-    if (this.activeView !== 'gacha') return;
+    if (this.disposed || reqSeq !== this.gachaRequestSeq || this.activeView !== 'gacha' || this.gachaBusy) return;
+    if (this.gachaPools.length === 0 && this.catalog?.gachaPools.pools.length) {
+      this.gachaPools = [...this.catalog.gachaPools.pools];
+    }
     if (!this.gachaPools.some(p => p.id === this.gachaSelectedPoolId) && this.gachaPools.length > 0) {
       this.gachaSelectedPoolId = this.gachaPools[0].id;
     }
+    const previewId = this.gachaPreviewMechaId;
     this.renderGachaDrawer();
+    if (previewId && this.activeView === 'gacha') {
+      const curPool = this.gachaPools.find((p) => p.id === this.gachaSelectedPoolId) ?? this.gachaPools[0];
+      if (curPool && curPool.featuredMechaIds.includes(previewId)) {
+        this.openGachaMechaPreview(previewId, curPool.featuredMechaIds, curPool);
+      }
+    }
   }
 
   private async handlePullGacha(
@@ -4273,10 +4361,17 @@ export class HubApp {
       }
     }
 
+    const pullSeq = ++this.gachaRequestSeq;
+    const pullUserId = this.user.id;
+    let shouldRefreshPools = false;
     this.gachaBusy = true;
     this.renderGachaDrawer();
     try {
       const res = await this.api.pullGacha({ poolId: pool.id, count, costType, rotatesAt: pool.rotatesAt });
+      if (this.disposed || !this.user || this.user.id !== pullUserId || pullSeq !== this.gachaRequestSeq) {
+        return;
+      }
+      this.bagMutationSeq += 1;
       this.mergeWallet(res.wallet);
       if (res.mechas) this.mechas = [...res.mechas];
       if (res.chips) this.chips = [...res.chips];
@@ -4301,11 +4396,18 @@ export class HubApp {
       );
       this.playGachaReveal(res.items, spentCostType, spentAmount);
     } catch (err) {
-      if (err instanceof ApiError && err.status === 409) await this.openGachaDrawer();
+      if (this.disposed || !this.user || this.user.id !== pullUserId) return;
+      if (err instanceof ApiError && err.status === 409) shouldRefreshPools = true;
       this.showToast(err instanceof Error ? err.message : '抽卡失败，请稍后重试', 'error');
     } finally {
       this.gachaBusy = false;
-      if (this.activeView === 'gacha') this.renderGachaDrawer();
+      if (!this.disposed && this.activeView === 'gacha') {
+        if (shouldRefreshPools && this.user?.id === pullUserId) {
+          void this.openGachaDrawer();
+        } else {
+          this.renderGachaDrawer();
+        }
+      }
     }
   }
 
@@ -4447,6 +4549,187 @@ export class HubApp {
     img.alt = '';
     img.className = 'gacha-art';
     return img;
+  }
+
+  private closeGachaMechaPreview(): void {
+    this.gachaPreviewMechaId = null;
+    if (this.gachaPreviewKeydown) {
+      window.removeEventListener('keydown', this.gachaPreviewKeydown);
+      this.gachaPreviewKeydown = null;
+    }
+    this.panelLayer.querySelector('.gacha-mecha-modal')?.remove();
+  }
+
+  private openGachaMechaPreview(
+    mechaId: MechaId,
+    featuredIds: readonly MechaId[],
+    pool: GachaPoolView,
+  ): void {
+    const def = MECHA_REGISTRY[mechaId];
+    if (!def) return;
+    this.closeGachaMechaPreview();
+    this.gachaPreviewMechaId = mechaId;
+
+    const rarity = pool.entries.find((e) => e.itemType === 'mecha' && e.refId === mechaId)?.rarity ?? '';
+    const owned = this.getUserMecha(mechaId);
+    const accent = this.resolveMechaAccent(mechaId);
+
+    const modal = el('div', 'gacha-mecha-modal');
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.setAttribute('aria-label', `${def.displayName} 角色展示`);
+    modal.style.setProperty('--card-accent', accent);
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) this.closeGachaMechaPreview();
+    });
+
+    const card = el('section', 'gacha-mecha-card');
+
+    // 顶栏：稀有度、名称、代号、持有状态与关闭按钮
+    const header = el('div', 'hub-panel-header gacha-mecha-header');
+    const titleWrap = el('div', 'gacha-mecha-title-wrap');
+    if (rarity) {
+      const badge = el('span', `gacha-rarity-badge ${rarity.toLowerCase()}`, rarity);
+      titleWrap.appendChild(badge);
+    }
+    const titleText = el('div', 'gacha-mecha-title-text');
+    titleText.append(
+      el('div', 'hub-panel-title', def.displayName),
+      el('div', 'hub-panel-subtitle', `${def.codename} · ${def.roleSummary}`),
+    );
+    titleWrap.appendChild(titleText);
+
+    const headerRight = el('div', 'hub-top-actions');
+    const statusPill = el(
+      'span',
+      `gacha-mecha-status ${owned ? 'owned' : 'unowned'}`,
+      owned ? `已拥有 · Lv.${owned.level} · ${owned.star}★` : '当周 UP · 未拥有',
+    );
+    const closeBtn = el('button', 'hub-btn hub-btn-icon hub-btn-ghost') as HTMLButtonElement;
+    closeBtn.type = 'button';
+    closeBtn.title = '关闭角色展示';
+    closeBtn.appendChild(createIconEl('close'));
+    closeBtn.addEventListener('click', () => this.closeGachaMechaPreview());
+    headerRight.append(statusPill, closeBtn);
+    header.append(titleWrap, headerRight);
+
+    // 若卡池有多个 UP 机甲，支持在展示页内一键切换对比
+    const body = el('div', 'hub-panel-body gacha-mecha-body');
+    if (featuredIds.length > 1) {
+      const switcher = el('div', 'hub-tabs gacha-mecha-switcher');
+      for (const id of featuredIds) {
+        const fDef = MECHA_REGISTRY[id];
+        if (!fDef) continue;
+        const fRarity = pool.entries.find((e) => e.itemType === 'mecha' && e.refId === id)?.rarity ?? '';
+        const btn = el(
+          'button',
+          `hub-tab ${id === mechaId ? 'active' : ''}`,
+          (fRarity ? `${fRarity} · ` : '') + fDef.displayName,
+        ) as HTMLButtonElement;
+        btn.type = 'button';
+        btn.addEventListener('click', () => {
+          if (id !== mechaId) this.openGachaMechaPreview(id, featuredIds, pool);
+        });
+        switcher.appendChild(btn);
+      }
+      body.appendChild(switcher);
+    }
+
+    const layout = el('div', 'gacha-mecha-layout');
+
+    // 左侧：大图舞台 + 终极必杀名 + 基础属性
+    const stageCol = el('div', 'gacha-mecha-stage-col');
+    const stage = el('div', 'gacha-mecha-stage');
+    const img = new Image();
+    img.src = '/mechas/' + encodeURIComponent(mechaId) + '.webp';
+    img.alt = def.displayName;
+    img.className = 'gacha-mecha-portrait';
+    stage.appendChild(img);
+    stageCol.appendChild(stage);
+
+    const ultBanner = el('div', 'gacha-mecha-ult');
+    ultBanner.append(
+      el('span', 'gacha-mecha-ult-kicker', '终极必杀'),
+      el('strong', '', `${def.ultMoveName} · ${def.ultCnTitle}`),
+    );
+    stageCol.appendChild(ultBanner);
+
+    const statGrid = el('div', 'gacha-mecha-stats hub-num');
+    const statItems = [
+      { label: '基础生命', value: formatNum(def.stats.maxHp) },
+      { label: '基础护盾', value: formatNum(def.stats.maxShield) },
+      { label: '机动速度', value: def.stats.moveSpeed.toFixed(1) },
+      { label: '冲刺距离', value: `${def.stats.dashDistance.toFixed(1)}m` },
+    ];
+    for (const st of statItems) {
+      const box = el('div', 'gacha-mecha-stat');
+      box.append(el('span', 'gacha-mecha-stat-label', st.label), el('strong', '', st.value));
+      statGrid.appendChild(box);
+    }
+    stageCol.appendChild(statGrid);
+
+    // 右侧：5 槽位技能完整一览
+    const skillCol = el('div', 'gacha-mecha-skills');
+    skillCol.appendChild(el('div', 'gacha-mecha-section-title', '机甲武装与技能'));
+    const skills = this.buildSkillViews(mechaId, owned?.star ?? 0);
+    for (const sk of skills) {
+      const item = el(
+        'div',
+        `gacha-mecha-skill-row ${sk.category === 'ULTIMATE' ? 'is-ultimate' : ''}`,
+      );
+      const iconWrap = el('div', 'gacha-mecha-skill-icon');
+      iconWrap.appendChild(createIconEl(sk.icon));
+      const meta = el('div', 'gacha-mecha-skill-meta');
+      const top = el('div', 'gacha-mecha-skill-head');
+      top.append(el('strong', '', sk.name), el('span', 'quiz-tag', sk.tag));
+      meta.append(top, el('div', 'gacha-mecha-skill-desc', sk.summary));
+      item.append(iconWrap, meta);
+      skillCol.appendChild(item);
+    }
+
+    layout.append(stageCol, skillCol);
+    body.appendChild(layout);
+
+    // 底栏：保持在补给抽卡为主操作，若已拥有才提供可选入口去机库整备
+    const footer = el('div', 'hub-panel-footer gacha-mecha-footer');
+    footer.appendChild(
+      el(
+        'span',
+        'hub-panel-subtitle',
+        owned ? '已收录至个人机库，可直接整备出战或继续抽卡升星' : '当周概率 UP 机体，可通过当前补给池抽取获得',
+      ),
+    );
+    const footerActions = el('div', 'gacha-mecha-footer-actions');
+    if (owned) {
+      const toBagBtn = el('button', 'hub-btn', '前往机库整备') as HTMLButtonElement;
+      toBagBtn.type = 'button';
+      toBagBtn.addEventListener('click', () => {
+        this.closeGachaMechaPreview();
+        this.selectedMechaId = mechaId;
+        this.applyMechaTheme(mechaId);
+        this.callbacks.onPreviewMecha(mechaId);
+        this.openView('bag');
+      });
+      footerActions.appendChild(toBagBtn);
+    }
+    const backBtn = el('button', 'hub-btn hub-btn-primary', '返回补给抽卡') as HTMLButtonElement;
+    backBtn.type = 'button';
+    backBtn.addEventListener('click', () => this.closeGachaMechaPreview());
+    footerActions.appendChild(backBtn);
+    footer.appendChild(footerActions);
+
+    card.append(header, body, footer);
+    modal.appendChild(card);
+    this.panelLayer.appendChild(modal);
+
+    this.gachaPreviewKeydown = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') {
+        ev.preventDefault();
+        this.closeGachaMechaPreview();
+      }
+    };
+    window.addEventListener('keydown', this.gachaPreviewKeydown);
+    backBtn.focus({ preventScroll: true });
   }
 
   private renderGachaDrawer(): void {
@@ -4601,6 +4884,7 @@ export class HubApp {
     for (const fId of pool.featuredMechaIds) {
       const def = MECHA_REGISTRY[fId];
       if (!def) continue;
+      const rarity = pool.entries.find(e => e.itemType === 'mecha' && e.refId === fId)?.rarity ?? '';
       const fc = el('button', 'supply-unit') as HTMLButtonElement;
       fc.type = 'button';
       fc.style.setProperty('--card-accent', this.resolveMechaAccent(fId));
@@ -4608,16 +4892,14 @@ export class HubApp {
       b.appendChild(this.mechaArtwork(fId));
       const info = el('div', 'hub-roster-meta');
       info.append(
-        el('span', 'hub-roster-name', (pool.entries.find(e => e.itemType === 'mecha' && e.refId === fId)?.rarity ?? '') + ' · ' + def.displayName),
+        el('span', 'hub-roster-name', (rarity ? rarity + ' · ' : '') + def.displayName),
         el('span', 'hub-roster-sub', def.roleSummary),
+        el('span', 'supply-unit-cta', '点击查看角色详情'),
       );
       b.appendChild(info);
       fc.appendChild(b);
       fc.addEventListener('click', () => {
-        this.selectedMechaId = fId;
-        this.applyMechaTheme(fId);
-        this.callbacks.onPreviewMecha(fId);
-        this.openView('bag');
+        this.openGachaMechaPreview(fId, pool.featuredMechaIds, pool);
       });
       featuredRow.appendChild(fc);
     }
@@ -4699,12 +4981,15 @@ export class HubApp {
     ];
   }
 
-  private async refreshBagData(): Promise<void> {
-    if (!this.user || !this.api.isServerOnline()) return;
+  private async refreshBagData(): Promise<boolean> {
+    if (!this.user || !this.api.isServerOnline()) return false;
     const reqSeq = ++this.bagRequestSeq;
+    const mutSeq = this.bagMutationSeq;
     try {
       const bag = await this.api.getBag();
-      if (this.disposed || reqSeq !== this.bagRequestSeq || !this.user) return;
+      if (this.disposed || reqSeq !== this.bagRequestSeq || mutSeq !== this.bagMutationSeq || !this.user) {
+        return false;
+      }
       this.mergeWallet(bag.wallet);
       this.mechas = [...bag.mechas];
       this.chips = [...bag.chips];
@@ -4714,14 +4999,17 @@ export class HubApp {
         this.renderEquippedSummary();
         this.renderHeroCard();
       }
+      return true;
     } catch {
       // 保留内存态已有的数据
+      return false;
     }
   }
 
   private async openBagDrawer(): Promise<void> {
-    await this.refreshBagData();
     this.renderBagDrawer();
+    const applied = await this.refreshBagData();
+    if (applied && !this.disposed && this.activeView === 'bag') this.renderBagDrawer();
   }
 
   private renderBagDrawer(): void {
@@ -4913,8 +5201,11 @@ export class HubApp {
 
   private async handleEquipMecha(mechaId: MechaId): Promise<void> {
     if (!this.user || !this.api.isServerOnline()) return;
+    const mutSeq = ++this.bagMutationSeq;
+    const reqUserId = this.user.id;
     try {
       const res = await this.api.equipMecha(mechaId);
+      if (this.disposed || !this.user || this.user.id !== reqUserId || mutSeq !== this.bagMutationSeq) return;
       if (res.mechas) this.mechas = [...res.mechas];
       else {
         this.mechas = this.mechas.map((m) => ({
@@ -4926,10 +5217,12 @@ export class HubApp {
       this.selectedMechaId = mechaId;
       this.syncTopRail();
       this.renderEquippedSummary();
-      this.renderBagDrawer();
+      if (this.activeView === 'bag') this.renderBagDrawer();
       this.showToast(`已将【${getMechaDef(mechaId).displayName}】设为出战机甲！`);
     } catch (err) {
-      this.showToast(err instanceof Error ? err.message : '设置出战失败', 'error');
+      if (!this.disposed && this.user?.id === reqUserId) {
+        this.showToast(err instanceof Error ? err.message : '设置出战失败', 'error');
+      }
     }
   }
 
@@ -5008,60 +5301,81 @@ export class HubApp {
   }
 
   private async openUpgradeDrawer(): Promise<void> {
-    await this.refreshBagData();
     this.renderUpgradeDrawer();
+    const applied = await this.refreshBagData();
+    if (applied && !this.disposed && !this.upgradeBusy && this.activeView === 'upgrade') {
+      this.renderUpgradeDrawer();
+    }
   }
 
   private async handleLevelUp(mechaId: MechaId): Promise<void> {
     if (this.upgradeBusy || !this.user) return;
+    const mutSeq = ++this.bagMutationSeq;
+    const reqUserId = this.user.id;
     this.upgradeBusy = true;
     try {
       const res = await this.api.levelUpMecha(mechaId, 1);
+      if (this.disposed || !this.user || this.user.id !== reqUserId || mutSeq !== this.bagMutationSeq) return;
       this.applyMechaMutation(res);
       this.showToast(`升级成功！当前 Lv.${res.mecha.level}`);
     } catch (err) {
-      this.showToast(err instanceof Error ? err.message : '升级失败', 'warn');
+      if (!this.disposed && this.user?.id === reqUserId) {
+        this.showToast(err instanceof Error ? err.message : '升级失败', 'warn');
+      }
     } finally {
       this.upgradeBusy = false;
-      this.renderUpgradeDrawer();
+      if (!this.disposed && this.activeView === 'upgrade') this.renderUpgradeDrawer();
     }
   }
 
   private async handleStarUp(mechaId: MechaId): Promise<void> {
     if (this.upgradeBusy || !this.user) return;
+    const mutSeq = ++this.bagMutationSeq;
+    const reqUserId = this.user.id;
     this.upgradeBusy = true;
     try {
       const res = await this.api.starUpMecha(mechaId);
+      if (this.disposed || !this.user || this.user.id !== reqUserId || mutSeq !== this.bagMutationSeq) return;
       this.applyMechaMutation(res);
       this.showToast(`升星突破成功！当前 ${res.mecha.star}★`);
     } catch (err) {
-      this.showToast(err instanceof Error ? err.message : '升星失败', 'warn');
+      if (!this.disposed && this.user?.id === reqUserId) {
+        this.showToast(err instanceof Error ? err.message : '升星失败', 'warn');
+      }
     } finally {
       this.upgradeBusy = false;
-      this.renderUpgradeDrawer();
+      if (!this.disposed && this.activeView === 'upgrade') this.renderUpgradeDrawer();
     }
   }
 
   private async handleEquipChip(mechaId: MechaId, slot: 1 | 2, chipId: string): Promise<void> {
     if (this.upgradeBusy || !this.user) return;
+    const mutSeq = ++this.bagMutationSeq;
+    const reqUserId = this.user.id;
     this.upgradeBusy = true;
     try {
       const res = await this.api.equipChip(mechaId, slot, chipId);
+      if (this.disposed || !this.user || this.user.id !== reqUserId || mutSeq !== this.bagMutationSeq) return;
       this.applyMechaMutation(res);
       this.showToast(chipId ? `槽位 ${slot} 芯片已装配！` : `槽位 ${slot} 芯片已卸下`);
     } catch (err) {
-      this.showToast(err instanceof Error ? err.message : '芯片装卸失败', 'warn');
+      if (!this.disposed && this.user?.id === reqUserId) {
+        this.showToast(err instanceof Error ? err.message : '芯片装卸失败', 'warn');
+      }
     } finally {
       this.upgradeBusy = false;
-      this.renderUpgradeDrawer();
+      if (!this.disposed && this.activeView === 'upgrade') this.renderUpgradeDrawer();
     }
   }
 
   private async handleDismantleChip(chipId: string): Promise<void> {
     if (this.upgradeBusy || !this.user) return;
+    const mutSeq = ++this.bagMutationSeq;
+    const reqUserId = this.user.id;
     this.upgradeBusy = true;
     try {
       const res = await this.api.dismantleChip(chipId, 1);
+      if (this.disposed || !this.user || this.user.id !== reqUserId || mutSeq !== this.bagMutationSeq) return;
       this.chips = this.chips.map((c) =>
         c.chipId === res.chipId ? { ...c, quantity: res.remainingQty } : c,
       );
@@ -5069,10 +5383,12 @@ export class HubApp {
       this.syncTopRail();
       this.showToast(`分解成功！获得信用点 +${res.creditsGained} · 合金 +${res.alloyGained}`);
     } catch (err) {
-      this.showToast(err instanceof Error ? err.message : '芯片分解失败', 'warn');
+      if (!this.disposed && this.user?.id === reqUserId) {
+        this.showToast(err instanceof Error ? err.message : '芯片分解失败', 'warn');
+      }
     } finally {
       this.upgradeBusy = false;
-      this.renderUpgradeDrawer();
+      if (!this.disposed && this.activeView === 'upgrade') this.renderUpgradeDrawer();
     }
   }
 

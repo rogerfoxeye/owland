@@ -2040,36 +2040,9 @@
   color: #fecdd3;
 }
 
-/* 竖屏友好提示 */
+/* 全站已全面适配竖屏，不再阻断竖屏浏览与游玩 */
 .hub-portrait-guard {
-  display: none;
-  position: fixed;
-  inset: 0;
-  z-index: 70;
-  background: rgba(6, 9, 14, 0.95);
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  text-align: center;
-  padding: 24px;
-  pointer-events: auto;
-}
-
-.hub-portrait-guard .hub-icon {
-  width: 48px;
-  height: 48px;
-  color: var(--mecha-accent);
-}
-
-.hub-portrait-guard.dismissed {
   display: none !important;
-}
-
-@media (max-width: 600px) and (orientation: portrait) {
-  .hub-portrait-guard {
-    display: flex;
-  }
 }
 
 /* 平板及以下顶栏紧凑防溢出 (<= 1160px)：隐藏货币文字标签与赛季全名，确保 10 字昵称下「退出登录」绝不越界 */
@@ -6543,5 +6516,41 @@ body[data-hub-theme='jade'] .hub-gacha-overlay:has(.gacha-slash-stage) .hub-btn-
 @media (max-width: 600px) {
   .hub-theme-grid {
     grid-template-columns: 1fr;
+  }
+
+  .hub-top-actions {
+    gap: 4px;
+  }
+
+  .hub-top-actions .hub-btn-icon {
+    width: 30px;
+    height: 30px;
+    min-width: 30px;
+    min-height: 30px;
+    padding: 4px;
+  }
+
+  .hub-currencies {
+    gap: 4px;
+  }
+
+  .hub-currency-pill {
+    padding: 2px 5px;
+    font-size: 11px;
+  }
+
+  .hub-panel-sheet.dock-right {
+    width: 100%;
+  }
+
+  .hub-panel-layer {
+    padding: max(54px, calc(env(safe-area-inset-top) + 46px)) max(8px, env(safe-area-inset-right))
+      max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+  }
+}
+
+@media (max-width: 720px) and (orientation: portrait) {
+  .hub-panel-sheet.dock-right {
+    width: 100%;
   }
 }

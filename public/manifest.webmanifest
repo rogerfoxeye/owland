@@ -1,0 +1,26 @@
+{
+  "name": "AEGIS ZERO // 机甲决斗",
+  "short_name": "AEGIS ZERO",
+  "description": "机甲决斗与学科挑战学院",
+  "start_url": "/",
+  "scope": "/",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#0a1727",
+  "theme_color": "#0a1727",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

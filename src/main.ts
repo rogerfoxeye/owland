@@ -1455,14 +1455,22 @@ function bootstrap(): () => void {
     });
     window.__OWLAND_REVIEW__ = reviewController.api;
   } else {
-    // 异步探测 Go 服务端：离线保持 100% 原 v5.0 零登录直进观赏模式；在线自动启用 HubApp 3D 机库大厅
+    // 启动探测期间先隐藏旧版离线竞技场画面，避免在线用户刷新时先闪出旧版暗黑竞技场
+    inHubView = true;
+    setCombatHudVisible(false);
+    setViewportActiveForHub(true);
+
+    // 异步探测 Go 服务端：离线保持 100% 原 v5.0 零登录直进观赏模式；在线直接启用 HubApp 机库大厅
     void apiClient.probeHealth(1800).then((health) => {
-      if (disposed || !health) {
+      if (disposed) {
         return;
       }
-      inHubView = true;
-      setCombatHudVisible(false);
-      setViewportActiveForHub(true);
+      if (!health) {
+        inHubView = false;
+        setViewportActiveForHub(false);
+        setCombatHudVisible(true);
+        return;
+      }
       engine.cancelAutoCountdown();
       art.audio.stopBgm();
 
@@ -1566,7 +1574,7 @@ function bootstrap(): () => void {
         },
       );
 
-      void onlineHub.init();
+      void onlineHub.init(true);
     });
   }
 

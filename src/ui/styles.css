@@ -45,6 +45,7 @@ body,
   padding: 0;
   width: 100%;
   height: 100%;
+  height: 100dvh;
   overflow: hidden;
   background: #080a0f;
   color: var(--text-main);
@@ -56,6 +57,7 @@ body,
   inset: 0;
   width: 100%;
   height: 100%;
+  height: 100dvh;
   cursor: grab;
   touch-action: none;
 }
@@ -2154,6 +2156,32 @@ body,
     flex-wrap: wrap;
   }
 
+}
+
+/* 手机竖屏对战：顶部血条保持紧凑，结算卡贴底铺开不遮挡上方胜者机甲 */
+@media (max-width: 600px) and (orientation: portrait) {
+  .hud-top {
+    grid-template-columns: minmax(0, 1fr) 62px minmax(0, 1fr);
+    gap: 4px;
+  }
+
+  .result-panel,
+  .result-panel.result-left {
+    left: max(10px, env(safe-area-inset-left));
+    right: max(10px, env(safe-area-inset-right));
+    top: auto;
+    bottom: max(64px, calc(env(safe-area-inset-bottom) + 56px));
+    width: auto;
+    max-height: 54vh;
+    max-height: 54dvh;
+    transform: none;
+    padding: 12px 14px;
+    gap: 8px;
+  }
+
+  .result-panel.hidden {
+    transform: translateY(20px);
+  }
 }
 
 /* ==========================================================================
