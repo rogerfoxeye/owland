@@ -10,7 +10,6 @@
 import { MATCH_CONFIG } from '../config/balance';
 import { DEFAULT_MATCHUP, MECHA_ORDER, MECHA_REGISTRY, getMechaDef } from '../config/mechas';
 import type {
-  CameraMode,
   MatchHudSnapshot,
   MatchResult,
   MatchSlot,
@@ -31,6 +30,8 @@ interface UnitDomRefs {
   slot: HTMLElement;
   panel: HTMLElement;
   nameEl: HTMLElement;
+  codeEl: HTMLElement;
+  marker: HTMLElement;
   aiTag: HTMLElement;
   shieldWrap: HTMLElement;
   shieldFill: HTMLElement;
@@ -406,9 +407,7 @@ export class HudOverlay {
   private readonly muteBtn: HTMLButtonElement;
   private readonly qualityBtn: HTMLButtonElement;
   private readonly softFxBtn: HTMLButtonElement;
-  private readonly freeLookChip: HTMLElement;
   private readonly fpsReadout: HTMLElement;
-  private readonly camButtons = new Map<CameraMode, HTMLButtonElement>();
   private readonly speedButtons = new Map<PlaybackSpeed, HTMLButtonElement>();
 
   // 赛后战报面板 DOM
@@ -444,7 +443,6 @@ export class HudOverlay {
   private lastAudioUnlockFromSuspendedMs = 0;
 
   // 脏值缓存
-  private lastCameraMode: CameraMode = 'auto_cinematic';
   private lastSpeed: PlaybackSpeed = 1.0;
   private lastQuality: QualityLevel = 'high';
   private lastReducedFlash: boolean | null = null;
@@ -630,7 +628,7 @@ export class HudOverlay {
     const hotkeyStrip = document.createElement('div');
     hotkeyStrip.className = 'hotkey-strip';
     hotkeyStrip.textContent =
-      '1-4 镜头 · 拖拽360°旋镜 · Space 暂停 · [/] 倍速 · R 重开 · M 音效 · Q 画质 · H UI';
+      'Space 暂停 · [/] 倍速 · R 重开 · M 音效 · Q 画质 · H UI';
     titleBottom.append(this.launchBtn, this.autoStartNote, hotkeyStrip);
     this.titleOverlay.append(titleHero, titleBottom);
 
@@ -677,29 +675,6 @@ export class HudOverlay {
       this.controls.togglePause();
     });
     matchGroup.append(restartBtn, this.pauseBtn);
-
-    const camGroup = document.createElement('div');
-    camGroup.className = 'bar-group';
-    const camDefs: readonly { mode: CameraMode; label: string; extra?: string }[] = [
-      { mode: 'auto_cinematic', label: '自动' },
-      { mode: 'orbital', label: '环绕' },
-      { mode: 'follow_p1', label: '1号机' },
-      { mode: 'follow_p2', label: '2号机', extra: 'accent-p2' },
-    ];
-    for (const def of camDefs) {
-      const btn = this.makeCtrlBtn(def.label, () => {
-        this.attemptAudioUnlock();
-        this.controls.setCameraMode(def.mode);
-      });
-      if (def.extra) btn.classList.add(def.extra);
-      if (def.mode === 'auto_cinematic') btn.classList.add('active');
-      this.camButtons.set(def.mode, btn);
-      camGroup.appendChild(btn);
-    }
-    this.freeLookChip = document.createElement('span');
-    this.freeLookChip.className = 'free-look-chip';
-    this.freeLookChip.textContent = '自由视角';
-    camGroup.appendChild(this.freeLookChip);
 
     const speedGroup = document.createElement('div');
     speedGroup.className = 'bar-group';
@@ -751,7 +726,7 @@ export class HudOverlay {
     this.fpsReadout.textContent = '60 FPS';
     sysGroup.append(this.muteBtn, this.qualityBtn, this.softFxBtn, uiBtn, collapseBtn, this.fpsReadout);
 
-    this.directorBar.append(matchupGroup, matchGroup, camGroup, speedGroup, sysGroup);
+    this.directorBar.append(matchupGroup, matchGroup, speedGroup, sysGroup);
     barWrap.appendChild(this.directorBar);
 
     // 5. 右下角超小悬浮胶囊（手机横屏常驻 < 2% 面积）
@@ -1254,8 +1229,14 @@ export class HudOverlay {
     panel.append(header, shieldWrap, hpWrap, subBars);
     slot.append(panel, comboFloat, damageStamp);
 
+    const marker = document.createElement('span');
+    marker.className = 'fighter-marker';
+    marker.hidden = true;
+    this.root.appendChild(marker);
     return {
       side,
+      marker,
+      codeEl,
       slot,
       panel,
       nameEl,
@@ -1325,18 +1306,6 @@ export class HudOverlay {
           handled = false;
         }
         break;
-      case 'Digit1':
-        this.controls.setCameraMode('auto_cinematic');
-        break;
-      case 'Digit2':
-        this.controls.setCameraMode('orbital');
-        break;
-      case 'Digit3':
-        this.controls.setCameraMode('follow_p1');
-        break;
-      case 'Digit4':
-        this.controls.setCameraMode('follow_p2');
-        break;
       case 'BracketLeft': {
         const idx = SPEED_STEPS.indexOf(this.lastSpeed);
         if (idx > 0) this.controls.setPlaybackSpeed(SPEED_STEPS[idx - 1]);
@@ -1371,12 +1340,6 @@ export class HudOverlay {
   }
 
   private syncControlToggles(snap: MatchHudSnapshot, audioRunning: boolean): void {
-    if (snap.cameraMode !== this.lastCameraMode) {
-      this.camButtons.get(this.lastCameraMode)?.classList.remove('active');
-      this.camButtons.get(snap.cameraMode)?.classList.add('active');
-      this.lastCameraMode = snap.cameraMode;
-    }
-
     if (snap.playbackSpeed !== this.lastSpeed) {
       this.speedButtons.get(this.lastSpeed)?.classList.remove('active');
       this.speedButtons.get(snap.playbackSpeed)?.classList.add('active');
@@ -1630,6 +1593,36 @@ export class HudOverlay {
   // 每帧轻量化快照同步
   // ============================================================================
 
+  /** 以对战席位标识双方，同款机甲也能独立跟随。坐标为相机投影后的 NDC。 */
+  public syncFighterMarkers(
+    mine: MatchSlot | 'spectator',
+    a: { x: number; y: number; z: number } | null,
+    b: { x: number; y: number; z: number } | null,
+  ): void {
+    const stacked = a && b && Math.abs(a.x - b.x) * window.innerWidth < 124
+      && Math.abs(a.y - b.y) * window.innerHeight < 76;
+    this.syncFighterMarker(this.p1Dom, mine, a, false);
+    this.syncFighterMarker(this.p2Dom, mine, b, !!stacked);
+  }
+
+  private syncFighterMarker(dom: UnitDomRefs, mine: MatchSlot | 'spectator',
+    point: { x: number; y: number; z: number } | null, stacked: boolean): void {
+    const { marker, codeEl, side } = dom;
+    const spectator = mine === 'spectator';
+    const friendly = spectator ? side === 'p1' : side === mine;
+    const label = spectator ? (friendly ? '1号机' : '2号机') : (friendly ? '我方' : '对手');
+    if (marker.textContent !== label) {
+      marker.textContent = codeEl.textContent = label;
+      marker.dataset.team = codeEl.dataset.team = friendly ? 'blue' : 'orange';
+    }
+    const visible = point && Math.abs(point.z) < 1 && Math.abs(point.x) < 1 && point.y > -1 && point.y < 1;
+    if (marker.hidden === !!visible) marker.hidden = !visible;
+    if (!visible || !point) return;
+    const x = (1 + point.x) * window.innerWidth / 2;
+    const y = (1 - point.y) * window.innerHeight / 2;
+    marker.style.transform = 'translate3d(' + Math.round(x) + 'px,' + Math.round(y - (stacked ? 34 : 0)) + 'px,0) translate(-50%,-100%)';
+  }
+
   public sync(snap: MatchHudSnapshot): void {
     const now = performance.now();
     const isTitle = snap.phase === 'title';
@@ -1800,7 +1793,6 @@ export class HudOverlay {
       this.bannerEl.classList.remove('show');
     }
 
-    this.freeLookChip.classList.toggle('visible', snap.isUserCameraOverride);
     if (snap.fps !== this.lastFps) {
       this.lastFps = snap.fps;
       this.fpsReadout.textContent = `${snap.fps} FPS`;
@@ -1922,7 +1914,15 @@ export class HudOverlay {
       const winUnit = winSlot === 'p1' ? snap.p1 : snap.p2;
       const winTheme = this.resolveUnitTheme(winUnit, res.winner);
       const winName = this.resolveUnitName(winUnit, res.winner);
-      const mirrorPrefix = p1Id === p2Id ? (winSlot === 'p1' ? '左席 · ' : '右席 · ') : '';
+      const mirrorPrefix = p1Id === p2Id
+        ? (winSlot === 'p1' ? this.p1Dom : this.p2Dom).codeEl.textContent + ' · ' : '';
+      if (p1Id === p2Id) {
+        this.statsHeadP1.textContent = this.p1Dom.codeEl.textContent;
+        this.statsHeadP2.textContent = this.p2Dom.codeEl.textContent;
+      } else {
+        this.statsHeadP1.textContent = this.p1Dom.lastDisplayName;
+        this.statsHeadP2.textContent = this.p2Dom.lastDisplayName;
+      }
 
       this.resultReason.textContent =
         res.reason === 'ko' ? '击倒获胜' : '时间耗尽 · 判定获胜';

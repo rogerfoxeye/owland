@@ -638,6 +638,9 @@ export class DirectorCamera {
   private userDistance = 36;
   private portrait: MatchSlot | null = null;
   private readonly previousSide = new THREE.Vector3(0, 0, 1);
+  private obstructedSeconds = 0;
+  private reliefDirection = 1;
+  private ultimateReturnSeconds = 0;
   private readonly side = new THREE.Vector3();
   private readonly focus = new THREE.Vector3();
   private framingActive = false;
@@ -724,6 +727,7 @@ export class DirectorCamera {
   }
 
   public setMode(mode: CameraMode): void {
+    this.obstructedSeconds = this.ultimateReturnSeconds = 0;
     this.mode = mode;
     if (this.framingActive) this.currentCamY = this.currentPos.y;
     this.framingActive = false;
@@ -943,6 +947,7 @@ export class DirectorCamera {
   public reset(): void {
     this.framingActive = false;
     this.previousSide.set(0, 0, 1);
+    this.obstructedSeconds = this.ultimateReturnSeconds = 0;
     this.resultOffset = 0;
     this.victoryElapsed = 0;
     this.portrait = null;
@@ -1107,6 +1112,10 @@ export class DirectorCamera {
     }
     const intro = phase === 'intro';
     const result = phase === 'result';
+    // 保留蓄力、释放和击退回切的原有构图。
+    const ultimate = portrait || p1.action === 'ult_active' || p2.action === 'ult_active';
+    this.ultimateReturnSeconds = ultimate ? 0.8 : Math.max(0, this.ultimateReturnSeconds - dt);
+    const steady = !intro && !result && !this.ultimateReturnSeconds && this.framingActive;
     const elapsed = input.introProgress * MATCH_CONFIG.dropInDuration;
     const entry = intro ? 1 - smoothstep(1.05, 1.70, elapsed) : 0;
     const aspect = Math.max(0.1, this.camera.aspect);
@@ -1138,6 +1147,25 @@ export class DirectorCamera {
     let offset = 0;
     let fov = BASE_FOV_DEG;
     let bars = 0;
+    if (steady) {
+      // 机甲短暂绕步、换边时保持机位。只有持续接近前后重叠才缓慢调角。
+      const error = wrapAngle(yaw - this.currentAzimuth);
+      const sideError = Math.atan2(Math.sin(2 * error), Math.cos(2 * error)) / 2;
+      const threshold = 48 * DEG2RAD;
+      this.obstructedSeconds = gap > 0.5 && Math.abs(sideError) > threshold
+        ? this.obstructedSeconds + dt : 0;
+      // 两机恰好排成一线时，细微位移会令最短转向反复变号。
+      if (this.obstructedSeconds <= 0.35) this.reliefDirection = Math.sign(sideError);
+      yaw = this.currentAzimuth;
+      if (this.obstructedSeconds > 0.35) {
+        yaw += this.reliefDirection * (Math.abs(sideError) - threshold);
+      }
+      // 小幅横移留给角色在画面内完成，避免背景跟着每一步往返。
+      aim.x -= clamp(aim.x - this.focus.x, -0.75, 0.75);
+      aim.z -= clamp(aim.z - this.focus.z, -0.75, 0.75);
+    } else {
+      this.obstructedSeconds = 0;
+    }
     if (intro) {
       distance += 3 * entry;
       elevation -= 1.65 * entry;
@@ -1186,15 +1214,15 @@ export class DirectorCamera {
     // 极坐标阻尼让结算绕过胜者，不会沿直线穿过胸甲。
     this.victoryElapsed = result ? this.victoryElapsed + dt : 0;
     const easeIn = result ? smoothstep(0, 0.6, this.victoryElapsed - dt / 2) : 1;
-    const speed = result ? 2.9 * easeIn : portrait ? 13 : intro ? 14 : 10;
+    const speed = result ? 2.65 * easeIn : portrait ? 13 : intro ? 14 : steady ? 3.5 : 10;
     const alpha = 1 - Math.exp(-speed * dt);
     const landing = !intro && !portrait && !result && this.focus.y > aim.y + 0.15;
-    const focusY = damp(this.focus.y, aim.y, rising ? 22 : landing ? 18 : speed, dt);
+    const focusY = damp(this.focus.y, aim.y, steady ? 5 : rising ? 22 : landing ? 18 : speed, dt);
     this.focus.lerp(aim, alpha);
     this.focus.y = focusY;
     const turn = wrapAngle(yaw - this.currentAzimuth);
-    const yawRate = result ? 2.8 * easeIn : portrait ? 10 : 5.2;
-    const turnLimit = (result ? 72 * easeIn : portrait ? 230 : 100) * DEG2RAD;
+    const yawRate = result ? 2.8 * easeIn : portrait ? 10 : steady ? 1.2 : 5.2;
+    const turnLimit = (result ? 72 * easeIn : portrait ? 230 : steady ? 12 : 100) * DEG2RAD;
     this.currentAzimuth = wrapAngle(this.currentAzimuth + clamp(turn * (1 - Math.exp(-yawRate * dt)), -turnLimit * dt, turnLimit * dt));
     const sin = Math.sin(this.currentAzimuth);
     const cos = Math.cos(this.currentAzimuth);
@@ -1209,7 +1237,8 @@ export class DirectorCamera {
         distance = Math.max(distance, depth + Math.max(width / (0.84 * tan * aspect), extent / (0.61 * tan)));
       }
     }
-    const zoomRate = result ? 2.7 * easeIn : distance > this.currentDist ? 25 : speed;
+    // 击退时仍及时拉远以免出框，回到近战时缓慢推近。
+    const zoomRate = result ? 2.7 * easeIn : distance > this.currentDist ? 25 : steady ? 1.5 : speed;
     const nextDistance = damp(this.currentDist, distance, zoomRate, dt);
     // Cap the dolly velocity on narrow displays during a high-speed knockback.
     this.currentDist += clamp(nextDistance - this.currentDist, -28 * dt, 45 * dt);

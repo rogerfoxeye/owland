@@ -301,6 +301,9 @@ func (s *Service) Register(ctx context.Context, req RegisterRequest, userAgent s
 	if err != nil {
 		return nil, fmt.Errorf("get user id: %w", err)
 	}
+	if _, err := tx.ExecContext(ctx, "INSERT INTO first_week_ssr(user_id,due_at) VALUES (?,?)", userID, now.Add(144*time.Hour).UnixMilli()); err != nil {
+		return nil, fmt.Errorf("enroll first week: %w", err)
+	}
 
 	fuelCfg := snap.Progression.Rules.NormalizedBattleFuel()
 	if _, err := tx.ExecContext(ctx, `
@@ -463,6 +466,9 @@ func (s *Service) Login(ctx context.Context, req LoginRequest, userAgent string)
 
 	if _, err := tx.ExecContext(ctx, `UPDATE users SET last_login_at = ?, updated_at = ? WHERE id = ?`, nowMs, nowMs, u.ID); err != nil {
 		return nil, fmt.Errorf("update last_login_at: %w", err)
+	}
+	if err := enrollLegacyFirstWeekTx(ctx, tx, u.ID, now); err != nil {
+		return nil, fmt.Errorf("enroll legacy first week: %w", err)
 	}
 	if _, err := tx.ExecContext(ctx, `
 		INSERT INTO sessions (token_hash, user_id, expires_at, created_at, last_seen_at, user_agent)
@@ -731,6 +737,46 @@ func isUniqueConstraintErr(err error) bool {
 	}
 	msg := err.Error()
 	return strings.Contains(msg, "UNIQUE constraint failed") || strings.Contains(msg, "constraint failed")
+}
+
+func enrollLegacyFirstWeekTx(ctx context.Context, tx *sql.Tx, userID int64, now time.Time) error {
+	var exists int
+	err := tx.QueryRowContext(ctx, "SELECT 1 FROM first_week_ssr WHERE user_id = ?", userID).Scan(&exists)
+	if err == nil {
+		return nil
+	}
+	if !errors.Is(err, sql.ErrNoRows) {
+		return err
+	}
+	rows, err := tx.QueryContext(ctx, "SELECT mecha_id FROM user_mechas WHERE user_id = ?", userID)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	owned := false
+	for rows.Next() {
+		var mechaID string
+		if err := rows.Scan(&mechaID); err != nil {
+			return err
+		}
+		if catalog.IsWeeklySSR(mechaID) {
+			owned = true
+			break
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	if err := rows.Close(); err != nil {
+		return err
+	}
+	nowMs := now.UnixMilli()
+	if owned {
+		_, err = tx.ExecContext(ctx, "INSERT OR IGNORE INTO first_week_ssr(user_id, due_at, resolved_at, gift_id) VALUES (?, ?, ?, '')", userID, nowMs, nowMs)
+		return err
+	}
+	_, err = tx.ExecContext(ctx, "INSERT OR IGNORE INTO first_week_ssr(user_id, due_at) VALUES (?, ?)", userID, now.Add(144*time.Hour).UnixMilli())
+	return err
 }
 
 func truncateString(s string, maxLen int) string {

@@ -982,7 +982,7 @@ function bootstrap(): () => void {
 
   const directorCam = new DirectorCamera(initW / initH);
   const art = createArtContext(viewportEl, directorCam.camera, 'high');
-  directorCam.attachControls(art.pipeline.domElement);
+
 
   const audioProbe = art.audio as unknown as AudioStatusReadable;
   const isAudioRunning = (): boolean => {
@@ -1586,6 +1586,15 @@ function bootstrap(): () => void {
   };
   document.addEventListener('visibilitychange', handleVisibilityChange);
 
+  const markerP1 = new THREE.Vector3();
+  const markerP2 = new THREE.Vector3();
+  const projectMarker = (side: RoomSide, out: THREE.Vector3) => {
+    const rig = art.rigs[side];
+    out.copy(rig.root.position);
+    out.y += getMechaDef(rig.id).stats.height + 0.45;
+    return out.project(directorCam.camera);
+  };
+
   const tick = (now: number): void => {
     if (disposed) return;
     rafId = requestAnimationFrame(tick);
@@ -1598,7 +1607,13 @@ function bootstrap(): () => void {
     }
 
     engine.update(rawDt);
-    hud.sync(engine.getHudSnapshot());
+    const snapshot = engine.getHudSnapshot();
+    hud.sync(snapshot);
+    const mirror = snapshot.p1.id === snapshot.p2.id && !directorCam.portraitSlot
+      && snapshot.phase !== 'title' && snapshot.phase !== 'result';
+    const mine = activeRoomLaunchKey ? activeRoomMySide : onlineHub ? 'p1' : 'spectator';
+    hud.syncFighterMarkers(mine, mirror ? projectMarker('p1', markerP1) : null,
+      mirror ? projectMarker('p2', markerP2) : null);
   };
 
   rafId = requestAnimationFrame(tick);

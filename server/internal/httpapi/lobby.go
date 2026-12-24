@@ -7,6 +7,7 @@ import (
 
 	"owland/server/internal/auth"
 	"owland/server/internal/catalog"
+	"owland/server/internal/gacha"
 	"owland/server/internal/leaderboard"
 	"owland/server/internal/quiz"
 	"owland/server/internal/roster"
@@ -30,6 +31,7 @@ type LobbySeasonStats struct {
 
 // LobbyResponse 是 GET /api/lobby 的首屏全量聚合响应，1 次请求拉满大厅所有核心状态。
 type LobbyResponse struct {
+	FirstWeek          gacha.FirstWeek         `json:"firstWeek"`
 	User               auth.User               `json:"user"`
 	EffectiveGrade     string                  `json:"effectiveGrade"`
 	RegisteredGrade    string                  `json:"registeredGrade"`
@@ -96,6 +98,11 @@ func (h *LobbyHandler) handleLobby(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	snap := h.catalog.Snapshot()
 	nowMs := h.Now().UnixMilli()
+	first, err := gacha.ResolveFirstWeek(ctx, h.sqlDB, snap.GachaPools, user.ID, nowMs)
+	if err != nil {
+		WriteError(w, http.StatusInternalServerError, "internal_error", "新手保障结算失败")
+		return
+	}
 
 	// 1. 解析当前有效年级与学期（含学年自动升年级逻辑）
 	gradeInfo := catalog.ResolveEffectiveGrade(catalog.GradeAnchorInput{
@@ -179,12 +186,7 @@ func (h *LobbyHandler) handleLobby(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// 4. 统计开放卡池数与答题状态/未开宝箱数
-	activePoolCount := 0
-	for _, p := range snap.GachaPools.Pools {
-		if p.Active {
-			activePoolCount++
-		}
-	}
+	activePoolCount := len(snap.GachaPools.WeeklyPools(time.UnixMilli(nowMs)).Pools)
 
 	quizState, err := h.quiz.GetState(ctx, user)
 	if err != nil {
@@ -193,6 +195,7 @@ func (h *LobbyHandler) handleLobby(w http.ResponseWriter, r *http.Request) {
 	}
 
 	WriteJSON(w, http.StatusOK, LobbyResponse{
+		FirstWeek:          first,
 		User:               *user,
 		EffectiveGrade:     gradeInfo.EffectiveGrade,
 		RegisteredGrade:    gradeInfo.RegisteredGrade,

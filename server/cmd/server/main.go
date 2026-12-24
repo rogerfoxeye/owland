@@ -73,6 +73,7 @@ func main() {
 	quizHandler := quiz.NewHandler(quizSvc)
 
 	gachaSvc := gacha.NewService(sqlDB, catStore)
+	go gachaSvc.RunFirstWeek(ctx)
 	gachaHandler := gacha.NewHandler(gachaSvc)
 
 	progSvc := progression.NewService(sqlDB, catStore)

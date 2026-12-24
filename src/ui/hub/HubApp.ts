@@ -20,6 +20,7 @@ import {
   type EffectiveGradeInfo,
   type GachaPoolView,
   type GachaPullItem,
+  type ShopOffer,
   type GradeDef,
   type LeaderboardBoardMeta,
   type LeaderboardResponse,
@@ -49,6 +50,8 @@ import { hydrateRuntimeCatalog } from '../../config/catalogRuntime';
 import type { MechaId } from '../../types/game';
 import type { HubThemeMode } from '../EyeCareManager';
 import './hub.css';
+import './academy.css';
+import { practiceSubjects, readPractice, recordPractice } from './practiceHistory';
 import { ChestCeremony, type ChestVoiceEvent, type RevealCtaConfig } from './ChestCeremony';
 import { createIconEl, createMechaEmblemEl, type HubIconName } from './icons';
 import { LobbyMusicEngine } from './lobbyMusic';
@@ -80,7 +83,7 @@ import {
   renderTrueFalseWidget,
 } from './quizWidgets';
 
-export type HubView = 'lobby' | 'quiz' | 'gacha' | 'bag' | 'upgrade' | 'leaderboard' | 'rooms' | 'settings';
+export type HubView = 'lobby' | 'quiz' | 'gacha' | 'shop' | 'bag' | 'upgrade' | 'leaderboard' | 'rooms' | 'settings';
 
 export type HubRoomStreamEvent =
   | { readonly type: 'state'; readonly room: RoomView; readonly mySide: RoomSide | 'spectator' }
@@ -316,7 +319,8 @@ export class HubApp {
   private readonly offlineChip: HTMLElement;
 
   // 大厅可变节点
-  private readonly rosterStrip: HTMLElement;
+  private readonly portrait = new Image();
+  private readonly practiceGrid = el('div', 'academy-practice');
   private readonly heroEmblemWrap: HTMLElement;
   private readonly heroTitleEl: HTMLElement;
   private readonly heroSubEl: HTMLElement;
@@ -326,13 +330,11 @@ export class HubApp {
   private readonly heroCtaBtn: HTMLButtonElement;
   private readonly heroCtaTextEl: HTMLElement;
   private readonly heroCtaBadgeEl: HTMLElement;
-  private readonly heroQuickEl: HTMLElement;
   private readonly summaryEyebrow: HTMLElement;
   private readonly summaryTitle: HTMLElement;
   private readonly summaryStats: HTMLElement;
   private readonly opponentSelect: HTMLSelectElement;
   private readonly deployBtn: HTMLButtonElement;
-  private readonly navChestDot: HTMLElement;
   private readonly navUpgradeDot: HTMLElement;
 
   // 认证表单节点
@@ -443,11 +445,11 @@ export class HubApp {
 
   // 抽卡状态
   private gachaPools: GachaPoolView[] = [];
+  private rotationTimer?: number;
+  private shopBusy = false;
   private gachaSelectedPoolId = '';
   private gachaBusy = false;
   private gachaRevealTimer: number | null = null;
-  private gachaPendingItems: GachaPullItem[] | null = null;
-  private gachaLastCostType: 'tickets' | 'crystals' = 'tickets';
 
   // 卡包与养成状态
   private bagFilter: 'all' | 'owned' | 'unowned' = 'all';
@@ -536,7 +538,9 @@ export class HubApp {
     const cFuel = this.makeCurrencyPill('fuel', '燃料');
     this.fuelPillEl = cFuel.el;
     this.fuelValEl = cFuel.val;
-    cCredits.el.title = '信用点：用于机甲升级与升星（做题/宝箱/对战获得）';
+    cCredits.el.title = '打开信用点商店 · 信用点也可用于升级和升星';
+    cCredits.el.style.cursor = 'pointer';
+    cCredits.el.addEventListener('click', () => this.openView('shop'));
     cAlloy.el.title = '合金：用于机甲升级（做题/宝箱/对战获得）';
     cTickets.el.style.cursor = 'pointer';
     cCrystals.el.style.cursor = 'pointer';
@@ -546,7 +550,7 @@ export class HubApp {
     cFuel.el.title = '出击燃料：每次机甲对战消耗 1 格 · 满 10 充能点充 1 格（易+1 / 中+2 / 难+3 / 数学中+3 / 数学难+4 · 判断题×0.75；上限 6 格）';
     cTickets.el.addEventListener('click', () => this.openView('gacha'));
     cCrystals.el.addEventListener('click', () => this.openView('gacha'));
-    cFuel.el.addEventListener('click', () => this.openView('quiz'));
+    cFuel.el.addEventListener('click', () => this.startLobbyQuiz());
     currencies.append(cCredits.el, cTickets.el, cCrystals.el, cAlloy.el, cFuel.el);
 
     const topActions = el('div', 'hub-top-actions');
@@ -594,36 +598,32 @@ export class HubApp {
     });
     this.promoteBanner.append(this.promoteText, promoteClose);
 
-    // ---- 2. Calm Hub 三栏静谧备战台（中央 C 位做题领宝箱） ----
-    this.lobbyGrid = el('div', 'hub-lobby-grid');
+    // 大厅展示出战机甲、每日挑战、专项训练和底部导航。
+    this.lobbyGrid = el('div', 'hub-lobby-grid academy');
 
     const leftDock = el('aside', 'hub-left-dock');
     const navList = el('nav', 'hub-nav-list');
     navList.setAttribute('aria-label', '机库主导航');
 
-    const navQuiz = this.makeNavButton('quiz', '做题抢箱', '5题对决', () => this.openView('quiz'));
-    this.navChestDot = navQuiz.dot;
     const navGacha = this.makeNavButton('gacha', '补给抽卡', '40抽保底', () => this.openView('gacha'));
     const navBag = this.makeNavButton('bag', '卡包机库', '整备出战', () => this.openView('bag'));
     const navUpgrade = this.makeNavButton('upgrade', '机甲养成', '三轴强化', () => this.openView('upgrade'));
     this.navUpgradeDot = navUpgrade.dot;
     const navRank = this.makeNavButton('leaderboard', '赛季排行', '胜场/连胜/词法', () => this.openView('leaderboard'));
     const navRooms = this.makeNavButton('swap', '约战房间', '1燃料约战', () => this.openView('rooms'));
-    navList.append(navQuiz.btn, navGacha.btn, navBag.btn, navUpgrade.btn, navRank.btn, navRooms.btn);
+    const navShop = this.makeNavButton('credits', '信用点商店', '兑换物资', () => this.openView('shop'));
+    navList.append(navGacha.btn, navShop.btn, navBag.btn, navUpgrade.btn, navRank.btn, navRooms.btn);
+    leftDock.append(navList);
 
-    this.rosterStrip = el('div', 'hub-roster-strip');
-    leftDock.append(navList, this.rosterStrip);
-
-    // 中央 C 位：做题抢宝箱主卡（彻底静止零打斗干扰）
     const centerHero = el('section', 'hub-center-hero');
     const heroCard = el('div', 'hub-hero-card hub-chamfer-lg');
     const heroTop = el('div', 'hub-hero-top');
     const heroTitleGroup = el('div', 'hub-hero-title-group');
     heroTitleGroup.append(
-      el('div', 'hub-hero-kicker', 'DAILY ARENA // 深圳五年级 · 语数英'),
+      el('div', 'hub-hero-kicker', '今日挑战'),
     );
-    this.heroTitleEl = el('div', 'hub-hero-title', '5 题对决 · 抢爆宿敌宝箱');
-    this.heroSubEl = el('div', 'hub-hero-sub', '静心做题让嘴硬宿敌破防，5/5 全对稳拿黄金箱（1 券 + 40 晶核 · 约 200 水晶等值，难度 ×0.8/×1.0/×1.25）！');
+    this.heroTitleEl = el('div', 'hub-hero-title', '答题赢宝箱');
+    this.heroSubEl = el('div', 'hub-hero-sub');
     heroTitleGroup.append(this.heroTitleEl, this.heroSubEl);
     this.heroEmblemWrap = el('div', 'hub-hero-emblem-card hub-chamfer-sm is-chest');
     this.heroEmblemWrap.appendChild(createIconEl('chest', 'hub-hero-chest-icon'));
@@ -645,12 +645,13 @@ export class HubApp {
     this.heroCtaBtn.addEventListener('click', () => {
       this.coach.unlock();
       this.coach.playSelect();
-      this.openView('quiz');
+      this.startLobbyQuiz();
     });
 
-    this.heroQuickEl = el('div', 'hub-hero-quick-row');
-    heroCard.append(heroTop, heroProg, this.heroCtaBtn, this.heroQuickEl);
-    centerHero.appendChild(heroCard);
+    heroCard.append(heroTop, heroProg, this.heroCtaBtn);
+    const practice = el('section', 'academy-study');
+    practice.append(el('h2', '', '专项训练'), this.practiceGrid);
+    centerHero.append(heroCard, practice);
 
     const rightDock = el('aside', 'hub-right-dock');
     const summaryCard = el('div', 'hub-active-summary hub-glass hub-chamfer-md');
@@ -672,7 +673,7 @@ export class HubApp {
     this.deployBtn = el('button', 'hub-deploy-btn is-calm') as HTMLButtonElement;
     this.deployBtn.type = 'button';
     const deployText = el('div', 'hub-deploy-text');
-    this.deployTitleEl = el('span', 'hub-deploy-title', '出击对决');
+    this.deployTitleEl = el('span', 'hub-deploy-title', '机甲对战');
     this.deploySubEl = el('span', 'hub-deploy-sub', '消耗 1 燃料 · 剩 1/6');
     deployText.append(this.deployTitleEl, this.deploySubEl);
     this.deployBtn.append(deployText, createIconEl('deploy'));
@@ -680,24 +681,14 @@ export class HubApp {
       void this.handleDeploy();
     });
 
-    const deployActions = el('div', 'hub-deploy-actions');
-    const roomQuickBtn = el('button', 'hub-room-quick-btn hub-chamfer-sm') as HTMLButtonElement;
-    roomQuickBtn.type = 'button';
-    roomQuickBtn.title = '创建或加入局域网约战房间（双方各耗 1 燃料）';
-    roomQuickBtn.append(createIconEl('swap'), el('span', '', '约战房间'));
-    roomQuickBtn.addEventListener('click', () => {
-      this.coach.unlock();
-      this.coach.playSelect();
-      this.openView('rooms');
-    });
-    deployActions.append(this.deployBtn, roomQuickBtn);
-    deployBox.append(oppRow, deployActions);
-    rightDock.append(summaryCard, deployBox);
-    this.lobbyGrid.append(leftDock, centerHero, rightDock);
+    deployBox.append(oppRow, this.deployBtn);
+    const stage = el('div', 'academy-stage');
+    this.portrait.className = 'academy-portrait';
+    stage.append(this.portrait);
+    rightDock.append(stage, summaryCard, deployBox);
+    this.lobbyGrid.append(rightDock, centerHero, leftDock);
 
-    // 底部极细静谧提示栏
     this.bottomRail = el('footer', 'hub-bottom-rail');
-    this.bottomRail.appendChild(el('span', '', '静心整备 · 每日 30 题高效充能（出击时再进入 3D 战场）'));
     this.offlineChip = el('span', 'hub-offline-chip', '离线演示模式');
     this.offlineChip.hidden = true;
     this.bottomRail.appendChild(this.offlineChip);
@@ -913,7 +904,7 @@ export class HubApp {
             if (this.activeView === 'quiz') this.renderQuizDrawer();
           });
         } else {
-          this.openView('quiz');
+          this.startLobbyQuiz();
         }
       },
       onGoGacha: () => this.openView('gacha'),
@@ -968,7 +959,6 @@ export class HubApp {
     this.populateOpponentSelect();
     this.setAuthMode('login');
     this.applyMechaTheme(this.selectedMechaId);
-    this.renderRosterStrip();
     this.renderEquippedSummary();
     this.renderHeroCard();
   }
@@ -1084,7 +1074,6 @@ export class HubApp {
     }
     if (themeChanged) {
       this.applyMechaTheme(this.selectedMechaId);
-      this.renderRosterStrip();
     }
     if (this.activeView === 'settings' && this.visible) {
       this.renderSettingsDrawer();
@@ -1110,7 +1099,6 @@ export class HubApp {
         this.selectedMechaId = MECHA_ORDER[0];
         this.applyMechaTheme(this.selectedMechaId);
       }
-      this.renderRosterStrip();
       this.renderEquippedSummary();
       this.renderHeroCard();
     } else if (hydrated.reason) {
@@ -1131,6 +1119,16 @@ export class HubApp {
       const lobby = await this.api.getLobby();
       if (this.disposed || reqSeq !== this.lobbyRequestSeq || !this.user) return;
       this.lobby = lobby;
+      const gift = lobby.firstWeek?.giftId;
+      if (gift) {
+        const key = 'first-week-gift-' + lobby.user.id;
+        try {
+          if (!localStorage.getItem(key)) {
+            this.showToast('首周赠送的 SSR ' + (MECHA_REGISTRY[gift]?.displayName ?? gift) + ' 已入库！');
+            localStorage.setItem(key, gift);
+          }
+        } catch { /* Storage may be disabled. The supply panel also shows the gift. */ }
+      }
       this.user = lobby.user;
       this.gradeInfo = lobby.gradeInfo;
       if (lobby.unitProgress) {
@@ -1147,7 +1145,6 @@ export class HubApp {
       }
       this.syncTopRail();
       this.applyMechaTheme(this.selectedMechaId);
-      this.renderRosterStrip();
       this.renderEquippedSummary();
       this.renderHeroCard();
       this.syncNavDots();
@@ -1170,6 +1167,7 @@ export class HubApp {
   }
 
   public openView(view: HubView): void {
+    window.clearTimeout(this.rotationTimer);
     this.activeView = view;
     this.clearQuizTimers();
     document.body.classList.toggle('hub-quiz-active', view === 'quiz' && this.visible);
@@ -1184,7 +1182,6 @@ export class HubApp {
       this.lobbyGrid.classList.remove('hidden');
       this.bottomRail.classList.remove('hidden');
       this.syncTopRail();
-      this.renderRosterStrip();
       this.renderEquippedSummary();
       this.renderHeroCard();
       return;
@@ -1195,7 +1192,7 @@ export class HubApp {
     this.panelLayer.classList.remove('hidden');
     this.panelLayer.classList.toggle(
       'centered',
-      view === 'quiz' || view === 'gacha' || view === 'leaderboard' || view === 'rooms' || view === 'settings',
+      view === 'quiz' || view === 'gacha' || view === 'shop' || view === 'leaderboard' || view === 'rooms' || view === 'settings',
     );
 
     switch (view) {
@@ -1204,6 +1201,9 @@ export class HubApp {
         break;
       case 'gacha':
         void this.openGachaDrawer();
+        break;
+      case 'shop':
+        void this.openShop();
         break;
       case 'bag':
         void this.openBagDrawer();
@@ -1517,7 +1517,7 @@ export class HubApp {
       this.deploySubEl.textContent = `充能 ${fuelProg}/${qPerBattle} · 差 ${Math.max(1, qPerBattle - fuelProg)} 点`;
     } else {
       this.deployBtn.classList.remove('is-fuel-empty');
-      this.deployTitleEl.textContent = '出击对决';
+      this.deployTitleEl.textContent = '机甲对战';
       this.deploySubEl.textContent = this.user
         ? `消耗 1 燃料 · 剩 ${fuel}/${maxFuel}`
         : 'ARENA // 演示模式';
@@ -1532,11 +1532,6 @@ export class HubApp {
   }
 
   private syncNavDots(): void {
-    const chestCount = this.quizSession?.unopenedChests
-      ? this.quizSession.unopenedChests.length
-      : (this.lobby?.unopenedChests ?? 0);
-    this.navChestDot.hidden = chestCount <= 0;
-
     const eq = this.getUserMecha(this.getEquippedMechaId());
     const nextLvCost = this.getNextLevelCost(eq?.level ?? 1);
     const canLvUp =
@@ -1550,57 +1545,17 @@ export class HubApp {
     this.navUpgradeDot.hidden = !(canLvUp || canStarUp);
   }
 
-  private renderRosterStrip(): void {
-    clear(this.rosterStrip);
-    for (const id of MECHA_ORDER) {
-      const def = MECHA_REGISTRY[id];
-      if (!def) continue;
-      const owned = this.getUserMecha(id);
-      const isSelected = this.selectedMechaId === id;
-      const card = el(
-        'button',
-        `hub-roster-card hub-chamfer-sm ${isSelected ? 'active' : ''} ${owned ? '' : 'locked'}`,
-      ) as HTMLButtonElement;
-      card.type = 'button';
-      card.style.setProperty('--card-accent', this.resolveMechaAccent(id));
-      card.appendChild(createMechaEmblemEl(id));
-      const shortName =
-        def.shortName ?? (def.displayName.length > 3 ? def.displayName.slice(-3) : def.displayName);
-      const meta = el('div', 'hub-roster-meta');
-      meta.appendChild(el('span', 'hub-roster-name', def.displayName));
-      const subText = owned
-        ? `Lv.${owned.level} · ${owned.star}★${owned.isEquipped ? ' · 出战' : ''}`
-        : this.guestOfflineMode
-        ? '演示可试玩'
-        : '未解锁';
-      meta.appendChild(el('span', 'hub-roster-sub', subText));
-      card.append(meta, el('span', 'hub-roster-short', shortName));
-      if (!owned && !this.guestOfflineMode) {
-        const lockEl = createIconEl('lock');
-        lockEl.style.width = '14px';
-        lockEl.style.height = '14px';
-        card.appendChild(lockEl);
-      }
-      card.addEventListener('click', () => {
-        this.coach.unlock();
-        this.coach.playSelect();
-        this.selectedMechaId = id;
-        this.applyMechaTheme(id);
-        this.callbacks.onPreviewMecha(id);
-        this.renderRosterStrip();
-        this.renderEquippedSummary();
-        this.renderHeroCard();
-      });
-      this.rosterStrip.appendChild(card);
-    }
-  }
-
   private renderEquippedSummary(): void {
-    const def = MECHA_REGISTRY[this.selectedMechaId] ?? getMechaDef(MECHA_ORDER[0]);
+    const def = getMechaDef(this.getEquippedMechaId());
+    if (this.portrait.dataset.id !== def.id) {
+      this.portrait.dataset.id = def.id;
+      this.portrait.alt = def.displayName;
+      this.portrait.src = '/mechas/' + encodeURIComponent(def.id) + '.webp';
+    }
     const owned = this.getUserMecha(def.id);
     this.summaryEyebrow.textContent = owned?.isEquipped
-      ? `DEPLOYED // ${def.codename}`
-      : `PREVIEW // ${def.codename}`;
+      ? `出战机甲  /  ${def.codename}`
+      : `演示机甲  /  ${def.codename}`;
     this.summaryTitle.textContent = def.displayName;
     const stats = this.lobby?.seasonStats;
     const wl = stats ? `${stats.wins}胜 ${stats.losses}负` : def.roleSummary.split(' · ')[0];
@@ -1639,20 +1594,10 @@ export class HubApp {
       ? sess.unopenedChests.length
       : (this.lobby?.unopenedChests ?? 0);
 
-    const isRival = this.coach.getPersona() === 'rival';
-    const rivalName = this.getRivalMechaDef().displayName;
-    const effGradeLabel = this.getGradeLabel(this.gradeInfo?.effectiveGrade ?? 'g5');
-
-    this.heroTitleEl.textContent = isRival
-      ? `5 题对决 · 抢爆【${rivalName}】宝箱`
-      : `${effGradeLabel}闯关 · 集 5 格开空投宝箱`;
-    this.heroSubEl.textContent = isRival
-      ? '静音整备零打斗干扰！5/5 全对稳拿黄金箱（1 券 + 40 晶核 · 约 200 水晶等值，难度 ×0.8/×1.0/×1.25）！'
-      : '静音专注答题无打斗干扰，5/5 全对召唤黄金空投宝箱！';
-
-    this.heroDailyEl.textContent = `今日高效充能 ${dailyCount} / ${dailyFull} 题`;
-    this.heroStreakEl.textContent =
-      streak >= 5 ? `🔥 ${streak} 连爆 (×1.25)` : streak >= 3 ? `🔥 ${streak} 连对 (×1.15)` : `连对 ${streak}`;
+    this.heroTitleEl.textContent = '答 ' + roundSize + ' 题，赢宝箱';
+    this.heroSubEl.textContent = '本轮全对可得黄金箱';
+    this.heroDailyEl.textContent = '本轮 ' + roundProgress + ' / ' + roundSize;
+    this.heroStreakEl.textContent = '连续答对 ' + streak + ' 题';
 
     clear(this.heroSlotsEl);
     for (let i = 0; i < roundSize; i++) {
@@ -1665,46 +1610,65 @@ export class HubApp {
       this.heroSlotsEl.appendChild(cell);
     }
 
-    if (unopenedCount > 0) {
-      this.heroCtaBtn.classList.add('has-chest');
-      this.heroCtaTextEl.textContent = `🎁 你有 ${unopenedCount} 个空投宝箱待开启！`;
-      this.heroCtaBadgeEl.textContent = '立刻掀盖';
-    } else if (roundProgress === roundSize - 1) {
-      this.heroCtaBtn.classList.add('has-chest');
-      this.heroCtaTextEl.textContent = `差 1 题开宝箱！立即决胜 →`;
-      this.heroCtaBadgeEl.textContent = `${roundProgress}/${roundSize}`;
-    } else {
-      this.heroCtaBtn.classList.remove('has-chest');
-      this.heroCtaTextEl.textContent =
-        roundProgress > 0 ? `继续 5 题对决（${roundProgress}/${roundSize}）→` : `开始 5 题对决 · 抢黄金箱 →`;
-      this.heroCtaBadgeEl.textContent = dailyCount >= dailyFull ? '护眼半额' : '满额 100%';
-    }
+    this.heroCtaBtn.classList.toggle('has-chest', unopenedCount > 0);
+    this.heroCtaTextEl.textContent = unopenedCount > 0 ? '查看待开宝箱 × ' + unopenedCount
+      : roundProgress ? '继续答题' : '开始答题';
+    this.heroCtaBadgeEl.textContent = '今日 ' + dailyCount + ' / ' + dailyFull + ' 题  →';
+    this.renderPractice();
+  }
 
-    clear(this.heroQuickEl);
-    const crystals = this.wallet.crystals ?? 0;
-    const gap = Math.max(0, CRYSTAL_PULL_COST - (crystals % CRYSTAL_PULL_COST));
-    const pullMsg =
-      this.wallet.tickets > 0
-        ? `仓库有 ${this.wallet.tickets} 张抽卡券可立即抽卡`
-        : crystals >= CRYSTAL_PULL_COST
-        ? `晶核已够 ${Math.floor(crystals / CRYSTAL_PULL_COST)} 抽！`
-        : `距晶核抽卡仅差 ${gap}（1 个白银箱给 90 晶核，难度 ×0.8/×1.0/×1.25）`;
-    this.heroQuickEl.appendChild(el('span', '', pullMsg));
-
-    const eq = this.getUserMecha(this.getEquippedMechaId());
-    const nextLv = eq ? this.getNextLevelCost(eq.level) : null;
-    if (eq && nextLv && this.wallet.credits >= nextLv.credits && this.wallet.alloy >= nextLv.alloy) {
-      this.heroQuickEl.appendChild(el('span', 'hub-num', `✨ 可升 Lv.${eq.level + 1}`));
-    } else if (eq && nextLv) {
-      const cNeed = Math.max(0, nextLv.credits - this.wallet.credits);
-      const aNeed = Math.max(0, nextLv.alloy - this.wallet.alloy);
-      this.heroQuickEl.appendChild(el('span', 'hub-num', `升 Lv.${eq.level + 1} 差 ${cNeed}币/${aNeed}合金`));
+  private renderPractice(): void {
+    clear(this.practiceGrid);
+    for (const [subject, title, mark, initial] of practiceSubjects) {
+      const meta = this.catalog?.quizMeta.subjects.find((s) => s.id === subject);
+      if (this.catalog && !meta?.enabled) continue;
+      const history = readPractice(this.user?.id, subject);
+      const btn = el('button', 'academy-topic ' + subject) as HTMLButtonElement;
+      btn.type = 'button';
+      const icon = el('span', 'academy-symbol', mark);
+      icon.setAttribute('aria-hidden', 'true');
+      const topic = history[0]?.label || initial;
+      const recent = history.filter((r) => r.label === topic).slice(0, 10);
+      const hits = recent.filter((r) => r.correct).length;
+      const review = recent.length >= 3 && hits * 3 < recent.length * 2;
+      const prefix = subject === 'math_practice' ? (review ? '再练练' : '继续') : '上次';
+      const caption = recent.length ? prefix + ' · ' + topic : initial;
+      const detail = el('span', 'academy-detail', caption);
+      detail.title = caption;
+      btn.append(icon, el('strong', '', title), detail);
+      if (recent.length) {
+        btn.append(el('small', '', '近期答对 ' + hits + ' / ' + recent.length));
+      }
+      btn.addEventListener('click', () => {
+        if (subject === 'math_practice') {
+          const units = this.catalog?.quizMeta.banks?.find((b) => b.subject === subject)?.units;
+          this.mathTopic = units?.find((u) => u.id === history[0]?.unit)?.id ?? 'brackets';
+        }
+        this.startLobbyQuiz(subject);
+      });
+      this.practiceGrid.appendChild(btn);
     }
   }
 
-  // ============================================================================
-  // 模块 1：登录 / 注册
-  // ============================================================================
+  private startLobbyQuiz(subject = 'all'): void {
+    if (this.quizBusy || this.quizLockUntilMs > Date.now()) {
+      this.showToast('上一题还在处理中，请稍后重试', 'warn');
+      return;
+    }
+    const changeTopic = subject === 'math_practice' && this.quizQuestion?.unitId !== this.mathTopic;
+    if (subject !== this.quizSubject || changeTopic || (subject !== 'all' && this.quizResult)) {
+      this.quizRequestSeq++;
+      this.quizQuestion = null;
+      this.quizResult = null;
+      this.quizError = '';
+      this.quizLastBubble = '';
+      this.quizSubject = subject;
+      this.vocabBookOpen = false;
+      this.resetQuizAnswerState();
+    }
+    if (subject === 'english_vocab') void this.refreshVocabOverview(false);
+    this.openView('quiz');
+  }
 
   private setAuthMode(mode: 'login' | 'register'): void {
     this.authMode = mode;
@@ -1782,7 +1746,6 @@ export class HubApp {
         this.lobbyMusic.unlockAndStart();
       }
       this.syncTopRail();
-      this.renderRosterStrip();
       this.renderEquippedSummary();
       await this.refreshLobby();
       if (this.activeView === 'lobby') {
@@ -1832,7 +1795,6 @@ export class HubApp {
     }
     this.syncTopRail();
     this.applyMechaTheme(this.selectedMechaId);
-    this.renderRosterStrip();
     this.renderEquippedSummary();
     this.syncNavDots();
   }
@@ -1932,7 +1894,7 @@ export class HubApp {
   public markFuelEmptyAndOpenQuiz(): void {
     this.wallet = { ...this.wallet, battleFuel: 0 };
     this.syncTopRail();
-    this.openView('quiz');
+    this.startLobbyQuiz();
   }
 
   private async handleDeploy(): Promise<void> {
@@ -1953,7 +1915,7 @@ export class HubApp {
     const qPerBattle = this.wallet.questionsPerBattle ?? 10;
     if (curFuel !== undefined && curFuel <= 0) {
       this.showToast(`出击燃料不足！再攒 ${Math.max(1, qPerBattle - fuelProg)} 充能点即可补充 1 格燃料开战`, 'warn');
-      this.openView('quiz');
+      this.startLobbyQuiz();
       return;
     }
 
@@ -2878,7 +2840,12 @@ export class HubApp {
             ? this.quizPlotPoints.map(([x, y]) => [x, y] as [number, number])
             : undefined,
       };
+      const userId = this.user?.id;
       const res = await this.api.submitQuizAnswer(reqPayload);
+      if (this.user?.id !== userId) return;
+      if (userId !== undefined && q.rewardEnabled === false) {
+        recordPractice(userId, q, res.verdict === 'correct');
+      }
       this.quizResult = res;
       this.quizSession = res.session;
       const isPureStudyRes = res.rewardEnabled === false || q.rewardEnabled === false;
@@ -3196,10 +3163,11 @@ export class HubApp {
     const effGrade = this.gradeInfo?.effectiveGrade ?? this.user?.registeredGrade ?? 'g5';
     const effTerm = this.getEffectiveTerm();
     const gradeTermLabel = this.getGradeTermLabel(effGrade, effTerm);
+    const practiceTitle = practiceSubjects.find(([id]) => id === this.quizSubject)?.[1];
     const { body, footer, headerRight } = this.makePanelShell(
       'quiz',
-      isRival ? `5 题对决 · VS ${rivalDef.displayName}` : '做题领奖 · 集 5 格开箱',
-      `${gradeTermLabel}专属题库 · 按单元层层递进`,
+      practiceTitle ? practiceTitle + '专项训练' : isRival ? `5 题对决 · VS ${rivalDef.displayName}` : '做题领奖 · 集 5 格开箱',
+      practiceTitle ? '专项练习不消耗每日额度' : `${gradeTermLabel}专属题库 · 按单元层层递进`,
       'wide',
     );
 
@@ -4056,60 +4024,18 @@ export class HubApp {
       if (this.quizResult) {
         const r = this.quizResult;
         const fb = el('div', `quiz-feedback-card ${r.verdict} hub-chamfer-sm`);
-        const headline = isPureStudy
-          ? r.verdict === 'correct'
-            ? r.attemptNo >= 2
-              ? '复习答对啦！已安排明日再巩固一次。'
-              : '回答正确！掌握度已提升！'
-            : r.verdict === 'too_fast'
-            ? '别着急，慢一点看清题目哦~'
-            : '差一点点，已加入错题回顾，稍后巩固！'
-          : r.verdict === 'correct'
-          ? r.attemptNo >= 2
-            ? isRival
-              ? '行吧，同一道题看两遍总算让你扳回来了！'
-              : '订正成功！进度回血 +50% 充能！'
-            : isRival
-            ? '算你蒙准的！下一题我绝不会再让你这么轻松！'
-            : '漂亮！一击命中，满额充能！'
-          : r.verdict === 'too_fast'
-          ? isRival
-            ? '急什么？连题都没看完就点，白送分？'
-            : '手速超快！多读两秒题干，稳拿 100% 奖！'
-          : isRival
-          ? '就这？宿敌先拿 1 分，过几题再来找回场子！'
-          : '差一点就对啦！已加入翻盘悬赏，过几题再来拿下！';
-        fb.appendChild(el('strong', '', headline));
-        const curFuel = this.wallet.battleFuel ?? 0;
-        const maxFuel = this.wallet.maxBattleFuel ?? 6;
-        const curProg = this.wallet.battleFuelProgress ?? 0;
-        const qPerB = this.wallet.questionsPerBattle ?? 10;
-        const fuelNote =
-          r.reward.battleFuel && r.reward.battleFuel > 0
-            ? ` · 燃料 +${r.reward.battleFuel}（${curFuel}/${maxFuel}）`
-            : curFuel >= maxFuel
-            ? ` · 燃料已满（${curFuel}/${maxFuel}）`
-            : ` · 充能 ${curProg}/${qPerB}`;
-        const rewardMetaEl = el('div', 'hub-num');
-        rewardMetaEl.appendChild(document.createTextNode('标准答案：'));
-        appendMathText(rewardMetaEl, r.correctAnswerDisplay, { isMathContext: isMathCtx });
-        const rewardTail = isPureStudy
-          ? r.verdict === 'correct'
-            ? '  ·  纯学巩固 · 已按艾宾浩斯曲线安排下次复习'
-            : '  ·  纯学巩固 · 已加入错题回顾，稍后重练'
-          : r.verdict === 'correct'
-          ? `  ·  信用点 +${r.reward.credits} · 合金 +${r.reward.alloy}${fuelNote}`
-          : `  ·  ${isRival ? '3~5 题后再见，有本事赢回来！' : '3~5 题后回来赚回 50% 赏金！'}`;
-        rewardMetaEl.appendChild(document.createTextNode(rewardTail));
-        fb.appendChild(rewardMetaEl);
-        if (r.transcript) {
-          fb.appendChild(el('div', 'qw-transcript-box', `听力原文：${r.transcript}`));
-        }
+        const answer = el('div', 'quiz-answer');
+        answer.appendChild(el('strong', '', '标准答案：'));
+        appendMathText(answer, r.correctAnswerDisplay, { isMathContext: isMathCtx });
+        fb.appendChild(answer);
         if (r.explanation) {
           const expEl = el('div', 'quiz-explanation');
           expEl.appendChild(document.createTextNode('小口诀：'));
           appendMathText(expEl, r.explanation, { isMathContext: isMathCtx });
           fb.appendChild(expEl);
+        }
+        if (r.transcript) {
+          fb.appendChild(el('div', 'qw-transcript-box', `听力原文：${r.transcript}`));
         }
         card.appendChild(fb);
         if (this.quizScrolledResultForInstance !== q.instanceId) {
@@ -4193,16 +4119,103 @@ export class HubApp {
   // ============================================================================
 
   private clearGachaTimers(): void {
+    if (this.disposed || !this.user) window.clearTimeout(this.rotationTimer);
     if (this.gachaRevealTimer !== null) {
       window.clearTimeout(this.gachaRevealTimer);
       this.gachaRevealTimer = null;
     }
   }
 
+  private async openShop(): Promise<void> {
+    const { body, footer } = this.makePanelShell('credits', '信用点商店', '用信用点兑换物资，也可以留给机甲升级和升星', 'wide supply-sheet');
+    if (!this.user || !this.api.isServerOnline()) {
+      body.append(el('div', 'hub-empty-state', '登录后即可兑换物资'));
+      return;
+    }
+    const userId = this.user.id;
+    const names = { tickets: '抽卡券', alloy: '合金', shards: '机甲碎片' };
+    const loading = el('div', 'hub-empty-state', '正在读取商品…');
+    body.append(loading);
+    let offers: readonly ShopOffer[];
+    try {
+      [offers] = await Promise.all([this.api.getShop(), this.refreshBagData()]);
+    } catch {
+      loading.textContent = '暂时无法读取商店，请稍后重试';
+      return;
+    }
+    if (!body.isConnected || this.user?.id !== userId) return;
+    const balance = el('strong', 'shop-balance');
+    const grid = el('div', 'shop-grid');
+    const confirm = el('button', 'hub-btn hub-btn-primary', '确认兑换') as HTMLButtonElement;
+    const summary = el('span', 'shop-summary');
+    summary.setAttribute('aria-live', 'polite');
+    body.replaceChildren(balance, grid);
+    footer.append(summary, confirm);
+    let selected: ShopOffer | undefined;
+    let target = this.getEquippedMechaId();
+    const render = () => {
+      const credits = this.wallet.credits;
+      balance.textContent = '可用信用点  ' + formatNum(credits);
+      clear(grid);
+      for (const offer of offers) {
+        const card = el('div', 'shop-card');
+        const shards = offer.item === 'shards';
+        const owned = this.getUserMecha(target);
+        const stock = shards ? owned?.shards ?? 0 : this.wallet[offer.item];
+        card.append(shards ? this.mechaArtwork(target) : createIconEl(offer.item),
+          el('strong', '', names[offer.item] + ' × ' + offer.amount),
+          el('span', '', '已持有 ' + stock));
+        if (shards) {
+          const select = el('select', 'hub-select') as HTMLSelectElement;
+          select.setAttribute('aria-label', '选择碎片所属机甲');
+          for (const m of this.mechas) select.add(new Option(getMechaDef(m.mechaId).displayName, m.mechaId));
+          select.value = target;
+          select.disabled = this.shopBusy;
+          select.onchange = () => { target = select.value as MechaId; selected = undefined; render(); };
+          card.append(select);
+        }
+        const buy = el('button', 'hub-btn', offer.price + ' 信用点') as HTMLButtonElement;
+        buy.disabled = this.shopBusy || credits < offer.price || (shards && !owned);
+        buy.setAttribute('aria-pressed', String(selected === offer));
+        buy.onclick = () => { selected = offer; render(); confirm.focus(); };
+        card.append(buy);
+        grid.append(card);
+      }
+      confirm.disabled = !selected || this.shopBusy;
+      summary.textContent = selected
+        ? '花费 ' + selected.price + ' 信用点兑换 ' + (selected.item === 'shards' ? getMechaDef(target).displayName + '碎片' : names[selected.item]) + ' × ' + selected.amount
+        : '选择商品后确认兑换';
+    };
+    confirm.onclick = async () => {
+      if (!selected || this.shopBusy) return;
+      this.shopBusy = true;
+      render();
+      try {
+        const wallet = await this.api.exchangeCredits(selected.item, selected.item === 'shards' ? target : undefined);
+        if (this.user?.id !== userId) return;
+        this.mergeWallet(wallet);
+        this.syncTopRail();
+        await this.refreshBagData();
+        this.showToast('已兑换' + names[selected.item] + ' × ' + selected.amount);
+      } catch (err) {
+        this.showToast(err instanceof Error ? err.message : '兑换失败', 'error');
+      } finally {
+        this.shopBusy = false;
+        selected = undefined;
+        if (this.activeView === 'shop') {
+          if (body.isConnected) render();
+          else void this.openShop();
+        }
+      }
+    };
+    render();
+  }
+
   private async openGachaDrawer(): Promise<void> {
     if (this.user && this.api.isServerOnline()) {
       try {
-        const res = await this.api.getGachaPools();
+        const res = await this.api.getGachaPools(this.catalog?.gachaPools.pools);
+        if (this.activeView !== 'gacha') return;
         if (res.pools?.length) {
           this.gachaPools = [...res.pools];
           if (res.pity) {
@@ -4220,7 +4233,8 @@ export class HubApp {
         // 回退使用 catalog 中的卡池元数据
       }
     }
-    if (!this.gachaSelectedPoolId && this.gachaPools.length > 0) {
+    if (this.activeView !== 'gacha') return;
+    if (!this.gachaPools.some(p => p.id === this.gachaSelectedPoolId) && this.gachaPools.length > 0) {
       this.gachaSelectedPoolId = this.gachaPools[0].id;
     }
     this.renderGachaDrawer();
@@ -4260,10 +4274,9 @@ export class HubApp {
     }
 
     this.gachaBusy = true;
-    this.gachaLastCostType = costType;
     this.renderGachaDrawer();
     try {
-      const res = await this.api.pullGacha({ poolId: pool.id, count, costType });
+      const res = await this.api.pullGacha({ poolId: pool.id, count, costType, rotatesAt: pool.rotatesAt });
       this.mergeWallet(res.wallet);
       if (res.mechas) this.mechas = [...res.mechas];
       if (res.chips) this.chips = [...res.chips];
@@ -4274,13 +4287,11 @@ export class HubApp {
         p.id === res.poolId ? { ...p, pityState: res.pity } : p,
       );
       this.syncTopRail();
-      this.renderRosterStrip();
       this.renderEquippedSummary();
       this.renderHeroCard();
       this.syncNavDots();
       const spentCostType: 'tickets' | 'crystals' =
-        res.costType === 'crystals' ? 'crystals' : costType;
-      this.gachaLastCostType = spentCostType;
+        res.costType === 'crystals' || res.costType === 'tickets' ? res.costType : costType;
       const spentAmount = res.costAmount ?? needAmount;
       this.showToast(
         spentCostType === 'crystals'
@@ -4288,8 +4299,9 @@ export class HubApp {
           : `已消耗 ${spentAmount} 张抽卡券，空降补给抵达！`,
         'info',
       );
-      this.playGachaReveal(res.items, spentCostType);
+      this.playGachaReveal(res.items, spentCostType, spentAmount);
     } catch (err) {
+      if (err instanceof ApiError && err.status === 409) await this.openGachaDrawer();
       this.showToast(err instanceof Error ? err.message : '抽卡失败，请稍后重试', 'error');
     } finally {
       this.gachaBusy = false;
@@ -4299,10 +4311,10 @@ export class HubApp {
 
   private playGachaReveal(
     items: readonly GachaPullItem[],
-    costType: 'tickets' | 'crystals' = this.gachaLastCostType,
+    costType: 'tickets' | 'crystals',
+    spentAmount: number,
   ): void {
     this.clearGachaTimers();
-    this.gachaPendingItems = [...items];
     let topItem = items[0];
     for (const it of items) {
       if ((RARITY_RANK[it.rarity] ?? 0) > (RARITY_RANK[topItem?.rarity ?? 'R'] ?? 0)) {
@@ -4317,7 +4329,7 @@ export class HubApp {
     const skipBtn = el('button', 'hub-btn hub-btn-sm gacha-skip-btn hub-chamfer-sm', '跳过') as HTMLButtonElement;
     skipBtn.type = 'button';
     skipBtn.appendChild(createIconEl('skip'));
-    skipBtn.addEventListener('click', () => this.showGachaResults(items, costType));
+    skipBtn.addEventListener('click', () => this.showGachaResults(items, costType, spentAmount));
 
     const stage = el('div', 'gacha-slash-stage hub-chamfer-lg');
     stage.style.setProperty('--gacha-color', color.hex);
@@ -4336,16 +4348,16 @@ export class HubApp {
 
     this.gachaRevealTimer = window.setTimeout(() => {
       this.gachaRevealTimer = null;
-      this.showGachaResults(items, costType);
+      this.showGachaResults(items, costType, spentAmount);
     }, 950);
   }
 
   private showGachaResults(
     items: readonly GachaPullItem[],
-    costType: 'tickets' | 'crystals' = this.gachaLastCostType,
+    costType: 'tickets' | 'crystals',
+    spentAmount: number,
   ): void {
     this.clearGachaTimers();
-    this.gachaPendingItems = null;
     clear(this.gachaOverlay);
 
     const pool = this.gachaPools.find((p) => p.id === this.gachaSelectedPoolId) ?? this.gachaPools[0];
@@ -4356,11 +4368,14 @@ export class HubApp {
     const repeatBalance = costType === 'crystals' ? (this.wallet.crystals ?? 0) : this.wallet.tickets;
     const costLabel = costType === 'crystals' ? `${repeatNeed} 晶核` : `${repeatNeed} 张券`;
 
+    const spent = spentAmount + (costType === 'crystals' ? ' 晶核' : ' 张抽卡券');
     const wrap = el('div', 'gacha-results-wrap');
+    wrap.setAttribute('role', 'dialog');
+    wrap.setAttribute('aria-label', '补给结果');
     const header = el('div', 'hub-panel-header hub-glass hub-chamfer-sm');
     header.append(
       el('div', 'hub-panel-title', repeatCount === 1 ? '单次补给结果' : '十连补给总览'),
-      el('span', 'hub-panel-subtitle', `本次消耗 ${costLabel} · 重复整机已自动转化为升星碎片与合金`),
+      el('span', 'hub-panel-subtitle', '本次消耗 ' + spent),
     );
 
     const grid = el('div', `gacha-results-grid ${items.length === 1 ? 'single' : ''}`);
@@ -4376,8 +4391,8 @@ export class HubApp {
         top.appendChild(el('span', 'gacha-new-badge', 'NEW'));
       }
       const center =
-        item.itemType === 'mecha'
-          ? createMechaEmblemEl(item.refId)
+        item.itemType === 'mecha' && MECHA_REGISTRY[item.refId]
+          ? this.mechaArtwork(item.refId)
           : createIconEl(
               item.itemType === 'chip'
                 ? 'chip'
@@ -4385,9 +4400,8 @@ export class HubApp {
                 ? 'alloy'
                 : 'credits',
             );
-      // 抽卡结果浮层渲染在深色聚光遮罩（.hub-gacha-overlay）内，始终使用高对比暗底稀有度色
-      center.style.color = formatRarityColor(item.rarity, false).hex;
-      card.append(top, center, el('div', '', item.name));
+      center.style.color = formatRarityColor(item.rarity, this.hubTheme === 'jade').hex;
+      card.append(top, center, el('strong', 'gacha-item-name', item.name));
 
       if (item.wasDuplicate && item.convertedShards > 0) {
         card.appendChild(
@@ -4424,14 +4438,23 @@ export class HubApp {
 
     wrap.append(header, grid, actions);
     this.gachaOverlay.appendChild(wrap);
+    backBtn.focus({ preventScroll: true });
+  }
+
+  private mechaArtwork(id: string): HTMLImageElement {
+    const img = new Image();
+    img.src = '/mechas/' + encodeURIComponent(id) + '.webp';
+    img.alt = '';
+    img.className = 'gacha-art';
+    return img;
   }
 
   private renderGachaDrawer(): void {
     const { body, footer } = this.makePanelShell(
       'gacha',
-      '补给抽卡 · 轨道空降',
-      '10 抽必出 SR+ · 30 抽软保底 · 40 抽硬保底必出 SSR',
-      'wide',
+      '补给抽卡',
+      '每周 1 台 SSR 和 1 台 SR · 保底跨周保留',
+      'wide supply-sheet',
     );
 
     if (this.gachaPools.length === 0) {
@@ -4447,15 +4470,29 @@ export class HubApp {
         p.name,
       ) as HTMLButtonElement;
       btn.type = 'button';
+      btn.disabled = this.gachaBusy;
       btn.addEventListener('click', () => {
         this.gachaSelectedPoolId = p.id;
         this.renderGachaDrawer();
       });
       tabs.appendChild(btn);
     }
-    body.appendChild(tabs);
+    if (this.gachaPools.length > 1) body.appendChild(tabs);
 
     const pool = this.gachaPools.find((p) => p.id === this.gachaSelectedPoolId) ?? this.gachaPools[0];
+    const first = pool.pityState?.firstWeek;
+    const hardLimit = first?.dueAt ? 20 : pool.pity.ssrHardPity;
+    window.clearTimeout(this.rotationTimer);
+    if (pool.rotatesAt) {
+      const date = new Date(pool.rotatesAt).toLocaleString('zh-CN', {
+        timeZone: 'Asia/Shanghai', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false,
+      });
+      body.append(el('strong', 'supply-heading', '下次轮换 · ' + date + '（北京时间）'));
+      const refreshAt = Math.min(pool.rotatesAt, first?.dueAt ?? Infinity);
+      this.rotationTimer = window.setTimeout(() => {
+        if (this.activeView === 'gacha' && !this.gachaBusy) void this.openGachaDrawer();
+      }, refreshAt > Date.now() ? refreshAt - Date.now() + 500 : 30000);
+    }
     const pity = pool.pityState ?? { poolId: pool.id, srPityCount: 0, ssrPityCount: 0, totalPulls: 0 };
 
     const card = el('div', 'gacha-pool-card hub-chamfer-md');
@@ -4467,7 +4504,7 @@ export class HubApp {
     const pityItems = [
       { label: 'SR+ 保底', cur: pity.srPityCount, max: pool.pity.srGuaranteeInterval, color: isJade ? '#006b80' : '#38bdf8' },
       { label: 'SSR 软保底', cur: Math.min(pity.ssrPityCount, pool.pity.ssrSoftPityStart), max: pool.pity.ssrSoftPityStart, color: isJade ? '#6f2dbd' : '#b44cff' },
-      { label: 'SSR 硬保底', cur: pity.ssrPityCount, max: pool.pity.ssrHardPity, color: isJade ? '#9a4a00' : '#f59e0b' },
+      { label: first?.dueAt ? '首周 SSR 保底' : 'SSR 硬保底', cur: Math.min(pity.ssrPityCount, hardLimit), max: hardLimit, color: isJade ? '#9a4a00' : '#f59e0b' },
     ];
     for (const pi of pityItems) {
       const box = el('div', 'gacha-pity-item hub-chamfer-sm');
@@ -4485,6 +4522,7 @@ export class HubApp {
 
     const rateNote = el('div', 'gacha-rate-note hub-num');
     rateNote.append(
+      el('span', '', '基础概率'),
       el('span', '', `SSR ${((pool.rates.SSR ?? 0.025) * 100).toFixed(1)}%`),
       el('span', '', `SR ${((pool.rates.SR ?? 0.155) * 100).toFixed(1)}%`),
       el('span', '', `R ${((pool.rates.R ?? 0.82) * 100).toFixed(1)}%`),
@@ -4559,17 +4597,18 @@ export class HubApp {
     body.appendChild(card);
 
     // 概率预览列表
-    const featuredRow = el('div', 'bag-grid');
+    const featuredRow = el('div', 'supply-lineup');
     for (const fId of pool.featuredMechaIds) {
       const def = MECHA_REGISTRY[fId];
       if (!def) continue;
-      const fc = el('div', 'bag-card hub-chamfer-sm');
+      const fc = el('button', 'supply-unit') as HTMLButtonElement;
+      fc.type = 'button';
       fc.style.setProperty('--card-accent', this.resolveMechaAccent(fId));
       const b = el('div', 'bag-card-body');
-      b.appendChild(createMechaEmblemEl(fId));
+      b.appendChild(this.mechaArtwork(fId));
       const info = el('div', 'hub-roster-meta');
       info.append(
-        el('span', 'hub-roster-name', `UP · ${def.displayName}`),
+        el('span', 'hub-roster-name', (pool.entries.find(e => e.itemType === 'mecha' && e.refId === fId)?.rarity ?? '') + ' · ' + def.displayName),
         el('span', 'hub-roster-sub', def.roleSummary),
       );
       b.appendChild(info);
@@ -4578,17 +4617,29 @@ export class HubApp {
         this.selectedMechaId = fId;
         this.applyMechaTheme(fId);
         this.callbacks.onPreviewMecha(fId);
+        this.openView('bag');
       });
       featuredRow.appendChild(fc);
     }
-    body.appendChild(featuredRow);
+    const dueLabel = first?.dueAt
+      ? new Date(first.dueAt).toLocaleString('zh-CN', {
+          timeZone: 'Asia/Shanghai', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false,
+        })
+      : '';
+    const guarantee = first?.dueAt
+      ? (pity.ssrPityCount >= hardLimit
+          ? `首周 SSR 保底已达成，下次抽卡必得当周 SSR 机甲！若到北京时间 ${dueLabel} 仍未获得，免费送届时当周的 SSR 机甲。SSR 芯片不算。`
+          : `首周 20 抽必得 SSR 机甲（含已有未出 SSR 的保底抽数）。若到北京时间 ${dueLabel} 仍未获得，免费送届时当周的 SSR 机甲。SSR 芯片不算。`)
+      : `最多 ${hardLimit} 抽必得当周 SSR 机甲，SSR 芯片不重置机甲保底。重复机甲自动转为碎片和合金。`;
+    card.before(featuredRow, el('strong', 'supply-heading', guarantee));
+    if (first?.giftId) card.before(el('span', 'supply-heading', '首周赠送已入库 · ' + (MECHA_REGISTRY[first.giftId]?.displayName ?? first.giftId)));
 
     footer.appendChild(
       el('span', 'hub-num hub-panel-subtitle', `当前持有：${formatNum(tickets)} 张抽卡券 · ${formatNum(crystals)} 晶核`),
     );
     const toQuiz = el('button', 'hub-btn hub-btn-sm', '去做题赢券/晶核') as HTMLButtonElement;
     toQuiz.type = 'button';
-    toQuiz.addEventListener('click', () => this.openView('quiz'));
+    toQuiz.addEventListener('click', () => this.startLobbyQuiz());
     footer.appendChild(toQuiz);
   }
 
@@ -4660,7 +4711,6 @@ export class HubApp {
       this.syncTopRail();
       this.syncNavDots();
       if (this.activeView === 'gacha' || this.activeView === 'lobby') {
-        this.renderRosterStrip();
         this.renderEquippedSummary();
         this.renderHeroCard();
       }
@@ -4875,7 +4925,6 @@ export class HubApp {
       if (res.wallet) this.mergeWallet(res.wallet);
       this.selectedMechaId = mechaId;
       this.syncTopRail();
-      this.renderRosterStrip();
       this.renderEquippedSummary();
       this.renderBagDrawer();
       this.showToast(`已将【${getMechaDef(mechaId).displayName}】设为出战机甲！`);
@@ -5038,7 +5087,6 @@ export class HubApp {
     }
     if (res.chips) this.chips = [...res.chips];
     this.syncTopRail();
-    this.renderRosterStrip();
     this.renderEquippedSummary();
     this.syncNavDots();
   }
@@ -6063,7 +6111,7 @@ export class HubApp {
         if (this.roomError.includes('燃料')) {
           const goQuizBtn = el('button', 'hub-btn hub-btn-sm hub-btn-primary', '去做题充能') as HTMLButtonElement;
           goQuizBtn.type = 'button';
-          goQuizBtn.addEventListener('click', () => this.openView('quiz'));
+          goQuizBtn.addEventListener('click', () => this.startLobbyQuiz());
           errBox.appendChild(goQuizBtn);
         }
         body.appendChild(errBox);
@@ -6568,7 +6616,6 @@ export class HubApp {
           document.body.dataset.hubTheme = opt.id;
           document.body.classList.toggle('quiz-comfort-theme', opt.id === 'slate');
           this.applyMechaTheme(this.selectedMechaId);
-          this.renderRosterStrip();
           this.renderSettingsDrawer();
         }
         this.showToast(`已切换为「${opt.name.replace('（推荐）', '')}」主题`);

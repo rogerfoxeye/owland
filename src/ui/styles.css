@@ -2979,3 +2979,28 @@ body[data-hub-theme='jade'] .eyecare-btn-ghost:hover {
   border-color: rgba(16, 114, 105, 0.28);
   color: #0e5e56;
 }
+
+/* Mirror matches use slot identity even when the two rigs share an ID. */
+.fighter-marker {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  padding: 3px 10px;
+  border-radius: 7px;
+  background: #071829ed;
+  border: 1px solid currentColor;
+  font: 800 clamp(12px, 1vw, 16px)/1.35 system-ui;
+  box-shadow: 0 2px 8px #0006;
+  white-space: nowrap;
+}
+.fighter-marker::after {
+  content: '';
+  position: absolute;
+  left: calc(50% - 5px);
+  top: 100%;
+  border: 5px solid transparent;
+  border-top: 6px solid currentColor;
+}
+.hud-root :is(.fighter-marker, .unit-code)[data-team="blue"] { color: #72e6ff; }
+.hud-root :is(.fighter-marker, .unit-code)[data-team="orange"] { color: #ffb478; }

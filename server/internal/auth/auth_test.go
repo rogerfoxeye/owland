@@ -348,3 +348,68 @@ func TestUpdateGradeTermAndUnitProgress(t *testing.T) {
 		t.Fatalf("expected math cleared and english preserved, got %+v", meCleared)
 	}
 }
+
+func TestLoginLegacyFirstWeekEnrollment(t *testing.T) {
+	svc, _, _, now := setupAuthTest(t)
+	sqlDB := svc.sqlDB
+	ctx := context.Background()
+
+	// 1. 无 SSR 老号首次登录：自动开启一次 144h 首周保障，二次登录不顺延
+	noSSR, err := svc.Register(ctx, RegisterRequest{
+		Username: "legacy_nossr", Password: "password123", Grade: "g5",
+	}, "test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := sqlDB.Exec("DELETE FROM first_week_ssr WHERE user_id = ?", noSSR.User.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	firstLoginAt := (*now()).Add(24 * time.Hour)
+	*now() = firstLoginAt
+	if _, err := svc.Login(ctx, LoginRequest{Username: "legacy_nossr", Password: "password123"}, "test"); err != nil {
+		t.Fatal(err)
+	}
+	var dueAt int64
+	var resolvedAt *int64
+	if err := sqlDB.QueryRow("SELECT due_at, resolved_at FROM first_week_ssr WHERE user_id = ?", noSSR.User.ID).Scan(&dueAt, &resolvedAt); err != nil {
+		t.Fatalf("expected first_week_ssr row on legacy login: %v", err)
+	}
+	wantDue := firstLoginAt.Add(144 * time.Hour).UnixMilli()
+	if dueAt != wantDue || resolvedAt != nil {
+		t.Fatalf("expected active due_at=%d, got due_at=%d resolved_at=%v", wantDue, dueAt, resolvedAt)
+	}
+
+	*now() = firstLoginAt.Add(48 * time.Hour)
+	if _, err := svc.Login(ctx, LoginRequest{Username: "legacy_nossr", Password: "password123"}, "test"); err != nil {
+		t.Fatal(err)
+	}
+	var dueAtSecond int64
+	if err := sqlDB.QueryRow("SELECT due_at FROM first_week_ssr WHERE user_id = ?", noSSR.User.ID).Scan(&dueAtSecond); err != nil || dueAtSecond != wantDue {
+		t.Fatalf("second login must not extend due_at: got %d want %d err=%v", dueAtSecond, wantDue, err)
+	}
+
+	// 2. 已有 SSR 老号首次登录：直接记为已结束，不再获得保障
+	hasSSR, err := svc.Register(ctx, RegisterRequest{
+		Username: "legacy_hasssr", Password: "password123", Grade: "g5",
+	}, "test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := sqlDB.Exec("DELETE FROM first_week_ssr WHERE user_id = ?", hasSSR.User.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := sqlDB.Exec(`
+		INSERT INTO user_mechas (user_id, mecha_id, level, star, shards, chip_slot_1, chip_slot_2, is_equipped, obtained_at, updated_at)
+		VALUES (?, 'titan', 1, 0, 0, '', '', 0, 1, 1)
+	`, hasSSR.User.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.Login(ctx, LoginRequest{Username: "legacy_hasssr", Password: "password123"}, "test"); err != nil {
+		t.Fatal(err)
+	}
+	var giftID string
+	if err := sqlDB.QueryRow("SELECT resolved_at, gift_id FROM first_week_ssr WHERE user_id = ?", hasSSR.User.ID).Scan(&resolvedAt, &giftID); err != nil || resolvedAt == nil || giftID != "" {
+		t.Fatalf("expected already-SSR legacy account marked resolved without gift, got resolved=%v gift=%q err=%v", resolvedAt, giftID, err)
+	}
+}

@@ -45,6 +45,7 @@ type DuplicateConvertSpec struct {
 }
 
 type GachaPoolDef struct {
+	RotatesAt         int64              `json:"rotatesAt,omitempty"`
 	ID                string             `json:"id"`
 	Name              string             `json:"name"`
 	Subtitle          string             `json:"subtitle"`

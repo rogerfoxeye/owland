@@ -165,7 +165,14 @@ export interface GachaEntryDef {
   readonly amount: number;
 }
 
+export interface ShopOffer {
+  readonly item: 'tickets' | 'alloy' | 'shards';
+  readonly amount: number;
+  readonly price: number;
+}
+
 export interface GachaPoolDef {
+  readonly rotatesAt?: number;
   readonly id: string;
   readonly name: string;
   readonly subtitle: string;
@@ -443,6 +450,7 @@ export interface SeasonStatsSummary {
 }
 
 export interface LobbyResponse {
+  readonly firstWeek?: FirstWeek;
   readonly user: User;
   readonly gradeInfo: EffectiveGradeInfo;
   readonly unitProgress?: Readonly<Record<string, number>>;
@@ -799,7 +807,13 @@ export interface QuizOpenChestResponse {
 // 6. 抽卡、卡包、养成与对局会话类型
 // ============================================================================
 
+interface FirstWeek {
+  readonly dueAt?: number;
+  readonly giftId?: string;
+}
+
 export interface GachaPityState {
+  readonly firstWeek?: FirstWeek;
   readonly poolId: string;
   readonly srPityCount: number;
   readonly ssrPityCount: number;
@@ -817,6 +831,7 @@ export interface GachaPoolsResponse {
 }
 
 export interface GachaPullRequest {
+  readonly rotatesAt?: number;
   readonly poolId: string;
   readonly count: 1 | 10;
   readonly payWith?: 'tickets' | 'crystals';
@@ -2274,6 +2289,7 @@ export class ApiClient {
           }
         : (raw.quizSummary as LobbyResponse['quizSummary']),
       gachaPity: raw.gachaPity as LobbyResponse['gachaPity'],
+      firstWeek: raw.firstWeek as FirstWeek | undefined,
     };
   }
 
@@ -2449,19 +2465,36 @@ export class ApiClient {
     };
   }
 
+  public async getShop(): Promise<readonly ShopOffer[]> {
+    return (await this.request<{ offers: ShopOffer[] }>('/api/shop', { method: 'GET' })).offers;
+  }
+
+  public async exchangeCredits(item: ShopOffer['item'], mechaId?: string): Promise<Wallet> {
+    const result = await this.request<AnyRec>('/api/shop/exchange', {
+      method: 'POST',
+      body: JSON.stringify({ item, mechaId, idempotencyKey: makeIdempotencyKey('shop') }),
+    });
+    return normalizeWallet(result.wallet);
+  }
+
   // ---- 补给抽卡 ----
-  public async getGachaPools(): Promise<GachaPoolsResponse> {
+  public async getGachaPools(definitions?: readonly GachaPoolDef[]): Promise<GachaPoolsResponse> {
+    // /gacha/pools 的 pity 是玩家进度，保底规则来自公共目录的同名字段。
+    const poolsById = new Map((definitions ?? (await this.getCatalog()).gachaPools.pools).map(p => [p.id, p]));
     const raw = await this.request<AnyRec>('/api/gacha/pools', { method: 'GET' });
     const rawPools = Array.isArray(raw.pools) ? raw.pools : [];
     const pityMap: Record<string, GachaPityState> = {};
     const pools: GachaPoolView[] = rawPools.map((item) => {
       const po = (item && typeof item === 'object' ? item : {}) as AnyRec;
+      const definition = poolsById.get(String(po.id));
+      if (!definition) throw new Error('卡池配置已更新，请刷新页面');
       const pityState = (po.pityState ?? po.pity) as GachaPityState | undefined;
       if (pityState && typeof po.id === 'string') {
         pityMap[po.id] = pityState;
       }
       return {
         ...(po as unknown as GachaPoolDef),
+        pity: definition.pity,
         pityState,
       };
     });
@@ -2479,6 +2512,7 @@ export class ApiClient {
       method: 'POST',
       body: JSON.stringify({
         poolId: req.poolId,
+        rotatesAt: req.rotatesAt,
         count: req.count,
         costType,
         idempotencyKey,

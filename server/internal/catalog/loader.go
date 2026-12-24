@@ -241,7 +241,7 @@ func (s *Store) PublicPayload() PublicCatalog {
 		CatalogHash:   snap.CatalogHash,
 		Mechas:        snap.Mechas,
 		Skills:        snap.Skills,
-		GachaPools:    snap.GachaPools,
+		GachaPools:    snap.GachaPools.WeeklyPools(time.Now()),
 		Progression:   snap.Progression,
 		QuizMeta: PublicQuizMetadata{
 			DefaultRegion:  snap.QuizBank.DefaultRegion,

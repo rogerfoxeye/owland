@@ -19,6 +19,8 @@ func NewHandler(svc *Service) *Handler {
 
 // RegisterRoutes 注册抽卡池查询、保底抽卡与历史流水 HTTP 端点。
 func (h *Handler) RegisterRoutes(mux *http.ServeMux, authMW func(http.Handler) http.Handler) {
+	mux.Handle("GET /api/shop", authMW(http.HandlerFunc(h.handleShop)))
+	mux.Handle("POST /api/shop/exchange", authMW(http.HandlerFunc(h.handleExchange)))
 	mux.Handle("GET /api/gacha/pools", authMW(http.HandlerFunc(h.handleListPools)))
 	mux.Handle("POST /api/gacha/pull", authMW(http.HandlerFunc(h.handlePull)))
 	mux.Handle("GET /api/gacha/history", authMW(http.HandlerFunc(h.handleHistory)))
@@ -57,6 +59,8 @@ func (h *Handler) handlePull(w http.ResponseWriter, r *http.Request) {
 	res, err := h.svc.Pull(r.Context(), user, req)
 	if err != nil {
 		switch {
+		case errors.Is(err, ErrPoolRotated):
+			writeJSON(w, http.StatusConflict, map[string]any{"error": "GACHA_POOL_ROTATED", "message": "卡池已轮换，未扣费，请确认新机甲后再抽取"})
 		case errors.Is(err, ErrPoolNotFound):
 			writeJSON(w, http.StatusNotFound, map[string]any{"error": "GACHA_POOL_NOT_FOUND", "message": "卡池不存在"})
 		case errors.Is(err, ErrPoolInactive):

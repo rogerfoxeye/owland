@@ -18,16 +18,18 @@ import (
 var (
 	ErrPoolNotFound      = errors.New("GACHA_POOL_NOT_FOUND")
 	ErrPoolInactive      = errors.New("GACHA_POOL_INACTIVE")
+	ErrPoolRotated       = errors.New("GACHA_POOL_ROTATED")
 	ErrInvalidPullCount  = errors.New("GACHA_INVALID_COUNT")
 	ErrInvalidCostType   = errors.New("GACHA_INVALID_COST_TYPE")
 	ErrInsufficientFunds = errors.New("GACHA_INSUFFICIENT_FUNDS")
 )
 
 type PityState struct {
-	PoolID       string `json:"poolId"`
-	SRPityCount  int    `json:"srPityCount"`
-	SSRPityCount int    `json:"ssrPityCount"`
-	TotalPulls   int    `json:"totalPulls"`
+	FirstWeek    FirstWeek `json:"firstWeek"`
+	PoolID       string    `json:"poolId"`
+	SRPityCount  int       `json:"srPityCount"`
+	SSRPityCount int       `json:"ssrPityCount"`
+	TotalPulls   int       `json:"totalPulls"`
 }
 
 type PoolView struct {
@@ -47,6 +49,7 @@ type WalletView struct {
 }
 
 type PullRequest struct {
+	RotatesAt      int64  `json:"rotatesAt"`
 	PoolID         string `json:"poolId"`
 	Count          int    `json:"count"`
 	CostType       string `json:"costType"`
@@ -112,6 +115,11 @@ func NewService(sqlDB *sql.DB, cat *catalog.Store) *Service {
 // ListPools 返回全部开放卡池及当前玩家保底进度。
 func (s *Service) ListPools(ctx context.Context, user *auth.User) ([]PoolView, WalletView, error) {
 	snap := s.catalog.Snapshot()
+	now := s.Now()
+	first, err := ResolveFirstWeek(ctx, s.sqlDB, snap.GachaPools, user.ID, now.UnixMilli())
+	if err != nil {
+		return nil, WalletView{}, err
+	}
 	pityMap := make(map[string]PityState)
 
 	rows, err := s.sqlDB.QueryContext(ctx, `
@@ -133,7 +141,7 @@ func (s *Service) ListPools(ctx context.Context, user *auth.User) ([]PoolView, W
 	rows.Close()
 
 	views := make([]PoolView, 0, len(snap.GachaPools.Pools))
-	for _, p := range snap.GachaPools.Pools {
+	for _, p := range snap.GachaPools.WeeklyPools(now).Pools {
 		if !p.Active {
 			continue
 		}
@@ -141,6 +149,7 @@ func (s *Service) ListPools(ctx context.Context, user *auth.User) ([]PoolView, W
 		if !ok {
 			ps = PityState{PoolID: p.ID}
 		}
+		ps.FirstWeek = first
 		views = append(views, PoolView{
 			GachaPoolDef: p,
 			Pity:         ps,
@@ -202,10 +211,14 @@ func (s *Service) Pull(ctx context.Context, user *auth.User, req PullRequest) (*
 		entryNameByRef[e.ItemType+":"+e.RefID] = e.Name
 	}
 
-	nowMs := s.Now().UnixMilli()
 	var resp *PullResponse
 
 	err := withImmediateTx(ctx, s.sqlDB, func(conn *sql.Conn) error {
+		now := s.Now()
+		first, err := firstWeekTx(ctx, conn, snap.GachaPools, user.ID, now.UnixMilli())
+		if err != nil {
+			return err
+		}
 		// 1. 幂等重放检测：若 (user_id, batch_id) 已落盘，直接返回原批次结果，绝不双扣！
 		existing, existingCostType, existingCostAmount, err := loadExistingBatch(ctx, conn, user.ID, batchID, entryNameByRef)
 		if err != nil {
@@ -223,6 +236,7 @@ func (s *Service) Pull(ctx context.Context, user *auth.User, req PullRequest) (*
 			fuelCfg := snap.Progression.Rules.NormalizedBattleFuel()
 			wallet.MaxBattleFuel = fuelCfg.MaxFuel
 			wallet.QuestionsPerBattle = fuelCfg.QuestionsPerBattle
+			pity.FirstWeek = first
 			resp = &PullResponse{
 				PoolID:           poolID,
 				BatchID:          batchID,
@@ -236,6 +250,15 @@ func (s *Service) Pull(ctx context.Context, user *auth.User, req PullRequest) (*
 			return nil
 		}
 
+		nowMs := now.UnixMilli()
+		current := snap.GachaPools.WeeklyPools(now).Pools
+		if len(current) == 0 || current[0].ID != poolID {
+			return ErrPoolInactive
+		}
+		pool := current[0]
+		if req.RotatesAt != 0 && req.RotatesAt != pool.RotatesAt {
+			return ErrPoolRotated
+		}
 		// 2. 校验钱包余额并原子扣费
 		wallet, err := loadWalletConn(ctx, conn, user.ID)
 		if err != nil {
@@ -295,6 +318,7 @@ func (s *Service) Pull(ctx context.Context, user *auth.User, req PullRequest) (*
 			pity.TotalPulls++
 
 			ssrRate := effectiveSSRRate(pool, pity.SSRPityCount)
+			forceMecha := pity.SSRPityCount >= pool.Pity.SSRHardPity || (first.DueAt > 0 && pity.SSRPityCount >= firstLimit)
 			srRate := pool.Rates["SR"]
 
 			roll, err := rng.Float64()
@@ -304,9 +328,8 @@ func (s *Service) Pull(ctx context.Context, user *auth.User, req PullRequest) (*
 
 			var rarity string
 			switch {
-			case pity.SSRPityCount >= pool.Pity.SSRHardPity || roll < ssrRate:
+			case forceMecha || roll < ssrRate:
 				rarity = "SSR"
-				pity.SSRPityCount = 0
 				pity.SRPityCount = 0
 			case pity.SRPityCount >= pool.Pity.SRGuaranteeInterval || roll < ssrRate+srRate:
 				rarity = "SR"
@@ -315,9 +338,27 @@ func (s *Service) Pull(ctx context.Context, user *auth.User, req PullRequest) (*
 				rarity = "R"
 			}
 
-			entry, err := pickWeightedEntry(rng, pool.Entries, rarity)
+			entries := pool.Entries
+			if forceMecha {
+				entries = nil
+				for _, candidate := range pool.Entries {
+					if candidate.ItemType == "mecha" && candidate.Rarity == "SSR" {
+						entries = append(entries, candidate)
+					}
+				}
+			}
+			entry, err := pickWeightedEntry(rng, entries, rarity)
 			if err != nil {
 				return err
+			}
+			if entry.Rarity == "SSR" && entry.ItemType == "mecha" {
+				pity.SSRPityCount = 0
+				if first.DueAt > 0 {
+					if _, err := conn.ExecContext(ctx, "UPDATE first_week_ssr SET resolved_at=? WHERE user_id=?", nowMs, user.ID); err != nil {
+						return err
+					}
+					first = FirstWeek{}
+				}
 			}
 
 			wasDup := false
@@ -440,6 +481,7 @@ func (s *Service) Pull(ctx context.Context, user *auth.User, req PullRequest) (*
 			})
 		}
 
+		pity.FirstWeek = first
 		// 5. 更新 gacha_pity
 		if _, err := conn.ExecContext(ctx, `
 			INSERT INTO gacha_pity (user_id, pool_id, sr_pity_count, ssr_pity_count, total_pulls, updated_at)
