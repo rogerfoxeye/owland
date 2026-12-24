@@ -114,7 +114,7 @@
       "difficulty": "easy",
       "type": "fill_text",
       "minThinkSec": 3.5,
-      "prompt": "根据英文释义写出房间单词：It is a quiet room with many books and a desk. You can read and do homework there. It is a ______.",
+      "prompt": "根据英文释义和首字母提示写出家里的房间单词（以 s 开头）：It is a quiet room in my home with many books and a desk. You can read and do homework there. It is a s______.",
       "answer": "study",
       "accept": [],
       "caseSensitive": false,
@@ -370,7 +370,7 @@
       "ignorePunctuation": true,
       "inputMode": "en",
       "hint": "这个复合形容词由 hard 和 working 用连字符组成！",
-      "explanation": "“勤奋的、努力工作的”英文是 hard-working，与前文 weak in 形成对比。",
+      "explanation": "“勤奋的、努力工作的”英文是 hard-working。",
       "tags": [
         "词汇拼写",
         "U3 未来生活"
@@ -870,7 +870,7 @@
       "difficulty": "medium",
       "type": "order_tokens",
       "minThinkSec": 4,
-      "prompt": "连词成句：按正确语序点选单词（句末标点已省略，注意有多余干扰词！）。",
+      "prompt": "连词成句：使用名词性物主代词按正确语序点选单词（句末标点已省略，含 1 个干扰词）。",
       "tokens": [
         "These",
         "blue",
@@ -879,11 +879,11 @@
         "mine"
       ],
       "distractors": [
-        "my"
+        "me"
       ],
       "orderMode": "sentence",
-      "hint": "句末没有名词，要用名词性物主代词 mine，不要用 my！",
-      "explanation": "正确句子：These blue socks are mine.（排除形容词性物主代词 my）。",
+      "hint": "句末没有名词，要用名词性物主代词 mine，不能用宾格 me！",
+      "explanation": "正确句子：These blue socks are mine.（排除宾格干扰词 me）。",
       "tags": [
         "连词成句",
         "U1 整理房间"
@@ -1986,11 +1986,11 @@
         "For five sunny days",
         "In a big clean hotel",
         "With my cousin Peter",
-        "By plane, it is fast"
+        "By plane. It's fast."
       ],
-      "answer": "By plane, it is fast",
+      "answer": "By plane. It's fast.",
       "hint": "疑问词 How 询问的是去北京的交通方式！",
-      "explanation": "How will you get to...? 询问出行方式，应回答 By plane, it is fast。",
+      "explanation": "How will you get to...? 询问出行方式，应回答 By plane. It's fast.。",
       "tags": [
         "情景对话",
         "U6 假期计划"
@@ -2110,7 +2110,7 @@
       "difficulty": "hard",
       "type": "order_tokens",
       "minThinkSec": 4.5,
-      "prompt": "连词成句：按正确语序点选单词（句末标点已省略，注意有多余干扰词！）。",
+      "prompt": "连词成句：用 will 构成一般将来时特殊疑问句（句末标点已省略，含 1 个干扰词）。",
       "tokens": [
         "How",
         "long",
@@ -2121,11 +2121,11 @@
         "Sanya"
       ],
       "distractors": [
-        "do"
+        "does"
       ],
       "orderMode": "sentence",
       "hint": "问将来待多久用固定句型 How long will we stay in ...?。",
-      "explanation": "正确句子：How long will we stay in Sanya?（排除干扰词 do）。",
+      "explanation": "正确句子：How long will we stay in Sanya?（主语 we 且用一般将来时，排除干扰词 does）。",
       "tags": [
         "连词成句",
         "U6 假期计划"
@@ -2393,7 +2393,7 @@
       "difficulty": "hard",
       "type": "order_tokens",
       "minThinkSec": 4.5,
-      "prompt": "连词成句：按正确语序点选单词（句末标点已省略，注意有多余干扰词！）。",
+      "prompt": "连词成句：按正确语序点选单词，把时间副词 next 放句末（句末标点已省略，含 1 个干扰词）。",
       "tokens": [
         "They",
         "will",
@@ -2618,7 +2618,7 @@
       "difficulty": "easy",
       "type": "fill_text",
       "minThinkSec": 3,
-      "prompt": "根据中文提示补全顺序词：First, Next, Then, ______ (最后), they have tea in the meeting room.",
+      "prompt": "根据中文提示补全顺序词：First, they visit the classroom. Next, they visit the art room. Then, they watch a show. ______ (最后), they have tea in the meeting room.",
       "answer": "Finally",
       "accept": [
         "finally"
@@ -3138,7 +3138,7 @@
       "difficulty": "hard",
       "type": "order_tokens",
       "minThinkSec": 4.5,
-      "prompt": "连词成句：按正确语序点选单词（句末标点已省略，注意有多余干扰词！）。",
+      "prompt": "连词成句：按正确语序点选单词，把时间副词 now 放句末（句末标点已省略，含 1 个干扰词）。",
       "tokens": [
         "You",
         "should",
@@ -3323,16 +3323,16 @@
       "difficulty": "medium",
       "type": "choice",
       "minThinkSec": 3.5,
-      "prompt": "Paper is a great invention. It was ______ by Cai Lun in ancient China.",
+      "prompt": "Papermaking is a great Chinese achievement. It was ______ by Cai Lun in ancient China.",
       "options": [
-        "invent",
-        "invents",
-        "invented",
-        "inventing"
+        "improve",
+        "improves",
+        "improved",
+        "improving"
       ],
-      "answer": "invented",
-      "hint": "这里表达“纸被蔡伦发明”，was 后面要搭配动词过去分词（被动语态）。",
-      "explanation": "“被某人发明”用固定结构 be invented by ...，此处过去事件用 was invented。",
+      "answer": "improved",
+      "hint": "这里表达“造纸术被蔡伦改进”，was 后面要搭配动词过去分词（被动语态）。",
+      "explanation": "蔡伦改进了造纸术，“被某人改进”用被动语态 be improved by ...，此处过去事件用 was improved。",
       "tags": [
         "被动语态认知",
         "U10 伟大发明"
@@ -3351,12 +3351,9 @@
       "passageId": "g5b_en_p2",
       "passageTitle": "Reading B: Four Traditional Chinese Festivals",
       "passage": "There are many important festivals in China. The Spring Festival comes in January or February. Families have a big dinner, eat dumplings, watch fireworks and give children red packets. The Dragon Boat Festival is in May or June. People eat zongzi and watch exciting boat races. The Mid-Autumn Festival comes in September or October. Families get together to look at the bright moon and eat mooncakes. The Double Ninth Festival is in October or November. People usually climb mountains and visit old people on that day.",
-      "prompt": "根据短文填空（填 1 个英文单词）：At the Mid-Autumn Festival, families eat ______ and look at the bright moon.",
+      "prompt": "根据短文填空（填原文中的复数单词）：At the Mid-Autumn Festival, families eat ______ and look at the bright moon.",
       "answer": "mooncakes",
-      "accept": [
-        "mooncake",
-        "moon cakes"
-      ],
+      "accept": [],
       "caseSensitive": false,
       "ignorePunctuation": true,
       "inputMode": "en",
@@ -3470,7 +3467,7 @@
       "difficulty": "hard",
       "type": "order_tokens",
       "minThinkSec": 4.5,
-      "prompt": "连词成句：按正确语序点选单词（句末标点已省略，注意有多余干扰词！）。",
+      "prompt": "连词成句：按正确语序点选单词，把交通方式放句末（句末标点已省略，含 1 个干扰词）。",
       "tokens": [
         "People",
         "can",
@@ -3991,7 +3988,7 @@
       "difficulty": "medium",
       "type": "order_tokens",
       "minThinkSec": 4.5,
-      "prompt": "连词成句：按正确语序点选单词（句末标点已省略，注意有多余干扰词！）。",
+      "prompt": "连词成句：先写“看望老人”，再写“登山”（句末标点已省略，含 1 个干扰词）。",
       "tokens": [
         "People",
         "visit",
@@ -4155,7 +4152,7 @@
         "cleaned"
       ],
       "answer": "knocked",
-      "hint": "清辅音 /k/ 后面加 -ed 要读清音 /t/，浊辅音和元音后读 /d/！",
+      "hint": "规则动词词尾 -ed 发音：/t/、/d/ 后读 /ɪd/，其他清辅音（如 /k/）后读 /t/，其余浊辅音和元音后读 /d/！",
       "explanation": "knock 以清辅音 /k/ 结尾，knocked 的 -ed 发 /t/；played、lived、cleaned 的 -ed 均发 /d/。",
       "tags": [
         "自然拼读",
@@ -4218,27 +4215,1554 @@
       "difficulty": "hard",
       "type": "order_tokens",
       "minThinkSec": 4.5,
-      "prompt": "连词成句：按正确语序点选单词（句末标点已省略，注意有多余干扰词！）。",
+      "prompt": "连词成句：用一般过去时排成通顺句子（句末标点已省略，含 1 个干扰词块）。",
       "tokens": [
         "He",
-        "knocked",
-        "down",
+        "knocked down",
         "the",
         "tall",
         "wall"
       ],
       "distractors": [
-        "knocks"
+        "knocking down"
       ],
       "orderMode": "sentence",
-      "hint": "故事讲述过去发生的事，要用过去式 knocked，排除一般现在时 knocks！",
-      "explanation": "正确句子：He knocked down the tall wall.（排除干扰词 knocks）。",
+      "hint": "故事讲述过去发生的事，动词用一般过去时 knocked down，排除现在分词 knocking down！",
+      "explanation": "正确句子：He knocked down the tall wall.（排除干扰词块 knocking down）。",
       "tags": [
         "连词成句",
         "U12 巨人的花园"
       ],
       "enabled": true,
       "unitId": "m4_things_we_enjoy"
+    },
+    {
+      "id": "g5b_eng_pro_001",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "multi_blank",
+      "minThinkSec": 4.5,
+      "prompt": "用括号内代词的适当形式补全对话（每空 1 词）：① — Are these ______ (you) crayons, Peter? ② — No, ______ (I) are in my schoolbag. ③ — Maybe they are Lisa's. Yes, they are ______ (she)!",
+      "hint": "空后有名词 crayons 时用形容词性物主代词；空后没有名词时用名词性物主代词！",
+      "explanation": "第1空后有名词 crayons，用形容词性物主代词 your；第2空和第3空后均无名词，分别用名词性物主代词 mine（相当于 my crayons）和 hers（相当于 her crayons）。",
+      "tags": [
+        "物主代词",
+        "U1 整理房间",
+        "综合拔高"
+      ],
+      "enabled": true,
+      "unitId": "m1_changes",
+      "inputMode": "en",
+      "blanks": [
+        {
+          "label": "第1空",
+          "kind": "text",
+          "answer": "your",
+          "placeholder": "形容词性物主代词"
+        },
+        {
+          "label": "第2空",
+          "kind": "text",
+          "answer": "mine",
+          "placeholder": "名词性物主代词"
+        },
+        {
+          "label": "第3空",
+          "kind": "text",
+          "answer": "hers",
+          "placeholder": "名词性物主代词"
+        }
+      ]
+    },
+    {
+      "id": "g5b_eng_pro_002",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "hard",
+      "type": "multi_blank",
+      "minThinkSec": 5.0,
+      "prompt": "用一般将来时补全对未来生活的展望（每空 1 词）：① In ten years, Bobby ______ (not，填缩写) be late for school any more. ② He will get up early and ______ (do) exercise every morning. ③ He will ______ (wear) a blue uniform as a pilot.",
+      "hint": "will not 的缩写是 won't；情态动词 will 后面不论主语是谁，动词都必须保持原形！",
+      "explanation": "一般将来时否定缩写为 won't；第2空 and 连接与 get up 并列的动词原形 do；第3空 will 后接动词原形 wear，不能加 -s。",
+      "tags": [
+        "一般将来时",
+        "U3 未来生活",
+        "综合拔高"
+      ],
+      "enabled": true,
+      "unitId": "m1_changes",
+      "inputMode": "en",
+      "blanks": [
+        {
+          "label": "第1空",
+          "kind": "text",
+          "answer": "won't",
+          "accept": [],
+          "placeholder": "will not 缩写"
+        },
+        {
+          "label": "第2空",
+          "kind": "text",
+          "answer": "do",
+          "placeholder": "动词原形"
+        },
+        {
+          "label": "第3空",
+          "kind": "text",
+          "answer": "wear",
+          "placeholder": "动词原形"
+        }
+      ],
+      "ignorePunctuation": false
+    },
+    {
+      "id": "g5b_eng_pro_003",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "hard",
+      "type": "multi_blank",
+      "minThinkSec": 4.5,
+      "prompt": "填入恰当的介词或副词补全高频短语（每空 1 词）：① Please tidy ______ your messy desk before dinner. ② The magic box is full ______ colourful nails. ③ Our new flat is far ______ from the noisy street.",
+      "hint": "回想本模块三大核心短语：整理（tidy up）、装满（be full of）、远离（far away from）。",
+      "explanation": "固定搭配：tidy up（整理、收拾）、be full of（装满、充满）、far away from（远离）。",
+      "tags": [
+        "固定搭配",
+        "M1 变化与未来",
+        "综合拔高"
+      ],
+      "enabled": true,
+      "unitId": "m1_changes",
+      "inputMode": "en",
+      "blanks": [
+        {
+          "label": "第1空",
+          "kind": "text",
+          "answer": "up",
+          "placeholder": "tidy ___"
+        },
+        {
+          "label": "第2空",
+          "kind": "text",
+          "answer": "of",
+          "placeholder": "be full ___"
+        },
+        {
+          "label": "第3空",
+          "kind": "text",
+          "answer": "away",
+          "placeholder": "far ___ from"
+        }
+      ]
+    },
+    {
+      "id": "g5b_eng_pro_004",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "hard",
+      "type": "choice",
+      "minThinkSec": 5.0,
+      "prompt": "根据短文推断：Why does Mia think moving to the new flat is a little like wild geese changing homes?",
+      "hint": "定位原文中 wild geese 所在的句子，区分“类比原因”和“事实本身”！",
+      "explanation": "短文提到 Mia 觉得搬家有点像大雁一年两次迁徙去寻找温暖天气和充足食物，都是为了去到更合适、更好的生活环境；Mia 一家并不是每年搬两次家，也没有在阳台养大雁。",
+      "tags": [
+        "阅读理解",
+        "推理判断",
+        "M1 变化与未来"
+      ],
+      "enabled": true,
+      "unitId": "m1_changes",
+      "passageId": "g5b_en_p9",
+      "passageTitle": "Reading I: Tidying Up & Changing Homes",
+      "passage": "Next Sunday, Mia and her brother Ryan are going to move to a bigger flat in Nanshan. Today they are tidying up their messy rooms. Mia finds a yellow cap under the sofa and asks, 'Whose cap is this? Is it yours, Ryan?' Ryan laughs and says, 'No, mine is blue. That yellow one is Mum's—it is hers!' Then they pack their books and toys into clean boxes. Mia loves the new home because it is not far away from her school and has a sunny balcony. She thinks moving is a little like wild geese changing homes twice a year to find warm weather and enough food. Before bedtime, Mia writes a note for her future self: 'In our new home, I will tidy up my desk every evening, and I won't leave dirty socks on the floor any more!'",
+      "options": [
+        "Because wild geese also move to find a better place with warm weather and enough food.",
+        "Because Mia's family moves to a new flat twice every year.",
+        "Because Ryan wants to keep wild geese on the sunny balcony.",
+        "Because their old flat is too close to the south."
+      ],
+      "answer": "Because wild geese also move to find a better place with warm weather and enough food."
+    },
+    {
+      "id": "g5b_eng_pro_005",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 4.0,
+      "prompt": "根据短文填空（填 1 个英文单词）：Mia loves the new home because it is close to her school and has a sunny ______.",
+      "hint": "在短文后半段找 Mia loves the new home because... 这句话中的空间名词！",
+      "explanation": "原文提到 it is not far away from her school and has a sunny balcony（阳光充足的阳台），故填 balcony。",
+      "tags": [
+        "阅读理解",
+        "细节提取",
+        "U2 我们的新家"
+      ],
+      "enabled": true,
+      "unitId": "m1_changes",
+      "passageId": "g5b_en_p9",
+      "passageTitle": "Reading I: Tidying Up & Changing Homes",
+      "passage": "Next Sunday, Mia and her brother Ryan are going to move to a bigger flat in Nanshan. Today they are tidying up their messy rooms. Mia finds a yellow cap under the sofa and asks, 'Whose cap is this? Is it yours, Ryan?' Ryan laughs and says, 'No, mine is blue. That yellow one is Mum's—it is hers!' Then they pack their books and toys into clean boxes. Mia loves the new home because it is not far away from her school and has a sunny balcony. She thinks moving is a little like wild geese changing homes twice a year to find warm weather and enough food. Before bedtime, Mia writes a note for her future self: 'In our new home, I will tidy up my desk every evening, and I won't leave dirty socks on the floor any more!'",
+      "answer": "balcony",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en"
+    },
+    {
+      "id": "g5b_eng_pro_006",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "hard",
+      "type": "multi_choice",
+      "minThinkSec": 5.0,
+      "prompt": "根据短文，以下关于 Mia 和 Ryan 搬家准备的说法哪些是正确的？（选出全部正确项）",
+      "hint": "逐句核对短文中的颜色、人物归属以及新家大小和距离的描述！",
+      "explanation": "由原文可知：沙发下的黄帽子是妈妈的（hers），Ryan 自己的帽子是蓝色的（mine is blue），Mia 承诺每晚整理书桌；而新家是 bigger flat 且 not far away from her school，因此说新家更小且离校远是错误的。",
+      "tags": [
+        "阅读理解",
+        "综合细节",
+        "M1 变化与未来"
+      ],
+      "enabled": true,
+      "unitId": "m1_changes",
+      "passageId": "g5b_en_p9",
+      "passageTitle": "Reading I: Tidying Up & Changing Homes",
+      "passage": "Next Sunday, Mia and her brother Ryan are going to move to a bigger flat in Nanshan. Today they are tidying up their messy rooms. Mia finds a yellow cap under the sofa and asks, 'Whose cap is this? Is it yours, Ryan?' Ryan laughs and says, 'No, mine is blue. That yellow one is Mum's—it is hers!' Then they pack their books and toys into clean boxes. Mia loves the new home because it is not far away from her school and has a sunny balcony. She thinks moving is a little like wild geese changing homes twice a year to find warm weather and enough food. Before bedtime, Mia writes a note for her future self: 'In our new home, I will tidy up my desk every evening, and I won't leave dirty socks on the floor any more!'",
+      "options": [
+        "The yellow cap under the sofa belongs to their mother.",
+        "Ryan's own cap is blue, not yellow.",
+        "Mia promises to tidy up her desk every evening in the new home.",
+        "They are going to move to a smaller flat far away from Mia's school."
+      ],
+      "answers": [
+        "The yellow cap under the sofa belongs to their mother.",
+        "Ryan's own cap is blue, not yellow.",
+        "Mia promises to tidy up her desk every evening in the new home."
+      ]
+    },
+    {
+      "id": "g5b_eng_pro_007",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "hard",
+      "type": "choice",
+      "minThinkSec": 4.5,
+      "prompt": "— Whose umbrella is this, and whose gloves are those? — The umbrella is ______, and the gloves are ______.",
+      "hint": "两个横线后面都没有接名词，都要用名词性物主代词（注意 his 的形容词性和名词性同形）！",
+      "explanation": "两个空后均无名词，都需要名词性物主代词作表语：表示“他的（雨伞）”用 his，表示“她的（手套）”用 hers。he 是主格，him 是宾格，her 是形容词性物主代词/宾格。",
+      "tags": [
+        "物主代词",
+        "U1 整理房间",
+        "综合拔高"
+      ],
+      "enabled": true,
+      "unitId": "m1_changes",
+      "options": [
+        "his; hers",
+        "he; her",
+        "him; hers",
+        "his; her"
+      ],
+      "answer": "his; hers"
+    },
+    {
+      "id": "g5b_eng_pro_008",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "multi_choice",
+      "minThinkSec": 4.5,
+      "prompt": "选出所有语法完全正确的句子！（选出全部正确项）",
+      "hint": "警惕两大高频错题陷阱：because 与 so 不能连用；will 后必须接动词原形！",
+      "explanation": "Why do you like...? 与 won't + be weak in... 语法均完全正确；在同一组因果关系中，不能同时用 because 引导原因从句和 so 引出对应主句；will 后必须接动词原形 do，不能用 does。",
+      "tags": [
+        "语法辨析",
+        "M1 变化与未来",
+        "综合拔高"
+      ],
+      "enabled": true,
+      "unitId": "m1_changes",
+      "options": [
+        "Why do you like the sunny balcony?",
+        "She won't be weak in Maths in the future.",
+        "Because it is quiet, so I like reading in the study.",
+        "Peter will does more exercise every day."
+      ],
+      "answers": [
+        "Why do you like the sunny balcony?",
+        "She won't be weak in Maths in the future."
+      ]
+    },
+    {
+      "id": "g5b_eng_pro_009",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "order_tokens",
+      "minThinkSec": 4.5,
+      "prompt": "连词成句：按正确语序点选单词，组成一句关于物品归属的特殊疑问句（句末标点已省略，含 1 个干扰词）。",
+      "hint": "先判断主语 crayons 是单数还是复数，从而决定 be 动词用 are 还是 is！",
+      "explanation": "正确句子：Whose magic crayons are under the desk? 主语 crayons 为复数，be 动词必须用 are，排除干扰词 is。",
+      "tags": [
+        "连词成句",
+        "U1 整理房间",
+        "综合拔高"
+      ],
+      "enabled": true,
+      "unitId": "m1_changes",
+      "orderMode": "sentence",
+      "tokens": [
+        "Whose",
+        "magic crayons",
+        "are",
+        "under",
+        "the",
+        "desk"
+      ],
+      "distractors": [
+        "is"
+      ]
+    },
+    {
+      "id": "g5b_eng_pro_010",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "hard",
+      "type": "order_tokens",
+      "minThinkSec": 5.0,
+      "prompt": "连词成句：按正确语序点选单词，组成一句一般将来时否定句（句末标点已省略，含 1 个干扰词）。",
+      "hint": "一般将来时否定句结构为“主语 + will not + 动词原形 + 其他 + 时间状语”。",
+      "explanation": "正确句子：She will not wear glasses in the future. 情态动词 will not 后必须接动词原形 wear，排除第三人称单数干扰词 wears。",
+      "tags": [
+        "连词成句",
+        "U3 未来生活",
+        "综合拔高"
+      ],
+      "enabled": true,
+      "unitId": "m1_changes",
+      "orderMode": "sentence",
+      "tokens": [
+        "She",
+        "will",
+        "not",
+        "wear",
+        "glasses",
+        "in",
+        "the",
+        "future"
+      ],
+      "distractors": [
+        "wears"
+      ]
+    },
+    {
+      "id": "g5b_eng_pro_011",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "hard",
+      "type": "fill_text",
+      "minThinkSec": 4.0,
+      "prompt": "用括号内形容词的比较级填空（填 1 个英文单词）：Our new living room is much ______ (big) and brighter than the old one.",
+      "hint": "句中有 than 表示两者比较，big 是重读闭音节单音节词，变比较级要双写尾字母再加 -er！",
+      "explanation": "由 than 可知需用比较级；big 属于“辅元辅”重读闭音节词，变比较级时要双写字母 g 再加 -er，即 bigger。",
+      "tags": [
+        "形容词比较级",
+        "U2 我们的新家",
+        "综合拔高"
+      ],
+      "enabled": true,
+      "unitId": "m1_changes",
+      "answer": "bigger",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en"
+    },
+    {
+      "id": "g5b_eng_pro_012",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "true_false",
+      "minThinkSec": 3.5,
+      "prompt": "判断句子语法对错：Because the new study is very quiet, so Dad likes working there.",
+      "hint": "检查汉语习惯干扰：英语里的“因为……所以……”可以同时出现吗？",
+      "explanation": "错误！在同一组因果关系中，英语不能同时用 because 引导原因从句和 so 引出对应主句，只能保留其中一个（如去掉 so 或去掉 Because）。",
+      "tags": [
+        "中式英语避坑",
+        "U2 我们的新家",
+        "综合拔高"
+      ],
+      "enabled": true,
+      "unitId": "m1_changes",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "错误"
+    },
+    {
+      "id": "g5b_eng_pro_013",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "multi_blank",
+      "minThinkSec": 4.5,
+      "prompt": "补全关于周末计划的对话（每空填 1 个英文单词）：① — ______ you going to row a boat at the weekend? ② — No, I am ______. ③ I am going to ______ a film with my cousin.",
+      "hint": "be going to 的一般疑问句把 be 动词提前；否定简略回答是 No, I am not；“看电影”常用 see a film。",
+      "explanation": "主语是 you，be 动词用 Are；否定回答用 No, I am not；be going to 后接动词原形，短语“看电影”为 see a film（watch a film 也可接受）。",
+      "tags": [
+        "一般将来时",
+        "U5 周末计划",
+        "综合拔高"
+      ],
+      "enabled": true,
+      "unitId": "m2_work_play",
+      "inputMode": "en",
+      "blanks": [
+        {
+          "label": "第1空",
+          "kind": "text",
+          "answer": "Are",
+          "placeholder": "be 动词"
+        },
+        {
+          "label": "第2空",
+          "kind": "text",
+          "answer": "not",
+          "placeholder": "否定词"
+        },
+        {
+          "label": "第3空",
+          "kind": "text",
+          "answer": "see",
+          "accept": [
+            "watch"
+          ],
+          "placeholder": "看电影的动词"
+        }
+      ]
+    },
+    {
+      "id": "g5b_eng_pro_014",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "hard",
+      "type": "multi_blank",
+      "minThinkSec": 5.0,
+      "prompt": "用恰当的介词补全旅行计划（每空 1 词）：Sanya is ① ______ the south of China. My family will get there ② ______ plane and stay there ③ ______ five days.",
+      "hint": "回忆三个核心介词：在……南部（in the south of）、乘飞机（by plane）、持续五天（for five days）！",
+      "explanation": "三亚位于中国境内南部用 in the south of China；“乘飞机”用 by plane；“停留持续五天”接时间段用介词 for。",
+      "tags": [
+        "介词辨析",
+        "U6 假期旅行",
+        "综合拔高"
+      ],
+      "enabled": true,
+      "unitId": "m2_work_play",
+      "inputMode": "en",
+      "blanks": [
+        {
+          "label": "第1空",
+          "kind": "text",
+          "answer": "in",
+          "placeholder": "方位介词"
+        },
+        {
+          "label": "第2空",
+          "kind": "text",
+          "answer": "by",
+          "placeholder": "交通方式介词"
+        },
+        {
+          "label": "第3空",
+          "kind": "text",
+          "answer": "for",
+          "placeholder": "持续时间介词"
+        }
+      ]
+    },
+    {
+      "id": "g5b_eng_pro_015",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "hard",
+      "type": "multi_blank",
+      "minThinkSec": 5.0,
+      "prompt": "用括号内动词的适当形式填空（第 1 空可填 1—2 词，其余每空 1 词）：① Kitty likes ______ (read) picture books in the bookshop. ② Next Saturday, she is going to ______ (buy) a new dictionary. ③ She won't ______ (stay) at home all weekend.",
+      "hint": "区分三种常见动词结构：like doing sth.、be going to do sth.、won't do sth.！",
+      "explanation": "第1空 like 后接动名词 reading（或不定式 to read）表示习惯爱好；第2空 be going to 后接动词原形 buy；第3空 won't 后接动词原形 stay。",
+      "tags": [
+        "动词变形",
+        "M2 工作与娱乐",
+        "综合拔高"
+      ],
+      "enabled": true,
+      "unitId": "m2_work_play",
+      "inputMode": "en",
+      "blanks": [
+        {
+          "label": "第1空",
+          "kind": "text",
+          "answer": "reading",
+          "accept": [
+            "to read"
+          ],
+          "placeholder": "like 后动词形式"
+        },
+        {
+          "label": "第2空",
+          "kind": "text",
+          "answer": "buy",
+          "placeholder": "be going to 后动词形式"
+        },
+        {
+          "label": "第3空",
+          "kind": "text",
+          "answer": "stay",
+          "placeholder": "won't 后动词形式"
+        }
+      ]
+    },
+    {
+      "id": "g5b_eng_pro_016",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 4.5,
+      "prompt": "根据短文选择：What are the students going to do on Day 2 if the wind is too strong for swimming?",
+      "hint": "定位原文 On Day 2 这一句，看 instead（取而代之）后面的活动！",
+      "explanation": "短文明确说明：如果第二天风太大不能游泳，同学们会改为参观海边古村并写一篇关于村子历史的简短报告（visit an old seaside village and write a short report about its history）。",
+      "tags": [
+        "阅读理解",
+        "细节理解",
+        "U6 假期旅行"
+      ],
+      "enabled": true,
+      "unitId": "m2_work_play",
+      "passageId": "g5b_en_p10",
+      "passageTitle": "Reading J: Our Summer Camp Plan",
+      "passage": "Class 5B is going to have a three-day summer camp on Dapeng Peninsula next month. Miss Li shares the plan with the whole class. On the morning of Day 1, the students are going to take a school bus there and put up their tents near the clean beach. In the afternoon, they are going to learn how to row a boat safely and collect shells. On Day 2, they won't go swimming if the wind is too strong; instead, they are going to visit an old seaside village and write a short report about its history. In the evening, they are going to sit around a camp lantern and act out a short play from their favourite storybook. On the morning of Day 3, they are going to tidy up the campsite so they leave no rubbish behind. They will return to school by bus before 4:00 p.m.",
+      "options": [
+        "Visit an old seaside village and write a short report about its history.",
+        "Put up their tents and collect shells on the beach.",
+        "Take the school bus back to school before 4:00 p.m.",
+        "Stay inside the tents and read newspapers all day."
+      ],
+      "answer": "Visit an old seaside village and write a short report about its history."
+    },
+    {
+      "id": "g5b_eng_pro_017",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "hard",
+      "type": "fill_text",
+      "minThinkSec": 4.5,
+      "prompt": "根据短文填空（填原文中的 1 个英文单词）：On the morning of Day 3, the students will tidy up the campsite so they leave no ______ behind.",
+      "hint": "在短文末尾找 On the morning of Day 3... 这一句中表示“垃圾”的不可数名词！",
+      "explanation": "原文最后提到 they are going to tidy up the campsite so they leave no rubbish behind，表示不留下任何垃圾，故填 rubbish。",
+      "tags": [
+        "阅读理解",
+        "词汇提取",
+        "U5 周末计划"
+      ],
+      "enabled": true,
+      "unitId": "m2_work_play",
+      "passageId": "g5b_en_p10",
+      "passageTitle": "Reading J: Our Summer Camp Plan",
+      "passage": "Class 5B is going to have a three-day summer camp on Dapeng Peninsula next month. Miss Li shares the plan with the whole class. On the morning of Day 1, the students are going to take a school bus there and put up their tents near the clean beach. In the afternoon, they are going to learn how to row a boat safely and collect shells. On Day 2, they won't go swimming if the wind is too strong; instead, they are going to visit an old seaside village and write a short report about its history. In the evening, they are going to sit around a camp lantern and act out a short play from their favourite storybook. On the morning of Day 3, they are going to tidy up the campsite so they leave no rubbish behind. They will return to school by bus before 4:00 p.m.",
+      "answer": "rubbish",
+      "accept": [
+        "litter",
+        "trash",
+        "garbage"
+      ],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en"
+    },
+    {
+      "id": "g5b_eng_pro_018",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "hard",
+      "type": "order_tokens",
+      "minThinkSec": 5.0,
+      "prompt": "根据短文内容，按时间先后顺序排列 5B 班夏令营的四项活动。",
+      "hint": "按 Day 1 morning → Day 1 afternoon → Day 2 evening → Day 3 的时间线梳理！",
+      "explanation": "正确时间顺序：第1天上午搭帐篷 → 第1天下午学划船 → 第2天晚上围着营灯演短剧 → 第3天上午清理营地、下午4点前乘车返校。",
+      "tags": [
+        "阅读理解",
+        "事件排序",
+        "M2 工作与娱乐"
+      ],
+      "enabled": true,
+      "unitId": "m2_work_play",
+      "passageId": "g5b_en_p10",
+      "passageTitle": "Reading J: Our Summer Camp Plan",
+      "passage": "Class 5B is going to have a three-day summer camp on Dapeng Peninsula next month. Miss Li shares the plan with the whole class. On the morning of Day 1, the students are going to take a school bus there and put up their tents near the clean beach. In the afternoon, they are going to learn how to row a boat safely and collect shells. On Day 2, they won't go swimming if the wind is too strong; instead, they are going to visit an old seaside village and write a short report about its history. In the evening, they are going to sit around a camp lantern and act out a short play from their favourite storybook. On the morning of Day 3, they are going to tidy up the campsite so they leave no rubbish behind. They will return to school by bus before 4:00 p.m.",
+      "orderMode": "sequence",
+      "tokens": [
+        "Put up tents near the clean beach",
+        "Learn how to row a boat safely",
+        "Act out a short play around a camp lantern",
+        "Tidy up the campsite and return by bus"
+      ]
+    },
+    {
+      "id": "g5b_eng_pro_019",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "hard",
+      "type": "choice",
+      "minThinkSec": 4.5,
+      "prompt": "— ______ your brother going to build a model house tomorrow? — No, he ______. He has a football match.",
+      "hint": "句中已有 going to，说明是一般将来时 be going to 句型；再看主语 your brother 是单数！",
+      "explanation": "问句结构为 Be + 主语 + going to + 动词原形，主语 your brother 为第三人称单数，因此疑问句开头用 Is，否定回答对应 No, he isn't。不能混用 Does 或 Will。",
+      "tags": [
+        "一般将来时",
+        "U5 周末计划",
+        "综合拔高"
+      ],
+      "enabled": true,
+      "unitId": "m2_work_play",
+      "options": [
+        "Is; isn't",
+        "Are; aren't",
+        "Does; doesn't",
+        "Will; won't"
+      ],
+      "answer": "Is; isn't"
+    },
+    {
+      "id": "g5b_eng_pro_020",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "hard",
+      "type": "multi_choice",
+      "minThinkSec": 5.0,
+      "prompt": "选出所有关于周末和假期计划的语法正确句子！（选出全部正确项）",
+      "hint": "逐句检查：be going to 后动词形式、交通工具介词、时间段介词是否正确！",
+      "explanation": "at the weekend 与 stay ... for three days 均完全正确；is going to 后必须接动词原形 visit（不能用 visits）；“乘飞机”应为 by plane（不能用 on plane）。",
+      "tags": [
+        "语法辨析",
+        "M2 工作与娱乐",
+        "综合拔高"
+      ],
+      "enabled": true,
+      "unitId": "m2_work_play",
+      "options": [
+        "What are you going to do at the weekend?",
+        "We will stay in a nice hotel near the beach for three days.",
+        "My uncle is going to visits Beijing by train next week.",
+        "How will they get to Sanya? They will go there on plane."
+      ],
+      "answers": [
+        "What are you going to do at the weekend?",
+        "We will stay in a nice hotel near the beach for three days."
+      ]
+    },
+    {
+      "id": "g5b_eng_pro_021",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "order_tokens",
+      "minThinkSec": 4.5,
+      "prompt": "连词成句：按正确语序点选单词，组成一句 be going to 一般疑问句（句末标点已省略，含 1 个干扰词）。",
+      "hint": "主语是复数 they，句首 be 动词要用 Are，句末放时间状语 tomorrow！",
+      "explanation": "正确句子：Are they going to have a picnic tomorrow? 主语为复数 they，用 Are 引导一般疑问句，排除单数干扰词 is。",
+      "tags": [
+        "连词成句",
+        "U5 周末计划",
+        "综合拔高"
+      ],
+      "enabled": true,
+      "unitId": "m2_work_play",
+      "orderMode": "sentence",
+      "tokens": [
+        "Are",
+        "they",
+        "going",
+        "to",
+        "have",
+        "a",
+        "picnic",
+        "tomorrow"
+      ],
+      "distractors": [
+        "is"
+      ]
+    },
+    {
+      "id": "g5b_eng_pro_022",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "hard",
+      "type": "order_tokens",
+      "minThinkSec": 5.0,
+      "prompt": "连词成句：按正确语序点选单词，组成一句 be going to 否定句（句末标点已省略，含 1 个干扰词）。",
+      "hint": "be going to 的否定结构是“主语 + be + not + going to + 动词原形”，时间副词 today 放句末！",
+      "explanation": "正确句子：My brother is not going to row a boat today. 固定结构 is not going to 后必须接动词原形 row，排除动名词干扰词 rowing。",
+      "tags": [
+        "连词成句",
+        "U5 周末计划",
+        "综合拔高"
+      ],
+      "enabled": true,
+      "unitId": "m2_work_play",
+      "orderMode": "sentence",
+      "tokens": [
+        "My",
+        "brother",
+        "is",
+        "not",
+        "going",
+        "to",
+        "row",
+        "a",
+        "boat",
+        "today"
+      ],
+      "distractors": [
+        "rowing"
+      ]
+    },
+    {
+      "id": "g5b_eng_pro_023",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 4.0,
+      "prompt": "用括号内形容词的比较级填空（填 1 个英文单词）：The sea water in Sanya is ______ (clear) than the water in that small pond.",
+      "hint": "看到标志词 than，就把单音节形容词 clear 变为比较级！",
+      "explanation": "句中有比较标志词 than，clear 的比较级直接加 -er，即 clearer（更清澈的）。",
+      "tags": [
+        "形容词比较级",
+        "U6 假期旅行",
+        "综合拔高"
+      ],
+      "enabled": true,
+      "unitId": "m2_work_play",
+      "answer": "clearer",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en"
+    },
+    {
+      "id": "g5b_eng_pro_024",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "true_false",
+      "minThinkSec": 3.5,
+      "prompt": "按本单元英式英语固定搭配判断对错：We are going to the bookshop by foot at the weekend.",
+      "hint": "注意“步行”这个固定短语用的介词是 by 还是 on？",
+      "explanation": "错误！本单元中表示“步行”的固定搭配是 on foot（乘车/乘船/乘飞机用 by bus / by plane）。",
+      "tags": [
+        "介词辨析",
+        "U4 阅读之乐",
+        "综合拔高"
+      ],
+      "enabled": true,
+      "unitId": "m2_work_play",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "错误"
+    },
+    {
+      "id": "g5b_eng_pro_025",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "multi_blank",
+      "minThinkSec": 4.5,
+      "prompt": "按校园开放日流程填入完整英文顺序词（每空 1 词）：① ______ (首先，以 F 开头), the parents meet Ms Guo at the school gate. ② ______ (接着，以 N 开头), they visit the classroom. ③ ______ (最后，以 F 开头), they have tea in the meeting room.",
+      "hint": "回忆校园开放日四大顺序连接词：First → Next → Then → Finally！",
+      "explanation": "叙述活动流程时常用顺序副词 First（首先）、Next（接着）、Finally（最后），位于句首首字母需大写。",
+      "tags": [
+        "顺序连接词",
+        "U7 校园开放日",
+        "综合拔高"
+      ],
+      "enabled": true,
+      "unitId": "m3_things_we_do",
+      "inputMode": "en",
+      "blanks": [
+        {
+          "label": "第1空",
+          "kind": "text",
+          "answer": "First",
+          "placeholder": "首先（F开头）",
+          "accept": [
+            "Firstly"
+          ]
+        },
+        {
+          "label": "第2空",
+          "kind": "text",
+          "answer": "Next",
+          "placeholder": "接着（N开头）"
+        },
+        {
+          "label": "第3空",
+          "kind": "text",
+          "answer": "Finally",
+          "placeholder": "最后（F开头）"
+        }
+      ]
+    },
+    {
+      "id": "g5b_eng_pro_026",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "hard",
+      "type": "multi_blank",
+      "minThinkSec": 5.0,
+      "prompt": "补全医生的健康建议（每空填 1 个英文单词）：You have a bad toothache. ① You ______ (不应该，填缩写) eat too much candy. ② You should ______ (brush) your teeth twice a day. ③ You ______ (应该) also go to bed early and have a good rest.",
+      "hint": "表示建议“应该 / 不应该”用 should / shouldn't，后面一律接动词原形！",
+      "explanation": "牙疼时不应该吃太多糖果（shouldn't），应该每天刷两次牙（should brush）并且早睡好好休息（should）。",
+      "tags": [
+        "情态动词",
+        "U9 看医生",
+        "综合拔高"
+      ],
+      "enabled": true,
+      "unitId": "m3_things_we_do",
+      "inputMode": "en",
+      "blanks": [
+        {
+          "label": "第1空",
+          "kind": "text",
+          "answer": "shouldn't",
+          "accept": [],
+          "placeholder": "should not 缩写"
+        },
+        {
+          "label": "第2空",
+          "kind": "text",
+          "answer": "brush",
+          "placeholder": "动词原形"
+        },
+        {
+          "label": "第3空",
+          "kind": "text",
+          "answer": "should",
+          "placeholder": "情态动词"
+        }
+      ],
+      "ignorePunctuation": false
+    },
+    {
+      "id": "g5b_eng_pro_027",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "hard",
+      "type": "multi_blank",
+      "minThinkSec": 4.5,
+      "prompt": "填入恰当的副词构成穿戴与试穿短语（每空 1 词）：① It is cold outside. Please put ______ your warm coat. ② These pink shoes look pretty. May I try them ______? ③ You are in the warm room now. You can take ______ your heavy scarf.",
+      "hint": "区分三个衣物动词短语：穿上（put on）、试穿（try on）、脱下（take off）！",
+      "explanation": "put on 意为“穿上”，try ... on 意为“试穿”，take off 意为“脱下”。三者均属于“动词 + 副词”短语。",
+      "tags": [
+        "动词短语",
+        "U8 买衣服",
+        "综合拔高"
+      ],
+      "enabled": true,
+      "unitId": "m3_things_we_do",
+      "inputMode": "en",
+      "blanks": [
+        {
+          "label": "第1空",
+          "kind": "text",
+          "answer": "on",
+          "placeholder": "put ___（穿上）"
+        },
+        {
+          "label": "第2空",
+          "kind": "text",
+          "answer": "on",
+          "placeholder": "try ... ___（试穿）"
+        },
+        {
+          "label": "第3空",
+          "kind": "text",
+          "answer": "off",
+          "placeholder": "take ___（脱下）"
+        }
+      ]
+    },
+    {
+      "id": "g5b_eng_pro_028",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "hard",
+      "type": "choice",
+      "minThinkSec": 5.0,
+      "prompt": "根据短文推断：Why does Mum take Oliver to a clothes shop before School Open Day?",
+      "hint": "定位短文开头 Oliver 出门前发生了什么！",
+      "explanation": "原文提到 Oliver 穿上了干净的白衬衫，但旧黑裤子太短了（his old black trousers are too short），所以妈妈带他去附近服装店买新裤子。",
+      "tags": [
+        "阅读理解",
+        "因果推理",
+        "U8 买衣服"
+      ],
+      "enabled": true,
+      "unitId": "m3_things_we_do",
+      "passageId": "g5b_en_p11",
+      "passageTitle": "Reading K: School Open Day & Healthy Habits",
+      "passage": "Friday is School Open Day at Sunshine Primary School, and Oliver is a student guide. Before leaving home, he puts on his clean white shirt, but his old black trousers are too short. Mum takes him to a clothes shop nearby. Oliver tries on two pairs of trousers and chooses the dark blue pair because it is more comfortable. At school, Oliver welcomes the parents at the gate and shows them around step by step. First, they visit the bright library on the second floor. Next, they watch a short science show in the hall. Then, they stop at the health corner, where the school nurse gives useful advice: students shouldn't eat too many sweets or stay up late, and they should brush their teeth twice a day and drink enough warm water. Finally, the parents enjoy tea and snacks in the meeting room. Everyone praises Oliver for doing a wonderful job.",
+      "options": [
+        "Because his old black trousers are too short for him to wear.",
+        "Because he does not have a clean white shirt at home.",
+        "Because the school nurse asks students to buy dark blue coats.",
+        "Because Oliver wants to buy snacks for the meeting room."
+      ],
+      "answer": "Because his old black trousers are too short for him to wear."
+    },
+    {
+      "id": "g5b_eng_pro_029",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "multi_choice",
+      "minThinkSec": 4.5,
+      "prompt": "根据短文，校医（school nurse）在健康角提出了哪些好习惯建议？（选出全部正确项）",
+      "hint": "定位短文中 the school nurse gives useful advice 冒号后面的完整内容！",
+      "explanation": "校医建议学生不要吃太多甜食、不要熬夜，应该每天刷两次牙、多喝足够温水；穿两条裤子并非校医建议。",
+      "tags": [
+        "阅读理解",
+        "细节归纳",
+        "U9 看医生"
+      ],
+      "enabled": true,
+      "unitId": "m3_things_we_do",
+      "passageId": "g5b_en_p11",
+      "passageTitle": "Reading K: School Open Day & Healthy Habits",
+      "passage": "Friday is School Open Day at Sunshine Primary School, and Oliver is a student guide. Before leaving home, he puts on his clean white shirt, but his old black trousers are too short. Mum takes him to a clothes shop nearby. Oliver tries on two pairs of trousers and chooses the dark blue pair because it is more comfortable. At school, Oliver welcomes the parents at the gate and shows them around step by step. First, they visit the bright library on the second floor. Next, they watch a short science show in the hall. Then, they stop at the health corner, where the school nurse gives useful advice: students shouldn't eat too many sweets or stay up late, and they should brush their teeth twice a day and drink enough warm water. Finally, the parents enjoy tea and snacks in the meeting room. Everyone praises Oliver for doing a wonderful job.",
+      "options": [
+        "Brush your teeth twice a day.",
+        "Drink enough warm water.",
+        "Do not eat too many sweets or stay up late.",
+        "Wear two pairs of trousers on Open Day."
+      ],
+      "answers": [
+        "Brush your teeth twice a day.",
+        "Drink enough warm water.",
+        "Do not eat too many sweets or stay up late."
+      ]
+    },
+    {
+      "id": "g5b_eng_pro_030",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "hard",
+      "type": "fill_text",
+      "minThinkSec": 4.5,
+      "prompt": "根据短文填空（填 1 个英文单词）：Oliver chooses the dark blue pair of trousers because it is more ______.",
+      "hint": "在短文前半段找 Oliver chooses the dark blue pair because... 这句话中的长形容词！",
+      "explanation": "原文提到 Oliver chooses the dark blue pair because it is more comfortable（更舒适的），故填 comfortable。",
+      "tags": [
+        "阅读理解",
+        "词汇提取",
+        "U8 买衣服"
+      ],
+      "enabled": true,
+      "unitId": "m3_things_we_do",
+      "passageId": "g5b_en_p11",
+      "passageTitle": "Reading K: School Open Day & Healthy Habits",
+      "passage": "Friday is School Open Day at Sunshine Primary School, and Oliver is a student guide. Before leaving home, he puts on his clean white shirt, but his old black trousers are too short. Mum takes him to a clothes shop nearby. Oliver tries on two pairs of trousers and chooses the dark blue pair because it is more comfortable. At school, Oliver welcomes the parents at the gate and shows them around step by step. First, they visit the bright library on the second floor. Next, they watch a short science show in the hall. Then, they stop at the health corner, where the school nurse gives useful advice: students shouldn't eat too many sweets or stay up late, and they should brush their teeth twice a day and drink enough warm water. Finally, the parents enjoy tea and snacks in the meeting room. Everyone praises Oliver for doing a wonderful job.",
+      "answer": "comfortable",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en"
+    },
+    {
+      "id": "g5b_eng_pro_031",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "hard",
+      "type": "choice",
+      "minThinkSec": 4.5,
+      "prompt": "Look at those dark blue trousers. Can I ______?",
+      "hint": "牢记两大要点：① trousers 是复数名词，要用 them 指代；② 代词必须放在 try 和 on 中间！",
+      "explanation": "trousers 永远以复数形式出现，人称代词宾格须用 them；且在“动词 + 副词”短语 try on 中，代词宾格必须放在中间，故为 try them on（情态动词 Can 后接原形 try）。",
+      "tags": [
+        "动词短语",
+        "代词位置",
+        "U8 买衣服"
+      ],
+      "enabled": true,
+      "unitId": "m3_things_we_do",
+      "options": [
+        "try them on",
+        "try on them",
+        "try it on",
+        "tries them on"
+      ],
+      "answer": "try them on"
+    },
+    {
+      "id": "g5b_eng_pro_032",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "multi_choice",
+      "minThinkSec": 4.5,
+      "prompt": "选出所有使用 should / shouldn't 提出健康建议且语法完全正确的句子！（选出全部正确项）",
+      "hint": "检查 should / shouldn't 后面是否直接跟了动词原形，没有多余的 to 或 -ing！",
+      "explanation": "情态动词 should / shouldn't 后必须直接接动词原形（take、drink），不能加 to（排除 should to go），也不能接动名词（排除 shouldn't eating）。",
+      "tags": [
+        "情态动词",
+        "U9 看医生",
+        "综合拔高"
+      ],
+      "enabled": true,
+      "unitId": "m3_things_we_do",
+      "options": [
+        "You should take some medicine and have a good rest.",
+        "He shouldn't drink cold water when he has a cough.",
+        "She should to go to see the dentist today.",
+        "They shouldn't eating ice cream before dinner."
+      ],
+      "answers": [
+        "You should take some medicine and have a good rest.",
+        "He shouldn't drink cold water when he has a cough."
+      ]
+    },
+    {
+      "id": "g5b_eng_pro_033",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "order_tokens",
+      "minThinkSec": 4.5,
+      "prompt": "连词成句：按正确语序点选单词，组成一句健康建议（句末标点已省略，含 1 个干扰词）。",
+      "hint": "情态动词 should 后面必须接动词原形 drink，时间副词 today 放句末！",
+      "explanation": "正确句子：You should drink more warm water today. 情态动词 should 后接原形 drink，排除动名词干扰词 drinking。",
+      "tags": [
+        "连词成句",
+        "U9 看医生",
+        "综合拔高"
+      ],
+      "enabled": true,
+      "unitId": "m3_things_we_do",
+      "orderMode": "sentence",
+      "tokens": [
+        "You",
+        "should",
+        "drink",
+        "more",
+        "warm",
+        "water",
+        "today"
+      ],
+      "distractors": [
+        "drinking"
+      ]
+    },
+    {
+      "id": "g5b_eng_pro_034",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "hard",
+      "type": "order_tokens",
+      "minThinkSec": 5.0,
+      "prompt": "连词成句：按正确语序点选单词，组成一句牙医的健康提醒（句末标点已省略，含 1 个干扰词）。",
+      "hint": "情态动词否定结构 should not 后接动词原形 eat，“太多甜食”是 too much sweet food！",
+      "explanation": "正确句子：You should not eat too much sweet food before bed. 情态动词 should not 后必须接动词原形 eat，排除动名词干扰词 eating。",
+      "tags": [
+        "连词成句",
+        "U9 看医生",
+        "综合拔高"
+      ],
+      "enabled": true,
+      "unitId": "m3_things_we_do",
+      "orderMode": "sentence",
+      "tokens": [
+        "You",
+        "should",
+        "not",
+        "eat",
+        "too",
+        "much",
+        "sweet",
+        "food",
+        "before",
+        "bed"
+      ],
+      "distractors": [
+        "eating"
+      ]
+    },
+    {
+      "id": "g5b_eng_pro_035",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "hard",
+      "type": "fill_text",
+      "minThinkSec": 4.5,
+      "prompt": "用括号内动词的过去式填空（课文故事《皇帝的新装》）：The emperor walked down the street, and a little boy ______ (say), \"He isn't wearing any clothes!\"",
+      "hint": "and 前面是过去式 walked，说明整个故事用一般过去时，注意 say 是不规则动词！",
+      "explanation": "故事发生在过去，由 walked 可知空格也需用一般过去时；say 的过去式是不规则变化 said。",
+      "tags": [
+        "一般过去时",
+        "U8 买衣服",
+        "综合拔高"
+      ],
+      "enabled": true,
+      "unitId": "m3_things_we_do",
+      "answer": "said",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en"
+    },
+    {
+      "id": "g5b_eng_pro_036",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "true_false",
+      "minThinkSec": 3.5,
+      "prompt": "判断句子语法对错：Ben has a high fever, so he shouldn't to drink cold water.",
+      "hint": "仔细看 shouldn't 后面的 to drink 有没有多余的词！",
+      "explanation": "错误！shouldn't 是情态动词的否定形式，后面必须直接接动词原形 drink，不能多加 to。",
+      "tags": [
+        "情态动词",
+        "U9 看医生",
+        "综合拔高"
+      ],
+      "enabled": true,
+      "unitId": "m3_things_we_do",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "错误"
+    },
+    {
+      "id": "g5b_eng_pro_037",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "multi_blank",
+      "minThinkSec": 5.0,
+      "prompt": "对比过去与现在，用括号内动词的适当形式填空（每空 1 词）：① Long ago, people ______ (write) words on bamboo. ② Later, Cai Lun ______ (make) better paper. ③ Today, we still ______ (use) paper to read and write every day.",
+      "hint": "前两句有 Long ago 和 Later，用不规则过去式；第三句是 Today ... every day，回到一般现在时！",
+      "explanation": "第1空 write 的过去式为 wrote；第2空 make 的过去式为 made；第3空描述现在的日常习惯，主语为 we，用动词原形 use。",
+      "tags": [
+        "时态对比",
+        "U10 伟大发明",
+        "综合拔高"
+      ],
+      "enabled": true,
+      "unitId": "m4_things_we_enjoy",
+      "inputMode": "en",
+      "blanks": [
+        {
+          "label": "第1空",
+          "kind": "text",
+          "answer": "wrote",
+          "placeholder": "write 的过去式"
+        },
+        {
+          "label": "第2空",
+          "kind": "text",
+          "answer": "made",
+          "placeholder": "make 的过去式"
+        },
+        {
+          "label": "第3空",
+          "kind": "text",
+          "answer": "use",
+          "placeholder": "一般现在时"
+        }
+      ]
+    },
+    {
+      "id": "g5b_eng_pro_038",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "hard",
+      "type": "multi_blank",
+      "minThinkSec": 5.0,
+      "prompt": "根据故事《巨人的花园》，用括号内动词的过去式填空（每空 1 词）：① At first, the giant ______ (feel) angry and shouted at the children. ② Later, Miss Spring ______ (come) back with the children. ③ After that, the giant ______ (knock) down the tall wall around his garden.",
+      "hint": "区分规则与不规则动词过去式：feel → felt，come → came，knock → knocked！",
+      "explanation": "故事叙述使用一般过去时：feel 变不规则过去式 felt；come 变不规则过去式 came；knock 直接加 -ed 变 knocked（knock down 意为“推倒”）。",
+      "tags": [
+        "一般过去时",
+        "U12 巨人的花园",
+        "综合拔高"
+      ],
+      "enabled": true,
+      "unitId": "m4_things_we_enjoy",
+      "inputMode": "en",
+      "blanks": [
+        {
+          "label": "第1空",
+          "kind": "text",
+          "answer": "felt",
+          "placeholder": "feel 的过去式"
+        },
+        {
+          "label": "第2空",
+          "kind": "text",
+          "answer": "came",
+          "placeholder": "come 的过去式"
+        },
+        {
+          "label": "第3空",
+          "kind": "text",
+          "answer": "knocked",
+          "placeholder": "knock 的过去式"
+        }
+      ]
+    },
+    {
+      "id": "g5b_eng_pro_039",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "hard",
+      "type": "multi_blank",
+      "minThinkSec": 4.5,
+      "prompt": "填入恰当的介词补全中国传统节日介绍（每空 1 词）：① The Spring Festival usually comes ______ January or February. ② Nian is afraid ______ red things and loud noises. ③ People visit old family members and climb mountains ______ the Double Ninth Festival.",
+      "hint": "月份前用 in；“害怕……”是固定搭配 be afraid of；中国传统节日前教材常用介词 at！",
+      "explanation": "月份（January or February）前用介词 in；固定搭配 be afraid of 表示“害怕……”；传统节日名称前常用 at（如 at the Double Ninth Festival）。",
+      "tags": [
+        "介词辨析",
+        "U11 中国节日",
+        "综合拔高"
+      ],
+      "enabled": true,
+      "unitId": "m4_things_we_enjoy",
+      "inputMode": "en",
+      "blanks": [
+        {
+          "label": "第1空",
+          "kind": "text",
+          "answer": "in",
+          "placeholder": "月份前介词"
+        },
+        {
+          "label": "第2空",
+          "kind": "text",
+          "answer": "of",
+          "placeholder": "be afraid ___"
+        },
+        {
+          "label": "第3空",
+          "kind": "text",
+          "answer": "at",
+          "accept": [
+            "on",
+            "during"
+          ],
+          "placeholder": "传统节日前介词"
+        }
+      ]
+    },
+    {
+      "id": "g5b_eng_pro_040",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "hard",
+      "type": "choice",
+      "minThinkSec": 5.0,
+      "prompt": "根据短文比较：According to Grandpa, what extra thing can a modern smart watch do besides telling the time anywhere?",
+      "hint": "定位原文中 a small smart watch 所在的句子，找 and even 后面的功能！",
+      "explanation": "原文提到 a small smart watch can tell the time and even call our family anywhere，即现代智能手表除了随时随地看时间外，还能给家人打电话。",
+      "tags": [
+        "阅读理解",
+        "对比细节",
+        "U10 伟大发明"
+      ],
+      "enabled": true,
+      "unitId": "m4_things_we_enjoy",
+      "passageId": "g5b_en_p12",
+      "passageTitle": "Reading L: Great Inventions & Festive Traditions",
+      "passage": "Last weekend, Kevin visited the Shenzhen Science and Culture Exhibition with his grandpa. First, they walked into the Inventions Hall. Grandpa told Kevin how life changed from the past to the present. Long ago, people couldn't travel far quickly, and they had to paint pictures by hand before the camera was invented. Today, modern planes are much faster than the Wright brothers' first flying machine, and a small smart watch can tell the time and even call our family anywhere. Next, they entered the Festival Hall and read the ancient story of Nian, a fierce monster in the hills. Long ago, villagers discovered that Nian was afraid of the colour red and loud firecrackers, so they put up red paper and lit firecrackers to scare it away. Since then, Chinese people have kept these joyful traditions at the Spring Festival. Kevin felt amazed and said he wants to invent a clean solar lantern himself one day.",
+      "options": [
+        "It can even call our family.",
+        "It can paint pictures by hand.",
+        "It can fly faster than a modern plane.",
+        "It can light loud firecrackers at festivals."
+      ],
+      "answer": "It can even call our family."
+    },
+    {
+      "id": "g5b_eng_pro_041",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "true_false",
+      "minThinkSec": 4.0,
+      "prompt": "根据短文判断对错：Long ago, villagers scared the monster Nian away by using blue lanterns and quiet music.",
+      "hint": "回看短文中 `Long ago, villagers discovered...` 所在的句子：年兽害怕的到底是什么颜色和声音？",
+      "explanation": "错误！短文指出年兽害怕的是红色和响亮的鞭炮声（the colour red and loud firecrackers），村民们贴红纸、放鞭炮赶走了年兽，而不是蓝灯笼和安静的音乐。",
+      "tags": [
+        "阅读理解",
+        "细节判断",
+        "U11 中国节日"
+      ],
+      "enabled": true,
+      "unitId": "m4_things_we_enjoy",
+      "passageId": "g5b_en_p12",
+      "passageTitle": "Reading L: Great Inventions & Festive Traditions",
+      "passage": "Last weekend, Kevin visited the Shenzhen Science and Culture Exhibition with his grandpa. First, they walked into the Inventions Hall. Grandpa told Kevin how life changed from the past to the present. Long ago, people couldn't travel far quickly, and they had to paint pictures by hand before the camera was invented. Today, modern planes are much faster than the Wright brothers' first flying machine, and a small smart watch can tell the time and even call our family anywhere. Next, they entered the Festival Hall and read the ancient story of Nian, a fierce monster in the hills. Long ago, villagers discovered that Nian was afraid of the colour red and loud firecrackers, so they put up red paper and lit firecrackers to scare it away. Since then, Chinese people have kept these joyful traditions at the Spring Festival. Kevin felt amazed and said he wants to invent a clean solar lantern himself one day.",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "错误"
+    },
+    {
+      "id": "g5b_eng_pro_042",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 4.0,
+      "prompt": "根据短文填空（填原文中的 1 个英文单词）：Long ago, villagers discovered that the monster Nian was ______ of the colour red and loud firecrackers.",
+      "hint": "找短文中表示“害怕的”形容词，与后面的 of 构成固定短语！",
+      "explanation": "原文提到 Nian was afraid of the colour red and loud firecrackers，be afraid of 意为“害怕……”，故填 afraid。",
+      "tags": [
+        "阅读理解",
+        "核心短语",
+        "U11 中国节日"
+      ],
+      "enabled": true,
+      "unitId": "m4_things_we_enjoy",
+      "passageId": "g5b_en_p12",
+      "passageTitle": "Reading L: Great Inventions & Festive Traditions",
+      "passage": "Last weekend, Kevin visited the Shenzhen Science and Culture Exhibition with his grandpa. First, they walked into the Inventions Hall. Grandpa told Kevin how life changed from the past to the present. Long ago, people couldn't travel far quickly, and they had to paint pictures by hand before the camera was invented. Today, modern planes are much faster than the Wright brothers' first flying machine, and a small smart watch can tell the time and even call our family anywhere. Next, they entered the Festival Hall and read the ancient story of Nian, a fierce monster in the hills. Long ago, villagers discovered that Nian was afraid of the colour red and loud firecrackers, so they put up red paper and lit firecrackers to scare it away. Since then, Chinese people have kept these joyful traditions at the Spring Festival. Kevin felt amazed and said he wants to invent a clean solar lantern himself one day.",
+      "answer": "afraid",
+      "accept": [
+        "scared",
+        "frightened"
+      ],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en"
+    },
+    {
+      "id": "g5b_eng_pro_043",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "hard",
+      "type": "choice",
+      "minThinkSec": 4.5,
+      "prompt": "Long ago, people ______ travel by plane, but now they ______ fly across the world in a few hours.",
+      "hint": "前半句时间标志是 Long ago（很久以前），后半句是 but now（但现在），注意情态动词时态对比！",
+      "explanation": "Long ago 表示过去，否定能力用 can't 的过去式 couldn't；but now 表示现在，肯定能力用 can，后接动词原形 fly。",
+      "tags": [
+        "时态对比",
+        "U10 伟大发明",
+        "综合拔高"
+      ],
+      "enabled": true,
+      "unitId": "m4_things_we_enjoy",
+      "options": [
+        "couldn't; can",
+        "can't; could",
+        "didn't; are",
+        "won't; can"
+      ],
+      "answer": "couldn't; can"
+    },
+    {
+      "id": "g5b_eng_pro_044",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "hard",
+      "type": "multi_choice",
+      "minThinkSec": 5.0,
+      "prompt": "选出所有关于伟大发明与传统节日的语法正确句子！（选出全部正确项）",
+      "hint": "排查常见语法错误：did 不能与过去式连用；help sb. 后接动词原形或 to do！",
+      "explanation": "“People can take nice photos with a camera.” 和 “The monster Nian is afraid of the colour red.” 均正确；did 后不能再接过去式 invented（肯定陈述句直接用 invented）；help sb. (to) do sth. 中不能用第三人称单数 tells。",
+      "tags": [
+        "语法辨析",
+        "M4 享受生活",
+        "综合拔高"
+      ],
+      "enabled": true,
+      "unitId": "m4_things_we_enjoy",
+      "options": [
+        "People can take nice photos with a camera.",
+        "The monster Nian is afraid of the colour red.",
+        "The Wright brothers did invented a flying machine.",
+        "A watch helps people tells the time anywhere."
+      ],
+      "answers": [
+        "People can take nice photos with a camera.",
+        "The monster Nian is afraid of the colour red."
+      ]
+    },
+    {
+      "id": "g5b_eng_pro_045",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "order_tokens",
+      "minThinkSec": 4.5,
+      "prompt": "连词成句：按正确语序点选单词，把反身代词 myself 放句末（句末标点已省略，含 1 个干扰词）。",
+      "hint": "want to 后必须接动词原形 invent，反身代词 myself 放句末表示“我自己”！",
+      "explanation": "正确句子：I want to invent a flying car myself. 固定结构 want to + 动词原形 invent，排除干扰词 invents。",
+      "tags": [
+        "连词成句",
+        "U10 伟大发明",
+        "综合拔高"
+      ],
+      "enabled": true,
+      "unitId": "m4_things_we_enjoy",
+      "orderMode": "sentence",
+      "tokens": [
+        "I",
+        "want",
+        "to",
+        "invent",
+        "a",
+        "flying",
+        "car",
+        "myself"
+      ],
+      "distractors": [
+        "invents"
+      ]
+    },
+    {
+      "id": "g5b_eng_pro_046",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "hard",
+      "type": "order_tokens",
+      "minThinkSec": 5.0,
+      "prompt": "连词成句：按正确语序点选单词，组成一句一般过去时否定句（句末标点已省略，含 1 个干扰词）。",
+      "hint": "一般过去时否定结构是 did not + 动词原形，let sb. into... 表示“让某人进入……”！",
+      "explanation": "正确句子：The giant did not let children into his garden. 助动词 did not 后必须接动词原形 let，排除第三人称单数干扰词 lets。",
+      "tags": [
+        "连词成句",
+        "U12 巨人的花园",
+        "综合拔高"
+      ],
+      "enabled": true,
+      "unitId": "m4_things_we_enjoy",
+      "orderMode": "sentence",
+      "tokens": [
+        "The",
+        "giant",
+        "did",
+        "not",
+        "let",
+        "children",
+        "into",
+        "his",
+        "garden"
+      ],
+      "distractors": [
+        "lets"
+      ]
+    },
+    {
+      "id": "g5b_eng_pro_047",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "medium",
+      "type": "fill_text",
+      "minThinkSec": 4.5,
+      "prompt": "用括号内形容词的最高级填空（填 2 个英文单词）：I think the computer is one of the ______ ______ (useful) inventions in our modern life.",
+      "hint": "句型 one of the + 形容词最高级 + 复数名词；useful 是多音节形容词，最高级要在前面加什么词？",
+      "explanation": "本题要求填写最高级，使用 one of the + 形容词最高级 + 复数名词结构；多音节形容词 useful 的最高级是在词前加 most，即 most useful（最有用的）。",
+      "tags": [
+        "形容词最高级",
+        "U10 伟大发明",
+        "综合拔高"
+      ],
+      "enabled": true,
+      "unitId": "m4_things_we_enjoy",
+      "answer": "most useful",
+      "accept": [],
+      "caseSensitive": false,
+      "ignorePunctuation": true,
+      "inputMode": "en"
+    },
+    {
+      "id": "g5b_eng_pro_048",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "english",
+      "difficulty": "hard",
+      "type": "true_false",
+      "minThinkSec": 4.0,
+      "prompt": "判断句子语法对错：Did the Wright brothers invented a flying machine in 1903?",
+      "hint": "看到句首的助动词 Did 时，后面的实义动词还要保持过去式吗？",
+      "explanation": "错误！一般过去时疑问句中，助动词 Did 已经体现了过去时态，后面的实义动词必须恢复原形 invent，不能再写成过去式 invented。",
+      "tags": [
+        "一般过去时",
+        "U10 伟大发明",
+        "综合拔高"
+      ],
+      "enabled": true,
+      "unitId": "m4_things_we_enjoy",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "错误"
     }
   ]
 }

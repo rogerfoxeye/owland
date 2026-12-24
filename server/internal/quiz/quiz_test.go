@@ -3044,3 +3044,177 @@ func TestCatalogBalanceDefaultsAndGachaDifferentiation(t *testing.T) {
 			findAmount(stdPool, "pack_r_credits"), findAmount(upPool, "pack_r_credits_up"))
 	}
 }
+
+func TestG5AExpandedBankAndNewTemplates(t *testing.T) {
+	store, err := catalog.Load(filepath.Join("..", "..", "..", "data"))
+	if err != nil {
+		t.Fatalf("catalog.Load failed: %v", err)
+	}
+	snap := store.Snapshot()
+
+	var g5aMath, g5aChn, g5aEng, irrCount, curtainCount, lcmCount, mathTplCount int
+	for _, q := range snap.QuizBank.Questions {
+		if !q.Enabled || q.Grade != "g5" || q.Term != "a" {
+			continue
+		}
+		switch q.Subject {
+		case "math":
+			g5aMath++
+			if q.Template != nil {
+				mathTplCount++
+			}
+		case "chinese":
+			g5aChn++
+		case "english":
+			g5aEng++
+		}
+		if q.Figure != nil {
+			if q.Figure.Kind == "irregular_blob" {
+				irrCount++
+			}
+			if q.Figure.Kind == "curtain_pull" {
+				curtainCount++
+			}
+		}
+		for _, tag := range q.Tags {
+			if tag == "公倍数" {
+				lcmCount++
+				break
+			}
+		}
+		runs := 1
+		if q.Template != nil {
+			runs = 15
+		}
+		for i := 0; i < runs; i++ {
+			rq, err := RenderQuestion(q)
+			if err != nil {
+				t.Fatalf("RenderQuestion(%s) iter %d failed: %v", q.ID, i, err)
+			}
+			if strings.TrimSpace(rq.Prompt) == "" || strings.TrimSpace(rq.Explanation) == "" {
+				t.Fatalf("RenderQuestion(%s) produced empty prompt/explanation", q.ID)
+			}
+			if strings.Contains(rq.Prompt, "{") || strings.Contains(rq.Explanation, "{") {
+				t.Fatalf("RenderQuestion(%s) left unresolved placeholder: prompt=%q exp=%q", q.ID, rq.Prompt, rq.Explanation)
+			}
+		}
+	}
+
+	if g5aMath < 200 || g5aChn < 220 || g5aEng < 190 || mathTplCount < 40 {
+		t.Fatalf("expected full-semester g5a counts (math>=200, chn>=220, eng>=190, mathTpl>=40), got math=%d chn=%d eng=%d mathTpl=%d", g5aMath, g5aChn, g5aEng, mathTplCount)
+	}
+	if irrCount < 4 || curtainCount < 15 || lcmCount < 15 {
+		t.Fatalf("expected new math topics (irregular_blob>=4, curtain_pull>=15, lcm>=15), got irr=%d curtain=%d lcm=%d", irrCount, curtainCount, lcmCount)
+	}
+}
+
+func TestG5BStrengthenedBankAndNewTemplates(t *testing.T) {
+	store, err := catalog.Load(filepath.Join("..", "..", "..", "data"))
+	if err != nil {
+		t.Fatalf("catalog.Load failed: %v", err)
+	}
+	snap := store.Snapshot()
+
+	var g5bMath, g5bChn, g5bEng, g5bMathHard, g5bMathTpl, g5bEngMultiBlank int
+	seenNewKinds := map[string]bool{}
+	for _, q := range snap.QuizBank.Questions {
+		if !q.Enabled || q.Grade != "g5" || q.Term != "b" {
+			continue
+		}
+		switch q.Subject {
+		case "math":
+			g5bMath++
+			if q.Difficulty == "hard" {
+				g5bMathHard++
+			}
+			if q.Template != nil {
+				g5bMathTpl++
+				seenNewKinds[q.Template.Kind] = true
+			}
+		case "chinese":
+			g5bChn++
+		case "english":
+			g5bEng++
+			if q.Type == "multi_blank" {
+				g5bEngMultiBlank++
+			}
+		}
+		runs := 1
+		if q.Template != nil {
+			runs = 15
+		}
+		for i := 0; i < runs; i++ {
+			rq, err := RenderQuestion(q)
+			if err != nil {
+				t.Fatalf("RenderQuestion(%s) iter %d failed: %v", q.ID, i, err)
+			}
+			if strings.TrimSpace(rq.Prompt) == "" || strings.TrimSpace(rq.Explanation) == "" {
+				t.Fatalf("RenderQuestion(%s) produced empty prompt/explanation", q.ID)
+			}
+			if strings.Contains(rq.Prompt, "{") || strings.Contains(rq.Explanation, "{") {
+				t.Fatalf("RenderQuestion(%s) left unresolved placeholder: prompt=%q exp=%q", q.ID, rq.Prompt, rq.Explanation)
+			}
+		}
+	}
+
+	if g5bMath < 220 || g5bChn < 215 || g5bEng < 200 || g5bMathTpl < 42 || g5bMathHard < 85 || g5bEngMultiBlank < 10 {
+		t.Fatalf("expected strengthened g5b counts (math>=220, chn>=215, eng>=200, mathTpl>=42, mathHard>=85, engMultiBlank>=10), got math=%d chn=%d eng=%d mathTpl=%d mathHard=%d engMultiBlank=%d",
+			g5bMath, g5bChn, g5bEng, g5bMathTpl, g5bMathHard, g5bEngMultiBlank)
+	}
+	wantKinds := []string{
+		"frac_clever_cancel", "cuboid_cut_surface", "cuboid_exposed_corner", "cuboid_wrap_min",
+		"frac_discount_multi", "cuboid_water_rise", "cuboid_water_overflow", "cuboid_forging_melt",
+		"cuboid_pack_cubes", "frac_unit1_reverse", "frac_work_collab", "pos_reverse_bearing",
+		"eq_chase_travel", "eq_surplus_deficit", "eq_age_multiple", "avg_trim_score",
+	}
+	for _, k := range wantKinds {
+		if !seenNewKinds[k] {
+			t.Fatalf("expected g5b math bank to include dynamic template kind %q", k)
+		}
+	}
+
+	// Regression checks from Codex math audit:
+	// 1) equal_height_split must set exact geometric Height = 2*a1/w1
+	// 2) curtain_twin_squares_small must honor w1HalfMin..w1HalfMax and w2Min..w2Max
+	// 3) irr01/irr03 must accept both strict half-grid count (16/20) and exact curve area (19/23)
+	for _, q := range snap.QuizBank.Questions {
+		switch q.ID {
+		case "g5_math_dyn11":
+			for i := 0; i < 25; i++ {
+				rq, err := RenderQuestion(q)
+				if err != nil {
+					t.Fatalf("RenderQuestion(g5_math_dyn11): %v", err)
+				}
+				if rq.Figure == nil || rq.Figure.W1 <= 0 || rq.Figure.Height <= 0 {
+					t.Fatalf("g5_math_dyn11 missing valid figure: %+v", rq.Figure)
+				}
+				gotArea := 0.5 * rq.Figure.W1 * rq.Figure.Height
+				if !CheckNumericMatch(fmt.Sprintf("%.6f", gotArea), rq.ExpectedAnswer, 1e-4) {
+					t.Fatalf("g5_math_dyn11 figure area %v != expected answer %s", gotArea, rq.ExpectedAnswer)
+				}
+			}
+		case "g5_math_dyn06":
+			for i := 0; i < 25; i++ {
+				rq, err := RenderQuestion(q)
+				if err != nil {
+					t.Fatalf("RenderQuestion(g5_math_dyn06): %v", err)
+				}
+				w1Min := float64(q.Template.Params["w1HalfMin"] * 2)
+				w1Max := float64(q.Template.Params["w1HalfMax"] * 2)
+				w2Min := float64(q.Template.Params["w2Min"])
+				w2Max := float64(q.Template.Params["w2Max"])
+				if rq.Figure == nil || rq.Figure.W1 < w1Min || rq.Figure.W1 > w1Max || rq.Figure.W2 < w2Min || rq.Figure.W2 > w2Max || rq.Figure.W1 <= rq.Figure.W2 {
+					t.Fatalf("g5_math_dyn06 figure bounds violated: %+v", rq.Figure)
+				}
+			}
+		case "g5_math_irr01":
+			if !CheckNumericMatch("16", q.Answer, q.Tolerance) || !CheckNumericMatch("19", q.Answer, q.Tolerance) {
+				t.Fatalf("g5_math_irr01 should accept both 16 and 19 (answer=%s tol=%v)", q.Answer, q.Tolerance)
+			}
+		case "g5_math_irr03":
+			if !CheckNumericMatch("20", q.Answer, q.Tolerance) || !CheckNumericMatch("23", q.Answer, q.Tolerance) {
+				t.Fatalf("g5_math_irr03 should accept both 20 and 23 (answer=%s tol=%v)", q.Answer, q.Tolerance)
+			}
+		}
+	}
+}

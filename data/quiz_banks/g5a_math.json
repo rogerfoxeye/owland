@@ -62,7 +62,7 @@
       "answer": "12",
       "tolerance": 0.001,
       "unit": "元",
-      "hint": "可以先算 24 × 5，再点上小数点哦！",
+      "hint": "先按整数乘法算出积，再看因数里一共有几位小数，从积的右边数出几位点上小数点！",
       "explanation": "总价 = 单价 × 数量，2.4 × 5 = 12（元）。计算小数乘法时，先按整数乘法算出积，再看因数中一共有几位小数，就从积的右边起数出几位点上小数点。",
       "tags": [
         "小数乘法",
@@ -132,7 +132,7 @@
           "placeholder": "填整数"
         }
       ],
-      "hint": "想口诀“七七四十九”，再算 53 − 49 等于多少，余数必须小于除数 7！",
+      "hint": "先想乘法口诀求出最大整数商，再用“被除数 − 商 × 除数”求余数，余数必须小于除数！",
       "explanation": "7 × 7 = 49，53 − 49 = 4，即 53 ÷ 7 = 7……4（4 ＜ 7）。",
       "tags": [
         "有余数除法",
@@ -789,7 +789,7 @@
         "长方形"
       ],
       "hint": "沿一条直线对折后，左右两边能完全重合的图形就是轴对称图形！",
-      "explanation": "正方形有 4 条对称轴，等腰三角形有 1 条，长方形有 2 条；一般的平行四边形没有对称轴。",
+      "explanation": "正方形有 4 条对称轴，非等边的等腰三角形有 1 条、等边三角形有 3 条，长方形有 2 条；一般的平行四边形没有对称轴。",
       "tags": [
         "轴对称",
         "图形认识"
@@ -1502,7 +1502,7 @@
       "answer": "36",
       "tolerance": 0.001,
       "unit": "",
-      "hint": "可以用短除法找出公因数，或者把较大数 18 翻倍找一找！",
+      "hint": "可以用短除法找出公因数，或者把较大数依次翻倍，找到第一个同时是较小数倍数的数！",
       "explanation": "12 = 6 × 2，18 = 6 × 3，最小公倍数 = 6 × 2 × 3 = 36。用大数翻倍法：18×1=18（不是12的倍数），18×2=36（正好是12的3倍），所以答案是 36。",
       "tags": [
         "因数与倍数",
@@ -1548,7 +1548,7 @@
           "placeholder": "填整数"
         }
       ],
-      "hint": "用短除法同时除以 2 和 3，左边的乘积是最大公因数，外围一圈的乘积是最小公倍数！",
+      "hint": "用短除法依次除以两数的共同质因数，左边公因数连乘是最大公因数，外围一圈连乘是最小公倍数！",
       "explanation": "12 = 6 × 2，18 = 6 × 3，最大公因数是 6，最小公倍数是 6 × 2 × 3 = 36。",
       "tags": [
         "最大公因数",
@@ -1805,6 +1805,4293 @@
       ],
       "enabled": true,
       "unitId": "u7_possibility_fun"
+    },
+    {
+      "id": "g5_math_irr01",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 3.0,
+      "prompt": "《成长的脚印》不规则图形估测：如图方格纸中每格边长 1 cm，请估算这片树叶的面积大约是多少 cm²？（可用“满格 + 不满整格×0.5”或近似规则图形估算，允许 ±2.5 误差）",
+      "hint": "先数出完全在树叶里面的满格数，再把边上不满一整格的格子数除以 2，两者相加；也可以看作近似长方形估算！",
+      "explanation": "图中树叶包含 8 个完整格和 16 个不完整格，按满格加半格法得 8 + 16×0.5 = 16 cm²；按曲线实际覆盖面积或近似规则图形估算约为 18.8 cm²，填 16～20 cm² 均合理。",
+      "tags": [
+        "不规则图形",
+        "面积估算",
+        "数方格"
+      ],
+      "enabled": true,
+      "unitId": "u6_composite_area",
+      "answer": "18",
+      "tolerance": 2.5,
+      "unit": "cm²",
+      "figure": {
+        "kind": "irregular_blob",
+        "cols": 8,
+        "rows": 6,
+        "points": [
+          [
+            2,
+            1
+          ],
+          [
+            5,
+            1
+          ],
+          [
+            7,
+            2
+          ],
+          [
+            7,
+            4
+          ],
+          [
+            5,
+            5
+          ],
+          [
+            2,
+            5
+          ],
+          [
+            1,
+            3
+          ]
+        ],
+        "unit": "cm",
+        "label": "树叶估面积"
+      }
+    },
+    {
+      "id": "g5_math_irr02",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 3.0,
+      "prompt": "如图方格纸中每格边长 1 cm，请估算这个小脚印的面积大约是多少 cm²？（允许 ±2 误差）",
+      "hint": "可以把小脚印近似看成一个长约 3~4 cm、宽约 4~5 cm 的长方形，或用“满格 + 半格×0.5”数一数！",
+      "explanation": "通过数方格或近似转化为规则长方形估算，小脚印面积大约为 15 cm²（在 13～17 cm² 之间均算正确）。",
+      "tags": [
+        "不规则图形",
+        "成长的脚印",
+        "面积估算"
+      ],
+      "enabled": true,
+      "unitId": "u6_composite_area",
+      "answer": "15",
+      "tolerance": 2,
+      "unit": "cm²",
+      "figure": {
+        "kind": "irregular_blob",
+        "cols": 7,
+        "rows": 7,
+        "points": [
+          [
+            2,
+            1
+          ],
+          [
+            4,
+            1
+          ],
+          [
+            5,
+            2
+          ],
+          [
+            5,
+            5
+          ],
+          [
+            4,
+            6
+          ],
+          [
+            2,
+            6
+          ],
+          [
+            1,
+            4
+          ],
+          [
+            2,
+            2
+          ]
+        ],
+        "unit": "cm",
+        "label": "成长的脚印"
+      }
+    },
+    {
+      "id": "g5_math_irr03",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "深圳生态湿地缩略图如图（方格纸每格边长 1 cm，图上 1 cm² 代表实际 1 公顷）。请估算湿地面积大约是多少公顷？（可用数方格或近似规则图形估算，允许 ±2.5 误差）",
+      "hint": "先按“满格 + 半格÷2”或近似梯形/长方形估算图上占了多少格，每格就是 1 公顷。",
+      "explanation": "图中湿地有 10 个完整格和 20 个不完整格，按满格加半格法得 20 公顷；按曲线实际覆盖面积估算约为 22.8 公顷，填 20～24 公顷均合理。",
+      "tags": [
+        "不规则图形",
+        "面积估算",
+        "公顷应用"
+      ],
+      "enabled": true,
+      "unitId": "u6_composite_area",
+      "answer": "22",
+      "tolerance": 2.5,
+      "unit": "公顷",
+      "figure": {
+        "kind": "irregular_blob",
+        "cols": 10,
+        "rows": 6,
+        "points": [
+          [
+            1,
+            2
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            6,
+            1
+          ],
+          [
+            8,
+            2
+          ],
+          [
+            9,
+            4
+          ],
+          [
+            7,
+            5
+          ],
+          [
+            4,
+            5
+          ],
+          [
+            2,
+            4
+          ]
+        ],
+        "unit": "cm",
+        "label": "湿地估面积"
+      }
+    },
+    {
+      "id": "g5_math_irr04",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 3.0,
+      "prompt": "机甲涂装设计了一块不规则能量盾徽（如图，方格纸每格边长 1 cm），请估算盾徽面积大约是多少 cm²？（允许 ±2 误差）",
+      "hint": "这个盾徽左右对称！先估左半边占多少格再乘 2，或者直接数满格与半格。",
+      "explanation": "利用左右对称数方格或近似菱形/六边形估算，这块不规则盾徽的面积大约为 19 cm²（17～21 均合理）。",
+      "tags": [
+        "不规则图形",
+        "对称估算"
+      ],
+      "enabled": true,
+      "unitId": "u6_composite_area",
+      "answer": "19",
+      "tolerance": 2,
+      "unit": "cm²",
+      "figure": {
+        "kind": "irregular_blob",
+        "cols": 8,
+        "rows": 7,
+        "points": [
+          [
+            4,
+            1
+          ],
+          [
+            7,
+            2
+          ],
+          [
+            7,
+            4
+          ],
+          [
+            4,
+            6
+          ],
+          [
+            1,
+            4
+          ],
+          [
+            1,
+            2
+          ]
+        ],
+        "unit": "cm",
+        "label": "盾徽估面积"
+      }
+    },
+    {
+      "id": "g5_math_irr05",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 3.0,
+      "prompt": "【不规则多边形精准求积】如图方格纸每格边长 1 cm，请用“添补法”精确算出阴影凹五边形的面积是多少 cm²？",
+      "hint": "把凹进去的底部三角形补上，变成一个 5×4 的大长方形，再减去底部空白三角形的面积！",
+      "explanation": "添补成一个长 5 cm、宽 4 cm 的大长方形（面积 5×4 = 20 cm²），再减去下方底 5 cm、高 2 cm 的空白三角形（5×2÷2 = 5 cm²），阴影面积 = 20 − 5 = 15 cm²。",
+      "tags": [
+        "不规则图形",
+        "添补法",
+        "凹多边形"
+      ],
+      "enabled": true,
+      "unitId": "u6_composite_area",
+      "answer": "15",
+      "unit": "cm²",
+      "figure": {
+        "kind": "grid_shape",
+        "cols": 7,
+        "rows": 6,
+        "points": [
+          [
+            1,
+            1
+          ],
+          [
+            6,
+            1
+          ],
+          [
+            6,
+            5
+          ],
+          [
+            4,
+            3
+          ],
+          [
+            1,
+            5
+          ]
+        ],
+        "unit": "cm",
+        "label": "凹五边形"
+      }
+    },
+    {
+      "id": "g5_math_irr06",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 3.0,
+      "prompt": "【不规则箭头图形】如图方格纸每格边长 1 cm，请用“分割法”精确求出箭头形阴影的面积是多少 cm²？",
+      "hint": "从 x = 5 处竖着切一刀：左边是一个长方形，右边是一个大三角形！",
+      "explanation": "分割为左边的长方形（长 4 cm、宽 2 cm，面积 8 cm²）和右边的三角形（底 4 cm、高 3 cm，面积 4×3÷2 = 6 cm²），总面积 = 8 + 6 = 14 cm²。",
+      "tags": [
+        "不规则图形",
+        "分割法"
+      ],
+      "enabled": true,
+      "unitId": "u6_composite_area",
+      "answer": "14",
+      "unit": "cm²",
+      "figure": {
+        "kind": "grid_shape",
+        "cols": 9,
+        "rows": 6,
+        "points": [
+          [
+            1,
+            2
+          ],
+          [
+            5,
+            2
+          ],
+          [
+            5,
+            1
+          ],
+          [
+            8,
+            3
+          ],
+          [
+            5,
+            5
+          ],
+          [
+            5,
+            4
+          ],
+          [
+            1,
+            4
+          ]
+        ],
+        "unit": "cm",
+        "label": "箭头不规则图"
+      }
+    },
+    {
+      "id": "g5_math_irr07",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "【斜置不规则四边形】如图方格纸每格边长 1 cm，四个顶点都在格点上但没有一条边水平或竖直！请用“外框大矩形减四周空白三角形”求出它的精确面积是多少 cm²？",
+      "hint": "用最小大长方形（长 6 cm、宽 4 cm）框住它，再逐个减去四角 4 个直角三角形的面积！",
+      "explanation": "最小外接长方形为 6×4 = 24 cm²。四角空白直角三角形面积分别是：左上 1×3÷2=1.5、右上 5×1÷2=2.5、右下 1×3÷2=1.5、左下 5×1÷2=2.5，空白总计 8 cm²，故阴影面积 = 24 − 8 = 16 cm²。",
+      "tags": [
+        "不规则图形",
+        "围框割补法",
+        "格点多边形"
+      ],
+      "enabled": true,
+      "unitId": "u6_composite_area",
+      "answer": "16",
+      "unit": "cm²",
+      "figure": {
+        "kind": "grid_shape",
+        "cols": 8,
+        "rows": 6,
+        "points": [
+          [
+            2,
+            1
+          ],
+          [
+            7,
+            2
+          ],
+          [
+            6,
+            5
+          ],
+          [
+            1,
+            4
+          ]
+        ],
+        "unit": "cm",
+        "label": "斜置四边形"
+      }
+    },
+    {
+      "id": "g5_math_irr08",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "【斜切不规则六边形】如图方格纸每格边长 1 cm，请用“围框减空白”或分割法，精确求出这个不规则六边形的面积是多少 cm²？",
+      "hint": "画出一个长 7 cm、宽 4 cm 的大长方形框住全部顶点，再减去左上、右上、右下三个空白直角三角形！",
+      "explanation": "外接长方形 7×4 = 28 cm²；减去左上直角三角形（1×1÷2=0.5）、右上直角三角形（1×2÷2=1）、右下直角三角形（2×2÷2=2），阴影面积 = 28 − 3.5 = 24.5 cm²。",
+      "tags": [
+        "不规则图形",
+        "围框割补法"
+      ],
+      "enabled": true,
+      "unitId": "u6_composite_area",
+      "answer": "24.5",
+      "unit": "cm²",
+      "figure": {
+        "kind": "grid_shape",
+        "cols": 9,
+        "rows": 6,
+        "points": [
+          [
+            2,
+            1
+          ],
+          [
+            7,
+            1
+          ],
+          [
+            8,
+            3
+          ],
+          [
+            6,
+            5
+          ],
+          [
+            1,
+            5
+          ],
+          [
+            1,
+            2
+          ]
+        ],
+        "unit": "cm",
+        "label": "斜切六边形"
+      }
+    },
+    {
+      "id": "g5_math_irr09",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "【带门洞的机库屋顶】如图方格纸每格边长 1 cm，请精确计算阴影不规则图形的面积是多少 cm²？",
+      "hint": "看成上面一个三角形屋顶 + 下面两个 2×2 的门柱（或者大矩形挖去门洞）！",
+      "explanation": "上半部分屋顶三角形底 6 cm、高 2 cm，面积 6×2÷2 = 6 cm²；下半部分左右两根门柱各 2×2 = 4 cm²，共 8 cm²；总面积 = 6 + 8 = 14 cm²。",
+      "tags": [
+        "不规则图形",
+        "分割法",
+        "组合图形"
+      ],
+      "enabled": true,
+      "unitId": "u6_composite_area",
+      "answer": "14",
+      "unit": "cm²",
+      "figure": {
+        "kind": "grid_shape",
+        "cols": 8,
+        "rows": 6,
+        "points": [
+          [
+            1,
+            3
+          ],
+          [
+            4,
+            1
+          ],
+          [
+            7,
+            3
+          ],
+          [
+            7,
+            5
+          ],
+          [
+            5,
+            5
+          ],
+          [
+            5,
+            3
+          ],
+          [
+            3,
+            3
+          ],
+          [
+            3,
+            5
+          ],
+          [
+            1,
+            5
+          ]
+        ],
+        "unit": "cm",
+        "label": "机库屋顶图"
+      }
+    },
+    {
+      "id": "g5_math_irr10",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "【机甲尾翼不规则六边形】如图方格纸每格边长 1 cm，图形左右对称。请精确求出它的面积是多少 cm²？",
+      "hint": "先用外接 6×4 大长方形减空白，或者沿中线 x = 4 拆成左右两个全等部分再乘 2！",
+      "explanation": "外接长方形 6×4 = 24 cm²；减去顶部凹三角形（底 6 高 1，面积 3）、左右两腰小直角三角形（各 1×3÷2=1.5，合 3）及底部两角空白梯形（各 (1+3)×1÷2=2，合 4），阴影面积 = 24 − 3 − 3 − 4 = 14 cm²。",
+      "tags": [
+        "不规则图形",
+        "对称割补法"
+      ],
+      "enabled": true,
+      "unitId": "u6_composite_area",
+      "answer": "14",
+      "unit": "cm²",
+      "figure": {
+        "kind": "grid_shape",
+        "cols": 8,
+        "rows": 6,
+        "points": [
+          [
+            1,
+            1
+          ],
+          [
+            4,
+            2
+          ],
+          [
+            7,
+            1
+          ],
+          [
+            6,
+            4
+          ],
+          [
+            4,
+            5
+          ],
+          [
+            2,
+            4
+          ]
+        ],
+        "unit": "cm",
+        "label": "尾翼六边形"
+      }
+    },
+    {
+      "id": "g5_math_cur01",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 3.0,
+      "prompt": "【拉窗帘入门】如图，两条虚线导轨 l₁ ∥ l₂，平行线间的距离是 8 cm。阴影三角形的底固定在 l₂ 上长 15 cm，顶点在 l₁ 上向右拉得很斜。它的面积是多少 cm²？",
+      "hint": "记住“拉窗帘原理”：底不变、顶点在平行导轨上怎么滑动，高都不变，面积就完全不变！",
+      "explanation": "把顶部顶点沿平行线 l₁ 拉到正上方，变成底 15 cm、高 8 cm 的直角三角形，面积 = 15 × 8 ÷ 2 = 60 cm²。",
+      "tags": [
+        "拉窗帘",
+        "等积变形",
+        "同底等高"
+      ],
+      "enabled": true,
+      "unitId": "u4_polygon_area",
+      "answer": "60",
+      "unit": "cm²",
+      "figure": {
+        "kind": "curtain_pull",
+        "variant": "parallel_slide",
+        "base": 15,
+        "height": 8,
+        "unit": "cm",
+        "label": "单拉窗帘"
+      }
+    },
+    {
+      "id": "g5_math_cur02",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "true_false",
+      "minThinkSec": 3.0,
+      "prompt": "【拉窗帘概念辨析】判断对错：如图，只要底边固定不动，三角形的顶点在过顶点的平行导轨 l₁ 上任意左右滑动，三角形的周长和面积都不会改变。",
+      "hint": "拉窗帘时“面积”一定不变，但顶点滑动时两条斜边的长度可能发生变化，周长还会不变吗？",
+      "explanation": "错误！顶点沿平行线滑动时，底和高不变，所以【面积不变】；但斜边长度会随拉动变长或变短，因此【周长会改变】。",
+      "tags": [
+        "拉窗帘",
+        "等积变形",
+        "易错辨析"
+      ],
+      "enabled": true,
+      "unitId": "u4_polygon_area",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "错误",
+      "figure": {
+        "kind": "curtain_pull",
+        "variant": "parallel_slide",
+        "base": 10,
+        "height": 6,
+        "unit": "cm",
+        "label": "面积与周长"
+      }
+    },
+    {
+      "id": "g5_math_cur03",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 3.0,
+      "prompt": "【梯形双拉窗帘】如图梯形的上底是 8 cm、下底是 16 cm、高是 9 cm。下底分成两段，与顶边上的两个点连成两块阴影三角形。请用拉窗帘把它们合并，求阴影总面积是多少 cm²？",
+      "hint": "把两块阴影三角形的顶部顶点沿上底拉到同一个点上，两块阴影立刻拼成一个大三角形！",
+      "explanation": "利用拉窗帘原理，将两个顶边顶点沿平行上底移到同一点，两块阴影合并成一个底为 16 cm、高为 9 cm 的大三角形，面积 = 16 × 9 ÷ 2 = 72 cm²。",
+      "tags": [
+        "拉窗帘",
+        "等积变形",
+        "梯形阴影"
+      ],
+      "enabled": true,
+      "unitId": "u4_polygon_area",
+      "answer": "72",
+      "unit": "cm²",
+      "figure": {
+        "kind": "curtain_pull",
+        "variant": "trapezoid_curtain",
+        "top": 8,
+        "bottom": 16,
+        "height": 9,
+        "unit": "cm",
+        "label": "梯形拉窗帘"
+      }
+    },
+    {
+      "id": "g5_math_cur04",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "【梯形蝴蝶拉窗帘】如图梯形中，两条对角线把梯形分成 4 个三角形。已知上方空白三角形面积是 9 cm²，左翼阴影三角形面积是 15 cm²，请问右翼三角形的面积是多少 cm²？",
+      "hint": "看以梯形下底为公共底的两个大三角形，它们同底等高所以面积相等；同时减去下方公共三角形，左右两翼有什么关系？",
+      "explanation": "梯形中过两底的大三角形等底等高、面积相等，同时减去底部公共三角形后，必有【左翼面积 = 右翼面积】（拉窗帘蝴蝶模型），所以右翼面积也是 15 cm²！",
+      "tags": [
+        "拉窗帘",
+        "蝴蝶模型",
+        "等积变形"
+      ],
+      "enabled": true,
+      "unitId": "u4_polygon_area",
+      "answer": "15",
+      "unit": "cm²",
+      "figure": {
+        "kind": "curtain_pull",
+        "variant": "trapezoid_butterfly",
+        "top": 6,
+        "bottom": 10,
+        "height": 8,
+        "unit": "cm",
+        "label": "蝴蝶模型"
+      }
+    },
+    {
+      "id": "g5_math_cur05",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "【双正方形拉窗帘 · 动态压轴】如图，大正方形边长 10 cm，小正方形边长 6 cm，紧挨着平放在同一直线上。请用“对角线平行拉窗帘”巧妙求出阴影三角形的面积是多少 cm²？",
+      "hint": "观察大正方形的对角线和小正方形的虚线对角线——它们都成 45° 角，互相平行！把小正方形右上角顶点沿虚线对角线拉下来看看！",
+      "explanation": "大正方形对角线与小正方形虚线对角线均为 45° 互相平行。将阴影三角形的右侧顶点沿小正方形对角线拉到底边公共点，阴影就变成了大正方形的一半！面积 = 10 × 10 ÷ 2 = 50 cm²。",
+      "tags": [
+        "拉窗帘",
+        "双正方形模型",
+        "压轴巧算"
+      ],
+      "enabled": true,
+      "unitId": "u4_polygon_area",
+      "answer": "50",
+      "unit": "cm²",
+      "figure": {
+        "kind": "curtain_pull",
+        "variant": "twin_squares_big",
+        "w1": 10,
+        "w2": 6,
+        "unit": "cm",
+        "label": "双正方形拉窗帘"
+      },
+      "template": {
+        "kind": "curtain_twin_squares",
+        "promptTemplate": "【双正方形拉窗帘 · 动态压轴】如图，大正方形边长 {w1} cm，小正方形边长 {w2} cm，紧挨着平放在同一直线上。请用“对角线平行拉窗帘”求出阴影三角形的面积是多少 cm²？",
+        "explanationTemplate": "两正方形的同向对角线均为 45° 且互相平行。沿小正方形虚线对角线“拉窗帘”，把右侧顶点拉到大正方形右下角，阴影正好变成大正方形面积的一半：{w1} × {w1} ÷ 2 = {ans} cm²（与小正方形边长 {w2} cm 无关！）。",
+        "params": {
+          "w1HalfMin": 3,
+          "w1HalfMax": 9,
+          "w2Min": 3,
+          "w2Max": 12
+        }
+      }
+    },
+    {
+      "id": "g5_math_cur06",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "【烧脑无条件拉窗帘】如图，大正方形边长 12 cm，小正方形边长【未知】！但你依然能精确算出阴影三角形的面积！请问阴影面积是多少 cm²？",
+      "hint": "别被“未知”吓到！两条 45° 对角线互相平行，把小正方形上的顶点沿虚线对角线拉下来，阴影面积根本不需要知道小正方形边长！",
+      "explanation": "利用两正方形对角线平行，将右上顶点沿小正方形对角线拉到两正方形底边交点，阴影面积恰好等于大正方形面积的一半：12 × 12 ÷ 2 = 72 cm²！",
+      "tags": [
+        "拉窗帘",
+        "双正方形模型",
+        "奥数思维"
+      ],
+      "enabled": true,
+      "unitId": "u4_polygon_area",
+      "answer": "72",
+      "unit": "cm²",
+      "figure": {
+        "kind": "curtain_pull",
+        "variant": "twin_squares_big",
+        "w1": 12,
+        "w2": 7,
+        "unit": "cm",
+        "label": "小正方形边长未知"
+      }
+    },
+    {
+      "id": "g5_math_cur07",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "【反向双正方形拉窗帘】如图，大正方形边长 14 cm，小正方形边长 8 cm。注意阴影三角形的底在小正方形的对角线上，顶点在大正方形的左上角！阴影面积是多少 cm²？",
+      "hint": "这次把大正方形左上角顶点沿着大正方形的虚线对角线拉到右下角交点，阴影变成了哪个正方形的一半？",
+      "explanation": "大正方形虚线对角线与小正方形对角线互相平行，把大正方形左上顶点拉到底边公共点后，阴影恰好变成【小正方形】面积的一半：8 × 8 ÷ 2 = 32 cm²！",
+      "tags": [
+        "拉窗帘",
+        "双正方形模型",
+        "防套路拔高"
+      ],
+      "enabled": true,
+      "unitId": "u4_polygon_area",
+      "answer": "32",
+      "unit": "cm²",
+      "figure": {
+        "kind": "curtain_pull",
+        "variant": "twin_squares_small",
+        "w1": 14,
+        "w2": 8,
+        "unit": "cm",
+        "label": "反向拉窗帘"
+      }
+    },
+    {
+      "id": "g5_math_cur08",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 3.0,
+      "prompt": "【草坪小路拉窗帘】如图，一块长 20 m、宽 12 m 的长方形草坪，中间斜穿一条底宽 2 m 的平行四边形小路。用“平移拉窗帘法”去掉小路，剩下草坪的面积是多少 m²？",
+      "hint": "把右边的草坪向左平移 2 m 紧贴左边草坪，它们正好拼成一个完整的新长方形！新长方形的长是多少？",
+      "explanation": "将右侧草坪向左平移 2 m 拼合后，形成长 (20 − 2) = 18 m、宽 12 m 的完整长方形，草坪面积 = 18 × 12 = 216 m²。",
+      "tags": [
+        "拉窗帘",
+        "平移法",
+        "小路草坪"
+      ],
+      "enabled": true,
+      "unitId": "u6_composite_area",
+      "answer": "216",
+      "unit": "m²",
+      "figure": {
+        "kind": "curtain_pull",
+        "variant": "path_shift",
+        "width": 20,
+        "height": 12,
+        "cutBase": 2,
+        "unit": "m",
+        "label": "斜穿小路"
+      }
+    },
+    {
+      "id": "g5_math_cur09",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "【十字小路双平移】如图，长 26 m、宽 15 m 的长方形校园花圃，中间修建了宽都是 2 m 的横竖两条十字小路。请用“平移拼合”求出阴影花圃的实际面积是多少 m²？",
+      "hint": "把十字小路分别平移到最左边和最上边，四块花圃立刻拼成一个大长方形！长和宽各减少了多少米？",
+      "explanation": "把两条小路移到边缘，四块花圃无缝拼成长 (26 − 2) = 24 m、宽 (15 − 2) = 13 m 的长方形（自动避免了交叉口重复减的坑！），面积 = 24 × 13 = 312 m²。",
+      "tags": [
+        "拉窗帘",
+        "平移法",
+        "十字小路"
+      ],
+      "enabled": true,
+      "unitId": "u6_composite_area",
+      "answer": "312",
+      "unit": "m²",
+      "figure": {
+        "kind": "curtain_pull",
+        "variant": "path_shift",
+        "width": 26,
+        "height": 15,
+        "cutBase": 2,
+        "cutHeight": 2,
+        "unit": "m",
+        "label": "十字小路"
+      }
+    },
+    {
+      "id": "g5_math_cur10",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "choice",
+      "minThinkSec": 3.5,
+      "prompt": "【拉窗帘思维迁移】一个梯形上底 6 cm、下底 14 cm、高 5 cm，被两条对角线分成上、下、左、右 4 个三角形。若上方三角形面积是 4.5 cm²，左翼面积是 10.5 cm²，则下方最大三角形的面积是多少？",
+      "hint": "先算出整个梯形面积，再记住“左翼 = 右翼 = 10.5 cm²”，总面积减去上、左、右三块就是下方三角形！",
+      "explanation": "梯形总面积 = (6 + 14) × 5 ÷ 2 = 50 cm²；由拉窗帘蝴蝶模型知右翼 = 左翼 = 10.5 cm²；故下方三角形面积 = 50 − 4.5 − 10.5 − 10.5 = 24.5 cm²。",
+      "tags": [
+        "拉窗帘",
+        "蝴蝶模型",
+        "综合推理"
+      ],
+      "enabled": true,
+      "unitId": "u4_polygon_area",
+      "options": [
+        "24.5 cm²",
+        "35 cm²",
+        "21 cm²",
+        "19.5 cm²"
+      ],
+      "answer": "24.5 cm²",
+      "figure": {
+        "kind": "curtain_pull",
+        "variant": "trapezoid_butterfly",
+        "top": 6,
+        "bottom": 14,
+        "height": 5,
+        "unit": "cm",
+        "label": "四块面积推理"
+      }
+    },
+    {
+      "id": "g5_math_lcm01",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 3.0,
+      "prompt": "【三数最小公倍数 · 动态】求 6、8 和 12 这三个数的最小公倍数是多少？（直接填数字）",
+      "hint": "用短除法求三个数的最小公倍数：先除三个数共有的质因数，再继续除任意两个数共有的质因数，直到两两互质再把外面一圈全乘起来！",
+      "explanation": "短除法求三个数最小公倍数，注意任意两数有公因数也要继续除（没被整除的数照抄下来），最终结果为 24。",
+      "tags": [
+        "公倍数",
+        "最小公倍数",
+        "三数短除"
+      ],
+      "enabled": true,
+      "unitId": "u5_fraction_meaning",
+      "answer": "24",
+      "template": {
+        "kind": "lcm_three",
+        "promptTemplate": "【三数最小公倍数 · 动态】求 {a}、{b} 和 {c} 这三个数的最小公倍数是多少？（直接填数字）",
+        "explanationTemplate": "用短除法依次提取三数或任意两数的公因数直到两两互质，连乘所有除数与最终商，得 [{a}, {b}, {c}] = {ans}。",
+        "params": {
+          "gMin": 1,
+          "gMax": 4
+        }
+      }
+    },
+    {
+      "id": "g5_math_lcm02",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 3.0,
+      "prompt": "【周期同时发车 · 动态】深圳地铁接驳巴士 1 号线每 12 分钟发一班，2 号线每 18 分钟发一班。两路车刚同时发车，至少再过多少分钟两路车会再次同时发车？",
+      "hint": "再次同时出发的间隔时间，必须同时是两条线路发车间隔的倍数——求它们的最小公倍数！",
+      "explanation": "求 12 和 18 的最小公倍数：最大公因数是 6，最小公倍数 = 12 × 18 ÷ 6 = 36 分钟。",
+      "tags": [
+        "公倍数",
+        "周期问题",
+        "应用题"
+      ],
+      "enabled": true,
+      "unitId": "u5_fraction_meaning",
+      "answer": "36",
+      "unit": "分钟",
+      "template": {
+        "kind": "lcm_cycle_word",
+        "promptTemplate": "【周期同时发车 · 动态】机库巡逻车 A 线每 {a} 分钟发一班，B 线每 {b} 分钟发一班。两线刚同时出发，至少再过多少分钟会再次同时出发？",
+        "explanationTemplate": "再次同时出发的时间是 {a} 和 {b} 的最小公倍数：最大公因数为 {g}，[{a}, {b}] = {a} × {b} ÷ {g} = {ans} 分钟。",
+        "params": {
+          "gMin": 2,
+          "gMax": 6
+        }
+      }
+    },
+    {
+      "id": "g5_math_lcm03",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "【铺砖拼正方形 · 动态压轴】用长 12 cm、宽 8 cm 的长方形瓷砖（不切割、同方向铺贴）拼成一个最小的正方形，【最少需要多少块】这样的瓷砖？",
+      "hint": "分两步！第一步先求最小正方形的边长 = LCM(长, 宽)；第二步算横排几块 × 竖排几块 = 总块数，千万别直接填边长！",
+      "explanation": "最小正方形边长 = [12, 8] = 24 cm；横排 24÷12 = 2 块，竖排 24÷8 = 3 块，最少需要 2 × 3 = 6 块瓷砖。",
+      "tags": [
+        "公倍数",
+        "拼正方形",
+        "易错压轴"
+      ],
+      "enabled": true,
+      "unitId": "u5_fraction_meaning",
+      "answer": "6",
+      "unit": "块",
+      "template": {
+        "kind": "lcm_tile_square",
+        "promptTemplate": "【铺砖拼正方形 · 动态压轴】用长 {a} cm、宽 {b} cm 的长方形瓷砖（不切割、同方向铺贴）拼成一个最小的正方形，【最少需要多少块】这样的瓷砖？",
+        "explanationTemplate": "第一步求最小正方形边长：[{a}, {b}] = {side} cm；第二步求块数：长边方向需 {side}÷{a} = {cols} 块，宽边方向需 {side}÷{b} = {rows} 块，共需 {cols} × {rows} = {ans} 块。",
+        "params": {
+          "gMin": 2,
+          "gMax": 5
+        }
+      }
+    },
+    {
+      "id": "g5_math_lcm04",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "multi_choice",
+      "minThinkSec": 3.0,
+      "prompt": "关于“公倍数与最小公倍数”，下面说法正确的有哪些？（选出全部正确项）",
+      "hint": "想想互质数（如 7 和 9）、倍数关系（如 6 和 18）以及两个数的公倍数个数。",
+      "explanation": "两个数的公倍数有无限个，所以只有最小公倍数、没有最大公倍数；互质两数的最小公倍数是它们的乘积；成倍数关系时较大数就是最小公倍数。两个数的最小公倍数也可能等于其中较大的那个数（并非一定大于两数）。",
+      "tags": [
+        "公倍数",
+        "概念辨析"
+      ],
+      "enabled": true,
+      "unitId": "u5_fraction_meaning",
+      "options": [
+        "两个互质数的最小公倍数就是它们的乘积",
+        "如果甲数是乙数的倍数，那么甲数就是两数的最小公倍数",
+        "两个数的公倍数有无数个，没有最大公倍数",
+        "两个数的最小公倍数一定比这两个数都大"
+      ],
+      "answers": [
+        "两个互质数的最小公倍数就是它们的乘积",
+        "如果甲数是乙数的倍数，那么甲数就是两数的最小公倍数",
+        "两个数的公倍数有无数个，没有最大公倍数"
+      ]
+    },
+    {
+      "id": "g5_math_lcm05",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "【公倍数余数 · 同余多几】一盒机甲徽章，6 个 6 个地数多 2 个，8 个 8 个地数也多 2 个（两种数法都至少能数出一整组）。这盒徽章至少有多少个？",
+      "hint": "先把多出来的 2 个拿走，剩下的数量就正好同时是 6 和 8 的公倍数！",
+      "explanation": "因两种数法都至少能数出一整组，总数减去 2 后须是 6 和 8 的正公倍数，最小为 [6, 8] = 24，所以至少有 24 + 2 = 26 个徽章。",
+      "tags": [
+        "公倍数",
+        "余数问题",
+        "拔高应用"
+      ],
+      "enabled": true,
+      "unitId": "u5_fraction_meaning",
+      "answer": "26",
+      "unit": "个"
+    },
+    {
+      "id": "g5_math_lcm06",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "【公倍数余数 · 同缺补齐】五年级机甲战队排队形，每排 4 人、每排 5 人或每排 6 人，都恰好差 1 人才能排满整排！这支战队至少有多少人？",
+      "hint": "“都差 1 人”说明如果再补进来 1 个人，总人数就正好同时是 4、5、6 的公倍数！",
+      "explanation": "总人数加 1 后正好是 4、5、6 的最小公倍数：[4, 5, 6] = 60，再减去补进的 1 人，至少有 60 − 1 = 59 人。",
+      "tags": [
+        "公倍数",
+        "余数问题",
+        "奥数经典"
+      ],
+      "enabled": true,
+      "unitId": "u5_fraction_meaning",
+      "answer": "59",
+      "unit": "人"
+    },
+    {
+      "id": "g5_math_lcm07",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 3.0,
+      "prompt": "【限定范围公倍数】五（1）班同学人数在 40 人到 55 人之间。分组做实验时，每 6 人一组或每 8 人一组都正好分完没有剩余。五（1）班有多少人？",
+      "hint": "先求 6 和 8 的最小公倍数，再一倍一倍往上翻，看哪个公倍数落在 40～55 之间！",
+      "explanation": "[6, 8] = 24；24 的倍数有 24、48、72……落在 40～55 之间的只有 48，所以全班有 48 人。",
+      "tags": [
+        "公倍数",
+        "范围筛选"
+      ],
+      "enabled": true,
+      "unitId": "u5_fraction_meaning",
+      "answer": "48",
+      "unit": "人"
+    },
+    {
+      "id": "g5_math_lcm08",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "multi_blank",
+      "minThinkSec": 3.5,
+      "prompt": "【发车时刻计算】深圳湾公园观光车 A 线每 12 分钟发一班，B 线每 15 分钟发一班。早上 8:10 两线同时发车，下一次同时发车是几时几分？",
+      "hint": "先算 12 和 15 的最小公倍数是多少分钟，再加到 8 时 10 分上（满 60 分钟进 1 小时）！",
+      "explanation": "[12, 15] = 60 分钟 = 1 小时；8 时 10 分 + 1 小时 = 9 时 10 分。",
+      "tags": [
+        "公倍数",
+        "时刻计算"
+      ],
+      "enabled": true,
+      "unitId": "u5_fraction_meaning",
+      "blanks": [
+        {
+          "label": "小时",
+          "kind": "number",
+          "answer": "9",
+          "unit": "时",
+          "placeholder": "填小时"
+        },
+        {
+          "label": "分钟",
+          "kind": "number",
+          "answer": "10",
+          "unit": "分",
+          "placeholder": "填分钟"
+        }
+      ]
+    },
+    {
+      "id": "g5_math_lcm09",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "【公因数×公倍数 黄金公式】已知两个自然数的最大公因数是 6，最小公倍数是 72，其中一个数是 18，请问另一个数是多少？",
+      "hint": "记住超好用的性质：两个数的最大公因数 × 最小公倍数 = 这两个数的乘积！",
+      "explanation": "由 (a, b) × [a, b] = a × b 得：6 × 72 = 18 × 另一个数，所以另一个数 = 432 ÷ 18 = 24（验证：(18, 24)=6，[18, 24]=72）。",
+      "tags": [
+        "公倍数",
+        "最大公因数",
+        "逆向推理"
+      ],
+      "enabled": true,
+      "unitId": "u5_fraction_meaning",
+      "answer": "24"
+    },
+    {
+      "id": "g5_math_lcm10",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "【三周期汇合】三个机甲补给站：甲站每 4 天补货一次，乙站每 6 天补货一次，丙站每 9 天补货一次。5 月 1 日三站同时补货，至少再过多少天三站会再次同时补货？",
+      "hint": "求 4、6、9 三个数的最小公倍数，用短除法仔细算！",
+      "explanation": "4 = 2×2，6 = 2×3，9 = 3×3，故 [4, 6, 9] = 2×2×3×3 = 36 天。",
+      "tags": [
+        "公倍数",
+        "三数最小公倍数"
+      ],
+      "enabled": true,
+      "unitId": "u5_fraction_meaning",
+      "answer": "36",
+      "unit": "天"
+    },
+    {
+      "id": "g5_math_lcm11",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 3.0,
+      "prompt": "【剪裁 vs 拼接 · 终极辨析】① 把一张长 24 cm、宽 18 cm 的纸剪成同样大小的最大正方形且无剩余；② 用长 24 cm、宽 18 cm 的瓷砖拼成一个最小的正方形。两题分别要求 24 和 18 的什么？",
+      "hint": "往里“剪小”找共同的因数（越剪越小），往外“拼大”找共同的倍数（越拼越大）！",
+      "explanation": "“剪成最大正方形”边长必须能同时整除 24 和 18，求最大公因数 (24,18)=6；“拼成最小正方形”边长必须同时是 24 和 18 的倍数，求最小公倍数 [24,18]=72。",
+      "tags": [
+        "公倍数",
+        "最大公因数",
+        "题型辨析"
+      ],
+      "enabled": true,
+      "unitId": "u5_fraction_meaning",
+      "options": [
+        "①求最大公因数，②求最小公倍数",
+        "①求最小公倍数，②求最大公因数",
+        "两题都求最大公因数",
+        "两题都求最小公倍数"
+      ],
+      "answer": "①求最大公因数，②求最小公倍数"
+    },
+    {
+      "id": "g5_math_lcm12",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "【公倍数植树不拔坑】在一条长 120 米的绿道一旁，原来每隔 4 米插一面蓝旗（两端都插），现在改为每隔 6 米插一面红旗（两端都插）。共有多少个位置原来插蓝旗的洞可以不用拔掉直接改插红旗？",
+      "hint": "每隔 4 米和每隔 6 米的重合点，距离起点的米数必是 [4, 6] = 12 的倍数！别忘了起点 0 米也算 1 个！",
+      "explanation": "[4, 6] = 12 米，每隔 12 米重合一次；全长 120 米共有 120 ÷ 12 = 10 段，两端都插所以有 10 + 1 = 11 个位置不用重挖洞！",
+      "tags": [
+        "公倍数",
+        "植树重合",
+        "压轴应用"
+      ],
+      "enabled": true,
+      "unitId": "u5_fraction_meaning",
+      "answer": "11",
+      "unit": "个"
+    },
+    {
+      "id": "g5_math_adv01",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "【深圳出租车分段计费】某网约车起步价 10 元（含 3 千米以内），超过 3 千米的部分每千米收 2.6 元（不足 1 千米按 1 千米算）。小宇打车行驶了 7.4 千米，一共应付多少元？",
+      "hint": "7.4 千米不足 1 千米要进位按 8 千米算！前 3 千米 10 元，超出 (8−3)=5 千米按 2.6 元算。",
+      "explanation": "7.4 千米按 8 千米计费；超出 8 − 3 = 5 千米，超出费 5 × 2.6 = 13 元；总车费 = 10 + 13 = 23 元。",
+      "tags": [
+        "小数运算",
+        "分段计费",
+        "进一法"
+      ],
+      "enabled": true,
+      "unitId": "u1_decimal_div",
+      "answer": "23",
+      "unit": "元"
+    },
+    {
+      "id": "g5_math_adv02",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "【循环小数周期压轴】把分数 1/7 化成循环小数是 0.(142857)（即 0.142857142857……），请问它小数点后第 100 位上的数字是几？",
+      "hint": "循环节 142857 有 6 位数字！算 100 ÷ 6 的余数就能直接锁定第 100 位！",
+      "explanation": "循环节长度为 6 位，100 ÷ 6 = 16（组）……4（个），第 4 个数字是 8。",
+      "tags": [
+        "循环小数",
+        "周期推理"
+      ],
+      "enabled": true,
+      "unitId": "u1_decimal_div",
+      "answer": "8"
+    },
+    {
+      "id": "g5_math_adv03",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "【小数点移位差倍问题】把一个小数的小数点向右移动一位后，得到的新数比原数大了 28.8。请问原来的小数是多少？",
+      "hint": "小数点向右移动一位，新数是原数的 10 倍，比原数多出了 (10 − 1) = 9 倍！",
+      "explanation": "新数是原数的 10 倍，差值 28.8 对应 10 − 1 = 9 倍，故原数 = 28.8 ÷ 9 = 3.2。",
+      "tags": [
+        "小数除法",
+        "差倍问题"
+      ],
+      "enabled": true,
+      "unitId": "u1_decimal_div",
+      "answer": "3.2"
+    },
+    {
+      "id": "g5_math_adv04",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 3.0,
+      "prompt": "【去尾法应用】裁缝店有 25 米布料，做一套机甲cos战袍需要 2.4 米布料，这些布料最多可以做多少套完整的战袍？",
+      "hint": "算 25 ÷ 2.4，剩下的零头布料不够做一整套，必须用“去尾法”！",
+      "explanation": "25 ÷ 2.4 = 10.416……，余下的布料不足一套，用去尾法最多做 10 套。",
+      "tags": [
+        "小数除法",
+        "去尾法"
+      ],
+      "enabled": true,
+      "unitId": "u1_decimal_div",
+      "answer": "10",
+      "unit": "套"
+    },
+    {
+      "id": "g5_math_adv05",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "【反向分段计费】某市居民用水：每月 10 吨以内每吨 2.5 元，超过 10 吨的部分每吨 3.8 元。小羽家上月水费一共 44 元，她家上月一共用了多少吨水？",
+      "hint": "前 10 吨水费是 25 元，先算超出部分花了多少钱，再除以 3.8 元算出超出的吨数，最后加上 10 吨！",
+      "explanation": "前 10 吨费用 10 × 2.5 = 25 元；超出费用 44 − 25 = 19 元；超出水量 19 ÷ 3.8 = 5 吨；总用水量 = 10 + 5 = 15 吨。",
+      "tags": [
+        "小数除法",
+        "逆向分段计费"
+      ],
+      "enabled": true,
+      "unitId": "u1_decimal_div",
+      "answer": "15",
+      "unit": "吨"
+    },
+    {
+      "id": "g5_math_adv06",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 3.0,
+      "prompt": "同时是 2、3、5 的倍数的【最大三位数】是多少？",
+      "hint": "同时是 2 和 5 的倍数个位必须是 0；最大三位数从 990 往下试，检查各位数字之和是不是 3 的倍数！",
+      "explanation": "个位必为 0，990 的各位和 9+9+0=18 是 3 的倍数，所以最大三位数是 990。",
+      "tags": [
+        "2/3/5倍数特征",
+        "最值问题"
+      ],
+      "enabled": true,
+      "unitId": "u3_factors_multiples",
+      "answer": "990"
+    },
+    {
+      "id": "g5_math_adv07",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "四位数 3□40 同时是 2、3、5 的倍数，□ 里【最大】可以填数字几？",
+      "hint": "个位已是 0（满足 2 和 5 的倍数），只要 3 + □ + 4 + 0 = 7 + □ 是 3 的倍数即可，找出最大的个位数！",
+      "explanation": "7 + □ 须为 3 的倍数，□ 可填 2、5、8，最大填 8（3840）。",
+      "tags": [
+        "2/3/5倍数特征",
+        "数字填格"
+      ],
+      "enabled": true,
+      "unitId": "u3_factors_multiples",
+      "answer": "8"
+    },
+    {
+      "id": "g5_math_adv08",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "两个不同质数的和是 20，要使这两个质数的乘积【最大】，这个最大乘积是多少？",
+      "hint": "列出所有相加等于 20 的质数对（注意 1 和 9 不是质数！），两数越接近乘积越大！",
+      "explanation": "和为 20 的不同质数对有：3 + 17（积 51）和 7 + 13（积 91），最大乘积是 7 × 13 = 91。",
+      "tags": [
+        "质数合数",
+        "最值推理"
+      ],
+      "enabled": true,
+      "unitId": "u3_factors_multiples",
+      "answer": "91"
+    },
+    {
+      "id": "g5_math_adv09",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 3.0,
+      "prompt": "三个连续奇数的和是 63，这三个奇数中【最大】的那个数是多少？",
+      "hint": "三个连续奇数的平均数正好是中间那个数，最大的奇数比中间数大 2！",
+      "explanation": "中间奇数 = 63 ÷ 3 = 21，三个连续奇数是 19、21、23，最大的是 23。",
+      "tags": [
+        "奇数偶数",
+        "连续数推理"
+      ],
+      "enabled": true,
+      "unitId": "u3_factors_multiples",
+      "answer": "23"
+    },
+    {
+      "id": "g5_math_adv10",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "choice",
+      "minThinkSec": 3.5,
+      "prompt": "【奇偶性神速推理】已知 n 是自然数，1 + 2 + 3 + 4 + …… + 100 的和是奇数还是偶数？（提示：数一数里面有多少个奇数！）",
+      "hint": "1 到 100 里有 50 个奇数、50 个偶数。偶数个奇数相加，结果是奇数还是偶数？",
+      "explanation": "1～100 中共有 50 个奇数（50 是偶数）；每两个奇数相加得偶数，所以 50 个奇数之和必为偶数（实际和为 5050，也是偶数）。",
+      "tags": [
+        "奇偶性",
+        "规律推理"
+      ],
+      "enabled": true,
+      "unitId": "u3_factors_multiples",
+      "options": [
+        "偶数",
+        "奇数",
+        "有时奇数有时偶数",
+        "无法确定"
+      ],
+      "answer": "偶数"
+    },
+    {
+      "id": "g5_math_adv11",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "一个数既是 48 的因数，又是 6 的倍数，而且它还不是 48 本身。满足条件的数中【最大】的是多少？",
+      "hint": "先写出 48 的所有因数，再筛选出 6 的倍数，去掉 48 找最大的！",
+      "explanation": "48 的因数中 6 的倍数有：6、12、24、48；排除 48 后最大的是 24。",
+      "tags": [
+        "因数与倍数",
+        "综合筛选"
+      ],
+      "enabled": true,
+      "unitId": "u3_factors_multiples",
+      "answer": "24"
+    },
+    {
+      "id": "g5_math_adv12",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "【分数性质高频压轴】把分数 3/8 的分子加上 9，要使分数的大小不变，分母应该【加上】多少？（注意问的是“加上”多少，不是“变成”多少！）",
+      "hint": "分子 3 加上 9 变成 12，相当于乘了 4！分母 8 也要乘 4 变成 32，再算 32 比 8 多了多少！",
+      "explanation": "分子 3 + 9 = 12，扩大到原来的 4 倍；分母须同步乘 4 得 8 × 4 = 32，故分母应加上 32 − 8 = 24。",
+      "tags": [
+        "分数基本性质",
+        "高频易错"
+      ],
+      "enabled": true,
+      "unitId": "u5_fraction_meaning",
+      "answer": "24"
+    },
+    {
+      "id": "g5_math_adv13",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "multi_blank",
+      "minThinkSec": 3.5,
+      "prompt": "【五上头号易错题】把一根 3 米长的绳子平均剪成 5 段，请分别填写：①每段占全长的几分之几；②每段长多少米？（均填最简分数，如 2/7）",
+      "hint": "问“占全长的几分之几”看单位“1”（1 ÷ 段数）；问“长多少米”用总长度 ÷ 段数！",
+      "explanation": "每段占全长的 1 ÷ 5 = 1/5；每段实际长 3 ÷ 5 = 3/5 米。",
+      "tags": [
+        "分数意义",
+        "量率区分"
+      ],
+      "enabled": true,
+      "unitId": "u5_fraction_meaning",
+      "blanks": [
+        {
+          "label": "每段占全长",
+          "kind": "text",
+          "answer": "1/5",
+          "placeholder": "如 2/7"
+        },
+        {
+          "label": "每段长(米)",
+          "kind": "text",
+          "answer": "3/5",
+          "unit": "米",
+          "placeholder": "如 4/7"
+        }
+      ]
+    },
+    {
+      "id": "g5_math_adv14",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "分数 5/6 的分数单位是 1/6，它再添上几个这样的分数单位就等于【最小的质数】？",
+      "hint": "最小的质数是 2（不是 1 哦！），把 2 化成以 6 为分母的假分数 12/6，再减去 5/6！",
+      "explanation": "最小的质数是 2 = 12/6，12/6 − 5/6 = 7/6，所以需要再添上 7 个 1/6。",
+      "tags": [
+        "分数单位",
+        "质数综合"
+      ],
+      "enabled": true,
+      "unitId": "u5_fraction_meaning",
+      "answer": "7",
+      "unit": "个"
+    },
+    {
+      "id": "g5_math_adv15",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 3.0,
+      "prompt": "如果 a/7 是真分数，a/6 是假分数（a 为非零自然数），那么 a 等于多少？",
+      "hint": "真分数分子＜分母（a ＜ 7），假分数分子≥分母（a ≥ 6）！",
+      "explanation": "同时满足 a < 7 且 a ≥ 6 的自然数只有 a = 6。",
+      "tags": [
+        "真分数与假分数"
+      ],
+      "enabled": true,
+      "unitId": "u5_fraction_meaning",
+      "options": [
+        "6",
+        "5",
+        "7",
+        "8"
+      ],
+      "answer": "6"
+    },
+    {
+      "id": "g5_math_adv16",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "【点阵中的规律】观察三角形点阵：第 1 个图有 1 个点，第 2 个图有 1+2=3 个点，第 3 个图有 1+2+3=6 个点……照这样画下去，第 10 个点阵图一共有多少个点？",
+      "hint": "第 10 个图是 1 + 2 + 3 + …… + 10，用首尾配对法 (1+10)×10÷2 秒算！",
+      "explanation": "第 n 个三角形点阵点数为 1+2+…+n = n(n+1)÷2；第 10 个图为 (1+10)×10÷2 = 55 个点。",
+      "tags": [
+        "点阵规律",
+        "等差求和"
+      ],
+      "enabled": true,
+      "unitId": "u7_possibility_fun",
+      "answer": "55",
+      "unit": "个"
+    },
+    {
+      "id": "g5_math_adv17",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "【进阶鸡兔同笼 · 倒扣分】机甲知识竞赛共 20 道题，答对一题得 5 分，答错或不答一题【倒扣 2 分】。小宇全部做完共得了 79 分，请问他答对了多少道题？",
+      "hint": "假设 20 题全对得 100 分，每把 1 道对题换成错题，不但少得 5 分还要倒扣 2 分，一共损失 5 + 2 = 7 分！",
+      "explanation": "假设全对得 20×5 = 100 分，实际少得 100 − 79 = 21 分；错一题与对一题相差 5 + 2 = 7 分，故答错 21 ÷ 7 = 3 题，答对 20 − 3 = 17 题！",
+      "tags": [
+        "鸡兔同笼",
+        "倒扣分压轴"
+      ],
+      "enabled": true,
+      "unitId": "u7_possibility_fun",
+      "answer": "17",
+      "unit": "道"
+    },
+    {
+      "id": "g5_math_adv18",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 3.0,
+      "prompt": "【游戏公平性】同时抛掷两枚质地均匀的正方体骰子（点数 1～6），把朝上的两个点数相加：如果和是奇数甲赢，和是偶数乙赢。这个规则公平吗？",
+      "hint": "分别算一算 36 种组合里，和为奇数和和为偶数各有几种！（奇+奇=偶、偶+偶=偶、奇+偶=奇、偶+奇=奇）",
+      "explanation": "两枚骰子各有 3 个奇数和 3 个偶数：和为偶数有 3×3 + 3×3 = 18 种，和为奇数有 3×3 + 3×3 = 18 种，双方获胜可能性都是 18/36 = 1/2，所以规则完全公平！",
+      "tags": [
+        "可能性",
+        "游戏公平性"
+      ],
+      "enabled": true,
+      "unitId": "u7_possibility_fun",
+      "options": [
+        "公平，双方赢的可能性都是 1/2",
+        "不公平，甲更容易赢",
+        "不公平，乙更容易赢",
+        "无法判断"
+      ],
+      "answer": "公平，双方赢的可能性都是 1/2"
+    },
+    {
+      "id": "g5_math_dyn01",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "multi_blank",
+      "minThinkSec": 3.5,
+      "prompt": "【小数除法余数陷阱 · 动态】计算 3.8 ÷ 0.7，当商取整数时，商和余数分别是多少？（千万看清余数的小数点！）",
+      "hint": "把被除数和除数同时扩大 10 倍变成整数除法求商，但余数一定要缩回原来的 1/10！验算：商×除数 + 余数 = 被除数！",
+      "explanation": "0.7 × 5 = 3.5，余数 = 3.8 − 3.5 = 0.3（不是 3！）。",
+      "tags": [
+        "小数除法",
+        "余数陷阱",
+        "高频易错"
+      ],
+      "enabled": true,
+      "unitId": "u1_decimal_div",
+      "blanks": [
+        {
+          "label": "整数商",
+          "kind": "number",
+          "answer": "5",
+          "placeholder": "填整数商"
+        },
+        {
+          "label": "余数",
+          "kind": "number",
+          "answer": "0.3",
+          "placeholder": "注意小数点！"
+        }
+      ],
+      "template": {
+        "kind": "decimal_div_remainder",
+        "promptTemplate": "【小数除法余数陷阱 · 动态】计算 {dividend} ÷ {divisor}，当商取整数时，请分别填写整数商和余数（小心小数点！）",
+        "explanationTemplate": "验算公式：商 × 除数 + 余数 = 被除数。{quot} × {divisor} + {rem} = {dividend}，所以整数商是 {quot}，余数是 {rem}（别把余数错写成放大 10 倍的整数！）。",
+        "params": {}
+      }
+    },
+    {
+      "id": "g5_math_dyn02",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "【小数点移位差倍 · 动态】把一个小数的小数点向右移动一位后，新数比原数大 21.6，原数是多少？",
+      "hint": "小数点右移一位变成原数的 10 倍，多出来的差值正好是原数的 9 倍！",
+      "explanation": "原数 = 21.6 ÷ (10 − 1) = 2.4。",
+      "tags": [
+        "小数除法",
+        "差倍问题",
+        "动态换数"
+      ],
+      "enabled": true,
+      "unitId": "u1_decimal_div",
+      "answer": "2.4",
+      "template": {
+        "kind": "decimal_shift_diff",
+        "promptTemplate": "【小数点移位差倍 · 动态】把一个小数的小数点向右移动一位，得到的新数比原数大 {diff}。请问原来的小数是多少？",
+        "explanationTemplate": "小数点向右移动一位，新数是原数的 10 倍，比原数多 10 − 1 = 9 倍，因此原数 = {diff} ÷ 9 = {ans}。",
+        "params": {}
+      }
+    },
+    {
+      "id": "g5_math_dyn03",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "【深圳分段计费 · 动态】出租车 3 千米内起步价 10 元，超出每千米 2.4 元（不足 1 千米按 1 千米算）。行驶 6.4 千米应付多少元？",
+      "hint": "先用进一法把里程进到整千米，减去 3 千米起步里程，再乘单价加起步价！",
+      "explanation": "6.4 千米按 7 千米算，超出 4 千米，总费用 10 + 4×2.4 = 19.6 元。",
+      "tags": [
+        "分段计费",
+        "进一法",
+        "动态换数"
+      ],
+      "enabled": true,
+      "unitId": "u1_decimal_div",
+      "answer": "19.6",
+      "unit": "元",
+      "template": {
+        "kind": "decimal_taxi_fare",
+        "promptTemplate": "【分段计费 · 动态】网约车 {baseKm} 千米以内起步价 {baseFare} 元，超过 {baseKm} 千米的部分每千米收 {unitPrice} 元（不足 1 千米按 1 千米算）。共行驶 {actualKm} 千米，应付多少元？",
+        "explanationTemplate": "{actualKm} 千米按进一法计作 {ceilKm} 千米；超出 {ceilKm} − {baseKm} = {extraKm} 千米；总车费 = {baseFare} + {extraKm} × {unitPrice} = {ans} 元。",
+        "params": {}
+      }
+    },
+    {
+      "id": "g5_math_dyn04",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "【循环小数第 N 位 · 动态】循环小数 0.(142857) 小数点后第 50 位数字是几？",
+      "hint": "数出循环节有几位，用位置数除以循环节长度看余数（余 0 就是循环节最后一位）！",
+      "explanation": "50 ÷ 6 = 8 余 2，循环节第 2 位是 4。",
+      "tags": [
+        "循环小数",
+        "周期规律",
+        "动态换数"
+      ],
+      "enabled": true,
+      "unitId": "u1_decimal_div",
+      "answer": "4",
+      "template": {
+        "kind": "decimal_cycle_digit",
+        "promptTemplate": "【循环小数第 N 位 · 动态】纯循环小数 0.({cycle})（括号内为循环节），请问它小数点后第 {n} 位上的数字是几？",
+        "explanationTemplate": "循环节“{cycle}”共 {len} 位；{n} ÷ {len} = {q} 组余 {r}（余 0 取末位），因此第 {n} 位上的数字是 {ans}。",
+        "params": {}
+      }
+    },
+    {
+      "id": "g5_math_dyn05",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 3.0,
+      "prompt": "【单拉窗帘 · 动态出图】如图平行导轨 l₁ ∥ l₂，底边长 14 cm，高 8 cm，顶点在 l₁ 上任意滑动，阴影三角形面积是多少 cm²？",
+      "hint": "同底等高，顶点沿平行线滑到哪面积都不变！底 × 高 ÷ 2。",
+      "explanation": "面积 = 14 × 8 ÷ 2 = 56 cm²。",
+      "tags": [
+        "拉窗帘",
+        "等积变形",
+        "动态换数"
+      ],
+      "enabled": true,
+      "unitId": "u4_polygon_area",
+      "answer": "56",
+      "unit": "cm²",
+      "figure": {
+        "kind": "curtain_pull",
+        "variant": "parallel_slide",
+        "base": 14,
+        "height": 8,
+        "unit": "cm"
+      },
+      "template": {
+        "kind": "curtain_parallel_slide",
+        "promptTemplate": "【单拉窗帘 · 动态出图】如图，平行导轨 l₁ ∥ l₂ 间距离为 {height} cm，阴影三角形底边固定在 l₂ 上长 {base} cm，顶点在 l₁ 上向右拉斜。它的面积是多少 cm²？",
+        "explanationTemplate": "拉窗帘原理：同底等高的三角形面积不变。把顶点沿 l₁ 拉回正上方，面积 = {base} × {height} ÷ 2 = {ans} cm²。",
+        "params": {
+          "baseMin": 8,
+          "baseMax": 22,
+          "heightMin": 6,
+          "heightMax": 14
+        }
+      }
+    },
+    {
+      "id": "g5_math_dyn06",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "【反向双正方形拉窗帘 · 动态】如图大正方形边长 12 cm、小正方形边长 8 cm，阴影底在小正方形对角线上，求阴影面积。",
+      "hint": "大正方形虚线对角线与小正方形对角线平行，拉窗帘后阴影等于小正方形的一半！",
+      "explanation": "阴影面积 = 8 × 8 ÷ 2 = 32 cm²。",
+      "tags": [
+        "拉窗帘",
+        "双正方形模型",
+        "动态换数"
+      ],
+      "enabled": true,
+      "unitId": "u4_polygon_area",
+      "answer": "32",
+      "unit": "cm²",
+      "figure": {
+        "kind": "curtain_pull",
+        "variant": "twin_squares_small",
+        "w1": 12,
+        "w2": 8,
+        "unit": "cm"
+      },
+      "template": {
+        "kind": "curtain_twin_squares_small",
+        "promptTemplate": "【反向双正方形拉窗帘 · 动态】如图，大正方形边长 {w1} cm，小正方形边长 {w2} cm。阴影三角形底边为小正方形对角线，顶点在大正方形左上角。阴影面积是多少 cm²？",
+        "explanationTemplate": "大正方形虚线对角线与小正方形对角线互相平行，将左上顶点拉到底边公共点后，阴影变成【小正方形】的一半：{w2} × {w2} ÷ 2 = {ans} cm²（与大正方形边长 {w1} cm 无关！）。",
+        "params": {
+          "w1HalfMin": 4,
+          "w1HalfMax": 9,
+          "w2Min": 4,
+          "w2Max": 12
+        }
+      }
+    },
+    {
+      "id": "g5_math_dyn07",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "【梯形双拉窗帘 · 动态】如图梯形上底 8 cm、下底 14 cm、高 6 cm，两块阴影合起来面积是多少 cm²？",
+      "hint": "把两个顶部顶点沿上底拉合到同一点，拼成一个底为下底、高为梯形高的大三角形！",
+      "explanation": "面积 = 14 × 6 ÷ 2 = 42 cm²。",
+      "tags": [
+        "拉窗帘",
+        "梯形阴影",
+        "动态换数"
+      ],
+      "enabled": true,
+      "unitId": "u4_polygon_area",
+      "answer": "42",
+      "unit": "cm²",
+      "figure": {
+        "kind": "curtain_pull",
+        "variant": "trapezoid_curtain",
+        "top": 8,
+        "bottom": 14,
+        "height": 6,
+        "unit": "cm"
+      },
+      "template": {
+        "kind": "curtain_trapezoid_dual",
+        "promptTemplate": "【梯形双拉窗帘 · 动态】如图梯形上底 {top} cm、下底 {bottom} cm、高 {height} cm，底边上两块阴影三角形的顶点都在上底边上。用拉窗帘求阴影总面积是多少 cm²？",
+        "explanationTemplate": "把两块阴影的顶点沿平行上底拉到同一点，两块无缝合成一个底为 {bottom} cm、高为 {height} cm 的大三角形，面积 = {bottom} × {height} ÷ 2 = {ans} cm²。",
+        "params": {
+          "topMin": 5,
+          "topMax": 12,
+          "bottomMin": 12,
+          "bottomMax": 24,
+          "heightMin": 6,
+          "heightMax": 14
+        }
+      }
+    },
+    {
+      "id": "g5_math_dyn08",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 3.0,
+      "prompt": "【斜小路平移 · 动态】如图长 22 m、宽 12 m 的草坪中斜穿一条平行四边形小路（小路在草坪上下边截出的底边长均为 2 m），剩下草坪面积是多少 m²？",
+      "hint": "平移右边草坪紧贴左边，长减少路宽，宽不变！",
+      "explanation": "(22 − 2) × 12 = 240 m²。",
+      "tags": [
+        "拉窗帘",
+        "平移法",
+        "动态换数"
+      ],
+      "enabled": true,
+      "unitId": "u6_composite_area",
+      "answer": "240",
+      "unit": "m²",
+      "figure": {
+        "kind": "curtain_pull",
+        "variant": "path_shift",
+        "width": 22,
+        "height": 12,
+        "cutBase": 2,
+        "unit": "m"
+      },
+      "template": {
+        "kind": "curtain_path_shift",
+        "promptTemplate": "【斜小路平移 · 动态】如图，长 {w} m、宽 {h} m 的长方形草坪中间斜穿一条平行四边形小路（小路在草坪上下边截出的底边长均为 {pw} m），剩下草坪的面积是多少 m²？",
+        "explanationTemplate": "用平移法去掉小路，左右草坪拼成长 ({w} − {pw}) = {effW} m、宽 {h} m 的长方形，面积 = {effW} × {effH} = {ans} m²。",
+        "params": {
+          "wMin": 16,
+          "wMax": 36,
+          "hMin": 10,
+          "hMax": 22,
+          "cross": 0
+        }
+      }
+    },
+    {
+      "id": "g5_math_dyn09",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "【十字小路双平移 · 动态】如图长 25 m、宽 16 m 的花圃中修了宽 2 m 的横竖十字小路，花圃面积是多少 m²？",
+      "hint": "把横竖小路推到边上，长和宽都各减去路宽，四块花圃拼成一个整长方形！",
+      "explanation": "(25 − 2) × (16 − 2) = 322 m²。",
+      "tags": [
+        "拉窗帘",
+        "十字小路",
+        "动态换数"
+      ],
+      "enabled": true,
+      "unitId": "u6_composite_area",
+      "answer": "322",
+      "unit": "m²",
+      "figure": {
+        "kind": "curtain_pull",
+        "variant": "path_shift",
+        "width": 25,
+        "height": 16,
+        "cutBase": 2,
+        "cutHeight": 2,
+        "unit": "m"
+      },
+      "template": {
+        "kind": "curtain_path_shift",
+        "promptTemplate": "【十字小路双平移 · 动态】如图，长 {w} m、宽 {h} m 的校园花圃中间修了横竖两条宽都是 {pw} m 的十字小路，请用平移法求阴影花圃的实际面积是多少 m²？",
+        "explanationTemplate": "把两条小路移到边界，四块花圃拼成长 ({w} − {pw}) = {effW} m、宽 ({h} − {pw}) = {effH} m 的大长方形，面积 = {effW} × {effH} = {ans} m²。",
+        "params": {
+          "wMin": 18,
+          "wMax": 36,
+          "hMin": 12,
+          "hMax": 22,
+          "cross": 1
+        }
+      }
+    },
+    {
+      "id": "g5_math_dyn10",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "【一半模型 · 动态出图】如图长 16 cm、宽 10 cm 的长方形内任取一点 P 连接四个顶点，上下两块阴影三角形面积之和是多少 cm²？",
+      "hint": "上下两个三角形底都是长方形的长，两条高加起来正好等于长方形的宽！所以合起来必是长方形的一半！",
+      "explanation": "面积之和 = 16 × 10 ÷ 2 = 80 cm²。",
+      "tags": [
+        "一半模型",
+        "几何巧算",
+        "动态换数"
+      ],
+      "enabled": true,
+      "unitId": "u4_polygon_area",
+      "answer": "80",
+      "unit": "cm²",
+      "figure": {
+        "kind": "curtain_pull",
+        "variant": "half_model_rect",
+        "width": 16,
+        "height": 10,
+        "unit": "cm"
+      },
+      "template": {
+        "kind": "half_model_area",
+        "promptTemplate": "【一半模型 · 动态出图】如图，在长 {w} cm、宽 {h} cm 的长方形内部任取一点 P 与四个顶点相连，上下两块阴影三角形的面积之和是多少 cm²？",
+        "explanationTemplate": "由“一半模型”：上下阴影底均为 {w} cm，两高之和等于长方形宽 {h} cm，故阴影总面积 = {w} × {h} ÷ 2 = {total} ÷ 2 = {ans} cm²（无论 P 点在内部哪里都成立！）。",
+        "params": {
+          "wMin": 10,
+          "wMax": 26,
+          "hMin": 8,
+          "hMax": 18
+        }
+      }
+    },
+    {
+      "id": "g5_math_dyn11",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "【等高比例模型 · 动态出图】如图大三角形底边被分成 6 cm 和 10 cm 两段。已知右侧空白三角形面积是 30 cm²，左侧阴影三角形面积是多少 cm²？",
+      "hint": "左右两个三角形共用同一个顶点，高完全相同！等高三角形的面积比 = 底边长度之比！",
+      "explanation": "右侧底 10 cm 对应 30 cm²（每厘米底对应 3 cm²），左侧底 6 cm 对应 6×3 = 18 cm²。",
+      "tags": [
+        "等高模型",
+        "比例求积",
+        "动态换数"
+      ],
+      "enabled": true,
+      "unitId": "u4_polygon_area",
+      "answer": "18",
+      "unit": "cm²",
+      "figure": {
+        "kind": "curtain_pull",
+        "variant": "equal_height_ratio",
+        "w1": 6,
+        "w2": 10,
+        "height": 6,
+        "unit": "cm"
+      },
+      "template": {
+        "kind": "equal_height_split",
+        "promptTemplate": "【等高比例模型 · 动态出图】如图，大三角形的底边被分成长 {w1} cm 和 {w2} cm 两段。已知右侧浅色三角形面积是 {a2} cm²，请问左侧阴影三角形的面积是多少 cm²？",
+        "explanationTemplate": "两块三角形同高，面积比等于底之比 {w1}:{w2}。大三角形总面积为 {total} cm²，左侧阴影面积 = {a2} ÷ {w2} × {w1} = {ans} cm²。",
+        "params": {
+          "kMin": 2,
+          "kMax": 8
+        }
+      }
+    },
+    {
+      "id": "g5_math_dyn12",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "【梯形反求下底 · 动态】一个梯形的面积是 54 cm²，高是 6 cm，上底是 7 cm，它的下底是多少 cm？",
+      "hint": "先用“面积 × 2 ÷ 高”求出上底与下底的和，再减去上底！千万别忘记乘 2！",
+      "explanation": "上下底之和 = 54 × 2 ÷ 6 = 18 cm，下底 = 18 − 7 = 11 cm。",
+      "tags": [
+        "梯形面积",
+        "逆向反求",
+        "动态换数"
+      ],
+      "enabled": true,
+      "unitId": "u4_polygon_area",
+      "answer": "11",
+      "unit": "cm",
+      "template": {
+        "kind": "trapezoid_find_base",
+        "promptTemplate": "【梯形反求下底 · 动态】一个梯形的面积是 {area} cm²，高是 {height} cm，上底是 {top} cm，它的下底是多少 cm？",
+        "explanationTemplate": "由梯形面积公式逆推：上底 + 下底 = 面积 × 2 ÷ 高 = {area} × 2 ÷ {height}；因此下底 = {area} × 2 ÷ {height} − {top} = {ans} cm。",
+        "params": {
+          "topMin": 4,
+          "topMax": 12,
+          "bottomMin": 10,
+          "bottomMax": 22,
+          "heightMin": 4,
+          "heightMax": 14
+        }
+      }
+    },
+    {
+      "id": "g5_math_dyn13",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 3.0,
+      "prompt": "【三角形反求高 · 动态】一个三角形面积是 48 cm²，底是 12 cm，这条底对应的高是多少 cm？",
+      "hint": "三角形反求高：面积一定要先乘 2，再除以底！",
+      "explanation": "高 = 48 × 2 ÷ 12 = 8 cm。",
+      "tags": [
+        "三角形面积",
+        "逆向反求",
+        "动态换数"
+      ],
+      "enabled": true,
+      "unitId": "u4_polygon_area",
+      "answer": "8",
+      "unit": "cm",
+      "template": {
+        "kind": "triangle_find_height",
+        "promptTemplate": "【三角形反求高 · 动态】一个三角形零件的面积是 {area} cm²，底边长 {base} cm，这条底边对应的高是多少 cm？",
+        "explanationTemplate": "由 S = 底 × 高 ÷ 2 得：高 = 面积 × 2 ÷ 底 = {area} × 2 ÷ {base} = {ans} cm。",
+        "params": {
+          "baseMin": 6,
+          "baseMax": 20,
+          "heightMin": 4,
+          "heightMax": 16
+        }
+      }
+    },
+    {
+      "id": "g5_math_dyn14",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "【最大公因数剪正方形 · 动态】一张长 24 cm、宽 18 cm 的卡纸，剪成同样大小的【最大正方形】且无剩余，一共能剪出多少个？",
+      "hint": "最大正方形边长 = 最大公因数 GCD(长, 宽)；再用 (长÷边长) × (宽÷边长) 算总个数！",
+      "explanation": "(24, 18) = 6 cm，个数 = (24÷6) × (18÷6) = 4 × 3 = 12 个。",
+      "tags": [
+        "最大公因数",
+        "剪正方形",
+        "动态换数"
+      ],
+      "enabled": true,
+      "unitId": "u5_fraction_meaning",
+      "answer": "12",
+      "unit": "个",
+      "template": {
+        "kind": "gcd_cut_squares",
+        "promptTemplate": "【最大公因数剪正方形 · 动态】把一张长 {a} cm、宽 {b} cm 的长方形彩纸剪成同样大小的【最大正方形】且没有剩余，一共可以剪出多少个这样的正方形？",
+        "explanationTemplate": "最大正方形边长 = ({a}, {b}) = {g} cm；长边可剪 {a}÷{g}={cols} 个，宽边可剪 {b}÷{g}={rows} 个，共 {cols} × {rows} = {ans} 个。",
+        "params": {}
+      }
+    },
+    {
+      "id": "g5_math_dyn15",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 3.0,
+      "prompt": "【最大公因数分物 · 动态】老师准备了 36 颗奶糖和 48 颗水果糖，要平均分给尽可能多的小组且每种糖都没有剩余，最多能分给多少个小组？",
+      "hint": "小组数必须同时整除奶糖颗数和水果糖颗数，求它们的最大公因数！",
+      "explanation": "(36, 48) = 12 组。",
+      "tags": [
+        "最大公因数",
+        "分物应用",
+        "动态换数"
+      ],
+      "enabled": true,
+      "unitId": "u5_fraction_meaning",
+      "answer": "12",
+      "unit": "组",
+      "template": {
+        "kind": "gcd_pack_groups",
+        "promptTemplate": "【最大公因数分物 · 动态】老师准备了 {a} 颗奶糖和 {b} 颗水果糖，要平均分给尽可能多的小组且每种糖都没有剩余，最多能分给多少个小组？",
+        "explanationTemplate": "小组数须为 {a} 和 {b} 的最大公因数：({a}, {b}) = {ans} 组（每组分得 {ea} 颗奶糖和 {eb} 颗水果糖）。",
+        "params": {}
+      }
+    },
+    {
+      "id": "g5_math_dyn16",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "【公倍数同余多几 · 动态】一批零件，6 个一数多 2 个，8 个一数也多 2 个（两种数法都至少能数出一整组），至少有多少个？",
+      "hint": "先减掉余数，剩下的正好是最小公倍数，再加回余数！",
+      "explanation": "[6, 8] + 2 = 26。",
+      "tags": [
+        "公倍数",
+        "余数问题",
+        "动态换数"
+      ],
+      "enabled": true,
+      "unitId": "u5_fraction_meaning",
+      "answer": "26",
+      "unit": "个",
+      "template": {
+        "kind": "lcm_rem_plus",
+        "promptTemplate": "【公倍数同余多几 · 动态】一箱机甲能量块，{a} 个一数多 {r} 个，{b} 个一数也多 {r} 个（两种数法都至少能数出一整组）。这箱能量块至少有多少个？",
+        "explanationTemplate": "因两种数法都至少能数出一整组，减去多出的 {r} 个后正好是 {a} 和 {b} 的最小公倍数 [{a}, {b}] = {lcm}，所以至少有 {lcm} + {r} = {ans} 个。",
+        "params": {}
+      }
+    },
+    {
+      "id": "g5_math_dyn17",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "【公倍数同缺补齐 · 动态】每排 4 人、5 人、6 人都缺 1 人，至少有多少人？",
+      "hint": "补进缺的人数，正好是三个数的最小公倍数，再减去补进的人数！",
+      "explanation": "[4, 5, 6] − 1 = 59。",
+      "tags": [
+        "公倍数",
+        "余数问题",
+        "动态换数"
+      ],
+      "enabled": true,
+      "unitId": "u5_fraction_meaning",
+      "answer": "59",
+      "unit": "人",
+      "template": {
+        "kind": "lcm_rem_minus",
+        "promptTemplate": "【公倍数同缺补齐 · 动态】校鼓号队排队，每排 {a} 人、每排 {b} 人或每排 {c} 人，都恰好差 {miss} 人才能排满整排！鼓号队至少有多少人？",
+        "explanationTemplate": "补进 {miss} 人后正好是 {a}、{b}、{c} 的最小公倍数 [{a}, {b}, {c}] = {lcm}，故至少有 {lcm} − {miss} = {ans} 人。",
+        "params": {}
+      }
+    },
+    {
+      "id": "g5_math_dyn18",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 3.0,
+      "prompt": "【限定范围公倍数 · 动态】人数在 40～55 之间，每 6 人或 8 人一组都正好分完，求总人数。",
+      "hint": "先求最小公倍数，再找落在给定区间的那个倍数！",
+      "explanation": "[6, 8] = 24，落在 40～55 的倍数是 48。",
+      "tags": [
+        "公倍数",
+        "范围筛选",
+        "动态换数"
+      ],
+      "enabled": true,
+      "unitId": "u5_fraction_meaning",
+      "answer": "48",
+      "unit": "人",
+      "template": {
+        "kind": "lcm_range_filter",
+        "promptTemplate": "【限定范围公倍数 · 动态】研学小队人数在 {lo} 人到 {hi} 人之间，每 {a} 人一组或每 {b} 人一组都恰好分完没有剩余，小队一共有多少人？",
+        "explanationTemplate": "[{a}, {b}] = {lcm}；将 {lcm} 依次乘 1、2、3……，唯一落在 {lo}～{hi} 之间的公倍数是 {ans} 人。",
+        "params": {}
+      }
+    },
+    {
+      "id": "g5_math_dyn19",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "【公因数×公倍数逆推 · 动态】两数最大公因数 6、最小公倍数 72，一数为 18，求另一数。",
+      "hint": "最大公因数 × 最小公倍数 = 两数之积！",
+      "explanation": "6 × 72 ÷ 18 = 24。",
+      "tags": [
+        "公倍数",
+        "最大公因数",
+        "动态换数"
+      ],
+      "enabled": true,
+      "unitId": "u5_fraction_meaning",
+      "answer": "24",
+      "template": {
+        "kind": "gcd_lcm_find_other",
+        "promptTemplate": "【公因数×公倍数逆推 · 动态】两个自然数的最大公因数是 {g}，最小公倍数是 {lcm}，已知其中一个数是 {a}，另一个数是多少？",
+        "explanationTemplate": "由性质 (a, b) × [a, b] = a × b 得：另一个数 = {g} × {lcm} ÷ {a} = {ans}。",
+        "params": {}
+      }
+    },
+    {
+      "id": "g5_math_dyn20",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "【公倍数植树重合 · 动态】120 米公路一旁原来每隔 4 米栽一棵树（两端都栽），现改每隔 6 米栽一棵（两端都栽），共有多少棵树不用移动？",
+      "hint": "不用移动的位置间距等于两个间隔的最小公倍数，两端都栽记得段数加 1！",
+      "explanation": "120 ÷ 12 + 1 = 11 棵。",
+      "tags": [
+        "公倍数",
+        "植树重合",
+        "动态换数"
+      ],
+      "enabled": true,
+      "unitId": "u5_fraction_meaning",
+      "answer": "11",
+      "unit": "棵",
+      "template": {
+        "kind": "lcm_tree_overlap",
+        "promptTemplate": "【公倍数植树重合 · 动态】一条长 {len} 米的公路一旁，原来每隔 {a} 米栽一棵树（两端都栽），现改每隔 {b} 米栽一棵（两端都栽）。共有多少棵树不用移动？",
+        "explanationTemplate": "不用移动的位置间距为 [{a}, {b}] = {lcm} 米；共有 {len} ÷ {lcm} = {segs} 段，两端都栽故有 {segs} + 1 = {ans} 棵树不用移。",
+        "params": {}
+      }
+    },
+    {
+      "id": "g5_math_dyn21",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "【分数性质 · 动态】把 3/8 的分子加上 9，要使分数大小不变，分母应加上多少？",
+      "hint": "先算分子扩大到原来的几倍，分母同步乘这个倍数，再减去原分母！",
+      "explanation": "分子扩大 4 倍，分母变为 32，应加 32 − 8 = 24。",
+      "tags": [
+        "分数基本性质",
+        "高频易错",
+        "动态换数"
+      ],
+      "enabled": true,
+      "unitId": "u5_fraction_meaning",
+      "answer": "24",
+      "template": {
+        "kind": "fraction_prop_add",
+        "promptTemplate": "【分数性质 · 动态】把分数 {num}/{den} 的分子加上 {addNum}，要使分数的大小不变，分母应该【加上】多少？",
+        "explanationTemplate": "分子 {num} + {addNum} 相当于原分子乘 {k}；分母须同步乘 {k} 变为 {newDen}，所以分母应加上 {newDen} − {den} = {ans}。",
+        "params": {}
+      }
+    },
+    {
+      "id": "g5_math_dyn22",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "【分数单位与质数 · 动态】5/6 再添上几个分数单位就等于最小的质数？",
+      "hint": "最小的质数是 2！把 2 写成同分母假分数，用新分子减原分子！",
+      "explanation": "2 = 12/6，12 − 5 = 7 个。",
+      "tags": [
+        "分数单位",
+        "质数综合",
+        "动态换数"
+      ],
+      "enabled": true,
+      "unitId": "u5_fraction_meaning",
+      "answer": "7",
+      "unit": "个",
+      "template": {
+        "kind": "fraction_unit_gap",
+        "promptTemplate": "【分数单位与质数 · 动态】分数 {num}/{den} 再添上几个它的分数单位（1/{den}），就恰好等于【最小的质数】？",
+        "explanationTemplate": "最小的质数是 2 = {twoNum}/{den}，{twoNum}/{den} − {num}/{den} = {ans}/{den}，所以要再添 {ans} 个分数单位。",
+        "params": {}
+      }
+    },
+    {
+      "id": "g5_math_dyn23",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "multi_blank",
+      "minThinkSec": 3.5,
+      "prompt": "【鸡兔同笼 · 动态】鸡兔共 16 个头、44 条腿，鸡和兔各多少只？",
+      "hint": "假设全是鸡：腿数差 ÷ (4 − 2) = 兔的只数！",
+      "explanation": "假设全是鸡有 32 条腿，多 12 条腿，兔 6 只、鸡 10 只。",
+      "tags": [
+        "鸡兔同笼",
+        "假设法",
+        "动态换数"
+      ],
+      "enabled": true,
+      "unitId": "u7_possibility_fun",
+      "blanks": [
+        {
+          "label": "鸡",
+          "kind": "number",
+          "answer": "10",
+          "unit": "只",
+          "placeholder": "填只数"
+        },
+        {
+          "label": "兔",
+          "kind": "number",
+          "answer": "6",
+          "unit": "只",
+          "placeholder": "填只数"
+        }
+      ],
+      "template": {
+        "kind": "chicken_rabbit_basic",
+        "promptTemplate": "【鸡兔同笼 · 动态】笼子里有若干只鸡和兔，从上面数共有 {heads} 个头，从下面数共有 {legs} 条腿。请分别写出鸡和兔各有多少只。",
+        "explanationTemplate": "假设全是鸡共 2×{heads} 条腿，少算的腿数 ÷ (4−2) 得兔有 {rabbits} 只，鸡有 {heads} − {rabbits} = {chicks} 只。",
+        "params": {}
+      }
+    },
+    {
+      "id": "g5_math_dyn24",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "【倒扣分鸡兔同笼 · 动态】20 题答对得 5 分、答错倒扣 2 分，共得 79 分，答对几道？",
+      "hint": "错一题比对一题一共少拿 (5 + 2) = 7 分！",
+      "explanation": "(100 − 79) ÷ 7 = 3 题错，答对 17 题。",
+      "tags": [
+        "鸡兔同笼",
+        "倒扣分",
+        "动态换数"
+      ],
+      "enabled": true,
+      "unitId": "u7_possibility_fun",
+      "answer": "17",
+      "unit": "道",
+      "template": {
+        "kind": "chicken_rabbit_penalty",
+        "promptTemplate": "【倒扣分鸡兔同笼 · 动态】科学竞答共 {totalQ} 道题，答对一题得 {gain} 分，答错或不答倒扣 {pen} 分。小羽全部做完得 {score} 分，她答对了多少道题？",
+        "explanationTemplate": "假设全对得 {fullScore} 分，实际少得 {diffScore} 分；每错一题少得 {gain}+{pen}=7 分，故答错 {wrongQ} 道，答对 {totalQ} − {wrongQ} = {ans} 道。",
+        "params": {}
+      }
+    },
+    {
+      "id": "g5_math_dyn25",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "【三角形点阵规律 · 动态】第 1 图 1 点，第 2 图 3 点，第 3 图 6 点……第 10 图有多少点？",
+      "hint": "1 + 2 + … + n = n × (n + 1) ÷ 2！",
+      "explanation": "10 × 11 ÷ 2 = 55。",
+      "tags": [
+        "点阵规律",
+        "等差求和",
+        "动态换数"
+      ],
+      "enabled": true,
+      "unitId": "u7_possibility_fun",
+      "answer": "55",
+      "unit": "个",
+      "template": {
+        "kind": "dot_pattern_seq",
+        "promptTemplate": "【三角形点阵规律 · 动态】观察点阵：第 1 个图有 1 个点，第 2 个图有 1+2=3 个点，第 3 个图有 1+2+3=6 个点……照此规律，第 {n} 个图一共有多少个点？",
+        "explanationTemplate": "第 n 个三角形点阵点数为 1+2+…+n = n×(n+1)÷2；第 {n} 个图有 {n}×({n}+1)÷2 = {ans} 个点。",
+        "params": {}
+      }
+    },
+    {
+      "id": "g5_math_dyn26",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "【2/3/5 整除填数 · 动态】四位数 3□40 同时是 2、3、5 的倍数，□ 最大填几？",
+      "hint": "个位已是 0，只需各位数字之和是 3 的倍数，从 9 往下找第一个满足的！",
+      "explanation": "3+4+0=7，7+8=15 是 3 的倍数，最大填 8。",
+      "tags": [
+        "2/3/5倍数特征",
+        "动态换数"
+      ],
+      "enabled": true,
+      "unitId": "u3_factors_multiples",
+      "answer": "8",
+      "template": {
+        "kind": "factors_div_235",
+        "promptTemplate": "【2/3/5 整除填数 · 动态】四位数 {a}□{b}0 同时是 2、3、5 的倍数，□ 里【最大】可以填数字几？",
+        "explanationTemplate": "末位为 0 已满足 2 和 5 的倍数；已知各位之和 {a}+{b}={sum}，使 {sum}+□ 为 3 的倍数的最大一位数是 {ans}。",
+        "params": {}
+      }
+    },
+    {
+      "id": "g5_math_dyn27",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 3.0,
+      "prompt": "【连续奇数和 · 动态】三个连续奇数的和是 63，最大的奇数是多少？",
+      "hint": "三个连续奇数的平均数是中间数，最大数 = 中间数 + 2！",
+      "explanation": "63 ÷ 3 = 21，最大数 = 21 + 2 = 23。",
+      "tags": [
+        "奇数偶数",
+        "动态换数"
+      ],
+      "enabled": true,
+      "unitId": "u3_factors_multiples",
+      "answer": "23",
+      "template": {
+        "kind": "consecutive_odd_sum",
+        "promptTemplate": "【连续奇数和 · 动态】三个连续奇数的和是 {sum}，请问这三个奇数中【最大】的是多少？",
+        "explanationTemplate": "中间奇数 = {sum} ÷ 3 = {mid}，三个连续奇数是 {min}、{mid}、{ans}，最大的是 {ans}。",
+        "params": {}
+      }
+    },
+    {
+      "id": "g5_math_s01",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 3.0,
+      "prompt": "巧算：12.5 × 3.2 × 0.25 = ？（提示：把 3.2 拆成 0.8 × 4！）",
+      "hint": "12.5 找 8（或 0.8），0.25 找 4！",
+      "explanation": "12.5 × 0.8 × (4 × 0.25) = 10 × 1 = 10。",
+      "tags": [
+        "小数巧算",
+        "乘法结合律"
+      ],
+      "enabled": true,
+      "unitId": "u0_foundation",
+      "answer": "10"
+    },
+    {
+      "id": "g5_math_s02",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 3.0,
+      "prompt": "巧算：4.7 × 9.9 + 0.47 = ？（提示：先把 0.47 改写成 4.7 × 0.1！）",
+      "hint": "看到 4.7 和 0.47，用积的变化规律统一公因数 4.7！",
+      "explanation": "4.7 × 9.9 + 4.7 × 0.1 = 4.7 × (9.9 + 0.1) = 4.7 × 10 = 47。",
+      "tags": [
+        "小数巧算",
+        "乘法分配律"
+      ],
+      "enabled": true,
+      "unitId": "u0_foundation",
+      "answer": "47"
+    },
+    {
+      "id": "g5_math_s03",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "一个长方形的周长是 36 cm，长是宽的 2 倍，这个长方形的面积是多少 cm²？",
+      "hint": "周长先除以 2 得到“长 + 宽 = 18 cm”，再按和倍问题求出宽和长！",
+      "explanation": "长 + 宽 = 36 ÷ 2 = 18 cm；宽 = 18 ÷ (2+1) = 6 cm，长 = 12 cm；面积 = 12 × 6 = 72 cm²。",
+      "tags": [
+        "周长与面积",
+        "和倍问题"
+      ],
+      "enabled": true,
+      "unitId": "u0_foundation",
+      "answer": "72",
+      "unit": "cm²"
+    },
+    {
+      "id": "g5_math_s04",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 3.0,
+      "prompt": "小马虎在计算 3.6 + □ 时，把 3.6 错看成了 36，算出的结果是 42.5。请问这道题的正确结果是多少？",
+      "hint": "先用 42.5 − 36 求出真正的 □，再加上正确的 3.6！",
+      "explanation": "□ = 42.5 − 36 = 6.5；正确结果 = 3.6 + 6.5 = 10.1。",
+      "tags": [
+        "错中求解",
+        "小数加减"
+      ],
+      "enabled": true,
+      "unitId": "u0_foundation",
+      "answer": "10.1"
+    },
+    {
+      "id": "g5_math_s05",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 3.0,
+      "prompt": "已知 4.56 ÷ 1.2 = 3.8，下面算式中商【不等于】3.8 的是（ ）。",
+      "hint": "利用商不变性质：被除数和除数同时扩大或缩小相同的倍数（0 除外），商不变！",
+      "explanation": "45.6 ÷ 12 = 3.8、456 ÷ 120 = 3.8、0.456 ÷ 0.12 = 3.8；而 45.6 ÷ 1.2 仅被除数扩大 10 倍，商变成 38。",
+      "tags": [
+        "商不变性质"
+      ],
+      "enabled": true,
+      "unitId": "u1_decimal_div",
+      "options": [
+        "45.6 ÷ 1.2",
+        "45.6 ÷ 12",
+        "456 ÷ 120",
+        "0.456 ÷ 0.12"
+      ],
+      "answer": "45.6 ÷ 1.2"
+    },
+    {
+      "id": "g5_math_s06",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "choice",
+      "minThinkSec": 3.5,
+      "prompt": "计算 1.7 ÷ 0.3，当商是 5 时，余数是（ ）。",
+      "hint": "验算：5 × 0.3 = 1.5，1.7 − 1.5 等于多少？",
+      "explanation": "5 × 0.3 = 1.5，余数 = 1.7 − 1.5 = 0.2（竖式把被除数除数放大 10 倍得余 2，实际余数必须还原为 0.2）。",
+      "tags": [
+        "小数除法余数",
+        "头号易错"
+      ],
+      "enabled": true,
+      "unitId": "u1_decimal_div",
+      "options": [
+        "0.2",
+        "2",
+        "0.02",
+        "0.5"
+      ],
+      "answer": "0.2"
+    },
+    {
+      "id": "g5_math_s07",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 3.0,
+      "prompt": "人民币汇率按 1 美元兑换 7.2 元人民币计算，一台标价 45 美元的机甲模型折合人民币多少元？",
+      "hint": "45 × 7.2，可拆成 45 × 7 + 45 × 0.2 速算！",
+      "explanation": "45 × 7.2 = 324 元。",
+      "tags": [
+        "汇率换算",
+        "小数乘法"
+      ],
+      "enabled": true,
+      "unitId": "u1_decimal_div",
+      "answer": "324",
+      "unit": "元"
+    },
+    {
+      "id": "g5_math_s08",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "【归一归总】3 台 3D 打印机 4 小时可以打印 28.8 千克机甲零件。照这样计算，5 台同样的打印机 6 小时可以打印多少千克零件？",
+      "hint": "先算 1 台打印机 1 小时打印多少千克（28.8 ÷ 3 ÷ 4），再乘 5 乘 6！",
+      "explanation": "单台每小时 = 28.8 ÷ 3 ÷ 4 = 2.4 千克；5 台 6 小时 = 2.4 × 5 × 6 = 72 千克。",
+      "tags": [
+        "归一问题",
+        "小数连除"
+      ],
+      "enabled": true,
+      "unitId": "u1_decimal_div",
+      "answer": "72",
+      "unit": "千克"
+    },
+    {
+      "id": "g5_math_s09",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "甲、乙两数的和是 19.8，如果把甲数的小数点向左移动一位就恰好等于乙数。请问【甲数】是多少？",
+      "hint": "甲数小数点左移一位等于乙数 → 甲数是乙数的 10 倍！和倍问题！",
+      "explanation": "乙数 = 19.8 ÷ (10 + 1) = 1.8，甲数 = 1.8 × 10 = 18。",
+      "tags": [
+        "小数点移位",
+        "和倍问题"
+      ],
+      "enabled": true,
+      "unitId": "u1_decimal_div",
+      "answer": "18"
+    },
+    {
+      "id": "g5_math_s10",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 3.0,
+      "prompt": "一个两位小数用“四舍五入”法保留一位小数约是 6.0，这个两位小数【最大】和【最小】分别是（ ）。",
+      "hint": "四舍找最大（6.04），五入找最小（5.95）！",
+      "explanation": "保留一位小数为 6.0 的两位小数范围是 [5.95, 6.04]，最大 6.04，最小 5.95。",
+      "tags": [
+        "近似数最值",
+        "四舍五入"
+      ],
+      "enabled": true,
+      "unitId": "u1_decimal_div",
+      "options": [
+        "最大 6.04，最小 5.95",
+        "最大 6.05，最小 5.95",
+        "最大 6.04，最小 5.96",
+        "最大 6.09，最小 5.91"
+      ],
+      "answer": "最大 6.04，最小 5.95"
+    },
+    {
+      "id": "g5_math_s11",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "一桶油连桶重 12.6 千克，倒出一半油后，连桶还重 6.8 千克。请问这个空桶重多少千克？",
+      "hint": "先算倒出的“一半油”有多重（12.6 − 6.8），再乘 2 得全部油重，最后用总重减油重！",
+      "explanation": "半桶油重 12.6 − 6.8 = 5.8 千克，满桶油重 5.8 × 2 = 11.6 千克，空桶重 12.6 − 11.6 = 1 千克。",
+      "tags": [
+        "连桶重问题",
+        "小数应用"
+      ],
+      "enabled": true,
+      "unitId": "u1_decimal_div",
+      "answer": "1",
+      "unit": "千克"
+    },
+    {
+      "id": "g5_math_s12",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "true_false",
+      "minThinkSec": 3.0,
+      "prompt": "判断对错：无限小数一定比有限小数大。",
+      "hint": "举个反例：0.333……（无限小数）和 2.5（有限小数）谁大？",
+      "explanation": "错误！小数大小与位数是否无限无关，例如 0.333…… < 1.2。",
+      "tags": [
+        "循环小数",
+        "概念辨析"
+      ],
+      "enabled": true,
+      "unitId": "u1_decimal_div",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "错误"
+    },
+    {
+      "id": "g5_math_s13",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "巧算：7.8 ÷ 0.25 ÷ 0.4 = ？（提示：连除性质 a ÷ b ÷ c = a ÷ (b × c)！）",
+      "hint": "先算 0.25 × 0.4 = 0.1，再用 7.8 ÷ 0.1！",
+      "explanation": "7.8 ÷ (0.25 × 0.4) = 7.8 ÷ 0.1 = 78。",
+      "tags": [
+        "小数除法巧算",
+        "连除性质"
+      ],
+      "enabled": true,
+      "unitId": "u1_decimal_div",
+      "answer": "78"
+    },
+    {
+      "id": "g5_math_s14",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "【平均速度陷阱】小宇上山路程 3.6 千米用了 1.5 小时，原路下山只用了 0.9 小时。他往返全程的平均速度是每小时多少千米？",
+      "hint": "平均速度 = 往返【总路程】÷ 往返【总时间】，千万别用两个速度加起来除以 2！",
+      "explanation": "总路程 = 3.6 × 2 = 7.2 千米，总时间 = 1.5 + 0.9 = 2.4 小时，平均速度 = 7.2 ÷ 2.4 = 3 千米/时。",
+      "tags": [
+        "平均速度",
+        "小数除法压轴"
+      ],
+      "enabled": true,
+      "unitId": "u1_decimal_div",
+      "answer": "3",
+      "unit": "千米/时"
+    },
+    {
+      "id": "g5_math_s15",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 3.0,
+      "prompt": "在常见平面图形中，对称轴条数【按从多到少】排列正确的一组是（ ）。",
+      "hint": "圆（无数条）> 正方形（4条）> 等边三角形（3条）> 长方形（2条）> 等腰梯形（1条）！",
+      "explanation": "圆有无数条，正方形 4 条，等边三角形 3 条，长方形 2 条，等腰梯形 1 条。",
+      "tags": [
+        "对称轴条数"
+      ],
+      "enabled": true,
+      "unitId": "u2_symmetry_trans",
+      "options": [
+        "圆 ＞ 正方形 ＞ 等边三角形 ＞ 长方形",
+        "正方形 ＞ 圆 ＞ 长方形 ＞ 等边三角形",
+        "圆 ＞ 长方形 ＞ 正方形 ＞ 等边三角形",
+        "等边三角形 ＞ 正方形 ＞ 长方形 ＞ 等腰梯形"
+      ],
+      "answer": "圆 ＞ 正方形 ＞ 等边三角形 ＞ 长方形"
+    },
+    {
+      "id": "g5_math_s16",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 3.0,
+      "prompt": "等边三角形有 a 条对称轴，正方形有 b 条对称轴，长方形有 c 条对称轴，请问 a + b + c 等于多少？",
+      "hint": "分别回忆三种图形的对称轴数量：3、4、2！",
+      "explanation": "a = 3，b = 4，c = 2，所以 a + b + c = 3 + 4 + 2 = 9。",
+      "tags": [
+        "对称轴条数"
+      ],
+      "enabled": true,
+      "unitId": "u2_symmetry_trans",
+      "answer": "9"
+    },
+    {
+      "id": "g5_math_s17",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "multi_blank",
+      "minThinkSec": 3.5,
+      "prompt": "【轴对称坐标推理】方格纸上点 A(2, 3) 关于竖直对称轴 x = 6 的对称点是 A'，请分别写出 A' 的横坐标 x 和纵坐标 y。",
+      "hint": "关于竖直线 x = 6 对称：纵坐标 y 不变！点 A 到 x = 6 距离是 6 − 2 = 4，所以对称点在另一侧 6 + 4 = 10！",
+      "explanation": "竖直轴对称时 y 不变仍为 3；x' = 6 + (6 − 2) = 10，即 A'(10, 3)。",
+      "tags": [
+        "轴对称坐标",
+        "拔高推理"
+      ],
+      "enabled": true,
+      "unitId": "u2_symmetry_trans",
+      "blanks": [
+        {
+          "label": "横坐标 x",
+          "kind": "number",
+          "answer": "10",
+          "placeholder": "填 x"
+        },
+        {
+          "label": "纵坐标 y",
+          "kind": "number",
+          "answer": "3",
+          "placeholder": "填 y"
+        }
+      ]
+    },
+    {
+      "id": "g5_math_s18",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "multi_blank",
+      "minThinkSec": 3.5,
+      "prompt": "【连续两步平移】点 B(3, 5) 先向右平移 4 格，再向上平移 2 格（规定 x 向右增大，y 向下增大）。请问平移后点 B' 的坐标 (x, y) 是多少？",
+      "hint": "注意方向！向右平移 x 加 4；向上平移（y 向下增大，所以向上是减！）y 减 2！",
+      "explanation": "x = 3 + 4 = 7，y = 5 − 2 = 3，故 B'(7, 3)。",
+      "tags": [
+        "两步平移",
+        "数对坐标"
+      ],
+      "enabled": true,
+      "unitId": "u2_symmetry_trans",
+      "blanks": [
+        {
+          "label": "横坐标 x",
+          "kind": "number",
+          "answer": "7",
+          "placeholder": "填 x"
+        },
+        {
+          "label": "纵坐标 y",
+          "kind": "number",
+          "answer": "3",
+          "placeholder": "填 y"
+        }
+      ]
+    },
+    {
+      "id": "g5_math_s19",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "multi_blank",
+      "minThinkSec": 3.5,
+      "prompt": "【先平移再对称】点 C(2, 4) 先向右平移 2 格得到 C₁，再以水平直线 y = 6 为对称轴作 C₁ 的对称点 C₂（y 向下增大）。求 C₂ 的坐标 (x, y)。",
+      "hint": "第一步：C₁ = (2+2, 4) = (4, 4)；第二步：关于水平轴 y = 6 对称，x 不变，y 到 6 差 2，翻过去是 6 + 2 = 8！",
+      "explanation": "C₁(4, 4)，关于 y = 6 对称后 x 仍为 4，y = 6 + (6 − 4) = 8，故 C₂(4, 8)。",
+      "tags": [
+        "平移与轴对称综合",
+        "压轴推理"
+      ],
+      "enabled": true,
+      "unitId": "u2_symmetry_trans",
+      "blanks": [
+        {
+          "label": "横坐标 x",
+          "kind": "number",
+          "answer": "4",
+          "placeholder": "填 x"
+        },
+        {
+          "label": "纵坐标 y",
+          "kind": "number",
+          "answer": "8",
+          "placeholder": "填 y"
+        }
+      ]
+    },
+    {
+      "id": "g5_math_s20",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 3.0,
+      "prompt": "按理想化的标准方块字形判断，下面各组汉字中全部可以看作轴对称图形的一组是（ ）。",
+      "hint": "想像从中间竖直对折，左右两边完全重合！",
+      "explanation": "按理想化对称字形，“甲、王、中、田”沿中竖线对折左右完全重合；“明、国、风”都不是轴对称图形。",
+      "tags": [
+        "汉字轴对称"
+      ],
+      "enabled": true,
+      "unitId": "u2_symmetry_trans",
+      "options": [
+        "甲、王、中、田",
+        "明、日、月、田",
+        "天、大、国、人",
+        "目、口、风、土"
+      ],
+      "answer": "甲、王、中、田"
+    },
+    {
+      "id": "g5_math_s21",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "choice",
+      "minThinkSec": 3.5,
+      "prompt": "一面镜子竖直立在电子钟旁边（假设数字 1 为居中竖线，0 镜像不变，2 与 5 互为镜像），从镜子里看到电子钟显示的时间是“12:05”，请问实际时间是（ ）。",
+      "hint": "镜面成像左右完全翻转！把“12:05”从右往左读，并把每个数字左右照镜子翻转：5 变 2、0 变 0、2 变 5、1 变 1！",
+      "explanation": "把“12:05”整体左右对称翻转：个位 5 翻到最左变 2，0 变 0，2 变 5，1 翻到最右仍为 1 → 实际时间是 20:51！",
+      "tags": [
+        "镜面对称",
+        "思维拓展"
+      ],
+      "enabled": true,
+      "unitId": "u2_symmetry_trans",
+      "options": [
+        "20:51",
+        "15:02",
+        "21:50",
+        "12:05"
+      ],
+      "answer": "20:51"
+    },
+    {
+      "id": "g5_math_s22",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "true_false",
+      "minThinkSec": 3.0,
+      "prompt": "判断对错：图形经过平移后，位置发生了变化，但图形的形状、大小和方向都没有改变。",
+      "hint": "平移就像在桌面推动直尺，不会旋转也不会缩放！",
+      "explanation": "正确！平移只改变位置，不改变形状、大小与方向。",
+      "tags": [
+        "平移性质"
+      ],
+      "enabled": true,
+      "unitId": "u2_symmetry_trans",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "正确"
+    },
+    {
+      "id": "g5_math_s23",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "grid_plot",
+      "minThinkSec": 3.5,
+      "prompt": "【综合平移作图】方格纸上给定三角形 3 个顶点，请先向右平移 3 格，再向下平移 2 格，点选平移后的 3 个新顶点（x 向右递增，y 向下递增）。",
+      "hint": "把每个给定点的横坐标加 3、纵坐标加 2，然后依次点选！",
+      "explanation": "每个顶点 (x, y) 变为 (x+3, y+2)：(1,1)→(4,3)、(3,1)→(6,3)、(2,3)→(5,5)。",
+      "tags": [
+        "两步平移",
+        "交互画图"
+      ],
+      "enabled": true,
+      "unitId": "u2_symmetry_trans",
+      "grid": {
+        "cols": 8,
+        "rows": 6,
+        "mode": "translate",
+        "givenPoints": [
+          [
+            1,
+            1
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            2,
+            3
+          ]
+        ],
+        "expectedPoints": [
+          [
+            4,
+            3
+          ],
+          [
+            6,
+            3
+          ],
+          [
+            5,
+            5
+          ]
+        ],
+        "translateDx": 3,
+        "translateDy": 2
+      }
+    },
+    {
+      "id": "g5_math_s24",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "grid_plot",
+      "minThinkSec": 3.5,
+      "prompt": "【水平轴对称作图】以水平虚线 y = 3 为对称轴，点选出上方三角形关于 y = 3 对称后的下方 3 个顶点（y 向下递增）。",
+      "hint": "关于水平轴 y = 3 对称：横坐标 x 不变，纵坐标 y 变成 6 − y！",
+      "explanation": "(2,1)→(2,5)、(6,1)→(6,5)、(4,2)→(4,4)。",
+      "tags": [
+        "水平轴对称",
+        "交互画图"
+      ],
+      "enabled": true,
+      "unitId": "u2_symmetry_trans",
+      "grid": {
+        "cols": 8,
+        "rows": 6,
+        "mode": "symmetry",
+        "axisY": 3,
+        "givenPoints": [
+          [
+            2,
+            1
+          ],
+          [
+            6,
+            1
+          ],
+          [
+            4,
+            2
+          ]
+        ],
+        "expectedPoints": [
+          [
+            2,
+            5
+          ],
+          [
+            6,
+            5
+          ],
+          [
+            4,
+            4
+          ]
+        ]
+      }
+    },
+    {
+      "id": "g5_math_s25",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 3.0,
+      "prompt": "把 36 分解质因数写成 36 = 2 × 2 × 3 × 3，请问 36 一共有多少个不同的因数？",
+      "hint": "可以一对一对列出来：(1,36)、(2,18)、(3,12)、(4,9)、(6,6)，注意 6 只数一次！",
+      "explanation": "36 的因数有 1, 2, 3, 4, 6, 9, 12, 18, 36，共 9 个（也可由因数个数公式 (2+1)×(2+1)=9 秒算）。",
+      "tags": [
+        "因数个数",
+        "分解质因数"
+      ],
+      "enabled": true,
+      "unitId": "u3_factors_multiples",
+      "answer": "9",
+      "unit": "个"
+    },
+    {
+      "id": "g5_math_s26",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "自然数 1～20 中，共有 a 个质数、b 个合数。请问 a + b 等于多少？（小心大陷阱！）",
+      "hint": "1 既不是质数也不是合数！所以 1～20 去掉 1 剩下的数全不是质数就是合数！",
+      "explanation": "1 既不是质数也不是合数，其余 19 个数非质即合（8 个质数 + 11 个合数），故 a + b = 19！",
+      "tags": [
+        "质数合数",
+        "防坑必考"
+      ],
+      "enabled": true,
+      "unitId": "u3_factors_multiples",
+      "answer": "19"
+    },
+    {
+      "id": "g5_math_s27",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "一个两位数，个位和十位都是质数，且这个两位数本身也是质数，十位比个位大。满足条件的【最大】两位数是多少？",
+      "hint": "一位质数只有 2、3、5、7！十位从 7 往下配：75(合)、73(质！)！",
+      "explanation": "一位质数为 2、3、5、7；十位最大取 7，个位小于 7 且为质数依次试 5（75 合数）、3（73 质数），最大是 73。",
+      "tags": [
+        "质数推理",
+        "最值问题"
+      ],
+      "enabled": true,
+      "unitId": "u3_factors_multiples",
+      "answer": "73"
+    },
+    {
+      "id": "g5_math_s28",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "multi_choice",
+      "minThinkSec": 3.0,
+      "prompt": "下面关于质数、合数与奇偶数的说法，正确的有哪些？（选出全部正确项）",
+      "hint": "记住特殊数字 2（唯一偶质数）和 1（非质非合）！",
+      "explanation": "2 是唯一偶质数，故除 2 外所有质数都是奇数；1 既不是质数也不是合数；两个质数 p、q 的乘积 pq 至少有 1、p、pq 三个不同因数，一定是合数；而 2 + 3 = 5 是奇数，所以“两个质数的和一定是偶数”是错的。",
+      "tags": [
+        "质数合数",
+        "概念多选"
+      ],
+      "enabled": true,
+      "unitId": "u3_factors_multiples",
+      "options": [
+        "除 2 以外，所有的质数都是奇数",
+        "任意两个质数的乘积一定是合数",
+        "1 既不是质数，也不是合数",
+        "两个质数的和一定是偶数"
+      ],
+      "answers": [
+        "除 2 以外，所有的质数都是奇数",
+        "任意两个质数的乘积一定是合数",
+        "1 既不是质数，也不是合数"
+      ]
+    },
+    {
+      "id": "g5_math_s29",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "五位数 2468□ 既是 2 的倍数，又是 3 的倍数，□ 里【最小】可以填数字几？",
+      "hint": "先算 2+4+6+8 = 20；□ 既要让 20+□ 是 3 的倍数，又必须是偶数（0、2、4、6、8）！",
+      "explanation": "20 + □ 为 3 的倍数时 □ 可取 1、4、7；其中为偶数的只有 4，故填 4。",
+      "tags": [
+        "2与3的倍数",
+        "综合筛选"
+      ],
+      "enabled": true,
+      "unitId": "u3_factors_multiples",
+      "answer": "4"
+    },
+    {
+      "id": "g5_math_s30",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "【因数特征逆推】一个自然数恰好只有 3 个因数，且它在 30 到 60 之间。这个数是多少？",
+      "hint": "只有 3 个因数的数一定是某个质数的平方（1、p、p²）！试一试 5²、7²！",
+      "explanation": "只有 3 个因数的自然数必是某个质数的平方（因数为 1、p、p²）：5²=25（太小）、7²=49（正好在 30～60 之间）、11²=121（太大），故这个数是 49。",
+      "tags": [
+        "质数平方",
+        "因数规律"
+      ],
+      "enabled": true,
+      "unitId": "u3_factors_multiples",
+      "answer": "49"
+    },
+    {
+      "id": "g5_math_s31",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "【哥德巴赫趣味】把 30 写成两个不同质数的和，共有多少种不同的写法？（交换加数顺序算同一种，如 7+23 和 23+7 算一种）",
+      "hint": "把小于 15 的质数 2、3、5、7、11、13 逐个用 30 去减，看差是不是质数！",
+      "explanation": "30 = 7+23 = 11+19 = 13+17，共 3 种写法（2+28、3+27、5+25 另一半都是合数）。",
+      "tags": [
+        "质数拆分",
+        "枚举计数"
+      ],
+      "enabled": true,
+      "unitId": "u3_factors_multiples",
+      "answer": "3",
+      "unit": "种"
+    },
+    {
+      "id": "g5_math_s32",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 3.0,
+      "prompt": "教室里开着灯，淘气淘气地去拉灯绳，一共连续拉了 101 下。此时教室的灯是亮着还是灭着？",
+      "hint": "拉 1 下（奇数）变状态（灭），拉 2 下（偶数）回原样（亮）！101 是奇数还是偶数？",
+      "explanation": "原来亮着，拉奇数次状态相反（灭），拉偶数次恢复亮；101 是奇数，所以灯是灭着的。",
+      "tags": [
+        "奇偶性应用"
+      ],
+      "enabled": true,
+      "unitId": "u3_factors_multiples",
+      "options": [
+        "灭着",
+        "亮着",
+        "一闪一闪",
+        "无法判断"
+      ],
+      "answer": "灭着"
+    },
+    {
+      "id": "g5_math_s33",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "一个长方形的长和宽都是质数（单位：cm），周长是 32 cm，这个长方形面积【最大】是多少 cm²？",
+      "hint": "先算 长 + 宽 = 32 ÷ 2 = 16 cm！找出相加等于 16 且最接近的两个质数！",
+      "explanation": "长 + 宽 = 16，质数对有 (3, 13) 积 39 和 (5, 11) 积 55，故最大面积是 55 cm²。",
+      "tags": [
+        "质数与面积",
+        "和定积最大"
+      ],
+      "enabled": true,
+      "unitId": "u3_factors_multiples",
+      "answer": "55",
+      "unit": "cm²"
+    },
+    {
+      "id": "g5_math_s34",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "同时是 2、3、5、9 的倍数的【最小三位数】是多少？",
+      "hint": "是 9 的倍数自动就是 3 的倍数！个位必须是 0，且各位数字之和是 9 的倍数，最小三位数试 180！",
+      "explanation": "个位为 0 且各位和是 9 的倍数的最小三位数是 180（1+8+0=9）。",
+      "tags": [
+        "9的倍数特征",
+        "综合最值"
+      ],
+      "enabled": true,
+      "unitId": "u3_factors_multiples",
+      "answer": "180"
+    },
+    {
+      "id": "g5_math_s35",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "true_false",
+      "minThinkSec": 3.0,
+      "prompt": "判断对错：一个数如果是 9 的倍数，它一定也是 3 的倍数；反过来，一个数如果是 3 的倍数，它也一定是 9 的倍数。",
+      "hint": "举个反例：6 或 12 是 3 的倍数，但它们是 9 的倍数吗？",
+      "explanation": "错误！9 是 3 的倍数，所以 9 的倍数一定是 3 的倍数；但反过来不成立（如 6 是 3 的倍数却不是 9 的倍数）。",
+      "tags": [
+        "倍数包含关系"
+      ],
+      "enabled": true,
+      "unitId": "u3_factors_multiples",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "错误"
+    },
+    {
+      "id": "g5_math_s36",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "【靠墙围梯形篱笆】王伯伯用长 46 米的篱笆，一面靠墙围成一个高 12 米的直角梯形菜园（直角梯形的斜腰靠墙不用篱笆，垂直于两底的另一条腰长 12 米）。菜园面积是多少 m²？",
+      "hint": "篱笆总长 46 米 = 上底 + 下底 + 高(12米)！先直接算出“上底 + 下底”的整体和，不需要单求上底和下底！",
+      "explanation": "上底 + 下底 = 46 − 12 = 34 米；梯形面积 = 34 × 12 ÷ 2 = 204 m²（整体思想！）。",
+      "tags": [
+        "梯形面积",
+        "靠墙篱笆",
+        "整体代换"
+      ],
+      "enabled": true,
+      "unitId": "u4_polygon_area",
+      "answer": "204",
+      "unit": "m²"
+    },
+    {
+      "id": "g5_math_s37",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 3.0,
+      "prompt": "【圆木堆垛速算】仓库里一堆钢管排成梯形：最上层有 5 根，最下层有 12 根，从上往下每一层都比上一层多 1 根。这堆钢管一共有多少根？",
+      "hint": "先算层数 = 12 − 5 + 1 = 8 层（千万别忘了 + 1！），再用梯形公式 (顶层+底层)×层数÷2！",
+      "explanation": "层数 = 12 − 5 + 1 = 8 层；总根数 = (5 + 12) × 8 ÷ 2 = 68 根。",
+      "tags": [
+        "梯形模型",
+        "堆垛问题"
+      ],
+      "enabled": true,
+      "unitId": "u4_polygon_area",
+      "answer": "68",
+      "unit": "根"
+    },
+    {
+      "id": "g5_math_s38",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "【一半模型逆推】如图长方形内有一点 P 与四个顶点相连，分成上、下、左、右 4 个三角形。已知上方三角形面积 18 cm²、下方 26 cm²、左侧 15 cm²，请问右侧三角形面积是多少 cm²？",
+      "hint": "一半模型核心推论：上 + 下 = 左 + 右 = 长方形面积的一半！",
+      "explanation": "由一半模型：上 + 下 = 左 + 右，即 18 + 26 = 15 + 右，故右侧面积 = 44 − 15 = 29 cm²。",
+      "tags": [
+        "一半模型",
+        "等量代换"
+      ],
+      "enabled": true,
+      "unitId": "u4_polygon_area",
+      "answer": "29",
+      "unit": "cm²",
+      "figure": {
+        "kind": "curtain_pull",
+        "variant": "half_model_rect",
+        "width": 11,
+        "height": 8,
+        "unit": "cm",
+        "label": "四块和相等"
+      }
+    },
+    {
+      "id": "g5_math_s39",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "【等高模型中点】大三角形 ABC 面积为 48 cm²，D 是底边 BC 的中点，E 是 AD 的中点。请问小三角形 BDE 的面积是多少 cm²？",
+      "hint": "D 是 BC 中点 → △ABD 面积是一半（24 cm²）；E 是 AD 中点 → △BDE 又是 △ABD 的一半！",
+      "explanation": "等底等高每次平分面积：S△ABD = 48 ÷ 2 = 24 cm²，S△BDE = 24 ÷ 2 = 12 cm²。",
+      "tags": [
+        "等高模型",
+        "中点平分"
+      ],
+      "enabled": true,
+      "unitId": "u4_polygon_area",
+      "answer": "12",
+      "unit": "cm²"
+    },
+    {
+      "id": "g5_math_s40",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 3.0,
+      "prompt": "一个三角形的底扩大到原来的 3 倍，高缩小到原来的 1/2，它的面积会怎样变化？",
+      "hint": "设原来的底为 2、高为 2，原面积是 2；新底 6、新高 1，新面积是多少？",
+      "explanation": "面积变化倍数 = 3 × (1/2) = 1.5 倍（扩大到原来的 1.5 倍）。",
+      "tags": [
+        "面积缩放规律"
+      ],
+      "enabled": true,
+      "unitId": "u4_polygon_area",
+      "options": [
+        "扩大到原来的 1.5 倍",
+        "扩大到原来的 6 倍",
+        "缩小到原来的 1/6",
+        "不变"
+      ],
+      "answer": "扩大到原来的 1.5 倍"
+    },
+    {
+      "id": "g5_math_s41",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "【平行四边形双底双高】一个平行四边形的两条相邻边分别长 12 cm 和 8 cm。已知 12 cm 这条底边对应的高是 6 cm，那么 8 cm 这条底边对应的高是多少 cm？",
+      "hint": "同一个平行四边形面积相等！先用 12 × 6 算出面积，再除以另一条底 8！",
+      "explanation": "面积 = 12 × 6 = 72 cm²；另一条高 = 72 ÷ 8 = 9 cm。",
+      "tags": [
+        "平行四边形",
+        "双底双高"
+      ],
+      "enabled": true,
+      "unitId": "u4_polygon_area",
+      "answer": "9",
+      "unit": "cm"
+    },
+    {
+      "id": "g5_math_s42",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "【直角三角形斜边高】一个直角三角形两条直角边分别是 6 cm 和 8 cm，斜边是 10 cm。斜边上的高是多少 cm？",
+      "hint": "用两条直角边算出面积（6 × 8 ÷ 2 = 24），再用“面积 × 2 ÷ 斜边”求斜边上的高！",
+      "explanation": "面积 = 6 × 8 ÷ 2 = 24 cm²；斜边高 = 24 × 2 ÷ 10 = 4.8 cm。",
+      "tags": [
+        "等面积法",
+        "直角三角形"
+      ],
+      "enabled": true,
+      "unitId": "u4_polygon_area",
+      "answer": "4.8",
+      "unit": "cm"
+    },
+    {
+      "id": "g5_math_s43",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "一个梯形如果上底增加 4 cm，就变成一个边长 10 cm 的正方形。原来这个梯形的面积是多少 cm²？",
+      "hint": "上底加 4 变成 10 → 原上底 = 6 cm，原下底 = 10 cm，高 = 10 cm！",
+      "explanation": "原上底 = 10 − 4 = 6 cm，下底 = 10 cm，高 = 10 cm，面积 = (6 + 10) × 10 ÷ 2 = 80 cm²。",
+      "tags": [
+        "梯形变形",
+        "逆向推导"
+      ],
+      "enabled": true,
+      "unitId": "u4_polygon_area",
+      "answer": "80",
+      "unit": "cm²"
+    },
+    {
+      "id": "g5_math_s44",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 3.0,
+      "prompt": "一个三角形和一个平行四边形面积相等，底也相等。如果平行四边形的高是 8 cm，那么三角形的高是多少？",
+      "hint": "面积相等、底相等时，三角形的高必须是平行四边形高的 2 倍（因为三角形公式要除以 2）！",
+      "explanation": "S平 = a×8 = 8a；S三 = a×h÷2 = 8a → h = 16 cm。",
+      "tags": [
+        "等底等积",
+        "高频易错"
+      ],
+      "enabled": true,
+      "unitId": "u4_polygon_area",
+      "options": [
+        "16 cm",
+        "4 cm",
+        "8 cm",
+        "12 cm"
+      ],
+      "answer": "16 cm"
+    },
+    {
+      "id": "g5_math_s45",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "【平行四边形剪切面积】把一个底 14 cm、高 8 cm 的平行四边形沿高剪开拼成长方形，再从这个长方形里剪去一个最大的三角形，剩下部分的面积是多少 cm²？",
+      "hint": "长方形里剪去最大的三角形，占长方形面积的一半，剩下的也是长方形面积的一半！",
+      "explanation": "长方形面积 = 14 × 8 = 112 cm²；最大三角形占一半，剩下面积 = 112 ÷ 2 = 56 cm²。",
+      "tags": [
+        "一半模型",
+        "图形剪拼"
+      ],
+      "enabled": true,
+      "unitId": "u4_polygon_area",
+      "answer": "56",
+      "unit": "cm²"
+    },
+    {
+      "id": "g5_math_s46",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 3.0,
+      "prompt": "把 36/48 约分成最简分数后，分子和分母的和是多少？",
+      "hint": "先找 (36, 48) = 12，约分成 3/4，再算 3 + 4！",
+      "explanation": "36/48 = 3/4，分子与分母之和 = 3 + 4 = 7。",
+      "tags": [
+        "约分",
+        "最简分数"
+      ],
+      "enabled": true,
+      "unitId": "u5_fraction_meaning",
+      "answer": "7"
+    },
+    {
+      "id": "g5_math_s47",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "choice",
+      "minThinkSec": 3.5,
+      "prompt": "比较 13/14、14/15 和 15/16 的大小，最大的是（ ）。",
+      "hint": "真分数分子分母差 1 时，离 1 越近就越大！（1 − 13/14 = 1/14，1 − 15/16 = 1/16）",
+      "explanation": "1 − 15/16 = 1/16 最小，因此 15/16 最接近 1，是三个分数中最大的。",
+      "tags": [
+        "分数比大小",
+        "倒扣1巧比"
+      ],
+      "enabled": true,
+      "unitId": "u5_fraction_meaning",
+      "options": [
+        "15/16",
+        "14/15",
+        "13/14",
+        "一样大"
+      ],
+      "answer": "15/16"
+    },
+    {
+      "id": "g5_math_s48",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "choice",
+      "minThinkSec": 3.5,
+      "prompt": "比较 5/12 和 7/18，用最小公倍数通分后，两分数的差是（ ）。",
+      "hint": "[12, 18] = 36！把两个分数都化成分母为 36 的分数再相减！",
+      "explanation": "5/12 = 15/36，7/18 = 14/36，差为 15/36 − 14/36 = 1/36。",
+      "tags": [
+        "通分",
+        "公倍数应用"
+      ],
+      "enabled": true,
+      "unitId": "u5_fraction_meaning",
+      "options": [
+        "1/36",
+        "2/36",
+        "1/18",
+        "1/6"
+      ],
+      "answer": "1/36"
+    },
+    {
+      "id": "g5_math_s49",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "一根彩带第一次用去全长的 1/3，第二次用去 1/3 米，两次正好用完。这根彩带原来长多少米？（填小数，如 0.75）",
+      "hint": "第一次用去全长的 1/3，说明剩下的“1/3 米”占全长的 (1 − 1/3) = 2/3！",
+      "explanation": "全长的 2/3 是 1/3 米，故全长 = (1/3) ÷ (2/3) = 0.5 米。",
+      "tags": [
+        "量率对应",
+        "分数思维拔高"
+      ],
+      "enabled": true,
+      "unitId": "u5_fraction_meaning",
+      "answer": "0.5",
+      "unit": "米"
+    },
+    {
+      "id": "g5_math_s50",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 3.0,
+      "prompt": "分数 17/5 化成带分数是 a 又 b/5，请问 a + b 等于多少？",
+      "hint": "17 ÷ 5 = 3 …… 2，即 3 又 2/5！",
+      "explanation": "17/5 = 3 又 2/5，所以 a = 3，b = 2，a + b = 5。",
+      "tags": [
+        "假分数化带分数"
+      ],
+      "enabled": true,
+      "unitId": "u5_fraction_meaning",
+      "answer": "5"
+    },
+    {
+      "id": "g5_math_s51",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "一个分数，把它的分子乘 2、分母除以 3 后得到 12/5，原来的分数化成小数是多少？",
+      "hint": "倒推还原：把 12/5 的分子除以 2、分母乘 3！",
+      "explanation": "倒推还原：分子 12 ÷ 2 = 6，分母 5 × 3 = 15，原分数为 6/15 = 2/5 = 0.4（验证：6/15 的分子乘 2 得 12、分母除以 3 得 5，正是 12/5）。",
+      "tags": [
+        "分数逆推"
+      ],
+      "enabled": true,
+      "unitId": "u5_fraction_meaning",
+      "answer": "0.4"
+    },
+    {
+      "id": "g5_math_s52",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 3.0,
+      "prompt": "男生有 24 人，女生有 16 人，女生人数占全班人数的几分之几？（最简分数）",
+      "hint": "全班一共 24 + 16 = 40 人，女生占 16/40，别忘约分！",
+      "explanation": "16 ÷ (24 + 16) = 16/40 = 2/5。",
+      "tags": [
+        "分数意义",
+        "求分率"
+      ],
+      "enabled": true,
+      "unitId": "u5_fraction_meaning",
+      "options": [
+        "2/5",
+        "2/3",
+        "3/5",
+        "3/8"
+      ],
+      "answer": "2/5"
+    },
+    {
+      "id": "g5_math_s53",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "在 1/4 和 1/3 之间，分母是 24 的最简分数有几个？",
+      "hint": "通分到分母 24：1/4 = 6/24，1/3 = 8/24，中间的 7/24 是最简分数吗？",
+      "explanation": "6/24 < 7/24 < 8/24，且 (7, 24) = 1，所以只有 1 个（7/24）。",
+      "tags": [
+        "分数通分",
+        "最简分数"
+      ],
+      "enabled": true,
+      "unitId": "u5_fraction_meaning",
+      "answer": "1",
+      "unit": "个"
+    },
+    {
+      "id": "g5_math_s54",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "把 20 克糖完全溶解在 80 克水中，糖占【糖水】的几分之几？（填最简分数，如 3/8）",
+      "hint": "注意分母是“糖水” = 糖 + 水 = 20 + 80 = 100 克，不是 80 克！",
+      "explanation": "糖水总重 20 + 80 = 100 克，糖占 20/100 = 1/5。",
+      "tags": [
+        "分数意义",
+        "防坑易错"
+      ],
+      "enabled": true,
+      "unitId": "u5_fraction_meaning",
+      "answer": "1/5",
+      "mustBeSimplified": true
+    },
+    {
+      "id": "g5_math_s55",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "true_false",
+      "minThinkSec": 3.0,
+      "prompt": "判断对错：分母是 8 的所有最简真分数的和等于 2。",
+      "hint": "列出所有分母为 8 的最简真分数：1/8、3/8、5/8、7/8，把它们加起来！",
+      "explanation": "正确！1/8 + 3/8 + 5/8 + 7/8 = 16/8 = 2。",
+      "tags": [
+        "最简真分数",
+        "规律求和"
+      ],
+      "enabled": true,
+      "unitId": "u5_fraction_meaning",
+      "options": [
+        "正确",
+        "错误"
+      ],
+      "answer": "正确"
+    },
+    {
+      "id": "g5_math_s56",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "把 36 米、48 米、60 米三根铁丝截成同样长的最长小段且没有剩余，一共可以截成多少段？",
+      "hint": "先求三数最大公因数 (36, 48, 60) = 12 米，再算三根各自截几段相加！",
+      "explanation": "每段最长 12 米，总段数 = 36÷12 + 48÷12 + 60÷12 = 3 + 4 + 5 = 12 段。",
+      "tags": [
+        "三数最大公因数",
+        "截绳应用"
+      ],
+      "enabled": true,
+      "unitId": "u5_fraction_meaning",
+      "answer": "12",
+      "unit": "段"
+    },
+    {
+      "id": "g5_math_s57",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "小明每 4 天去一次图书馆，小红每 6 天去一次。他们在周日一起去了图书馆，至少再过多少天他们又会在【周日】一起去图书馆？",
+      "hint": "既要两人同时去（4 和 6 的公倍数），又要正好是周日（7 的倍数）→ 求 4、6、7 的最小公倍数！",
+      "explanation": "[4, 6] = 12，[12, 7] = 84 天（84 天正好是 12 周，回到周日！）。",
+      "tags": [
+        "公倍数",
+        "星期周期压轴"
+      ],
+      "enabled": true,
+      "unitId": "u5_fraction_meaning",
+      "answer": "84",
+      "unit": "天"
+    },
+    {
+      "id": "g5_math_s58",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 3.0,
+      "prompt": "【不规则房屋图】如图方格纸每格边长 1 cm，请用分割法精确求出这栋小房子不规则五边形的面积是多少 cm²？",
+      "hint": "沿 y = 3 横切一刀：上面是大三角形（底 8 高 2），下面是梯形（上底 8 下底 6 高 2）！",
+      "explanation": "上三角 8×2÷2 = 8 cm²；下梯形 (8+6)×2÷2 = 14 cm²；总面积 = 8 + 14 = 22 cm²。",
+      "tags": [
+        "不规则图形",
+        "分割法"
+      ],
+      "enabled": true,
+      "unitId": "u6_composite_area",
+      "answer": "22",
+      "unit": "cm²",
+      "figure": {
+        "kind": "grid_shape",
+        "cols": 10,
+        "rows": 6,
+        "points": [
+          [
+            1,
+            3
+          ],
+          [
+            5,
+            1
+          ],
+          [
+            9,
+            3
+          ],
+          [
+            8,
+            5
+          ],
+          [
+            2,
+            5
+          ]
+        ],
+        "unit": "cm",
+        "label": "房屋五边形"
+      }
+    },
+    {
+      "id": "g5_math_s59",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 3.0,
+      "prompt": "【三级阶梯不规则图】如图方格纸每格边长 1 cm，请精确求出三级阶梯阴影图形的面积是多少 cm²？",
+      "hint": "竖着切成 3 个长方形：左边 3×4、中间 3×3、右边 2×2，加起来就行！",
+      "explanation": "竖切三段：左长方形 3×4 = 12 cm²，中长方形 3×3 = 9 cm²，右长方形 2×2 = 4 cm²，总面积 = 12 + 9 + 4 = 25 cm²。",
+      "tags": [
+        "不规则图形",
+        "阶梯分割"
+      ],
+      "enabled": true,
+      "unitId": "u6_composite_area",
+      "answer": "25",
+      "unit": "cm²",
+      "figure": {
+        "kind": "grid_shape",
+        "cols": 10,
+        "rows": 6,
+        "points": [
+          [
+            1,
+            1
+          ],
+          [
+            4,
+            1
+          ],
+          [
+            4,
+            2
+          ],
+          [
+            7,
+            2
+          ],
+          [
+            7,
+            3
+          ],
+          [
+            9,
+            3
+          ],
+          [
+            9,
+            5
+          ],
+          [
+            1,
+            5
+          ]
+        ],
+        "unit": "cm",
+        "label": "阶梯图形"
+      }
+    },
+    {
+      "id": "g5_math_s60",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "【对角线垂直不规则四边形】如图方格纸每格边长 1 cm，请精确求出阴影不规则四边形的面积是多少 cm²？",
+      "hint": "沿水平对角线 y = 2 切成上下两个三角形，公共底是 7 cm！",
+      "explanation": "上三角形底 7 高 1，面积 3.5；下三角形底 7 高 3，面积 10.5；总面积 = 3.5 + 10.5 = 14 cm²（也等于 两条对角线乘积÷2 = 7×4÷2 = 14）。",
+      "tags": [
+        "不规则图形",
+        "对角线垂直求积"
+      ],
+      "enabled": true,
+      "unitId": "u6_composite_area",
+      "answer": "14",
+      "unit": "cm²",
+      "figure": {
+        "kind": "grid_shape",
+        "cols": 9,
+        "rows": 6,
+        "points": [
+          [
+            4,
+            1
+          ],
+          [
+            8,
+            2
+          ],
+          [
+            4,
+            5
+          ],
+          [
+            1,
+            2
+          ]
+        ],
+        "unit": "cm",
+        "label": "对角线垂直四边形"
+      }
+    },
+    {
+      "id": "g5_math_s61",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "【帆船不规则七边形】如图方格纸每格边长 1 cm，请用分割法精确求出这艘小帆船的面积是多少 cm²？",
+      "hint": "沿 y = 3 切开：上面是直角三角形风帆，下面是梯形船身！",
+      "explanation": "风帆三角形底 3 高 2，面积 3×2÷2 = 3 cm²；船身梯形上底 8、下底 5、高 2，面积 (8+5)×2÷2 = 13 cm²；总面积 = 3 + 13 = 16 cm²。",
+      "tags": [
+        "不规则图形",
+        "组合分割"
+      ],
+      "enabled": true,
+      "unitId": "u6_composite_area",
+      "answer": "16",
+      "unit": "cm²",
+      "figure": {
+        "kind": "grid_shape",
+        "cols": 10,
+        "rows": 6,
+        "points": [
+          [
+            1,
+            3
+          ],
+          [
+            4,
+            3
+          ],
+          [
+            4,
+            1
+          ],
+          [
+            7,
+            3
+          ],
+          [
+            9,
+            3
+          ],
+          [
+            7,
+            5
+          ],
+          [
+            2,
+            5
+          ]
+        ],
+        "unit": "cm",
+        "label": "小帆船"
+      }
+    },
+    {
+      "id": "g5_math_s62",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "【皇冠凹多边形】如图方格纸每格边长 1 cm，请用“添补法”精确求出皇冠阴影的面积是多少 cm²？",
+      "hint": "补齐顶部变成 8×4 的大长方形，再减去顶部两个空白三角形！",
+      "explanation": "外接长方形 8×4 = 32 cm²；顶部两个空白三角形底均为 4、高均为 2，各面积 4×2÷2 = 4 cm²；故皇冠面积 = 32 − 4 − 4 = 24 cm²。",
+      "tags": [
+        "不规则图形",
+        "添补法"
+      ],
+      "enabled": true,
+      "unitId": "u6_composite_area",
+      "answer": "24",
+      "unit": "cm²",
+      "figure": {
+        "kind": "grid_shape",
+        "cols": 10,
+        "rows": 6,
+        "points": [
+          [
+            1,
+            1
+          ],
+          [
+            3,
+            3
+          ],
+          [
+            5,
+            1
+          ],
+          [
+            7,
+            3
+          ],
+          [
+            9,
+            1
+          ],
+          [
+            9,
+            5
+          ],
+          [
+            1,
+            5
+          ]
+        ],
+        "unit": "cm",
+        "label": "皇冠图形"
+      }
+    },
+    {
+      "id": "g5_math_s63",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 3.0,
+      "prompt": "单位换算拔高：0.48 平方千米（km²）= 多少公顷（hm²）？（直接填数字）",
+      "hint": "1 平方千米 = 100 公顷，小数点向右移动两位！",
+      "explanation": "0.48 × 100 = 48 公顷。",
+      "tags": [
+        "公顷与平方千米"
+      ],
+      "enabled": true,
+      "unitId": "u6_composite_area",
+      "answer": "48",
+      "unit": "公顷"
+    },
+    {
+      "id": "g5_math_s64",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "一块占地 2 公顷的果园，如果每棵荔枝树占地 8 平方米，这块果园一共能种多少棵荔枝树？",
+      "hint": "先把 2 公顷换算成 20000 平方米，再除以 8！",
+      "explanation": "2 公顷 = 20000 m²；20000 ÷ 8 = 2500 棵。",
+      "tags": [
+        "公顷应用"
+      ],
+      "enabled": true,
+      "unitId": "u6_composite_area",
+      "answer": "2500",
+      "unit": "棵"
+    },
+    {
+      "id": "g5_math_s65",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "【回字形画框面积】一个外框长 20 cm、宽 14 cm 的长方形相框，边框四周宽度均为 2 cm，请问边框（回字形阴影）的面积是多少 cm²？",
+      "hint": "大长方形面积减去内部小长方形面积！注意内部长和宽都要减去【两个】边框宽（4 cm）！",
+      "explanation": "大面积 20×14 = 280 cm²；内框长 20−4 = 16 cm、宽 14−4 = 10 cm，内面积 160 cm²；边框面积 = 280 − 160 = 120 cm²。",
+      "tags": [
+        "回字形面积",
+        "组合图形"
+      ],
+      "enabled": true,
+      "unitId": "u6_composite_area",
+      "answer": "120",
+      "unit": "cm²"
+    },
+    {
+      "id": "g5_math_s66",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "一个占地 1 公顷的正方形广场，如果边长各增加 100 米，广场的面积会【增加】多少公顷？",
+      "hint": "1 公顷正方形边长是 100 米！边长各增 100 米变成 200 米，新面积是 4 公顷，问的是“增加”多少！",
+      "explanation": "原边长 100 m（1 公顷），新边长 200 m，新面积 200×200 = 40000 m² = 4 公顷，增加了 4 − 1 = 3 公顷。",
+      "tags": [
+        "公顷拔高",
+        "面积增量"
+      ],
+      "enabled": true,
+      "unitId": "u6_composite_area",
+      "answer": "3",
+      "unit": "公顷"
+    },
+    {
+      "id": "g5_math_s67",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "【重叠正方形面积】两张边长都是 10 cm 的正方形纸片叠放在一起，重叠部分是一个长 6 cm、宽 4 cm 的长方形。它们盖住桌面的总面积是多少 cm²？",
+      "hint": "容斥原理：两张纸面积之和 − 重叠部分面积（避免算重一次）！",
+      "explanation": "10×10×2 − 6×4 = 200 − 24 = 176 cm²。",
+      "tags": [
+        "重叠面积",
+        "容斥原理"
+      ],
+      "enabled": true,
+      "unitId": "u6_composite_area",
+      "answer": "176",
+      "unit": "cm²"
+    },
+    {
+      "id": "g5_math_s68",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "【租船最优方案】五（2）班 46 名同学去划船：大船限乘 6 人、每条 30 元；小船限乘 4 人、每条 24 元。怎样租船最省钱？最少一共要花多少元？",
+      "hint": "先比单人成本：大船每人 5 元，小船每人 6 元，尽量多租大船且少留空位！7 大 1 小=46 人正好坐满！",
+      "explanation": "优先租大船：46 = 6×7 + 4×1，租 7 条大船和 1 条小船刚好坐满无空位，花费 7×30 + 1×24 = 234 元。",
+      "tags": [
+        "租船最省钱",
+        "尝试与猜测"
+      ],
+      "enabled": true,
+      "unitId": "u7_possibility_fun",
+      "answer": "234",
+      "unit": "元"
+    },
+    {
+      "id": "g5_math_s69",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "【买票最优方案】科技馆门票：成人 40 元/人，儿童 20 元/人，团体票（10 人及以上）每人 25 元（允许部分人员合买团体票，其余人员单独购票）。现有 6 名老师和 6 名学生参观，怎样买票最省钱？最少花多少元？",
+      "hint": "算两种方案对比：分开买 = 6×40+6×20 = 360 元；合买团体票 = 12×25 = 300 元；还可以“6 老师+4 学生买团体票，剩 2 学生买儿童票”！",
+      "explanation": "最省方案：6 位老师 + 4 名学生共 10 人买团体票（10×25 = 250 元），剩余 2 名学生买儿童票（2×20 = 40 元），共 290 元！",
+      "tags": [
+        "买票最省钱",
+        "策略优化"
+      ],
+      "enabled": true,
+      "unitId": "u7_possibility_fun",
+      "answer": "290",
+      "unit": "元"
+    },
+    {
+      "id": "g5_math_s70",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "fill_number",
+      "minThinkSec": 3.0,
+      "prompt": "【正方形点阵规律】第 1 个正方形点阵有 1×1=1 个点，第 2 个有 2×2=4 个点，第 3 个有 3×3=9 个点……把前 8 个奇数相加：1 + 3 + 5 + 7 + 9 + 11 + 13 + 15 = ？",
+      "hint": "北师大五上《点阵中的规律》核心发现：从 1 开始连续 n 个奇数之和 = n²！",
+      "explanation": "连续 8 个奇数之和 = 8 × 8 = 64。",
+      "tags": [
+        "点阵规律",
+        "数形结合"
+      ],
+      "enabled": true,
+      "unitId": "u7_possibility_fun",
+      "answer": "64"
+    },
+    {
+      "id": "g5_math_s71",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "【正方形外框点阵】一个空心正方形方阵每边站 8 名同学（四个角上都有人），这个方阵最外圈一共有多少名同学？",
+      "hint": "4 × 8 四个角各被算了两次，一定要减去 4（或者每边按 8−1=7 人算，7×4）！",
+      "explanation": "最外圈人数 = (8 − 1) × 4 = 28 人。",
+      "tags": [
+        "方阵问题",
+        "植树变式"
+      ],
+      "enabled": true,
+      "unitId": "u7_possibility_fun",
+      "answer": "28",
+      "unit": "名"
+    },
+    {
+      "id": "g5_math_s72",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "【变形鸡兔同笼 · 大小和尚】100 个馒头分给 100 个和尚：大和尚每人吃 3 个，小和尚每 3 人合吃 1 个，正好分完。请问大和尚有多少人？",
+      "hint": "打包分组法：1 个大和尚 + 3 个小和尚 = 4 人，正好合吃 3 + 1 = 4 个馒头！",
+      "explanation": "每 4 人为一组（1 大 3 小）吃 4 个馒头，100 ÷ 4 = 25 组，因此大和尚有 25 人。",
+      "tags": [
+        "鸡兔同笼",
+        "名题打包法"
+      ],
+      "enabled": true,
+      "unitId": "u7_possibility_fun",
+      "answer": "25",
+      "unit": "人"
+    },
+    {
+      "id": "g5_math_s73",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "medium",
+      "type": "choice",
+      "minThinkSec": 3.0,
+      "prompt": "一个袋子里装有红、黄、蓝三种颜色的球（除颜色外完全相同）。小羽摸了 30 次（每次放回摇匀），摸到红球 21 次、黄球 7 次、蓝球 2 次。据此推测袋子里数量最多的最可能是（ ）。",
+      "hint": "摸到次数越多，说明这种颜色的球在袋子里的占比大概率越高！",
+      "explanation": "红球出现频率 21/30 最高，推测红球数量最多。",
+      "tags": [
+        "可能性统计推断"
+      ],
+      "enabled": true,
+      "unitId": "u7_possibility_fun",
+      "options": [
+        "红球",
+        "黄球",
+        "蓝球",
+        "三种一样多"
+      ],
+      "answer": "红球"
+    },
+    {
+      "id": "g5_math_s74",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "【硬币鸡兔同笼】储蓄罐里有 5 角和 1 元硬币共 18 枚，总面值 14.5 元。请问 1 元硬币有多少枚？",
+      "hint": "把 14.5 元换算成 145 角，假设全是 5 角共 90 角，差值除以 5 角得 1 元枚数！",
+      "explanation": "14.5 元 = 145 角；(145 − 18×5) ÷ (10 − 5) = 55 ÷ 5 = 11 枚。",
+      "tags": [
+        "鸡兔同笼",
+        "硬币问题"
+      ],
+      "enabled": true,
+      "unitId": "u7_possibility_fun",
+      "answer": "11",
+      "unit": "枚"
+    },
+    {
+      "id": "g5_math_s75",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "【握手 / 单循环赛】机甲联赛 6 支战队进行单循环比赛（每两支战队之间恰好比赛 1 场），一共要打多少场比赛？",
+      "hint": "5 + 4 + 3 + 2 + 1，或者 6 × 5 ÷ 2！",
+      "explanation": "6 × 5 ÷ 2 = 15 场。",
+      "tags": [
+        "比赛场次",
+        "组合计数"
+      ],
+      "enabled": true,
+      "unitId": "u7_possibility_fun",
+      "answer": "15",
+      "unit": "场"
+    },
+    {
+      "id": "g5_math_s76",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "【爬楼梯陷阱】小宇从 1 楼走到 4 楼用了 36 秒，照这样速度，他从 1 楼走到 9 楼一共需要多少秒？",
+      "hint": "1 楼到 4 楼只爬了 (4 − 1) = 3 层楼梯！每层 12 秒，1 楼到 9 楼要爬 8 层！",
+      "explanation": "每层用时 36 ÷ (4 − 1) = 12 秒；1 楼到 9 楼需爬 9 − 1 = 8 层，共 12 × 8 = 96 秒。",
+      "tags": [
+        "植树变式",
+        "爬楼梯"
+      ],
+      "enabled": true,
+      "unitId": "u7_possibility_fun",
+      "answer": "96",
+      "unit": "秒"
+    },
+    {
+      "id": "g5_math_s77",
+      "region": "shenzhen",
+      "grade": "g5",
+      "subject": "math",
+      "difficulty": "hard",
+      "type": "fill_number",
+      "minThinkSec": 3.5,
+      "prompt": "【敲钟间隔陷阱】机库大钟 4 时敲 4 下，一共用了 6 秒；那么 10 时敲 10 下，一共需要多少秒？",
+      "hint": "敲 4 下只有 3 个时间间隔，每个间隔 2 秒！敲 10 下有 9 个间隔！",
+      "explanation": "每个间隔 = 6 ÷ (4 − 1) = 2 秒；敲 10 下有 9 个间隔，共 2 × 9 = 18 秒。",
+      "tags": [
+        "植树变式",
+        "敲钟间隔"
+      ],
+      "enabled": true,
+      "unitId": "u7_possibility_fun",
+      "answer": "18",
+      "unit": "秒"
     }
   ]
 }

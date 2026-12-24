@@ -339,6 +339,27 @@ const COACH_LINES_RIVAL: Readonly<Record<CoachLineEvent, readonly string[]>> = {
   ],
 };
 
+/** 嘴硬宿敌「认输服气池」（学生答对时 50% 概率触发，与嘴硬嘴炮池 50/50 切换） */
+const RIVAL_CONCEDE_SINGLE_LINES: readonly string[] = [
+  '服了服了，你真会！',
+  '我认栽，接不住了！',
+  '算你厉害，我投降！',
+];
+
+const RIVAL_CONCEDE_STREAK_LINES: readonly string[] = [
+  '服了服了，你真会！',
+  '我认栽，接不住了！',
+  '举白旗，别再连了！',
+  '算你厉害，我投降！',
+];
+
+const RIVAL_CONCEDE_VICTORY_LINES: readonly string[] = [
+  '主机宕机，彻底输了！',
+  '机甲认栽，你是老大！',
+  '完败！给你让出王座！',
+  '全服认证，你赢麻了！',
+];
+
 const COACH_LINE_POOLS: Readonly<
   Record<CoachPersona, Readonly<Record<CoachLineEvent, readonly string[]>>>
 > = {
@@ -1570,8 +1591,11 @@ export class QuizCoach {
       return this.pickLine('wrong');
     }
 
-    // 4. 订正答对
+    // 4. 订正答对（50% 概率认输服气，50% 走嘴硬嘴炮池）
     if (event === 'retry_correct') {
+      if (ctx.verdict === 'correct' && Math.random() < 0.5) {
+        return this.pickDistinct(RIVAL_CONCEDE_SINGLE_LINES, 'ctx:concede_single');
+      }
       if (prevWrongRun >= 2) {
         return this.pickDistinct(
           ['总算不是9漏鱼！', '兜圈子总算对了！'],
@@ -1581,7 +1605,7 @@ export class QuizCoach {
       return this.pickLine('retry_correct');
     }
 
-    // 5. 答对 / 连对（超短嘴硬不服）
+    // 5. 答对 / 连对（50% 概率走认输服气池，50% 概率走嘴硬嘴炮池）
     if (
       event === 'correct' ||
       event === 'streak2' ||
@@ -1589,6 +1613,21 @@ export class QuizCoach {
       event === 'streak4' ||
       event === 'streak5'
     ) {
+      const lostRoundDespiteCorrect =
+        isRoundEnd && ctx.verdict === 'correct' && youScore < Math.ceil(roundSize / 2);
+
+      if (ctx.verdict === 'correct' && !lostRoundDespiteCorrect && Math.random() < 0.5) {
+        const isVictoryTier =
+          event === 'streak5' || (isRoundEnd && youScore >= Math.ceil(roundSize / 2));
+        if (isVictoryTier) {
+          return this.pickDistinct(RIVAL_CONCEDE_VICTORY_LINES, 'ctx:concede_victory');
+        }
+        if (event === 'streak2' || event === 'streak3' || event === 'streak4' || ctx.streak >= 2) {
+          return this.pickDistinct(RIVAL_CONCEDE_STREAK_LINES, 'ctx:concede_streak');
+        }
+        return this.pickDistinct(RIVAL_CONCEDE_SINGLE_LINES, 'ctx:concede_single');
+      }
+
       if (isRoundEnd && ctx.verdict === 'correct') {
         if (youScore >= roundSize) {
           return this.pickDistinct(

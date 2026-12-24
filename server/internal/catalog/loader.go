@@ -716,6 +716,52 @@ var allowedTemplateKinds = map[string]bool{
 	"cuboid_surface_area":       true,
 	"cuboid_volume":             true,
 	"ax_plus_bx_eq":             true,
+	"lcm_three":                 true,
+	"lcm_cycle_word":            true,
+	"lcm_tile_square":           true,
+	"curtain_twin_squares":      true,
+	"curtain_twin_squares_small": true,
+	"curtain_parallel_slide":    true,
+	"curtain_trapezoid_dual":    true,
+	"curtain_path_shift":        true,
+	"half_model_area":           true,
+	"equal_height_split":        true,
+	"trapezoid_find_base":       true,
+	"triangle_find_height":      true,
+	"decimal_div_remainder":     true,
+	"decimal_shift_diff":        true,
+	"decimal_taxi_fare":         true,
+	"decimal_cycle_digit":       true,
+	"gcd_cut_squares":           true,
+	"gcd_pack_groups":           true,
+	"lcm_rem_plus":              true,
+	"lcm_rem_minus":             true,
+	"lcm_range_filter":          true,
+	"gcd_lcm_find_other":        true,
+	"lcm_tree_overlap":          true,
+	"fraction_prop_add":         true,
+	"fraction_unit_gap":         true,
+	"chicken_rabbit_basic":      true,
+	"chicken_rabbit_penalty":    true,
+	"dot_pattern_seq":           true,
+	"factors_div_235":           true,
+	"consecutive_odd_sum":       true,
+	"frac_clever_cancel":        true,
+	"cuboid_cut_surface":        true,
+	"cuboid_exposed_corner":     true,
+	"cuboid_wrap_min":           true,
+	"frac_discount_multi":       true,
+	"cuboid_water_rise":         true,
+	"cuboid_water_overflow":     true,
+	"cuboid_forging_melt":       true,
+	"cuboid_pack_cubes":         true,
+	"frac_unit1_reverse":        true,
+	"frac_work_collab":          true,
+	"pos_reverse_bearing":       true,
+	"eq_chase_travel":           true,
+	"eq_surplus_deficit":        true,
+	"eq_age_multiple":           true,
+	"avg_trim_score":            true,
 	"vocab_en_to_zh":            true,
 	"vocab_zh_to_en":            true,
 	"vocab_spell_order":         true,
@@ -730,9 +776,13 @@ var vocabTemplateKinds = map[string]bool{
 }
 
 var multiBlankTemplateKinds = map[string]bool{
-	"gcd_lcm_pair":        true,
-	"div_remainder":       true,
-	"rect_area_perimeter": true,
+	"gcd_lcm_pair":          true,
+	"div_remainder":         true,
+	"rect_area_perimeter":   true,
+	"decimal_div_remainder": true,
+	"chicken_rabbit_basic":  true,
+	"pos_reverse_bearing":   true,
+	"eq_surplus_deficit":    true,
 }
 
 var allowedFigureKinds = map[string]bool{
@@ -748,6 +798,19 @@ var allowedFigureKinds = map[string]bool{
 	"cuboid":               true,
 	"compass_direction":    true,
 	"double_bar_chart":     true,
+	"irregular_blob":       true,
+	"curtain_pull":         true,
+}
+
+var allowedCurtainVariants = map[string]bool{
+	"parallel_slide":      true,
+	"twin_squares_big":    true,
+	"twin_squares_small":  true,
+	"trapezoid_curtain":   true,
+	"trapezoid_butterfly": true,
+	"path_shift":          true,
+	"half_model_rect":     true,
+	"equal_height_ratio":  true,
 }
 
 var allowedQuadrants = map[string]bool{
@@ -1156,16 +1219,52 @@ func validateQuizFigure(qid string, fig *QuizFigure, hasTemplate bool) error {
 				return fmt.Errorf("题目 %q 的 shaded_rect_triangle 裁剪三角形尺寸 (cutBase=%g, cutHeight=%g) 不能超过矩形 (%g×%g)", qid, fig.CutBase, fig.CutHeight, fig.Width, fig.Height)
 			}
 		}
-	case "grid_shape":
+	case "grid_shape", "irregular_blob":
 		if fig.Cols < 2 || fig.Cols > 20 || fig.Rows < 2 || fig.Rows > 16 {
-			return fmt.Errorf("题目 %q 的 grid_shape 图示网格尺寸须满足 cols∈[2,20], rows∈[2,16]", qid)
+			return fmt.Errorf("题目 %q 的 %s 图示网格尺寸须满足 cols∈[2,20], rows∈[2,16]", qid, fig.Kind)
 		}
-		if len(fig.Points) < 3 {
-			return fmt.Errorf("题目 %q 的 grid_shape 图示至少需要 3 个顶点", qid)
+		minPts := 3
+		if fig.Kind == "irregular_blob" {
+			minPts = 4
+		}
+		if len(fig.Points) < minPts {
+			return fmt.Errorf("题目 %q 的 %s 图示至少需要 %d 个顶点", qid, fig.Kind, minPts)
 		}
 		for _, pt := range fig.Points {
 			if pt[0] < 0 || pt[0] > fig.Cols || pt[1] < 0 || pt[1] > fig.Rows {
-				return fmt.Errorf("题目 %q 的 grid_shape 顶点 (%d,%d) 超出网格 [0..%d, 0..%d]", qid, pt[0], pt[1], fig.Cols, fig.Rows)
+				return fmt.Errorf("题目 %q 的 %s 顶点 (%d,%d) 超出网格 [0..%d, 0..%d]", qid, fig.Kind, pt[0], pt[1], fig.Cols, fig.Rows)
+			}
+		}
+	case "curtain_pull":
+		if !allowedCurtainVariants[fig.Variant] {
+			return fmt.Errorf("题目 %q 的 curtain_pull 图示 variant=%q 非法", qid, fig.Variant)
+		}
+		if !hasTemplate {
+			switch fig.Variant {
+			case "parallel_slide":
+				if fig.Base <= 0 || fig.Height <= 0 {
+					return fmt.Errorf("题目 %q 的 parallel_slide 图示须满足 base>0 且 height>0", qid)
+				}
+			case "twin_squares_big", "twin_squares_small":
+				if fig.W1 <= 0 || fig.W2 <= 0 {
+					return fmt.Errorf("题目 %q 的 twin_squares 图示须满足 w1>0 且 w2>0", qid)
+				}
+			case "trapezoid_curtain", "trapezoid_butterfly":
+				if fig.Top <= 0 || fig.Bottom <= 0 || fig.Height <= 0 {
+					return fmt.Errorf("题目 %q 的 trapezoid 拉窗帘图示须满足 top/bottom/height 均 > 0", qid)
+				}
+			case "path_shift":
+				if fig.Width <= 0 || fig.Height <= 0 || fig.CutBase <= 0 {
+					return fmt.Errorf("题目 %q 的 path_shift 图示须满足 width/height/cutBase 均 > 0", qid)
+				}
+			case "half_model_rect":
+				if fig.Width <= 0 || fig.Height <= 0 {
+					return fmt.Errorf("题目 %q 的 half_model_rect 图示须满足 width>0 且 height>0", qid)
+				}
+			case "equal_height_ratio":
+				if fig.W1 <= 0 || fig.W2 <= 0 || fig.Height <= 0 {
+					return fmt.Errorf("题目 %q 的 equal_height_ratio 图示须满足 w1/w2/height 均 > 0", qid)
+				}
 			}
 		}
 	case "fraction_bar", "fraction_circle":
@@ -1595,6 +1694,53 @@ func validateTemplate(qid, qtype string, tpl *QuizTemplate) error {
 				return fmt.Errorf("题目 %q 模板 ax_plus_bx_eq 在 sub=1 时须满足 aMax > bMin", qid)
 			}
 		}
+		return nil
+	case "lcm_three":
+		return checkRange("gMin", "gMax", 1, 10)
+	case "lcm_cycle_word", "lcm_tile_square":
+		return checkRange("gMin", "gMax", 1, 20)
+	case "curtain_twin_squares", "curtain_twin_squares_small":
+		if err := checkRange("w1HalfMin", "w1HalfMax", 2, 20); err != nil {
+			return err
+		}
+		return checkRange("w2Min", "w2Max", 2, 30)
+	case "curtain_parallel_slide", "triangle_find_height":
+		if err := checkRange("baseMin", "baseMax", 2, 100); err != nil {
+			return err
+		}
+		return checkRange("heightMin", "heightMax", 2, 100)
+	case "curtain_trapezoid_dual", "trapezoid_find_base":
+		if err := checkRange("topMin", "topMax", 2, 80); err != nil {
+			return err
+		}
+		if err := checkRange("bottomMin", "bottomMax", 4, 120); err != nil {
+			return err
+		}
+		return checkRange("heightMin", "heightMax", 2, 80)
+	case "curtain_path_shift":
+		if err := checkRange("wMin", "wMax", 8, 120); err != nil {
+			return err
+		}
+		return checkRange("hMin", "hMax", 6, 100)
+	case "half_model_area":
+		if err := checkRange("wMin", "wMax", 4, 100); err != nil {
+			return err
+		}
+		return checkRange("hMin", "hMax", 4, 100)
+	case "equal_height_split":
+		if err := checkRange("kMin", "kMax", 1, 20); err != nil {
+			return err
+		}
+		return nil
+	case "decimal_div_remainder", "decimal_shift_diff", "decimal_taxi_fare", "decimal_cycle_digit",
+		"gcd_cut_squares", "gcd_pack_groups", "lcm_rem_plus", "lcm_rem_minus", "lcm_range_filter",
+		"gcd_lcm_find_other", "lcm_tree_overlap", "fraction_prop_add", "fraction_unit_gap",
+		"chicken_rabbit_basic", "chicken_rabbit_penalty", "dot_pattern_seq", "factors_div_235",
+		"consecutive_odd_sum",
+		"frac_clever_cancel", "cuboid_cut_surface", "cuboid_exposed_corner", "cuboid_wrap_min",
+		"frac_discount_multi", "cuboid_water_rise", "cuboid_water_overflow", "cuboid_forging_melt",
+		"cuboid_pack_cubes", "frac_unit1_reverse", "frac_work_collab", "pos_reverse_bearing",
+		"eq_chase_travel", "eq_surplus_deficit", "eq_age_multiple", "avg_trim_score":
 		return nil
 	case "vocab_en_to_zh", "vocab_zh_to_en", "vocab_spell_order", "vocab_spell_en":
 		if uo, ok := tpl.Params["unitOrder"]; ok && uo < 1 {

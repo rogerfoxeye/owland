@@ -1669,6 +1669,1494 @@ func renderMathTemplate(q *catalog.QuizQuestion) (*RenderedQuestion, error) {
 		vars["rhs"] = strconv.Itoa(rhs)
 		vars["ans"] = ansStr
 
+	case "lcm_three":
+		triples := [][3]int{
+			{2, 3, 4},
+			{2, 3, 5},
+			{3, 4, 6},
+			{2, 4, 6},
+			{3, 4, 5},
+			{4, 6, 8},
+			{3, 5, 6},
+			{2, 5, 6},
+			{4, 6, 9},
+		}
+		g, err := cryptoRandRange(p["gMin"], p["gMax"])
+		if err != nil {
+			return nil, err
+		}
+		tIdx, err := cryptoRandIntN(len(triples))
+		if err != nil {
+			return nil, err
+		}
+		tr := triples[tIdx]
+		a, b, c := tr[0]*g, tr[1]*g, tr[2]*g
+		gcdInt := func(x, y int) int {
+			for y != 0 {
+				x, y = y, x%y
+			}
+			return x
+		}
+		lcmInt := func(x, y int) int {
+			return x / gcdInt(x, y) * y
+		}
+		ans := lcmInt(lcmInt(a, b), c)
+		ansStr = strconv.Itoa(ans)
+		vars["a"] = strconv.Itoa(a)
+		vars["b"] = strconv.Itoa(b)
+		vars["c"] = strconv.Itoa(c)
+		vars["ans"] = ansStr
+
+	case "lcm_cycle_word":
+		g, err := cryptoRandRange(p["gMin"], p["gMax"])
+		if err != nil {
+			return nil, err
+		}
+		pairIdx, err := cryptoRandIntN(len(coprimePairs))
+		if err != nil {
+			return nil, err
+		}
+		pair := coprimePairs[pairIdx]
+		a := g * pair[0]
+		b := g * pair[1]
+		ans := g * pair[0] * pair[1]
+		ansStr = strconv.Itoa(ans)
+		vars["a"] = strconv.Itoa(a)
+		vars["b"] = strconv.Itoa(b)
+		vars["g"] = strconv.Itoa(g)
+		vars["ans"] = ansStr
+
+	case "lcm_tile_square":
+		g, err := cryptoRandRange(p["gMin"], p["gMax"])
+		if err != nil {
+			return nil, err
+		}
+		pairIdx, err := cryptoRandIntN(len(coprimePairs))
+		if err != nil {
+			return nil, err
+		}
+		pair := coprimePairs[pairIdx]
+		a := g * pair[0]
+		b := g * pair[1]
+		if a < b {
+			a, b = b, a
+		}
+		side := g * pair[0] * pair[1]
+		cols := side / a
+		rows := side / b
+		ans := cols * rows
+		ansStr = strconv.Itoa(ans)
+		vars["a"] = strconv.Itoa(a)
+		vars["b"] = strconv.Itoa(b)
+		vars["side"] = strconv.Itoa(side)
+		vars["cols"] = strconv.Itoa(cols)
+		vars["rows"] = strconv.Itoa(rows)
+		vars["ans"] = ansStr
+
+	case "curtain_twin_squares":
+		w1Half, err := cryptoRandRange(p["w1HalfMin"], p["w1HalfMax"])
+		if err != nil {
+			return nil, err
+		}
+		w1 := w1Half * 2
+		w2Max := p["w2Max"]
+		if w2Max >= w1-1 {
+			w2Max = w1 - 2
+		}
+		w2Min := p["w2Min"]
+		if w2Min > w2Max {
+			w2Min = w2Max
+		}
+		w2, err := cryptoRandRange(w2Min, w2Max)
+		if err != nil {
+			return nil, err
+		}
+		ans := (w1 * w1) / 2
+		ansStr = strconv.Itoa(ans)
+		vars["w1"] = strconv.Itoa(w1)
+		vars["w2"] = strconv.Itoa(w2)
+		vars["ans"] = ansStr
+		fig = &catalog.QuizFigure{
+			Kind:    "curtain_pull",
+			Variant: "twin_squares_big",
+			W1:      float64(w1),
+			W2:      float64(w2),
+			Unit:    linUnit,
+		}
+
+	case "curtain_twin_squares_small":
+		w1Min := p["w1HalfMin"] * 2
+		w1Max := p["w1HalfMax"] * 2
+		if w1Min < 4 {
+			w1Min = 8
+		}
+		if w1Max < w1Min {
+			w1Max = w1Min + 6
+		}
+		w2Min, w2Max := p["w2Min"], p["w2Max"]
+		if w2Min < 2 {
+			w2Min = 4
+		}
+		if w2Max < w2Min {
+			w2Max = w2Min + 6
+		}
+		var w1, w2 int
+		foundPair := false
+		for tries := 0; tries < 32; tries++ {
+			candW1, err := cryptoRandRange(w1Min, w1Max)
+			if err != nil {
+				return nil, err
+			}
+			hiW2 := w2Max
+			if hiW2 >= candW1 {
+				hiW2 = candW1 - 1
+			}
+			if hiW2 < w2Min {
+				continue
+			}
+			candW2, err := cryptoRandRange(w2Min, hiW2)
+			if err != nil {
+				return nil, err
+			}
+			if candW2%2 != 0 {
+				if candW2+1 <= hiW2 {
+					candW2++
+				} else if candW2-1 >= w2Min {
+					candW2--
+				} else {
+					continue
+				}
+			}
+			if candW1 > candW2 && candW2%2 == 0 {
+				w1, w2 = candW1, candW2
+				foundPair = true
+				break
+			}
+		}
+		if !foundPair {
+			w2 = w2Min
+			if w2%2 != 0 {
+				w2++
+			}
+			w1 = w1Min
+			if w1 <= w2 {
+				w1 = w2 + 2
+			}
+		}
+		ans := (w2 * w2) / 2
+		ansStr = strconv.Itoa(ans)
+		vars["w1"] = strconv.Itoa(w1)
+		vars["w2"] = strconv.Itoa(w2)
+		vars["ans"] = ansStr
+		fig = &catalog.QuizFigure{
+			Kind:    "curtain_pull",
+			Variant: "twin_squares_small",
+			W1:      float64(w1),
+			W2:      float64(w2),
+			Unit:    linUnit,
+		}
+
+	case "curtain_parallel_slide":
+		b, err := cryptoRandRange(p["baseMin"], p["baseMax"])
+		if err != nil {
+			return nil, err
+		}
+		h, err := cryptoRandRange(p["heightMin"], p["heightMax"])
+		if err != nil {
+			return nil, err
+		}
+		if (b*h)%2 != 0 {
+			if h+1 <= p["heightMax"] {
+				h++
+			} else if h-1 >= p["heightMin"] {
+				h--
+			} else if b+1 <= p["baseMax"] {
+				b++
+			} else if b-1 >= p["baseMin"] {
+				b--
+			}
+		}
+		ans := (b * h) / 2
+		ansStr = strconv.Itoa(ans)
+		vars["base"] = strconv.Itoa(b)
+		vars["height"] = strconv.Itoa(h)
+		vars["ans"] = ansStr
+		fig = &catalog.QuizFigure{
+			Kind:    "curtain_pull",
+			Variant: "parallel_slide",
+			Base:    float64(b),
+			Height:  float64(h),
+			Unit:    linUnit,
+		}
+
+	case "curtain_trapezoid_dual":
+		tVal, err := cryptoRandRange(p["topMin"], p["topMax"])
+		if err != nil {
+			return nil, err
+		}
+		bLo := p["bottomMin"]
+		if bLo <= tVal+2 {
+			bLo = tVal + 3
+		}
+		bHi := p["bottomMax"]
+		if bLo > bHi {
+			bLo = p["bottomMin"]
+			if tVal >= bHi-1 {
+				tVal = bHi - 2
+			}
+		}
+		bVal, err := cryptoRandRange(bLo, bHi)
+		if err != nil {
+			return nil, err
+		}
+		hVal, err := cryptoRandRange(p["heightMin"], p["heightMax"])
+		if err != nil {
+			return nil, err
+		}
+		if (bVal*hVal)%2 != 0 {
+			if hVal+1 <= p["heightMax"] {
+				hVal++
+			} else if hVal-1 >= p["heightMin"] {
+				hVal--
+			} else if bVal+1 <= bHi {
+				bVal++
+			} else if bVal-1 >= bLo {
+				bVal--
+			}
+		}
+		ans := (bVal * hVal) / 2
+		ansStr = strconv.Itoa(ans)
+		vars["top"] = strconv.Itoa(tVal)
+		vars["bottom"] = strconv.Itoa(bVal)
+		vars["height"] = strconv.Itoa(hVal)
+		vars["ans"] = ansStr
+		fig = &catalog.QuizFigure{
+			Kind:    "curtain_pull",
+			Variant: "trapezoid_curtain",
+			Top:     float64(tVal),
+			Bottom:  float64(bVal),
+			Height:  float64(hVal),
+			Unit:    linUnit,
+		}
+
+	case "curtain_path_shift":
+		w, err := cryptoRandRange(p["wMin"], p["wMax"])
+		if err != nil {
+			return nil, err
+		}
+		h, err := cryptoRandRange(p["hMin"], p["hMax"])
+		if err != nil {
+			return nil, err
+		}
+		pw, err := cryptoRandRange(2, 3)
+		if err != nil {
+			return nil, err
+		}
+		cross := p["cross"] == 1
+		ph := 0
+		if cross {
+			ph = pw
+		}
+		effW := w - pw
+		effH := h - ph
+		ans := effW * effH
+		ansStr = strconv.Itoa(ans)
+		vars["w"] = strconv.Itoa(w)
+		vars["h"] = strconv.Itoa(h)
+		vars["pw"] = strconv.Itoa(pw)
+		vars["effW"] = strconv.Itoa(effW)
+		vars["effH"] = strconv.Itoa(effH)
+		vars["ans"] = ansStr
+		fig = &catalog.QuizFigure{
+			Kind:      "curtain_pull",
+			Variant:   "path_shift",
+			Width:     float64(w),
+			Height:    float64(h),
+			CutBase:   float64(pw),
+			CutHeight: float64(ph),
+			Unit:      linUnit,
+		}
+
+	case "half_model_area":
+		w, err := cryptoRandRange(p["wMin"], p["wMax"])
+		if err != nil {
+			return nil, err
+		}
+		h, err := cryptoRandRange(p["hMin"], p["hMax"])
+		if err != nil {
+			return nil, err
+		}
+		if (w*h)%2 != 0 {
+			if w+1 <= p["wMax"] {
+				w++
+			} else if w-1 >= p["wMin"] {
+				w--
+			} else if h+1 <= p["hMax"] {
+				h++
+			} else if h-1 >= p["hMin"] {
+				h--
+			}
+		}
+		total := w * h
+		ans := total / 2
+		ansStr = strconv.Itoa(ans)
+		vars["w"] = strconv.Itoa(w)
+		vars["h"] = strconv.Itoa(h)
+		vars["total"] = strconv.Itoa(total)
+		vars["ans"] = ansStr
+		fig = &catalog.QuizFigure{
+			Kind:    "curtain_pull",
+			Variant: "half_model_rect",
+			Width:   float64(w),
+			Height:  float64(h),
+			Unit:    linUnit,
+		}
+
+	case "equal_height_split":
+		ratios := [][2]int{{1, 2}, {1, 3}, {2, 3}, {2, 5}, {3, 4}, {3, 5}}
+		rIdx, err := cryptoRandIntN(len(ratios))
+		if err != nil {
+			return nil, err
+		}
+		scaleB, err := cryptoRandRange(2, 4)
+		if err != nil {
+			return nil, err
+		}
+		k, err := cryptoRandRange(p["kMin"], p["kMax"])
+		if err != nil {
+			return nil, err
+		}
+		r1, r2 := ratios[rIdx][0], ratios[rIdx][1]
+		w1 := r1 * scaleB
+		w2 := r2 * scaleB
+		unitArea := k * 3
+		a1 := r1 * unitArea
+		a2 := r2 * unitArea
+		total := a1 + a2
+		exactH := 2.0 * float64(a2) / float64(w2)
+		ansStr = strconv.Itoa(a1)
+		vars["w1"] = strconv.Itoa(w1)
+		vars["w2"] = strconv.Itoa(w2)
+		vars["a2"] = strconv.Itoa(a2)
+		vars["total"] = strconv.Itoa(total)
+		vars["ans"] = ansStr
+		fig = &catalog.QuizFigure{
+			Kind:    "curtain_pull",
+			Variant: "equal_height_ratio",
+			W1:      float64(w1),
+			W2:      float64(w2),
+			Height:  exactH,
+			Unit:    linUnit,
+		}
+
+	case "trapezoid_find_base":
+		tVal, err := cryptoRandRange(p["topMin"], p["topMax"])
+		if err != nil {
+			return nil, err
+		}
+		bLo := p["bottomMin"]
+		if bLo <= tVal+2 {
+			bLo = tVal + 3
+		}
+		bHi := p["bottomMax"]
+		if bLo > bHi {
+			bLo = p["bottomMin"]
+			if tVal >= bHi-1 {
+				tVal = bHi - 2
+			}
+		}
+		bVal, err := cryptoRandRange(bLo, bHi)
+		if err != nil {
+			return nil, err
+		}
+		hVal, err := cryptoRandRange(p["heightMin"], p["heightMax"])
+		if err != nil {
+			return nil, err
+		}
+		if ((tVal+bVal)*hVal)%2 != 0 {
+			if hVal+1 <= p["heightMax"] {
+				hVal++
+			} else if hVal-1 >= p["heightMin"] {
+				hVal--
+			} else if bVal+1 <= bHi {
+				bVal++
+			} else if bVal-1 >= bLo {
+				bVal--
+			}
+		}
+		area := (tVal + bVal) * hVal / 2
+		ansStr = strconv.Itoa(bVal)
+		vars["top"] = strconv.Itoa(tVal)
+		vars["bottom"] = strconv.Itoa(bVal)
+		vars["height"] = strconv.Itoa(hVal)
+		vars["area"] = strconv.Itoa(area)
+		vars["ans"] = ansStr
+
+	case "triangle_find_height":
+		bVal, err := cryptoRandRange(p["baseMin"], p["baseMax"])
+		if err != nil {
+			return nil, err
+		}
+		hVal, err := cryptoRandRange(p["heightMin"], p["heightMax"])
+		if err != nil {
+			return nil, err
+		}
+		if (bVal*hVal)%2 != 0 {
+			if bVal+1 <= p["baseMax"] {
+				bVal++
+			} else if bVal-1 >= p["baseMin"] {
+				bVal--
+			} else if hVal+1 <= p["heightMax"] {
+				hVal++
+			} else if hVal-1 >= p["heightMin"] {
+				hVal--
+			}
+		}
+		area := (bVal * hVal) / 2
+		ansStr = strconv.Itoa(hVal)
+		vars["base"] = strconv.Itoa(bVal)
+		vars["height"] = strconv.Itoa(hVal)
+		vars["area"] = strconv.Itoa(area)
+		vars["ans"] = ansStr
+
+	case "decimal_div_remainder":
+		// 小数除法余数陷阱：如 1.7 ÷ 0.3 = 5 …… 0.2（绝不是余 2！）
+		divT, err := cryptoRandRange(3, 8) // 0.3 ~ 0.8
+		if err != nil {
+			return nil, err
+		}
+		quot, err := cryptoRandRange(4, 12)
+		if err != nil {
+			return nil, err
+		}
+		remT, err := cryptoRandRange(1, divT-1)
+		if err != nil {
+			return nil, err
+		}
+		dividendT := divT*quot + remT
+		vars["dividend"] = formatTenths(dividendT)
+		vars["divisor"] = formatTenths(divT)
+		vars["quot"] = strconv.Itoa(quot)
+		vars["rem"] = formatTenths(remT)
+		blanks = []catalog.QuizBlankDef{
+			{Label: "整数商", Kind: "number", Answer: strconv.Itoa(quot), Placeholder: "填整数商"},
+			{Label: "余数", Kind: "number", Answer: formatTenths(remT), Placeholder: "注意小数点！"},
+		}
+		ansStr = strconv.Itoa(quot) + " | " + formatTenths(remT)
+
+	case "decimal_shift_diff":
+		// 小数点向右移动一位后比原数大 diff = 9 * orig
+		origT, err := cryptoRandRange(12, 85) // 1.2 ~ 8.5
+		if err != nil {
+			return nil, err
+		}
+		if origT%10 == 0 {
+			origT += 3
+		}
+		diffT := origT * 9
+		ansStr = formatTenths(origT)
+		vars["diff"] = formatTenths(diffT)
+		vars["ans"] = ansStr
+
+	case "decimal_taxi_fare":
+		baseFare, err := cryptoRandRange(8, 12)
+		if err != nil {
+			return nil, err
+		}
+		baseKm := 3
+		unitTenths, err := cryptoRandRange(18, 28) // 1.8 ~ 2.8 元/km
+		if err != nil {
+			return nil, err
+		}
+		if unitTenths%2 != 0 {
+			unitTenths++
+		}
+		extraKm, err := cryptoRandRange(3, 8)
+		if err != nil {
+			return nil, err
+		}
+		fracT, err := cryptoRandRange(2, 8)
+		if err != nil {
+			return nil, err
+		}
+		ceilKm := baseKm + extraKm
+		actualKmT := (ceilKm-1)*10 + fracT
+		totalTenths := baseFare*10 + extraKm*unitTenths
+		ansStr = formatTenths(totalTenths)
+		vars["baseFare"] = strconv.Itoa(baseFare)
+		vars["baseKm"] = strconv.Itoa(baseKm)
+		vars["unitPrice"] = formatTenths(unitTenths)
+		vars["actualKm"] = formatTenths(actualKmT)
+		vars["ceilKm"] = strconv.Itoa(ceilKm)
+		vars["extraKm"] = strconv.Itoa(extraKm)
+		vars["ans"] = ansStr
+
+	case "decimal_cycle_digit":
+		cycles := []string{"142857", "369", "2857", "13579", "4286", "158"}
+		cIdx, err := cryptoRandIntN(len(cycles))
+		if err != nil {
+			return nil, err
+		}
+		cyc := cycles[cIdx]
+		nPos, err := cryptoRandRange(38, 125)
+		if err != nil {
+			return nil, err
+		}
+		rem := nPos % len(cyc)
+		idx := rem - 1
+		if rem == 0 {
+			idx = len(cyc) - 1
+		}
+		ansStr = string(cyc[idx])
+		vars["cycle"] = cyc
+		vars["len"] = strconv.Itoa(len(cyc))
+		vars["n"] = strconv.Itoa(nPos)
+		vars["q"] = strconv.Itoa(nPos / len(cyc))
+		vars["r"] = strconv.Itoa(rem)
+		vars["ans"] = ansStr
+
+	case "gcd_cut_squares":
+		g, err := cryptoRandRange(3, 9)
+		if err != nil {
+			return nil, err
+		}
+		pairIdx, err := cryptoRandIntN(len(coprimePairs))
+		if err != nil {
+			return nil, err
+		}
+		pair := coprimePairs[pairIdx]
+		a := g * pair[0]
+		b := g * pair[1]
+		if a < b {
+			a, b = b, a
+		}
+		count := (a / g) * (b / g)
+		ansStr = strconv.Itoa(count)
+		vars["a"] = strconv.Itoa(a)
+		vars["b"] = strconv.Itoa(b)
+		vars["g"] = strconv.Itoa(g)
+		vars["cols"] = strconv.Itoa(a / g)
+		vars["rows"] = strconv.Itoa(b / g)
+		vars["ans"] = ansStr
+
+	case "gcd_pack_groups":
+		g, err := cryptoRandRange(4, 12)
+		if err != nil {
+			return nil, err
+		}
+		pairIdx, err := cryptoRandIntN(len(coprimePairs))
+		if err != nil {
+			return nil, err
+		}
+		pair := coprimePairs[pairIdx]
+		a := g * pair[0]
+		b := g * pair[1]
+		ansStr = strconv.Itoa(g)
+		vars["a"] = strconv.Itoa(a)
+		vars["b"] = strconv.Itoa(b)
+		vars["ea"] = strconv.Itoa(a / g)
+		vars["eb"] = strconv.Itoa(b / g)
+		vars["ans"] = ansStr
+
+	case "lcm_rem_plus":
+		g, err := cryptoRandRange(2, 4)
+		if err != nil {
+			return nil, err
+		}
+		pairIdx, err := cryptoRandIntN(len(coprimePairs))
+		if err != nil {
+			return nil, err
+		}
+		pair := coprimePairs[pairIdx]
+		a := g * pair[0]
+		b := g * pair[1]
+		minAB := a
+		if b < minAB {
+			minAB = b
+		}
+		rMax := minAB - 1
+		if rMax > 3 {
+			rMax = 3
+		}
+		rem, err := cryptoRandRange(1, rMax)
+		if err != nil {
+			return nil, err
+		}
+		lcmVal := g * pair[0] * pair[1]
+		ans := lcmVal + rem
+		ansStr = strconv.Itoa(ans)
+		vars["a"] = strconv.Itoa(a)
+		vars["b"] = strconv.Itoa(b)
+		vars["r"] = strconv.Itoa(rem)
+		vars["lcm"] = strconv.Itoa(lcmVal)
+		vars["ans"] = ansStr
+
+	case "lcm_rem_minus":
+		triples := [][3]int{{3, 4, 5}, {4, 5, 6}, {3, 5, 6}, {4, 6, 8}, {3, 4, 6}}
+		tIdx, err := cryptoRandIntN(len(triples))
+		if err != nil {
+			return nil, err
+		}
+		tr := triples[tIdx]
+		gcdInt := func(x, y int) int {
+			for y != 0 {
+				x, y = y, x%y
+			}
+			return x
+		}
+		lcmInt := func(x, y int) int {
+			return x / gcdInt(x, y) * y
+		}
+		lcmVal := lcmInt(lcmInt(tr[0], tr[1]), tr[2])
+		miss, err := cryptoRandRange(1, 2)
+		if err != nil {
+			return nil, err
+		}
+		ans := lcmVal - miss
+		ansStr = strconv.Itoa(ans)
+		vars["a"] = strconv.Itoa(tr[0])
+		vars["b"] = strconv.Itoa(tr[1])
+		vars["c"] = strconv.Itoa(tr[2])
+		vars["miss"] = strconv.Itoa(miss)
+		vars["lcm"] = strconv.Itoa(lcmVal)
+		vars["ans"] = ansStr
+
+	case "lcm_range_filter":
+		pairs := [][2]int{{4, 6}, {6, 8}, {6, 9}, {4, 10}, {6, 10}, {8, 12}}
+		pIdx, err := cryptoRandIntN(len(pairs))
+		if err != nil {
+			return nil, err
+		}
+		a, b := pairs[pIdx][0], pairs[pIdx][1]
+		gcdInt := func(x, y int) int {
+			for y != 0 {
+				x, y = y, x%y
+			}
+			return x
+		}
+		lcmVal := a / gcdInt(a, b) * b
+		mult, err := cryptoRandRange(2, 4)
+		if err != nil {
+			return nil, err
+		}
+		ans := lcmVal * mult
+		lo := ans - lcmVal/2
+		hi := ans + lcmVal/2
+		if lo < 10 {
+			lo = 10
+		}
+		ansStr = strconv.Itoa(ans)
+		vars["a"] = strconv.Itoa(a)
+		vars["b"] = strconv.Itoa(b)
+		vars["lcm"] = strconv.Itoa(lcmVal)
+		vars["lo"] = strconv.Itoa(lo)
+		vars["hi"] = strconv.Itoa(hi)
+		vars["ans"] = ansStr
+
+	case "gcd_lcm_find_other":
+		g, err := cryptoRandRange(3, 9)
+		if err != nil {
+			return nil, err
+		}
+		pairIdx, err := cryptoRandIntN(len(coprimePairs))
+		if err != nil {
+			return nil, err
+		}
+		pair := coprimePairs[pairIdx]
+		a := g * pair[0]
+		b := g * pair[1]
+		lcmVal := g * pair[0] * pair[1]
+		ansStr = strconv.Itoa(b)
+		vars["g"] = strconv.Itoa(g)
+		vars["lcm"] = strconv.Itoa(lcmVal)
+		vars["a"] = strconv.Itoa(a)
+		vars["ans"] = ansStr
+
+	case "lcm_tree_overlap":
+		pairs := [][2]int{{4, 6}, {6, 8}, {4, 10}, {6, 9}, {5, 6}}
+		pIdx, err := cryptoRandIntN(len(pairs))
+		if err != nil {
+			return nil, err
+		}
+		a, b := pairs[pIdx][0], pairs[pIdx][1]
+		gcdInt := func(x, y int) int {
+			for y != 0 {
+				x, y = y, x%y
+			}
+			return x
+		}
+		lcmVal := a / gcdInt(a, b) * b
+		segs, err := cryptoRandRange(5, 12)
+		if err != nil {
+			return nil, err
+		}
+		totalLen := lcmVal * segs
+		ans := segs + 1
+		ansStr = strconv.Itoa(ans)
+		vars["a"] = strconv.Itoa(a)
+		vars["b"] = strconv.Itoa(b)
+		vars["lcm"] = strconv.Itoa(lcmVal)
+		vars["len"] = strconv.Itoa(totalLen)
+		vars["segs"] = strconv.Itoa(segs)
+		vars["ans"] = ansStr
+
+	case "fraction_prop_add":
+		fracs := [][2]int{{2, 5}, {3, 7}, {3, 8}, {4, 9}, {5, 8}, {5, 12}, {2, 9}}
+		fIdx, err := cryptoRandIntN(len(fracs))
+		if err != nil {
+			return nil, err
+		}
+		num, den := fracs[fIdx][0], fracs[fIdx][1]
+		k, err := cryptoRandRange(2, 5) // 分子加 num*(k-1) → 扩大 k 倍
+		if err != nil {
+			return nil, err
+		}
+		addNum := num * (k - 1)
+		addDen := den * (k - 1)
+		ansStr = strconv.Itoa(addDen)
+		vars["num"] = strconv.Itoa(num)
+		vars["den"] = strconv.Itoa(den)
+		vars["addNum"] = strconv.Itoa(addNum)
+		vars["k"] = strconv.Itoa(k)
+		vars["newDen"] = strconv.Itoa(den * k)
+		vars["ans"] = ansStr
+
+	case "fraction_unit_gap":
+		den, err := cryptoRandRange(5, 12)
+		if err != nil {
+			return nil, err
+		}
+		num, err := cryptoRandRange(2, den-1)
+		if err != nil {
+			return nil, err
+		}
+		// 最小质数 = 2
+		ans := 2*den - num
+		ansStr = strconv.Itoa(ans)
+		vars["num"] = strconv.Itoa(num)
+		vars["den"] = strconv.Itoa(den)
+		vars["twoNum"] = strconv.Itoa(2 * den)
+		vars["ans"] = ansStr
+
+	case "chicken_rabbit_basic":
+		chicks, err := cryptoRandRange(5, 18)
+		if err != nil {
+			return nil, err
+		}
+		rabbits, err := cryptoRandRange(4, 15)
+		if err != nil {
+			return nil, err
+		}
+		heads := chicks + rabbits
+		legs := chicks*2 + rabbits*4
+		vars["heads"] = strconv.Itoa(heads)
+		vars["legs"] = strconv.Itoa(legs)
+		vars["chicks"] = strconv.Itoa(chicks)
+		vars["rabbits"] = strconv.Itoa(rabbits)
+		blanks = []catalog.QuizBlankDef{
+			{Label: "鸡", Kind: "number", Answer: strconv.Itoa(chicks), Unit: "只", Placeholder: "填只数"},
+			{Label: "兔", Kind: "number", Answer: strconv.Itoa(rabbits), Unit: "只", Placeholder: "填只数"},
+		}
+		ansStr = strconv.Itoa(chicks) + " | " + strconv.Itoa(rabbits)
+
+	case "chicken_rabbit_penalty":
+		totalQ, err := cryptoRandRange(15, 25)
+		if err != nil {
+			return nil, err
+		}
+		wrongQ, err := cryptoRandRange(2, 6)
+		if err != nil {
+			return nil, err
+		}
+		rightQ := totalQ - wrongQ
+		gain := 5
+		pen := 2
+		score := rightQ*gain - wrongQ*pen
+		ansStr = strconv.Itoa(rightQ)
+		vars["totalQ"] = strconv.Itoa(totalQ)
+		vars["gain"] = strconv.Itoa(gain)
+		vars["pen"] = strconv.Itoa(pen)
+		vars["score"] = strconv.Itoa(score)
+		vars["fullScore"] = strconv.Itoa(totalQ * gain)
+		vars["diffScore"] = strconv.Itoa(totalQ*gain - score)
+		vars["wrongQ"] = strconv.Itoa(wrongQ)
+		vars["ans"] = ansStr
+
+	case "dot_pattern_seq":
+		// 三角形点阵：第 n 个图有 1+2+...+n = n(n+1)/2 个点
+		nVal, err := cryptoRandRange(8, 15)
+		if err != nil {
+			return nil, err
+		}
+		ans := nVal * (nVal + 1) / 2
+		ansStr = strconv.Itoa(ans)
+		vars["n"] = strconv.Itoa(nVal)
+		vars["ans"] = ansStr
+
+	case "factors_div_235":
+		// 四位数 a□b0 同时是 2、3、5 的倍数，求 □ 最大值
+		a, err := cryptoRandRange(1, 8)
+		if err != nil {
+			return nil, err
+		}
+		b, err := cryptoRandRange(1, 8)
+		if err != nil {
+			return nil, err
+		}
+		sum := a + b
+		best := 0
+		for d := 9; d >= 0; d-- {
+			if (sum+d)%3 == 0 {
+				best = d
+				break
+			}
+		}
+		ansStr = strconv.Itoa(best)
+		vars["a"] = strconv.Itoa(a)
+		vars["b"] = strconv.Itoa(b)
+		vars["sum"] = strconv.Itoa(sum)
+		vars["ans"] = ansStr
+
+	case "consecutive_odd_sum":
+		midHalf, err := cryptoRandRange(7, 24)
+		if err != nil {
+			return nil, err
+		}
+		mid := midHalf*2 + 1
+		sum := mid * 3
+		maxVal := mid + 2
+		ansStr = strconv.Itoa(maxVal)
+		vars["sum"] = strconv.Itoa(sum)
+		vars["mid"] = strconv.Itoa(mid)
+		vars["min"] = strconv.Itoa(mid - 2)
+		vars["ans"] = ansStr
+
+	case "frac_clever_cancel":
+		// 五下第一单元：分数加减凑整巧算
+		// mode=0: a/d + c/e + (d-a)/d = 1 + c/e = (e+c)/e
+		// mode=1: k - a/d - (d-a)/d = k - 1
+		dens := []int{5, 7, 8, 9, 10, 11, 12}
+		di, err := cryptoRandIntN(len(dens))
+		if err != nil {
+			return nil, err
+		}
+		d := dens[di]
+		var coprimes []int
+		for x := 1; x < d; x++ {
+			if gcdInt(x, d) == 1 {
+				coprimes = append(coprimes, x)
+			}
+		}
+		ai, err := cryptoRandIntN(len(coprimes))
+		if err != nil {
+			return nil, err
+		}
+		a := coprimes[ai]
+		b := d - a
+		if p["mode"] == 1 {
+			k, err := cryptoRandRange(2, 6)
+			if err != nil {
+				return nil, err
+			}
+			ans := k - 1
+			ansStr = strconv.Itoa(ans)
+			vars["k"] = strconv.Itoa(k)
+			vars["a"] = strconv.Itoa(a)
+			vars["b"] = strconv.Itoa(b)
+			vars["d"] = strconv.Itoa(d)
+			vars["ans"] = ansStr
+		} else {
+			otherFracs := [][2]int{{1, 3}, {2, 3}, {1, 4}, {3, 4}, {1, 5}, {2, 5}, {1, 6}, {5, 6}, {3, 8}}
+			var pool [][2]int
+			for _, f := range otherFracs {
+				if f[1] != d {
+					pool = append(pool, f)
+				}
+			}
+			fi, err := cryptoRandIntN(len(pool))
+			if err != nil {
+				return nil, err
+			}
+			c, e := pool[fi][0], pool[fi][1]
+			ansStr = formatReducedFraction(e+c, e)
+			vars["a"] = strconv.Itoa(a)
+			vars["b"] = strconv.Itoa(b)
+			vars["d"] = strconv.Itoa(d)
+			vars["c"] = strconv.Itoa(c)
+			vars["e"] = strconv.Itoa(e)
+			vars["ans"] = ansStr
+		}
+
+	case "cuboid_cut_surface":
+		// 五下第二单元：长方体垂直于长边切 cuts 刀分成 segs 段，表面积增加 2*cuts*w*h
+		l, err := cryptoRandRange(12, 30)
+		if err != nil {
+			return nil, err
+		}
+		w, err := cryptoRandRange(4, 9)
+		if err != nil {
+			return nil, err
+		}
+		h, err := cryptoRandRange(2, w)
+		if err != nil {
+			return nil, err
+		}
+		cuts, err := cryptoRandRange(1, 4)
+		if err != nil {
+			return nil, err
+		}
+		segs := cuts + 1
+		faces := cuts * 2
+		crossArea := w * h
+		ans := faces * crossArea
+		ansStr = strconv.Itoa(ans)
+		vars["l"] = strconv.Itoa(l)
+		vars["w"] = strconv.Itoa(w)
+		vars["h"] = strconv.Itoa(h)
+		vars["cuts"] = strconv.Itoa(cuts)
+		vars["segs"] = strconv.Itoa(segs)
+		vars["faces"] = strconv.Itoa(faces)
+		vars["crossArea"] = strconv.Itoa(crossArea)
+		vars["ans"] = ansStr
+		fig = &catalog.QuizFigure{
+			Kind:    "cuboid",
+			Length:  float64(l),
+			Width:   float64(w),
+			Height:  float64(h),
+			OpenTop: boolPtr(false),
+			Unit:    linUnit,
+		}
+
+	case "cuboid_exposed_corner":
+		// 五下第二单元：露在外面的面
+		// mode=0: n 个棱长 a 的小正方体沿一面墙在地上排成一排 -> 露在外面 2n+2 个面
+		// mode=1: n 个棱长 a 的小正方体在墙角贴两面墙竖直叠成一摞 -> 露在外面 2n+1 个面
+		n, err := cryptoRandRange(3, 8)
+		if err != nil {
+			return nil, err
+		}
+		a, err := cryptoRandRange(2, 5)
+		if err != nil {
+			return nil, err
+		}
+		faces := 2*n + 2
+		if p["mode"] == 1 {
+			faces = 2*n + 1
+		}
+		faceArea := a * a
+		ans := faces * faceArea
+		ansStr = strconv.Itoa(ans)
+		vars["n"] = strconv.Itoa(n)
+		vars["a"] = strconv.Itoa(a)
+		vars["faces"] = strconv.Itoa(faces)
+		vars["faceArea"] = strconv.Itoa(faceArea)
+		vars["ans"] = ansStr
+
+	case "cuboid_wrap_min":
+		// 五下第二单元/数学好玩：包装的学问（k 盒长方体礼盒重合最大面最省包装纸）
+		boxes := p["boxes"]
+		if boxes != 2 && boxes != 3 {
+			boxes = 2
+		}
+		h, err := cryptoRandRange(2, 4)
+		if err != nil {
+			return nil, err
+		}
+		w, err := cryptoRandRange(h+2, h+5)
+		if err != nil {
+			return nil, err
+		}
+		l, err := cryptoRandRange(w+2, w+6)
+		if err != nil {
+			return nil, err
+		}
+		newH := boxes * h
+		lw := l * w
+		s1 := 2 * (lw + l*h + w*h)
+		hideFaces := 2 * (boxes - 1)
+		ans := 2 * (lw + l*newH + w*newH)
+		ansStr = strconv.Itoa(ans)
+		vars["k"] = strconv.Itoa(boxes)
+		vars["l"] = strconv.Itoa(l)
+		vars["w"] = strconv.Itoa(w)
+		vars["h"] = strconv.Itoa(h)
+		vars["newH"] = strconv.Itoa(newH)
+		vars["lw"] = strconv.Itoa(lw)
+		vars["s1"] = strconv.Itoa(s1)
+		vars["hideFaces"] = strconv.Itoa(hideFaces)
+		vars["ans"] = ansStr
+		fig = &catalog.QuizFigure{
+			Kind:    "cuboid",
+			Length:  float64(l),
+			Width:   float64(w),
+			Height:  float64(h),
+			OpenTop: boolPtr(false),
+			Unit:    linUnit,
+		}
+
+	case "frac_discount_multi":
+		// 五下第三单元：分数连乘 / 折上折应用题
+		if p["mode"] == 1 {
+			// 折上折：原价 orig（百元整）先打 d1 折，会员再享 d2 折
+			origStep, err := cryptoRandRange(2, 8)
+			if err != nil {
+				return nil, err
+			}
+			orig := origStep * 100
+			discPairs := [][2]int{{8, 9}, {7, 9}, {8, 8}, {9, 8}, {7, 8}}
+			pi, err := cryptoRandIntN(len(discPairs))
+			if err != nil {
+				return nil, err
+			}
+			d1, d2 := discPairs[pi][0], discPairs[pi][1]
+			after1 := orig * d1 / 10
+			ans := orig * d1 * d2 / 100
+			ansStr = strconv.Itoa(ans)
+			vars["orig"] = strconv.Itoa(orig)
+			vars["d1"] = strconv.Itoa(d1)
+			vars["d2"] = strconv.Itoa(d2)
+			vars["after1"] = strconv.Itoa(after1)
+			vars["ans"] = ansStr
+		} else {
+			// 两步连续分率：共 total 页，第一天看 a/b，第二天看剩下的 c/d
+			firstOpts := [][2]int{{1, 3}, {1, 4}, {2, 5}, {1, 5}, {3, 8}}
+			secOpts := [][2]int{{1, 2}, {1, 3}, {2, 3}, {3, 4}, {2, 5}}
+			i1, err := cryptoRandIntN(len(firstOpts))
+			if err != nil {
+				return nil, err
+			}
+			i2, err := cryptoRandIntN(len(secOpts))
+			if err != nil {
+				return nil, err
+			}
+			a, b := firstOpts[i1][0], firstOpts[i1][1]
+			c, d := secOpts[i2][0], secOpts[i2][1]
+			m, err := cryptoRandRange(2, 6)
+			if err != nil {
+				return nil, err
+			}
+			total := m * b * d
+			first := total * a / b
+			rem1 := total - first
+			second := rem1 * c / d
+			left := rem1 - second
+			ans := second
+			if p["askLeft"] == 1 {
+				ans = left
+			}
+			ansStr = strconv.Itoa(ans)
+			vars["total"] = strconv.Itoa(total)
+			vars["a"] = strconv.Itoa(a)
+			vars["b"] = strconv.Itoa(b)
+			vars["c"] = strconv.Itoa(c)
+			vars["d"] = strconv.Itoa(d)
+			vars["first"] = strconv.Itoa(first)
+			vars["rem1"] = strconv.Itoa(rem1)
+			vars["second"] = strconv.Itoa(second)
+			vars["left"] = strconv.Itoa(left)
+			vars["ans"] = ansStr
+		}
+
+	case "cuboid_water_rise":
+		// 五下第四单元：排水法（水面上升求石块体积 / 已知体积求水面上升高度）
+		l, err := cryptoRandRange(12, 25)
+		if err != nil {
+			return nil, err
+		}
+		w, err := cryptoRandRange(8, l)
+		if err != nil {
+			return nil, err
+		}
+		h1, err := cryptoRandRange(5, 10)
+		if err != nil {
+			return nil, err
+		}
+		dh, err := cryptoRandRange(2, 5)
+		if err != nil {
+			return nil, err
+		}
+		h2 := h1 + dh
+		baseArea := l * w
+		stoneVol := baseArea * dh
+		ans := stoneVol
+		if p["findHeight"] == 1 {
+			ans = dh
+		}
+		ansStr = strconv.Itoa(ans)
+		vars["l"] = strconv.Itoa(l)
+		vars["w"] = strconv.Itoa(w)
+		vars["h1"] = strconv.Itoa(h1)
+		vars["h2"] = strconv.Itoa(h2)
+		vars["dh"] = strconv.Itoa(dh)
+		vars["baseArea"] = strconv.Itoa(baseArea)
+		vars["stoneVol"] = strconv.Itoa(stoneVol)
+		vars["ans"] = ansStr
+		fig = &catalog.QuizFigure{
+			Kind:    "cuboid",
+			Length:  float64(l),
+			Width:   float64(w),
+			Height:  float64(h2 + 2),
+			OpenTop: boolPtr(true),
+			Unit:    "cm",
+		}
+
+	case "cuboid_water_overflow":
+		// 五下第四单元：溢水法求不规则物体体积（缸未满 + 溢出水）
+		l, err := cryptoRandRange(10, 20)
+		if err != nil {
+			return nil, err
+		}
+		w, err := cryptoRandRange(8, l)
+		if err != nil {
+			return nil, err
+		}
+		h, err := cryptoRandRange(10, 15)
+		if err != nil {
+			return nil, err
+		}
+		gapH, err := cryptoRandRange(1, 4)
+		if err != nil {
+			return nil, err
+		}
+		h1 := h - gapH
+		emptyVol := l * w * gapH
+		overStep, err := cryptoRandRange(2, 8)
+		if err != nil {
+			return nil, err
+		}
+		overflow := overStep * 50
+		stoneVol := emptyVol + overflow
+		ansStr = strconv.Itoa(stoneVol)
+		vars["l"] = strconv.Itoa(l)
+		vars["w"] = strconv.Itoa(w)
+		vars["h"] = strconv.Itoa(h)
+		vars["h1"] = strconv.Itoa(h1)
+		vars["gapH"] = strconv.Itoa(gapH)
+		vars["emptyVol"] = strconv.Itoa(emptyVol)
+		vars["overflow"] = strconv.Itoa(overflow)
+		vars["ans"] = ansStr
+
+	case "cuboid_forging_melt":
+		// 五下第四单元：等体积熔铸（正方体铁块熔铸成长方体钢材求长）
+		cases := [][4]int{
+			{6, 4, 3, 18},
+			{6, 6, 3, 12},
+			{6, 9, 4, 6},
+			{6, 6, 4, 9},
+			{8, 8, 4, 16},
+			{8, 4, 4, 32},
+			{10, 10, 5, 20},
+			{10, 8, 5, 25},
+			{10, 5, 4, 50},
+			{12, 12, 6, 24},
+			{12, 9, 8, 24},
+			{12, 8, 6, 36},
+		}
+		ci, err := cryptoRandIntN(len(cases))
+		if err != nil {
+			return nil, err
+		}
+		c := cases[ci]
+		a, w, h, length := c[0], c[1], c[2], c[3]
+		vol := a * a * a
+		cross := w * h
+		ansStr = strconv.Itoa(length)
+		vars["a"] = strconv.Itoa(a)
+		vars["vol"] = strconv.Itoa(vol)
+		vars["w"] = strconv.Itoa(w)
+		vars["h"] = strconv.Itoa(h)
+		vars["cross"] = strconv.Itoa(cross)
+		vars["ans"] = ansStr
+
+	case "cuboid_pack_cubes":
+		// 五下第四单元：纸盒装小正方体（不能用总体积直接相除，必须长宽高各自向下取整）
+		s, err := cryptoRandRange(2, 4)
+		if err != nil {
+			return nil, err
+		}
+		nx, err := cryptoRandRange(3, 6)
+		if err != nil {
+			return nil, err
+		}
+		ny, err := cryptoRandRange(2, nx)
+		if err != nil {
+			return nil, err
+		}
+		nz, err := cryptoRandRange(2, 4)
+		if err != nil {
+			return nil, err
+		}
+		rx, err := cryptoRandRange(1, s-1)
+		if err != nil {
+			return nil, err
+		}
+		ry, err := cryptoRandRange(1, s-1)
+		if err != nil {
+			return nil, err
+		}
+		rz, err := cryptoRandRange(1, s-1)
+		if err != nil {
+			return nil, err
+		}
+		l := nx*s + rx
+		w := ny*s + ry
+		h := nz*s + rz
+		ans := nx * ny * nz
+		ansStr = strconv.Itoa(ans)
+		vars["l"] = strconv.Itoa(l)
+		vars["w"] = strconv.Itoa(w)
+		vars["h"] = strconv.Itoa(h)
+		vars["s"] = strconv.Itoa(s)
+		vars["nx"] = strconv.Itoa(nx)
+		vars["ny"] = strconv.Itoa(ny)
+		vars["nz"] = strconv.Itoa(nz)
+		vars["ans"] = ansStr
+
+	case "frac_unit1_reverse":
+		// 五下第五单元：分数除法量率对应求单位“1”
+		// moreMode=0: 用去/看了 a/b 还剩 remVal -> total = remVal / (1 - a/b)
+		// moreMode=1: 比原数增加 a/b 后是 curVal -> total = curVal / (1 + a/b)
+		fracs := [][2]int{{1, 3}, {1, 4}, {2, 5}, {3, 5}, {2, 7}, {3, 7}, {3, 8}, {5, 8}, {4, 9}}
+		fi, err := cryptoRandIntN(len(fracs))
+		if err != nil {
+			return nil, err
+		}
+		a, b := fracs[fi][0], fracs[fi][1]
+		k, err := cryptoRandRange(3, 12)
+		if err != nil {
+			return nil, err
+		}
+		remNum := b - a
+		curNum := b + a
+		total := k * b
+		remVal := k * remNum
+		curVal := k * curNum
+		ansStr = strconv.Itoa(total)
+		vars["a"] = strconv.Itoa(a)
+		vars["b"] = strconv.Itoa(b)
+		vars["remNum"] = strconv.Itoa(remNum)
+		vars["curNum"] = strconv.Itoa(curNum)
+		vars["remVal"] = strconv.Itoa(remVal)
+		vars["curVal"] = strconv.Itoa(curVal)
+		vars["ans"] = ansStr
+
+	case "frac_work_collab":
+		// 五下第五单元：分数工程合作问题（甲 t1 天、乙 t2 天，合作 ans 天完成）
+		workCases := [][3]int{
+			{6, 12, 4},
+			{6, 3, 2},
+			{10, 15, 6},
+			{12, 24, 8},
+			{15, 30, 10},
+			{12, 4, 3},
+			{20, 30, 12},
+			{18, 9, 6},
+			{20, 5, 4},
+			{30, 6, 5},
+		}
+		wi, err := cryptoRandIntN(len(workCases))
+		if err != nil {
+			return nil, err
+		}
+		t1, t2, ans := workCases[wi][0], workCases[wi][1], workCases[wi][2]
+		ansStr = strconv.Itoa(ans)
+		vars["t1"] = strconv.Itoa(t1)
+		vars["t2"] = strconv.Itoa(t2)
+		vars["ans"] = ansStr
+
+	case "pos_reverse_bearing":
+		// 五下第六单元：确定位置方向互逆（角度从北/南轴起算，与 compass_direction SVG 严格一致）
+		type dirSpec struct {
+			quad   string
+			dir    string
+			revDir string
+		}
+		specs := []dirSpec{
+			{quad: "NE", dir: "北偏东", revDir: "南偏西"},
+			{quad: "NW", dir: "北偏西", revDir: "南偏东"},
+			{quad: "SE", dir: "南偏东", revDir: "北偏西"},
+			{quad: "SW", dir: "南偏西", revDir: "北偏东"},
+		}
+		si, err := cryptoRandIntN(len(specs))
+		if err != nil {
+			return nil, err
+		}
+		sp := specs[si]
+		degs := []int{20, 25, 30, 35, 40, 50, 55, 60, 65, 70}
+		di, err := cryptoRandIntN(len(degs))
+		if err != nil {
+			return nil, err
+		}
+		deg := degs[di]
+		distStep, err := cryptoRandRange(2, 9)
+		if err != nil {
+			return nil, err
+		}
+		dist := distStep * 100
+		vars["dir"] = sp.dir
+		vars["revDir"] = sp.revDir
+		vars["deg"] = strconv.Itoa(deg)
+		vars["compDeg"] = strconv.Itoa(90 - deg)
+		vars["dist"] = strconv.Itoa(dist)
+		blanks = buildTemplateBlanks(q, []catalog.QuizBlankDef{
+			{Label: sp.revDir + "角度", Kind: "number", Answer: strconv.Itoa(deg), Unit: "°", Placeholder: "填度数"},
+			{Label: "距离", Kind: "number", Answer: strconv.Itoa(dist), Unit: "m", Placeholder: "填米数"},
+		})
+		ansStr = FormatMultiBlankDisplay(blanks)
+		fig = &catalog.QuizFigure{
+			Kind:          "compass_direction",
+			AngleDeg:      float64(deg),
+			Quadrant:      sp.quad,
+			FromLabel:     "学校",
+			ToLabel:       "书店",
+			DistanceLabel: strconv.Itoa(dist) + " m",
+		}
+
+	case "eq_chase_travel":
+		// 五下第七单元：列方程解追及问题
+		speedPairs := [][2]int{
+			{60, 20}, {60, 30}, {80, 20}, {80, 40}, {75, 25}, {90, 30}, {50, 25},
+		}
+		pi, err := cryptoRandIntN(len(speedPairs))
+		if err != nil {
+			return nil, err
+		}
+		v1, dv := speedPairs[pi][0], speedPairs[pi][1]
+		v2 := v1 + dv
+		leadTime, err := cryptoRandRange(2, 6)
+		if err != nil {
+			return nil, err
+		}
+		leadDist := v1 * leadTime
+		ans := leadDist / dv
+		ansStr = strconv.Itoa(ans)
+		vars["v1"] = strconv.Itoa(v1)
+		vars["v2"] = strconv.Itoa(v2)
+		vars["dv"] = strconv.Itoa(dv)
+		vars["leadTime"] = strconv.Itoa(leadTime)
+		vars["leadDist"] = strconv.Itoa(leadDist)
+		vars["ans"] = ansStr
+
+	case "eq_surplus_deficit":
+		// 五下第七单元：列方程解盈亏问题（每人分 a 多 m，每人分 b 少 n）
+		people, err := cryptoRandRange(6, 18)
+		if err != nil {
+			return nil, err
+		}
+		a, err := cryptoRandRange(3, 6)
+		if err != nil {
+			return nil, err
+		}
+		diff, err := cryptoRandRange(2, 4)
+		if err != nil {
+			return nil, err
+		}
+		b := a + diff
+		sumMD := diff * people
+		surplus, err := cryptoRandRange(2, sumMD-2)
+		if err != nil {
+			return nil, err
+		}
+		deficit := sumMD - surplus
+		total := a*people + surplus
+		vars["a"] = strconv.Itoa(a)
+		vars["b"] = strconv.Itoa(b)
+		vars["diff"] = strconv.Itoa(diff)
+		vars["m"] = strconv.Itoa(surplus)
+		vars["n"] = strconv.Itoa(deficit)
+		vars["people"] = strconv.Itoa(people)
+		vars["total"] = strconv.Itoa(total)
+		blanks = buildTemplateBlanks(q, []catalog.QuizBlankDef{
+			{Label: "人数", Kind: "number", Answer: strconv.Itoa(people), Unit: "人", Placeholder: "填人数"},
+			{Label: "笔记本总数", Kind: "number", Answer: strconv.Itoa(total), Unit: "本", Placeholder: "填总数"},
+		})
+		ansStr = FormatMultiBlankDisplay(blanks)
+
+	case "eq_age_multiple":
+		// 五下第七单元：列方程解年龄倍数问题
+		cFut, err := cryptoRandRange(13, 22)
+		if err != nil {
+			return nil, err
+		}
+		k, err := cryptoRandRange(3, 4)
+		if err != nil {
+			return nil, err
+		}
+		maxY := cFut - 6
+		if maxY > 9 {
+			maxY = 9
+		}
+		y, err := cryptoRandRange(3, maxY)
+		if err != nil {
+			return nil, err
+		}
+		cNow := cFut - y
+		fFut := k * cFut
+		fNow := fFut - y
+		ansStr = strconv.Itoa(y)
+		vars["cNow"] = strconv.Itoa(cNow)
+		vars["fNow"] = strconv.Itoa(fNow)
+		vars["k"] = strconv.Itoa(k)
+		vars["cFut"] = strconv.Itoa(cFut)
+		vars["fFut"] = strconv.Itoa(fFut)
+		vars["ans"] = ansStr
+
+	case "avg_trim_score":
+		// 五下第八单元：评委打分去掉一个最高分和一个最低分求平均分
+		avg, err := cryptoRandRange(86, 94)
+		if err != nil {
+			return nil, err
+		}
+		d1, err := cryptoRandRange(1, 3)
+		if err != nil {
+			return nil, err
+		}
+		d2, err := cryptoRandRange(0, 2)
+		if err != nil {
+			return nil, err
+		}
+		m1 := avg - d1
+		m2 := avg + d2
+		m3 := avg + d1 - d2
+		minMid := m1
+		if m2 < minMid {
+			minMid = m2
+		}
+		if m3 < minMid {
+			minMid = m3
+		}
+		maxMid := m1
+		if m2 > maxMid {
+			maxMid = m2
+		}
+		if m3 > maxMid {
+			maxMid = m3
+		}
+		loGap, err := cryptoRandRange(2, 5)
+		if err != nil {
+			return nil, err
+		}
+		hiGap, err := cryptoRandRange(2, 4)
+		if err != nil {
+			return nil, err
+		}
+		lo := minMid - loGap
+		hi := maxMid + hiGap
+		if hi > 100 {
+			hi = 100
+		}
+		scores := []int{m2, hi, m1, lo, m3}
+		ansStr = strconv.Itoa(avg)
+		vars["s1"] = strconv.Itoa(scores[0])
+		vars["s2"] = strconv.Itoa(scores[1])
+		vars["s3"] = strconv.Itoa(scores[2])
+		vars["s4"] = strconv.Itoa(scores[3])
+		vars["s5"] = strconv.Itoa(scores[4])
+		vars["lo"] = strconv.Itoa(lo)
+		vars["hi"] = strconv.Itoa(hi)
+		vars["sumMid"] = strconv.Itoa(3 * avg)
+		vars["ans"] = ansStr
+
 	default:
 		return nil, fmt.Errorf("unsupported math template kind: %q", tpl.Kind)
 	}

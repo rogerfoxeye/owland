@@ -1480,6 +1480,506 @@ export function renderQuizFigure(figure: QuizFigure): HTMLElement {
       drawFigureCaption(svg, vw, figure.label);
       break;
     }
+
+    case 'irregular_blob': {
+      const pts = figure.points ?? [];
+      const maxPtX = pts.reduce((m, p) => Math.max(m, p[0]), 0);
+      const maxPtY = pts.reduce((m, p) => Math.max(m, p[1]), 0);
+      const cols = Math.max(4, Math.min(18, Math.round(figure.cols ?? Math.max(8, maxPtX + 2))));
+      const rows = Math.max(3, Math.min(12, Math.round(figure.rows ?? Math.max(6, maxPtY + 1))));
+      const cell = Math.min(300 / cols, 132 / rows);
+      const gx0 = (vw - cols * cell) / 2;
+      const gy0 = (vh - rows * cell) / 2 - 4;
+
+      // 先画平滑闭合不规则曲边图形，再叠细网格线方便孩子清楚数满格和半格
+      if (pts.length >= 4) {
+        const coords = pts.map(([px, py]) => [gx0 + px * cell, gy0 + py * cell] as const);
+        const n = coords.length;
+        const mid = (i: number): [number, number] => {
+          const a = coords[i % n];
+          const b = coords[(i + 1) % n];
+          return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+        };
+        const [sx, sy0] = mid(n - 1);
+        let d = `M ${sx.toFixed(1)} ${sy0.toFixed(1)}`;
+        for (let i = 0; i < n; i++) {
+          const [cx, cy] = coords[i];
+          const [mx, my] = mid(i);
+          d += ` Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${mx.toFixed(1)} ${my.toFixed(1)}`;
+        }
+        d += ' Z';
+        g.appendChild(
+          svgEl('path', {
+            d,
+            fill: resolveShadeFill(figure.shade, 'var(--qw-svg-fill-strong, rgba(56, 189, 248, 0.34))'),
+            stroke: 'var(--qw-svg-line, #38bdf8)',
+            'stroke-width': 2.2,
+            'stroke-linejoin': 'round',
+          }),
+        );
+      }
+
+      for (let c = 0; c <= cols; c++) {
+        g.appendChild(
+          svgEl('line', {
+            x1: gx0 + c * cell,
+            y1: gy0,
+            x2: gx0 + c * cell,
+            y2: gy0 + rows * cell,
+            stroke: 'var(--qw-svg-grid, rgba(148, 163, 184, 0.28))',
+            'stroke-width': c === 0 || c === cols ? 1.4 : 0.9,
+          }),
+        );
+      }
+      for (let r = 0; r <= rows; r++) {
+        g.appendChild(
+          svgEl('line', {
+            x1: gx0,
+            y1: gy0 + r * cell,
+            x2: gx0 + cols * cell,
+            y2: gy0 + r * cell,
+            stroke: 'var(--qw-svg-grid, rgba(148, 163, 184, 0.28))',
+            'stroke-width': r === 0 || r === rows ? 1.4 : 0.9,
+          }),
+        );
+      }
+
+      const sy = gy0 + rows * cell + 10;
+      g.appendChild(
+        svgEl('path', {
+          d: `M ${gx0} ${sy - 3} L ${gx0} ${sy + 2} L ${gx0 + cell} ${sy + 2} L ${gx0 + cell} ${sy - 3}`,
+          fill: 'none',
+          stroke: 'var(--qw-svg-alt, #fbbf24)',
+          'stroke-width': 1.4,
+        }),
+      );
+      g.appendChild(
+        svgEl(
+          'text',
+          {
+            x: gx0 + cell + 6,
+            y: sy + 5,
+            fill: 'var(--qw-svg-alt-ink, #fde68a)',
+            'font-size': 11,
+            'font-weight': 700,
+          },
+          `每格边长 1 ${unit || 'cm'}（1 格 = 1 ${unit || 'cm'}²）`,
+        ),
+      );
+      drawFigureCaption(svg, vw, figure.label);
+      break;
+    }
+
+    case 'curtain_pull': {
+      const variant = figure.variant ?? 'parallel_slide';
+      if (variant === 'parallel_slide') {
+        const bVal = Math.max(1, figure.base ?? 12);
+        const hVal = Math.max(1, figure.height ?? 8);
+        const yTop = 34;
+        const yBot = 144;
+        const xRailL = 28;
+        const xRailR = vw - 28;
+        const bPx = Math.min(180, Math.max(110, (bVal / Math.max(bVal, hVal)) * 165));
+        const xB = 72;
+        const xC = xB + bPx;
+        const xApex = Math.min(xRailR - 22, xC + 46);
+        const xRefApex = xB;
+
+        // 两条平行导轨 l1 ∥ l2
+        g.appendChild(
+          svgEl('line', {
+            x1: xRailL,
+            y1: yTop,
+            x2: xRailR,
+            y2: yTop,
+            stroke: 'var(--qw-svg-axis, rgba(186,230,253,0.72))',
+            'stroke-width': 1.5,
+            'stroke-dasharray': '6 4',
+          }),
+        );
+        g.appendChild(
+          svgEl('line', {
+            x1: xRailL,
+            y1: yBot,
+            x2: xRailR,
+            y2: yBot,
+            stroke: 'var(--qw-svg-axis, rgba(186,230,253,0.72))',
+            'stroke-width': 1.5,
+          }),
+        );
+        g.appendChild(
+          svgEl('text', { x: xRailL + 2, y: yTop - 7, fill: 'var(--qw-svg-ink-muted, #cbd5e1)', 'font-size': 10.5, 'font-weight': 700 }, 'l₁ ∥ l₂（顶边导轨）'),
+        );
+
+        // 虚线示意拉动后的直角位置
+        g.appendChild(
+          svgEl('polygon', {
+            points: `${xB},${yBot} ${xC},${yBot} ${xRefApex},${yTop}`,
+            fill: 'none',
+            stroke: 'var(--qw-svg-alt, #fbbf24)',
+            'stroke-width': 1.4,
+            'stroke-dasharray': '4 4',
+          }),
+        );
+        // 阴影原三角形
+        g.appendChild(
+          svgEl('polygon', {
+            points: `${xB},${yBot} ${xC},${yBot} ${xApex},${yTop}`,
+            fill: 'var(--qw-svg-fill-strong, rgba(56, 189, 248, 0.34))',
+            stroke: 'var(--qw-svg-line, #38bdf8)',
+            'stroke-width': 2.2,
+            'stroke-linejoin': 'round',
+          }),
+        );
+        // 平行滑轨方向指示
+        g.appendChild(
+          svgEl('circle', { cx: xApex, cy: yTop, r: 4, fill: 'var(--qw-svg-alt, #fbbf24)', stroke: 'var(--qw-svg-bg, #0f172a)', 'stroke-width': 1.2 }),
+        );
+        drawAltitudeLine(g, xB, yTop, yBot, 1, fmtDim(hVal, unit), -8, 'end');
+        drawDimLabel(g, (xB + xC) / 2, yBot + 20, `底 ${fmtDim(bVal, unit)}`, 'var(--qw-svg-ink-soft, #bae6fd)');
+      } else if (variant === 'twin_squares_big' || variant === 'twin_squares_small') {
+        const w1 = Math.max(2, figure.w1 ?? 10);
+        const w2 = Math.max(2, figure.w2 ?? 6);
+        const scale = Math.min(260 / (w1 + w2), 116 / Math.max(w1, w2));
+        const s1 = w1 * scale;
+        const s2 = w2 * scale;
+        const x0 = (vw - (s1 + s2)) / 2;
+        const yBot = 148;
+        const y1Top = yBot - s1;
+        const y2Top = yBot - s2;
+        const xMid = x0 + s1;
+        const xRight = xMid + s2;
+
+        // 大正方形 & 小正方形外框
+        g.appendChild(
+          svgEl('rect', {
+            x: x0,
+            y: y1Top,
+            width: s1,
+            height: s1,
+            fill: 'var(--qw-svg-fill, rgba(56, 189, 248, 0.16))',
+            stroke: 'var(--qw-svg-line, #38bdf8)',
+            'stroke-width': 2,
+          }),
+        );
+        g.appendChild(
+          svgEl('rect', {
+            x: xMid,
+            y: y2Top,
+            width: s2,
+            height: s2,
+            fill: 'var(--qw-svg-alt-fill, rgba(251, 191, 36, 0.12))',
+            stroke: 'var(--qw-svg-line-soft, #7dd3fc)',
+            'stroke-width': 2,
+          }),
+        );
+
+        if (variant === 'twin_squares_big') {
+          // 两条 45° 平行对角线：BD ∥ CF，阴影 △BDF 拉窗帘成 △BDC（面积 = w1² / 2）
+          g.appendChild(
+            svgEl('line', {
+              x1: xMid,
+              y1: yBot,
+              x2: xRight,
+              y2: y2Top,
+              stroke: 'var(--qw-svg-alt, #fbbf24)',
+              'stroke-width': 1.5,
+              'stroke-dasharray': '4 3',
+            }),
+          );
+          g.appendChild(
+            svgEl('polygon', {
+              points: `${x0},${yBot} ${xMid},${y1Top} ${xRight},${y2Top}`,
+              fill: 'var(--qw-svg-fill-strong, rgba(56, 189, 248, 0.34))',
+              stroke: 'var(--qw-svg-line, #38bdf8)',
+              'stroke-width': 2.2,
+              'stroke-linejoin': 'round',
+            }),
+          );
+        } else {
+          // 两条 -45° 平行对角线：AC ∥ GE，阴影 △AGE 拉窗帘成 △CGE（面积 = w2² / 2）
+          g.appendChild(
+            svgEl('line', {
+              x1: x0,
+              y1: y1Top,
+              x2: xMid,
+              y2: yBot,
+              stroke: 'var(--qw-svg-alt, #fbbf24)',
+              'stroke-width': 1.5,
+              'stroke-dasharray': '4 3',
+            }),
+          );
+          g.appendChild(
+            svgEl('polygon', {
+              points: `${x0},${y1Top} ${xMid},${y2Top} ${xRight},${yBot}`,
+              fill: 'var(--qw-svg-fill-strong, rgba(56, 189, 248, 0.34))',
+              stroke: 'var(--qw-svg-line, #38bdf8)',
+              'stroke-width': 2.2,
+              'stroke-linejoin': 'round',
+            }),
+          );
+        }
+
+        drawDimLabel(g, x0 + s1 / 2, yBot + 20, fmtDim(w1, unit), 'var(--qw-svg-ink-soft, #bae6fd)');
+        if (figure.label !== '小正方形边长未知') {
+          drawDimLabel(g, xMid + s2 / 2, yBot + 20, fmtDim(w2, unit), 'var(--qw-svg-alt-ink, #fde68a)');
+        } else {
+          drawDimLabel(g, xMid + s2 / 2, yBot + 20, '?', 'var(--qw-svg-alt-ink, #fde68a)');
+        }
+      } else if (variant === 'trapezoid_curtain' || variant === 'trapezoid_butterfly') {
+        const tVal = Math.max(2, figure.top ?? 8);
+        const bVal = Math.max(2, figure.bottom ?? 14);
+        const hVal = Math.max(2, figure.height ?? 6);
+        const scale = Math.min(240 / Math.max(tVal, bVal), 106 / hVal);
+        const pt = tVal * scale;
+        const pb = bVal * scale;
+        const ph = hVal * scale;
+        const cx = vw / 2;
+        const yTop = (vh - ph) / 2 - 4;
+        const yBot = yTop + ph;
+        const tl = cx - pt / 2;
+        const tr = cx + pt / 2;
+        const bl = cx - pb / 2;
+        const br = cx + pb / 2;
+
+        g.appendChild(
+          svgEl('polygon', {
+            points: `${tl},${yTop} ${tr},${yTop} ${br},${yBot} ${bl},${yBot}`,
+            fill: 'var(--qw-svg-fill, rgba(56, 189, 248, 0.16))',
+            stroke: 'var(--qw-svg-line, #38bdf8)',
+            'stroke-width': 2,
+            'stroke-linejoin': 'round',
+          }),
+        );
+
+        if (variant === 'trapezoid_curtain') {
+          // 梯形下底两点与顶边两点围成两块阴影三角形，拉窗帘合并为底=下底、高=h 的大三角形
+          const bMid = bl + pb * 0.42;
+          const tA1 = tl + pt * 0.25;
+          const tA2 = tl + pt * 0.82;
+          g.appendChild(
+            svgEl('polygon', {
+              points: `${bl},${yBot} ${bMid},${yBot} ${tA1},${yTop}`,
+              fill: 'var(--qw-svg-fill-strong, rgba(56, 189, 248, 0.34))',
+              stroke: 'var(--qw-svg-line, #38bdf8)',
+              'stroke-width': 2,
+            }),
+          );
+          g.appendChild(
+            svgEl('polygon', {
+              points: `${bMid},${yBot} ${br},${yBot} ${tA2},${yTop}`,
+              fill: 'var(--qw-svg-fill-strong, rgba(56, 189, 248, 0.34))',
+              stroke: 'var(--qw-svg-line, #38bdf8)',
+              'stroke-width': 2,
+            }),
+          );
+          drawAltitudeLine(g, tr + 10, yTop, yBot, -1, fmtDim(hVal, unit), 8, 'start');
+        } else {
+          // 梯形对角线蝴蝶模型：左右两翼阴影面积相等
+          const denom = pt + pb;
+          const ox = (tl * pb + br * pt) / denom;
+          const oy = yTop + (ph * pt) / denom;
+          g.appendChild(
+            svgEl('line', { x1: tl, y1: yTop, x2: br, y2: yBot, stroke: 'var(--qw-svg-line, #38bdf8)', 'stroke-width': 1.8 }),
+          );
+          g.appendChild(
+            svgEl('line', { x1: tr, y1: yTop, x2: bl, y2: yBot, stroke: 'var(--qw-svg-line, #38bdf8)', 'stroke-width': 1.8 }),
+          );
+          g.appendChild(
+            svgEl('polygon', {
+              points: `${tl},${yTop} ${bl},${yBot} ${ox},${oy}`,
+              fill: 'var(--qw-svg-fill-strong, rgba(56, 189, 248, 0.34))',
+              stroke: 'var(--qw-svg-line, #38bdf8)',
+              'stroke-width': 1.8,
+            }),
+          );
+          g.appendChild(
+            svgEl('polygon', {
+              points: `${tr},${yTop} ${br},${yBot} ${ox},${oy}`,
+              fill: 'var(--qw-svg-alt-fill, rgba(251, 191, 36, 0.12))',
+              stroke: 'var(--qw-svg-alt, #fbbf24)',
+              'stroke-width': 1.8,
+            }),
+          );
+          drawDimLabel(g, (tl + bl + ox) / 3, oy + 4, '左翼', 'var(--qw-svg-ink-soft, #bae6fd)', 'middle', 11);
+          drawDimLabel(g, (tr + br + ox) / 3, oy + 4, '右翼', 'var(--qw-svg-alt-ink, #fde68a)', 'middle', 11);
+        }
+
+        drawDimLabel(g, cx, yTop - 10, fmtDim(tVal, unit), 'var(--qw-svg-ink-soft, #bae6fd)');
+        drawDimLabel(g, cx, yBot + 20, fmtDim(bVal, unit), 'var(--qw-svg-ink-soft, #bae6fd)');
+      } else if (variant === 'path_shift') {
+        // path_shift：长方形草坪中穿过等宽斜小路（或十字小路），用拉窗帘/平移去路求草坪面积
+        const wVal = Math.max(4, figure.width ?? 20);
+        const hVal = Math.max(4, figure.height ?? 12);
+        const pathW = Math.max(1, Math.min(wVal * 0.4, figure.cutBase ?? 2));
+        const pathH = Math.max(0, Math.min(hVal * 0.4, figure.cutHeight ?? 0));
+        const scale = Math.min(240 / wVal, 110 / hVal);
+        const pw = wVal * scale;
+        const ph = hVal * scale;
+        const x0 = (vw - pw) / 2;
+        const y0 = (vh - ph) / 2 - 4;
+        const pWpx = Math.max(14, pathW * scale);
+
+        g.appendChild(
+          svgEl('rect', {
+            x: x0,
+            y: y0,
+            width: pw,
+            height: ph,
+            fill: 'var(--qw-svg-fill-strong, rgba(56, 189, 248, 0.34))',
+            stroke: 'var(--qw-svg-line, #38bdf8)',
+            'stroke-width': 2.2,
+          }),
+        );
+
+        if (pathH > 0) {
+          // 十字小路
+          const pHpx = Math.max(12, pathH * scale);
+          const vx = x0 + pw * 0.44;
+          const hy = y0 + ph * 0.44;
+          g.appendChild(
+            svgEl('rect', {
+              x: vx,
+              y: y0,
+              width: pWpx,
+              height: ph,
+              fill: 'var(--qw-svg-bg, #0b1524)',
+              stroke: 'var(--qw-svg-alt, #fbbf24)',
+              'stroke-width': 1.5,
+            }),
+          );
+          g.appendChild(
+            svgEl('rect', {
+              x: x0,
+              y: hy,
+              width: pw,
+              height: pHpx,
+              fill: 'var(--qw-svg-bg, #0b1524)',
+              stroke: 'var(--qw-svg-alt, #fbbf24)',
+              'stroke-width': 1.5,
+            }),
+          );
+          drawDimLabel(g, vx + pWpx / 2, y0 + 14, `路宽 ${fmtDim(pathW, unit)}`, 'var(--qw-svg-alt-ink, #fde68a)', 'middle', 10.5);
+        } else {
+          // 斜穿等宽平行四边形小路
+          const vxTop = x0 + pw * 0.34;
+          const vxBot = x0 + pw * 0.52;
+          g.appendChild(
+            svgEl('polygon', {
+              points: `${vxTop},${y0} ${vxTop + pWpx},${y0} ${vxBot + pWpx},${y0 + ph} ${vxBot},${y0 + ph}`,
+              fill: 'var(--qw-svg-bg, #0b1524)',
+              stroke: 'var(--qw-svg-alt, #fbbf24)',
+              'stroke-width': 1.8,
+            }),
+          );
+          drawDimLabel(g, vxTop + pWpx / 2, y0 - 10, `路宽 ${fmtDim(pathW, unit)}`, 'var(--qw-svg-alt-ink, #fde68a)', 'middle', 11);
+        }
+
+        drawDimLabel(g, x0 + pw / 2, y0 + ph + 20, `长 ${fmtDim(wVal, unit)}`, 'var(--qw-svg-ink-soft, #bae6fd)');
+        drawDimLabel(g, x0 - 8, y0 + ph / 2, `宽 ${fmtDim(hVal, unit)}`, 'var(--qw-svg-ink-soft, #bae6fd)', 'end');
+      } else if (variant === 'half_model_rect') {
+        // 一半模型：长方形内任取一点 P 连接四个顶点，上下两块阴影三角形面积之和 = 整体面积一半
+        const wVal = Math.max(4, figure.width ?? 16);
+        const hVal = Math.max(4, figure.height ?? 10);
+        const scale = Math.min(230 / wVal, 108 / hVal);
+        const pw = wVal * scale;
+        const ph = hVal * scale;
+        const x0 = (vw - pw) / 2;
+        const y0 = (vh - ph) / 2 - 4;
+        const px = x0 + pw * 0.62;
+        const py = y0 + ph * 0.44;
+
+        g.appendChild(
+          svgEl('rect', {
+            x: x0,
+            y: y0,
+            width: pw,
+            height: ph,
+            fill: 'var(--qw-svg-fill, rgba(56, 189, 248, 0.16))',
+            stroke: 'var(--qw-svg-line, #38bdf8)',
+            'stroke-width': 2.2,
+          }),
+        );
+        // 上下两块阴影三角形
+        g.appendChild(
+          svgEl('polygon', {
+            points: `${x0},${y0} ${x0 + pw},${y0} ${px},${py}`,
+            fill: 'var(--qw-svg-fill-strong, rgba(56, 189, 248, 0.34))',
+            stroke: 'var(--qw-svg-line, #38bdf8)',
+            'stroke-width': 1.8,
+          }),
+        );
+        g.appendChild(
+          svgEl('polygon', {
+            points: `${x0},${y0 + ph} ${x0 + pw},${y0 + ph} ${px},${py}`,
+            fill: 'var(--qw-svg-fill-strong, rgba(56, 189, 248, 0.34))',
+            stroke: 'var(--qw-svg-line, #38bdf8)',
+            'stroke-width': 1.8,
+          }),
+        );
+        // 过 P 点的竖直高虚线辅助
+        g.appendChild(
+          svgEl('line', {
+            x1: px,
+            y1: y0,
+            x2: px,
+            y2: y0 + ph,
+            stroke: 'var(--qw-svg-alt, #fbbf24)',
+            'stroke-width': 1.4,
+            'stroke-dasharray': '4 3',
+          }),
+        );
+        g.appendChild(
+          svgEl('circle', { cx: px, cy: py, r: 4, fill: 'var(--qw-svg-alt, #fbbf24)', stroke: 'var(--qw-svg-bg, #0f172a)', 'stroke-width': 1.2 }),
+        );
+        drawDimLabel(g, px + 14, py + 4, 'P', 'var(--qw-svg-alt-ink, #fde68a)', 'start', 12);
+        drawDimLabel(g, x0 + pw / 2, y0 + ph + 20, `长 ${fmtDim(wVal, unit)}`, 'var(--qw-svg-ink-soft, #bae6fd)');
+        drawDimLabel(g, x0 - 8, y0 + ph / 2, `宽 ${fmtDim(hVal, unit)}`, 'var(--qw-svg-ink-soft, #bae6fd)', 'end');
+      } else if (variant === 'equal_height_ratio') {
+        // 等高模型：大三角形底边被分成 w1 和 w2 两段，左侧阴影三角形与右侧空白三角形等高
+        const w1 = Math.max(1, figure.w1 ?? 6);
+        const w2 = Math.max(1, figure.w2 ?? 10);
+        const hVal = Math.max(2, figure.height ?? 8);
+        const totW = w1 + w2;
+        const scale = Math.min(250 / totW, 112 / hVal);
+        const p1 = w1 * scale;
+        const p2 = w2 * scale;
+        const ph = hVal * scale;
+        const x0 = (vw - (p1 + p2)) / 2;
+        const yBot = 146;
+        const yTop = yBot - ph;
+        const xSplit = x0 + p1;
+        const xApex = x0 + (p1 + p2) * 0.42;
+
+        // 左侧阴影三角形
+        g.appendChild(
+          svgEl('polygon', {
+            points: `${x0},${yBot} ${xSplit},${yBot} ${xApex},${yTop}`,
+            fill: 'var(--qw-svg-fill-strong, rgba(56, 189, 248, 0.34))',
+            stroke: 'var(--qw-svg-line, #38bdf8)',
+            'stroke-width': 2.2,
+            'stroke-linejoin': 'round',
+          }),
+        );
+        // 右侧空白三角形
+        g.appendChild(
+          svgEl('polygon', {
+            points: `${xSplit},${yBot} ${xSplit + p2},${yBot} ${xApex},${yTop}`,
+            fill: 'var(--qw-svg-alt-fill, rgba(251, 191, 36, 0.12))',
+            stroke: 'var(--qw-svg-line-soft, #7dd3fc)',
+            'stroke-width': 2,
+            'stroke-linejoin': 'round',
+          }),
+        );
+        g.appendChild(
+          svgEl('circle', { cx: xSplit, cy: yBot, r: 3.8, fill: 'var(--qw-svg-alt, #fbbf24)', stroke: 'var(--qw-svg-bg, #0f172a)', 'stroke-width': 1.2 }),
+        );
+        drawDimLabel(g, x0 + p1 / 2, yBot + 20, fmtDim(w1, unit), 'var(--qw-svg-ink-soft, #bae6fd)');
+        drawDimLabel(g, xSplit + p2 / 2, yBot + 20, fmtDim(w2, unit), 'var(--qw-svg-alt-ink, #fde68a)');
+      }
+      drawFigureCaption(svg, vw, figure.label);
+      break;
+    }
   }
 
   wrap.appendChild(svg);

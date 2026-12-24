@@ -556,7 +556,9 @@ export type QuizFigureKind =
   | 'fraction_circle'
   | 'cuboid'
   | 'compass_direction'
-  | 'double_bar_chart';
+  | 'double_bar_chart'
+  | 'irregular_blob'
+  | 'curtain_pull';
 export type QuizGridMode =
   | 'symmetry'
   | 'translate'
@@ -1171,6 +1173,8 @@ const VALID_FIGURE_KINDS = new Set<QuizFigureKind>([
   'cuboid',
   'compass_direction',
   'double_bar_chart',
+  'irregular_blob',
+  'curtain_pull',
 ]);
 
 const VALID_GRID_MODES = new Set<QuizGridMode>([
