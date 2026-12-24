@@ -72,6 +72,13 @@
       "colorHex": "#EC4899",
       "enabled": true,
       "rewardEnabled": false
+    },
+    {
+      "id": "math_practice",
+      "label": "数学专项",
+      "colorHex": "#14B8A6",
+      "enabled": true,
+      "rewardEnabled": false
     }
   ],
   "banks": [
@@ -183,6 +190,16 @@
       "subject": "english_grammar",
       "file": "quiz_banks/en_grammar.json",
       "textbookNote": "2022 新课标小学二级语法 10 大专项递进训练",
+      "enabled": true
+    },
+    {
+      "id": "math_practice",
+      "label": "数学专项",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "math_practice",
+      "file": "quiz_banks/math_practice.json",
       "enabled": true
     }
   ],

@@ -694,6 +694,7 @@ var allowedQuestionTypes = map[string]bool{
 }
 
 var allowedTemplateKinds = map[string]bool{
+	"math_practice":              true,
 	"decimal_mul_int":           true,
 	"decimal_div_int":           true,
 	"parallelogram_area":        true,
@@ -965,7 +966,8 @@ func ValidateQuizBank(qb *QuizBankFile) error {
 		isVocabTpl := q.Template != nil && vocabTemplateKinds[q.Template.Kind]
 		switch q.Type {
 		case "choice":
-			if !isVocabTpl || len(q.Options) > 0 || strings.TrimSpace(q.Answer) != "" {
+			dynamic := isVocabTpl || (q.Template != nil && q.Template.Kind == "math_practice")
+			if !dynamic || len(q.Options) > 0 || strings.TrimSpace(q.Answer) != "" {
 				if err := validateSingleChoiceOptions(q.ID, "选择题", q.Options, q.Answer); err != nil {
 					return err
 				}
@@ -1512,6 +1514,8 @@ func validateTemplate(qid, qtype string, tpl *QuizTemplate) error {
 		return fmt.Errorf("题目 %q 使用了未注册的动态数学模板 kind=%q", qid, tpl.Kind)
 	}
 	switch {
+	case tpl.Kind == "math_practice" && qtype == "choice":
+		return nil
 	case tpl.Kind == "vocab_en_to_zh" || tpl.Kind == "vocab_zh_to_en":
 		if qtype != "choice" {
 			return fmt.Errorf("题目 %q 的模板 %q 仅支持 choice 题型", qid, tpl.Kind)

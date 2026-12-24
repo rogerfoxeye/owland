@@ -50,14 +50,16 @@ func (h *Handler) handleNext(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	subject := r.URL.Query().Get("subject")
+	topic := r.URL.Query().Get("topic")
 	if r.Method == http.MethodPost && r.Body != nil {
 		var req NextRequest
 		if err := json.NewDecoder(http.MaxBytesReader(nil, r.Body, 1<<16)).Decode(&req); err == nil && req.Subject != "" {
 			subject = req.Subject
+			topic = req.Topic
 		}
 	}
 
-	payload, err := h.svc.NextQuestion(r.Context(), user, subject)
+	payload, err := h.svc.nextQuestion(r.Context(), user, subject, topic)
 	if err != nil {
 		var cdErr *CooldownError
 		switch {

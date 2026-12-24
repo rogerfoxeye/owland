@@ -123,6 +123,7 @@ type QuestionPayload struct {
 
 type NextRequest struct {
 	Subject string `json:"subject"`
+	Topic   string `json:"topic"`
 }
 
 type SubmitRequest struct {
@@ -454,6 +455,10 @@ func (s *Service) GetState(ctx context.Context, user *auth.User) (*SessionState,
 
 // NextQuestion 按有效年级、学期与已解锁单元上限过滤题库，优先调度到期错题回炉，并按单元/难度层层递进抽题。
 func (s *Service) NextQuestion(ctx context.Context, user *auth.User, subjectFilter string) (*QuestionPayload, error) {
+	return s.nextQuestion(ctx, user, subjectFilter, "")
+}
+
+func (s *Service) nextQuestion(ctx context.Context, user *auth.User, subjectFilter, topic string) (*QuestionPayload, error) {
 	snap := s.catalog.Snapshot()
 	now := s.Now()
 	nowMs := now.UnixMilli()
@@ -474,6 +479,9 @@ func (s *Service) NextQuestion(ctx context.Context, user *auth.User, subjectFilt
 	eligible := make([]catalog.QuizQuestion, 0, len(snap.QuizBank.Questions))
 	qByID := make(map[string]catalog.QuizQuestion, len(snap.QuizBank.Questions))
 	for _, q := range snap.QuizBank.Questions {
+		if subjectFilter == "math_practice" && topic != "" && q.UnitID != topic {
+			continue
+		}
 		if !questionMatchesGradeTermUnit(q, effGrade, effTerm, user.UnitProgress) {
 			continue
 		}

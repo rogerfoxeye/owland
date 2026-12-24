@@ -2176,11 +2176,8 @@ export class ApiClient {
   }
 
   public async logout(): Promise<void> {
-    try {
-      await this.request<{ ok: boolean }>('/api/auth/logout', { method: 'POST' });
-    } finally {
-      this.setBearerToken(null);
-    }
+    await this.request<{ ok: boolean }>('/api/auth/logout', { method: 'POST' });
+    this.setBearerToken(null);
   }
 
   public async getMe(): Promise<MeResponse> {
@@ -2351,11 +2348,11 @@ export class ApiClient {
     return out;
   }
 
-  public async nextQuizQuestion(subject: QuizSubject = 'all'): Promise<QuizQuestion> {
+  public async nextQuizQuestion(subject: QuizSubject = 'all', topic?: string): Promise<QuizQuestion> {
     const cleanSubject = !subject || subject === 'all' ? '' : subject;
     const raw = await this.request<AnyRec>('/api/quiz/next', {
       method: 'POST',
-      body: JSON.stringify({ subject: cleanSubject }),
+      body: JSON.stringify({ subject: cleanSubject, topic }),
     });
     const q = normalizeQuizQuestion(raw);
     const rawSession = raw?.session as AnyRec | undefined;

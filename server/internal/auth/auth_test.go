@@ -49,10 +49,10 @@ func setupAuthTest(t *testing.T) (*Service, *Handler, *http.ServeMux, func() *ti
 	curNow := time.Date(2026, 12, 21, 10, 0, 0, 0, loc)
 
 	// 测试环境用较低 bcrypt cost 提速，生产默认配置为 cost=12（见 config.Default()）。
-	svc := NewService(sqlDB, catStore, 7*24*time.Hour, 4)
+	svc := NewService(sqlDB, catStore, 0, 4)
 	svc.Now = func() time.Time { return curNow }
 
-	handler := NewHandler(svc, "owland_session", false, 7*24*time.Hour)
+	handler := NewHandler(svc, "owland_session", false, 0)
 	mux := http.NewServeMux()
 	handler.RegisterRoutes(mux)
 
@@ -167,6 +167,9 @@ func TestAuthRegisterLoginMeLogoutAndAutoPromote(t *testing.T) {
 	if sessionCookie == nil || !sessionCookie.HttpOnly || sessionCookie.Value != regResp.Token {
 		t.Fatalf("expected HttpOnly session cookie, got %+v", sessionCookie)
 	}
+	if sessionCookie.MaxAge != 30*24*3600 || regResp.ExpiresAt != svc.Now().Add(30*24*time.Hour).UnixMilli() {
+		t.Fatal("expected both cookie and session to last 30 days by default")
+	}
 
 	// 3. Cookie 通道请求 /api/auth/me（2026-12-21 -> effectiveGrade=g5, nextPromoteAt=2027-09-01）
 	reqMeCookie := httptest.NewRequest(http.MethodGet, "/api/auth/me", nil)
@@ -232,6 +235,52 @@ func TestAuthRegisterLoginMeLogoutAndAutoPromote(t *testing.T) {
 	mux.ServeHTTP(recAfterLogout, reqMeBearer)
 	if recAfterLogout.Code != http.StatusUnauthorized {
 		t.Fatalf("expected 401 after logout, got %d", recAfterLogout.Code)
+	}
+}
+
+func TestSessionStorageFailure(t *testing.T) {
+	svc, _, mux, _ := setupAuthTest(t)
+	if err := svc.sqlDB.Close(); err != nil {
+		t.Fatal(err)
+	}
+	for method, path := range map[string]string{"GET": "/api/auth/me", "POST": "/api/auth/logout"} {
+		req := httptest.NewRequest(method, path, nil)
+		req.AddCookie(&http.Cookie{Name: "owland_session", Value: "test-session"})
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, req)
+		if rec.Code != http.StatusInternalServerError || len(rec.Result().Cookies()) != 0 {
+			t.Fatalf("%s: expected storage error without cookie changes, got %d", path, rec.Code)
+		}
+	}
+}
+
+func TestSlidingSessionExpiry(t *testing.T) {
+	svc, _, mux, now := setupAuthTest(t)
+	reg, err := svc.Register(context.Background(), RegisterRequest{
+		Username: "active_pilot", Password: "password123", Grade: "g5",
+	}, "test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	const day = 24 * time.Hour
+	start := svc.Now()
+	for _, days := range []int{29, 31, 61} {
+		*now() = start.Add(time.Duration(days) * day)
+		req := httptest.NewRequest(http.MethodGet, "/api/auth/me", nil)
+		req.AddCookie(&http.Cookie{Name: "owland_session", Value: reg.Token})
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, req)
+		cookies := rec.Result().Cookies()
+		if days == 61 {
+			if rec.Code != http.StatusUnauthorized || len(cookies) != 0 {
+				t.Fatal("session must expire after 30 inactive days")
+			}
+			continue
+		}
+		if rec.Code != http.StatusOK || len(cookies) != 1 || cookies[0].MaxAge != 30*86400 ||
+			!cookies[0].HttpOnly || cookies[0].Value != reg.Token {
+			t.Fatalf("expected renewed session cookie on day %d, status %d", days, rec.Code)
+		}
 	}
 }
 

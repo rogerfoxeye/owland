@@ -218,6 +218,49 @@ func (e *quizTestEnv) buildSubmit(q QuestionPayload, wantCorrect bool) SubmitReq
 	}
 }
 
+func TestBracketExpansionPreservesValue(t *testing.T) {
+	for i := 0; i < 200; i++ {
+		q := catalog.QuizQuestion{UnitID: "brackets"}
+		if err := generateMathPractice(&q); err != nil {
+			t.Fatal(err)
+		}
+		var a, b, c, x, y, z int
+		var op rune
+		if _, err := fmt.Sscanf(q.Prompt, "%d%c(%d%d)", &a, &op, &b, &c); err != nil {
+			t.Fatal(err)
+		}
+		want := a + (b + c)
+		if op == '-' {
+			want = a - (b + c)
+		}
+		for _, option := range q.Options {
+			if _, err := fmt.Sscanf(option, "%d%d%d", &x, &y, &z); err != nil {
+				t.Fatal(err)
+			}
+			if (x+y+z == want) != (option == q.Answer) {
+				t.Fatalf("%s: option %s, expected %s", q.Prompt, option, q.Answer)
+			}
+		}
+	}
+}
+
+func TestMathPracticeTopics(t *testing.T) {
+	env := setupQuizTest(t, "math_pilot")
+	for _, topic := range []string{"brackets", "distribute", "commute", "fraction", "proper", "improper", "mixed", "to_decimal", "to_fraction", "division", "equation"} {
+		rec := env.doReq(http.MethodPost, "/api/quiz/next", NextRequest{Subject: "math_practice", Topic: topic})
+		var q QuestionPayload
+		if err := json.Unmarshal(rec.Body.Bytes(), &q); err != nil || q.UnitID != topic || len(q.Options) != 4 {
+			t.Fatalf("topic %s: %s", topic, rec.Body.String())
+		}
+		*env.now = env.now.Add(10 * time.Second)
+		sub := env.doReq(http.MethodPost, "/api/quiz/submit", env.buildSubmit(q, true))
+		var sr SubmitResponse
+		if err := json.Unmarshal(sub.Body.Bytes(), &sr); err != nil || sr.Verdict != "correct" || sr.ChestReward != nil || sr.Session.DailyAnsweredCount != 0 {
+			t.Fatalf("submit %s: %s", topic, sub.Body.String())
+		}
+	}
+}
+
 func TestAllMathTemplatesAndNumericNormalization(t *testing.T) {
 	dataDir := filepath.Join("..", "..", "..", "data")
 	catStore, err := catalog.Load(dataDir)
@@ -264,7 +307,18 @@ func TestAllMathTemplatesAndNumericNormalization(t *testing.T) {
 			if strings.Contains(rendered.Prompt, "{") || strings.Contains(rendered.Explanation, "{") {
 				t.Fatalf("unreplaced placeholder in %s: prompt=%q exp=%q", q.ID, rendered.Prompt, rendered.Explanation)
 			}
-			if q.Type == "multi_blank" {
+			if q.Type == "choice" {
+				seen := map[string]bool{}
+				for _, opt := range rendered.Options {
+					if seen[opt] || opt == "" {
+						t.Fatalf("invalid options for %s: %v", q.ID, rendered.Options)
+					}
+					seen[opt] = true
+				}
+				if len(seen) != 4 || rendered.Options[rendered.CorrectIndex] != rendered.ExpectedAnswer {
+					t.Fatalf("invalid answer for %s: %+v", q.ID, rendered)
+				}
+			} else if q.Type == "multi_blank" {
 				if len(rendered.Blanks) < 2 {
 					t.Fatalf("expected >= 2 rendered blanks for %s, got %d", q.ID, len(rendered.Blanks))
 				}

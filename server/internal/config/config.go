@@ -7,6 +7,8 @@ import (
 	"time"
 )
 
+const DefaultSessionTTL = 30 * 24 * time.Hour
+
 // Config 保存服务端启动配置，全部支持 OWLAND_* 环境变量覆盖。
 type Config struct {
 	Addr         string
@@ -26,7 +28,7 @@ func Default() Config {
 		DBPath:       "./server/owland.db",
 		DataDir:      "./data",
 		WebDir:       "./dist",
-		SessionTTL:   7 * 24 * time.Hour,
+		SessionTTL:   DefaultSessionTTL,
 		CookieName:   "owland_session",
 		CookieSecure: false,
 		BcryptCost:   12,

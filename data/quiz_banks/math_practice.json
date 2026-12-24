@@ -1,0 +1,288 @@
+{
+  "schemaVersion": "7.1.0",
+  "bankId": "math_practice",
+  "label": "数学专项",
+  "region": "shenzhen",
+  "grade": "all",
+  "term": "all",
+  "subject": "math_practice",
+  "units": [
+    {
+      "id": "brackets",
+      "order": 1,
+      "label": "去括号"
+    },
+    {
+      "id": "distribute",
+      "order": 2,
+      "label": "乘法分配律"
+    },
+    {
+      "id": "commute",
+      "order": 3,
+      "label": "加法与乘法交换律"
+    },
+    {
+      "id": "fraction",
+      "order": 4,
+      "label": "分数的基本性质"
+    },
+    {
+      "id": "proper",
+      "order": 5,
+      "label": "真分数"
+    },
+    {
+      "id": "improper",
+      "order": 6,
+      "label": "假分数"
+    },
+    {
+      "id": "mixed",
+      "order": 7,
+      "label": "带分数"
+    },
+    {
+      "id": "to_decimal",
+      "order": 8,
+      "label": "分数转小数"
+    },
+    {
+      "id": "to_fraction",
+      "order": 9,
+      "label": "小数转分数"
+    },
+    {
+      "id": "division",
+      "order": 10,
+      "label": "整数相除得小数"
+    },
+    {
+      "id": "equation",
+      "order": 11,
+      "label": "一元一次方程"
+    }
+  ],
+  "questions": [
+    {
+      "id": "math_practice_brackets",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "math_practice",
+      "unitId": "brackets",
+      "difficulty": "easy",
+      "type": "choice",
+      "minThinkSec": 3,
+      "prompt": "去括号",
+      "explanation": "去括号专项解析",
+      "template": {
+        "kind": "math_practice"
+      },
+      "tags": [
+        "去括号"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "math_practice_distribute",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "math_practice",
+      "unitId": "distribute",
+      "difficulty": "easy",
+      "type": "choice",
+      "minThinkSec": 3,
+      "prompt": "乘法分配律",
+      "explanation": "乘法分配律专项解析",
+      "template": {
+        "kind": "math_practice"
+      },
+      "tags": [
+        "乘法分配律"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "math_practice_commute",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "math_practice",
+      "unitId": "commute",
+      "difficulty": "easy",
+      "type": "choice",
+      "minThinkSec": 3,
+      "prompt": "加法与乘法交换律",
+      "explanation": "加法与乘法交换律专项解析",
+      "template": {
+        "kind": "math_practice"
+      },
+      "tags": [
+        "加法与乘法交换律"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "math_practice_fraction",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "math_practice",
+      "unitId": "fraction",
+      "difficulty": "easy",
+      "type": "choice",
+      "minThinkSec": 3,
+      "prompt": "分数的基本性质",
+      "explanation": "分数的基本性质专项解析",
+      "template": {
+        "kind": "math_practice"
+      },
+      "tags": [
+        "分数的基本性质"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "math_practice_proper",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "math_practice",
+      "unitId": "proper",
+      "difficulty": "easy",
+      "type": "choice",
+      "minThinkSec": 3,
+      "prompt": "真分数",
+      "explanation": "真分数专项解析",
+      "template": {
+        "kind": "math_practice"
+      },
+      "tags": [
+        "真分数"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "math_practice_improper",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "math_practice",
+      "unitId": "improper",
+      "difficulty": "easy",
+      "type": "choice",
+      "minThinkSec": 3,
+      "prompt": "假分数",
+      "explanation": "假分数专项解析",
+      "template": {
+        "kind": "math_practice"
+      },
+      "tags": [
+        "假分数"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "math_practice_mixed",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "math_practice",
+      "unitId": "mixed",
+      "difficulty": "easy",
+      "type": "choice",
+      "minThinkSec": 3,
+      "prompt": "带分数",
+      "explanation": "带分数专项解析",
+      "template": {
+        "kind": "math_practice"
+      },
+      "tags": [
+        "带分数"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "math_practice_to_decimal",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "math_practice",
+      "unitId": "to_decimal",
+      "difficulty": "easy",
+      "type": "choice",
+      "minThinkSec": 3,
+      "prompt": "分数转小数",
+      "explanation": "分数转小数专项解析",
+      "template": {
+        "kind": "math_practice"
+      },
+      "tags": [
+        "分数转小数"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "math_practice_to_fraction",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "math_practice",
+      "unitId": "to_fraction",
+      "difficulty": "easy",
+      "type": "choice",
+      "minThinkSec": 3,
+      "prompt": "小数转分数",
+      "explanation": "小数转分数专项解析",
+      "template": {
+        "kind": "math_practice"
+      },
+      "tags": [
+        "小数转分数"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "math_practice_division",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "math_practice",
+      "unitId": "division",
+      "difficulty": "easy",
+      "type": "choice",
+      "minThinkSec": 3,
+      "prompt": "整数相除得小数",
+      "explanation": "整数相除得小数专项解析",
+      "template": {
+        "kind": "math_practice"
+      },
+      "tags": [
+        "整数相除得小数"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "math_practice_equation",
+      "region": "shenzhen",
+      "grade": "all",
+      "term": "all",
+      "subject": "math_practice",
+      "unitId": "equation",
+      "difficulty": "easy",
+      "type": "choice",
+      "minThinkSec": 3,
+      "prompt": "一元一次方程",
+      "explanation": "一元一次方程专项解析",
+      "template": {
+        "kind": "math_practice"
+      },
+      "tags": [
+        "一元一次方程"
+      ],
+      "enabled": true
+    }
+  ]
+}

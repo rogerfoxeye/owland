@@ -192,6 +192,11 @@ func allSameString(xs []string) bool {
 
 // RenderQuestion 对单道题执行参数化动态生题（math 模板）或 Fisher-Yates 安全洗牌（9 类题型全覆盖）。
 func RenderQuestion(q catalog.QuizQuestion) (*RenderedQuestion, error) {
+	if q.Template != nil && q.Template.Kind == "math_practice" {
+		if err := generateMathPractice(&q); err != nil {
+			return nil, err
+		}
+	}
 	switch q.Type {
 	case "choice", "listen_choice":
 		n := len(q.Options)

@@ -16,6 +16,7 @@ import (
 	"golang.org/x/crypto/bcrypt"
 
 	"owland/server/internal/catalog"
+	"owland/server/internal/config"
 	"owland/server/internal/db"
 )
 
@@ -173,7 +174,7 @@ type Service struct {
 
 func NewService(sqlDB *sql.DB, cat *catalog.Store, sessionTTL time.Duration, bcryptCost int) *Service {
 	if sessionTTL <= 0 {
-		sessionTTL = 7 * 24 * time.Hour
+		sessionTTL = config.DefaultSessionTTL
 	}
 	if bcryptCost < bcrypt.MinCost || bcryptCost > bcrypt.MaxCost {
 		bcryptCost = 12
@@ -536,14 +537,28 @@ func (s *Service) Authenticate(ctx context.Context, rawToken string) (*User, err
 		return nil, fmt.Errorf("authenticate session: %w", err)
 	}
 	if expiresAt <= nowMs {
-		_, _ = s.sqlDB.ExecContext(ctx, `DELETE FROM sessions WHERE token_hash = ?`, tokenHash)
+		_, _ = s.sqlDB.ExecContext(ctx, `DELETE FROM sessions WHERE token_hash = ? AND expires_at <= ?`, tokenHash, nowMs)
 		return nil, ErrUnauthorized
 	}
 	u.RegisteredTerm = catalog.NormalizeTerm(u.RegisteredTerm)
 	u.UnitProgress = parseUnitProgressJSON(unitProgJSON)
 	u.AutoPromoteGrade = autoInt == 1
 
-	_, _ = s.sqlDB.ExecContext(ctx, `UPDATE sessions SET last_seen_at = ? WHERE token_hash = ?`, nowMs, tokenHash)
+	// 并发请求可能乱序完成，较早的请求不能缩短已续期的会话。
+	result, err := s.sqlDB.ExecContext(ctx, `
+		UPDATE sessions SET last_seen_at = MAX(last_seen_at, ?), expires_at = MAX(expires_at, ?)
+		WHERE token_hash = ? AND expires_at > ?
+	`, nowMs, nowMs+s.sessionTTL.Milliseconds(), tokenHash, nowMs)
+	if err != nil {
+		return nil, fmt.Errorf("renew session: %w", err)
+	}
+	n, err := result.RowsAffected()
+	if err != nil {
+		return nil, fmt.Errorf("check session renewal: %w", err)
+	}
+	if n == 0 {
+		return nil, ErrUnauthorized
+	}
 	return &u, nil
 }
 

@@ -7,6 +7,8 @@ import (
 	"net/http"
 	"strings"
 	"time"
+
+	"owland/server/internal/config"
 )
 
 type contextKey string
@@ -41,7 +43,7 @@ func NewHandler(svc *Service, cookieName string, cookieSecure bool, sessionTTL t
 		cookieName = "owland_session"
 	}
 	if sessionTTL <= 0 {
-		sessionTTL = 7 * 24 * time.Hour
+		sessionTTL = config.DefaultSessionTTL
 	}
 	return &Handler{
 		svc:          svc,
@@ -81,11 +83,18 @@ func (h *Handler) RequireAuth(next http.Handler) http.Handler {
 		token := h.ExtractToken(r)
 		user, err := h.svc.Authenticate(r.Context(), token)
 		if err != nil {
+			if !errors.Is(err, ErrUnauthorized) {
+				writeJSON(w, http.StatusInternalServerError, map[string]any{"error": "internal_error", "message": "暂时无法验证登录状态，请稍后重试"})
+				return
+			}
 			writeJSON(w, http.StatusUnauthorized, map[string]any{
-				"error": "unauthorized",
+				"error":   "unauthorized",
 				"message": "请先登录账号",
 			})
 			return
+		}
+		if cookie, err := r.Cookie(h.cookieName); err == nil && cookie.Value == token {
+			h.setSessionCookie(w, token)
 		}
 		ctx := context.WithValue(r.Context(), userContextKey, user)
 		ctx = context.WithValue(ctx, tokenContextKey, token)
@@ -147,7 +156,10 @@ func (h *Handler) handleLogin(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) handleLogout(w http.ResponseWriter, r *http.Request) {
 	token := h.ExtractToken(r)
 	if token != "" {
-		_ = h.svc.Logout(r.Context(), token)
+		if err := h.svc.Logout(r.Context(), token); err != nil {
+			writeJSON(w, http.StatusInternalServerError, map[string]any{"error": "internal_error", "message": "退出登录失败，请重试"})
+			return
+		}
 	}
 	h.clearSessionCookie(w)
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true})

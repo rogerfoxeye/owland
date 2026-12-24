@@ -388,6 +388,7 @@ export class HubApp {
 
   // 做题状态
   private quizSubject: string = 'all';
+  private mathTopic = 'brackets';
   private quizSession: QuizSessionState | null = null;
   private quizQuestion: QuizQuestion | null = null;
   private quizResult: QuizSubmitResponse | null = null;
@@ -979,6 +980,20 @@ export class HubApp {
   /** 启动大厅：探测服务端 `/api/health`、拉取目录并尝试恢复登录态 */
   public async init(): Promise<void> {
     this.show();
+    const card = this.authOverlay.querySelector<HTMLElement>('.hub-auth-card')!;
+    const status = el('div', 'hub-auth-hint', '正在检查登录状态…');
+    status.setAttribute('role', 'status');
+    card.hidden = true;
+    this.authOverlay.appendChild(status);
+    try {
+      await this.restoreSession();
+    } finally {
+      status.remove();
+      card.hidden = false;
+    }
+  }
+
+  private async restoreSession(): Promise<void> {
     const health = await this.api.probeHealth();
     if (!health) {
       this.offlineChip.hidden = false;
@@ -1359,7 +1374,7 @@ export class HubApp {
 
   private getCrossGradeUnitBanks(): QuizBankSummary[] {
     const banks = this.catalog?.quizMeta.banks ?? [];
-    return banks.filter((b) => b.enabled && b.grade === 'all' && (b.units?.length ?? 0) > 1);
+    return banks.filter((b) => b.enabled && b.grade === 'all' && b.subject !== 'math_practice' && (b.units?.length ?? 0) > 1);
   }
 
   private isSubjectRewardEnabled(subjectId: string): boolean {
@@ -1837,7 +1852,9 @@ export class HubApp {
       try {
         await this.api.logout();
       } catch {
-        // 即使登出请求失败也清理本地视图状态
+        if (hadActiveRoom) this.teardownRoomSession();
+        this.showToast('退出登录未成功，请检查网络后重试', 'error');
+        return;
       }
     }
     this.user = null;
@@ -1856,6 +1873,7 @@ export class HubApp {
     this.quizBusy = false;
     this.quizError = '';
     this.quizSubject = 'all';
+    this.mathTopic = 'brackets';
     this.gradeInfo = null;
     this.promoteDismissed = false;
     this.lbData = null;
@@ -2734,7 +2752,7 @@ export class HubApp {
     if (rerender) this.renderQuizDrawer();
 
     try {
-      const q = await this.api.nextQuizQuestion(this.quizSubject);
+      const q = await this.api.nextQuizQuestion(this.quizSubject, this.quizSubject === 'math_practice' ? this.mathTopic : undefined);
       if (reqSeq !== this.quizRequestSeq) return;
       this.quizQuestion = q;
       this.quizSession = q.session;
@@ -3324,6 +3342,25 @@ export class HubApp {
     }
     topCombo.append(tabs, statusStrip);
     body.appendChild(topCombo);
+    if (this.quizSubject === 'math_practice') {
+      const topics = this.catalog?.quizMeta.banks?.find((b) => b.subject === 'math_practice')?.units ?? [];
+      const select = el('select', 'hub-select') as HTMLSelectElement;
+      select.setAttribute('aria-label', '数学专项知识点');
+      for (const topic of topics) select.add(new Option(topic.label, topic.id));
+      select.value = this.mathTopic;
+      select.addEventListener('change', () => {
+        if (this.quizBusy || this.quizLockUntilMs > Date.now()) {
+          select.value = this.mathTopic;
+          this.showToast('请等当前题目处理完再切换专项', 'warn');
+          return;
+        }
+        this.mathTopic = select.value;
+        void this.fetchNextQuestion(true);
+      });
+      const picker = el('label', 'vocab-progress-bar is-grammar hub-chamfer-sm', '选择知识点');
+      picker.appendChild(select);
+      body.appendChild(picker);
+    }
 
     // 1000 词专属进度条 + 可折叠离线单词本闪卡
     if (this.quizSubject === 'english_vocab') {
@@ -3669,7 +3706,7 @@ export class HubApp {
       }
       metaRow.appendChild(tags);
 
-      const isMathCtx = q.subject === 'math';
+      const isMathCtx = q.subject === 'math' || q.subject === 'math_practice';
       // 右上角合行：战术锦囊按钮 + L3 温和思考环 SVG（不单独占用一整行纵向高度）
       const metaRight = el('div', 'quiz-meta-right');
       let hintBoxEl: HTMLElement | null = null;
