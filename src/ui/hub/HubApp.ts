@@ -902,26 +902,44 @@ export class HubApp {
     this.restoreQuizSessionCache();
     this.chestCeremony = new ChestCeremony(this.host, {
       onRequestOpen: async (chestId) => {
+        const openUserId = this.user?.id;
         const res = await this.api.openQuizChest(chestId);
+        if (this.disposed || !this.user || this.user.id !== openUserId) {
+          return { chest: res.chest, bonusChipId: res.chest.bonusChipId ?? null };
+        }
         this.mergeWallet(res.wallet);
-        if (res.session) this.quizSession = res.session;
+        if (res.session) {
+          this.quizSession = res.session;
+        } else if (this.quizSession?.unopenedChests) {
+          this.quizSession = {
+            ...this.quizSession,
+            unopenedChests: this.quizSession.unopenedChests.filter((c) => c.id !== chestId),
+          };
+        }
+        if (this.quizResult?.chestReward && (this.quizResult.chestReward.id === chestId || this.quizResult.chestReward.id === res.chest.id)) {
+          this.quizResult = { ...this.quizResult, chestReward: null };
+        }
+        this.quizLockUntilMs = 0;
         if (res.chest.bonusChipId) {
           void this.refreshBagData();
         }
         this.syncTopRail();
         this.syncNavDots();
         this.renderHeroCard();
+        if (this.activeView === 'quiz') this.renderQuizDrawer();
         return { chest: res.chest, bonusChipId: res.chest.bonusChipId ?? null };
       },
       onPlayDropSfx: (tier) => this.coach.playChestDrop(tier),
       onPlayShakeSfx: () => this.coach.playChestShake(),
       onPlayOpenSfx: (tier) => this.coach.playChestOpen(tier),
       onSpeakEvent: (ev: ChestVoiceEvent) => this.coach.speakLine(ev),
-      onContinueQuiz: () => {
-        const remaining = this.quizSession?.unopenedChests ?? [];
-        if (remaining.length > 0 && remaining[0].id !== undefined) {
-          this.chestCeremony.showDrop(remaining[0], true);
-          return;
+      onContinueQuiz: (skipRemainingChests = false) => {
+        if (!skipRemainingChests) {
+          const remaining = this.quizSession?.unopenedChests ?? [];
+          if (remaining.length > 0 && remaining[0].id !== undefined) {
+            this.chestCeremony.showDrop(remaining[0], true);
+            return;
+          }
         }
         if (this.quizRoundSnapshot) {
           this.quizPrevRoundTier = this.quizRoundSnapshot.tier;
@@ -929,6 +947,7 @@ export class HubApp {
         this.quizRivalTilt = 0;
         this.persistQuizRivalTilt();
         this.quizRoundSnapshot = null;
+        this.quizLockUntilMs = 0;
         if (this.activeView === 'quiz') {
           void this.fetchNextQuestion(true).then(() => {
             if (!(this.quizSession && this.quizSession.cooldownUntilMs > Date.now())) {
@@ -937,11 +956,20 @@ export class HubApp {
             if (this.activeView === 'quiz') this.renderQuizDrawer();
           });
         } else {
+          this.quizQuestion = null;
+          this.quizResult = null;
+          this.resetQuizAnswerState();
           this.startLobbyQuiz();
         }
       },
-      onGoGacha: () => this.openView('gacha'),
-      onGoUpgrade: () => this.openView('upgrade'),
+      onGoGacha: () => {
+        this.finishCompletedQuizRoundState();
+        this.openView('gacha');
+      },
+      onGoUpgrade: () => {
+        this.finishCompletedQuizRoundState();
+        this.openView('upgrade');
+      },
       onClose: () => {
         if (this.quizRoundSnapshot) {
           this.quizPrevRoundTier = this.quizRoundSnapshot.tier;
@@ -1122,6 +1150,10 @@ export class HubApp {
 
   public getActiveMechaId(): MechaId {
     return this.getEquippedMechaId();
+  }
+
+  public getPlayerDisplayName(): string {
+    return this.user?.displayName?.trim() || this.user?.username?.trim() || '';
   }
 
   public applyCatalog(catalog: PublicCatalog): void {
@@ -1698,16 +1730,44 @@ export class HubApp {
     }
   }
 
+  private getPendingResultChest(): QuizChestItem | null {
+    const chest = this.quizResult?.chestReward;
+    if (!chest || chest.opened) return null;
+    const unopened = this.quizSession?.unopenedChests;
+    if (unopened && chest.id !== undefined && !unopened.some((c) => c.id === chest.id)) {
+      return null;
+    }
+    return chest;
+  }
+
+  private finishCompletedQuizRoundState(): void {
+    if (this.quizRoundSnapshot) {
+      this.quizPrevRoundTier = this.quizRoundSnapshot.tier;
+      this.quizRivalTilt = 0;
+      this.persistQuizRivalTilt();
+    }
+    this.quizRoundSnapshot = null;
+    if (this.quizResult) {
+      this.quizRequestSeq++;
+      this.quizQuestion = null;
+      this.quizResult = null;
+      this.quizError = '';
+      this.quizLockUntilMs = 0;
+      this.resetQuizAnswerState();
+    }
+  }
+
   private startLobbyQuiz(subject = 'all'): void {
     if (this.quizBusy || this.quizLockUntilMs > Date.now()) {
       this.showToast('上一题还在处理中，请稍后重试', 'warn');
       return;
     }
     const changeTopic = subject === 'math_practice' && this.quizQuestion?.unitId !== this.mathTopic;
-    if (subject !== this.quizSubject || changeTopic || (subject !== 'all' && this.quizResult)) {
+    if (subject !== this.quizSubject || changeTopic || this.quizResult !== null) {
       this.quizRequestSeq++;
       this.quizQuestion = null;
       this.quizResult = null;
+      this.quizRoundSnapshot = null;
       this.quizError = '';
       this.quizLastBubble = '';
       this.quizSubject = subject;
@@ -2331,11 +2391,24 @@ export class HubApp {
         : `（距 160 晶核抽卡仅差 ${gapCrystal}！）`;
 
     if (chest.tier === 'gold') {
+      const goldTone = this.coach.getLastGoldChestTone();
+      const rivalHook =
+        goldTone === 'tribute'
+          ? `含 1 券 · 约 200 水晶等值！宿敌双手捧箱：“大人请笑纳，下局轻点虐行不行？”${crystalHint}`
+          : goldTone === 'robbed'
+          ? `含 1 券 · 约 200 水晶等值！宿敌捂胸口：“你抢走了我的宝箱，有本事再来一局！”${crystalHint}`
+          : `含 1 券 · 约 200 水晶等值！宿敌嘴硬：“算你运气好，敢不敢再来？”${crystalHint}`;
+      const rivalPrimary =
+        goldTone === 'tribute'
+          ? '再来 5 题，继续收贡！'
+          : goldTone === 'robbed'
+          ? '再来 5 题，再抢一箱！'
+          : '再来 5 题，看你还嘴硬！';
       return {
         hookText: isRival
-          ? `含 1 券 · 约 200 水晶等值！宿敌嘴硬：“算你运气好，敢不敢再来？”${crystalHint}`
+          ? rivalHook
           : `金箱到手（含 1 券 · 约 200 水晶等值）！${crystalHint} 趁手感火热再拿一箱？`,
-        primaryLabel: isRival ? '再来 5 题，看你还嘴硬！' : '再冲 5 题，连拿黄金宝箱！',
+        primaryLabel: isRival ? rivalPrimary : '再冲 5 题，连拿黄金宝箱！',
         secondaryLabel: this.wallet.tickets > 0 ? `拿券抽新机甲 (${this.wallet.tickets}券)` : canLvUp ? `去升 Lv.${(eq?.level ?? 1) + 1}！` : '去抽卡',
         secondaryAction: this.wallet.tickets > 0 ? 'gacha' : canLvUp ? 'upgrade' : 'gacha',
       };
@@ -2553,7 +2626,7 @@ export class HubApp {
       };
     }
 
-    if (r?.chestReward) {
+    if (this.getPendingResultChest()) {
       return {
         label: isRival ? '抢走战利品 · 点我开箱！' : '✨ 点我接住空投箱！',
         sub: '5 题战罢，掀开看爆啥好货！',
@@ -2669,9 +2742,10 @@ export class HubApp {
       if (isTyping && this.quizQuestion?.questionType === 'multi_blank') return;
       const inCooldown = !this.isCurrentQuizPureStudy() && (this.quizSession?.cooldownUntilMs ?? 0) > Date.now();
       if (this.quizResult) {
-        if (this.quizResult.chestReward) {
+        const pendingChest = this.getPendingResultChest();
+        if (pendingChest) {
           event.preventDefault();
-          this.chestCeremony.showDrop(this.quizResult.chestReward, false);
+          this.chestCeremony.showDrop(pendingChest, false);
         } else if (!inCooldown && this.quizLockUntilMs <= Date.now() && !this.quizBusy) {
           event.preventDefault();
           void this.fetchNextQuestion(true);
@@ -4145,8 +4219,9 @@ export class HubApp {
       nextBtn.type = 'button';
       nextBtn.disabled = this.quizBusy || this.quizLockUntilMs > Date.now() || inCooldown;
       nextBtn.addEventListener('click', () => {
-        if (this.quizResult?.chestReward) {
-          this.chestCeremony.showDrop(this.quizResult.chestReward, false);
+        const pendingChest = this.getPendingResultChest();
+        if (pendingChest) {
+          this.chestCeremony.showDrop(pendingChest, false);
           return;
         }
         void this.fetchNextQuestion(true);

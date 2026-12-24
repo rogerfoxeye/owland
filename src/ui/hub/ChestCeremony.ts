@@ -38,7 +38,7 @@ export interface ChestCeremonyCallbacks {
   readonly onPlayShakeSfx: () => void;
   readonly onPlayOpenSfx: (tier: string) => void;
   readonly onSpeakEvent: (event: ChestVoiceEvent) => string;
-  readonly onContinueQuiz: () => void;
+  readonly onContinueQuiz: (skipRemainingChests?: boolean) => void;
   readonly onGoGacha?: () => void;
   readonly onGoUpgrade?: () => void;
   readonly onClose?: () => void;
@@ -966,7 +966,7 @@ export class ChestCeremony {
     if (this.openingBusy) return;
     if (this.phase === 'drop') {
       this.hide();
-      this.callbacks.onContinueQuiz();
+      this.callbacks.onContinueQuiz(true);
       return;
     }
     if (this.phase === 'revealed') {

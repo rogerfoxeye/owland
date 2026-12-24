@@ -360,6 +360,45 @@ const RIVAL_CONCEDE_VICTORY_LINES: readonly string[] = [
   '全服认证，你赢麻了！',
 ];
 
+/** 金箱掉落「心痛抢箱 / 破防喊冤」池 */
+const RIVAL_GOLD_DROP_ROBBED_LINES: readonly string[] = [
+  '你抢走了我的宝箱！',
+  '喂！那是我藏的金箱！',
+  '完蛋，私房金箱没了！',
+  '我攒好久的金箱啊！',
+  '救命，家底都被你端了！',
+  '警报！金库被你轰开了！',
+];
+
+/** 金箱掉落「滑跪上贡 / 机甲认栽」池 */
+const RIVAL_GOLD_DROP_TRIBUTE_LINES: readonly string[] = [
+  '大人，收下小人的箱子！',
+  '大王饶命，金箱双手奉上！',
+  '老大请笑纳，小的服了！',
+  '给大佬递箱，下局轻点虐！',
+  '小的投降，金箱归您管！',
+  '系统死机，自动交出金箱！',
+  '机甲认栽，金箱密码给你！',
+];
+
+/** 金箱开出抽卡券时的破防/服软池 */
+const RIVAL_CHEST_OPEN_TICKET_CONCEDE_LINES: readonly string[] = [
+  '连抽卡券都被你顺走了！',
+  '给小人留张券吧，求你了！',
+  '大人手气太顶，彻底认栽！',
+  '金箱加好货，大佬带带我！',
+];
+
+/** 金箱开出额外芯片时的破防/服软池 */
+const RIVAL_CHEST_OPEN_CHIP_CONCEDE_LINES: readonly string[] = [
+  '完了，这芯片我也想要啊！',
+  '大人手气太顶，彻底认栽！',
+  '金箱加好货，大佬带带我！',
+  '给大佬递芯片，下局轻点打！',
+];
+
+export type GoldChestRivalTone = 'robbed' | 'tribute' | 'taunt';
+
 const COACH_LINE_POOLS: Readonly<
   Record<CoachPersona, Readonly<Record<CoachLineEvent, readonly string[]>>>
 > = {
@@ -925,6 +964,8 @@ export class QuizCoach {
   private lastSpeechEvent: CoachLineEvent = 'welcome';
   private lastVerdict: 'correct' | 'wrong' | 'too_fast' | null = null;
   private lastWrongRun = 0;
+  private goldChestStreak = 0;
+  private lastGoldChestTone: GoldChestRivalTone = 'taunt';
   private lastSpokenText = '';
   private blipTimers: number[] = [];
   private voiceAudio: HTMLAudioElement | null = null;
@@ -951,9 +992,15 @@ export class QuizCoach {
   resetMemory(): void {
     this.lastVerdict = null;
     this.lastWrongRun = 0;
+    this.goldChestStreak = 0;
+    this.lastGoldChestTone = 'taunt';
     this.lastSpokenText = '';
     this.lastLineIndex.clear();
     this.cancelSpeech();
+  }
+
+  getLastGoldChestTone(): GoldChestRivalTone {
+    return this.lastGoldChestTone;
   }
 
   setSpeakingListener(cb: ((speaking: boolean) => void) | null): void {
@@ -1703,6 +1750,37 @@ export class QuizCoach {
   }
 
   private pickLine(event: CoachLineEvent): string {
+    if (this.persona === 'rival') {
+      if (event === 'chest_drop_gold') {
+        this.goldChestStreak += 1;
+        const concedeRate = this.goldChestStreak >= 2 ? 0.85 : 0.65;
+        if (Math.random() < concedeRate) {
+          if (Math.random() < 0.5) {
+            this.lastGoldChestTone = 'robbed';
+            return this.pickDistinct(RIVAL_GOLD_DROP_ROBBED_LINES, 'rival:gold_drop_robbed');
+          }
+          this.lastGoldChestTone = 'tribute';
+          return this.pickDistinct(RIVAL_GOLD_DROP_TRIBUTE_LINES, 'rival:gold_drop_tribute');
+        }
+        this.lastGoldChestTone = 'taunt';
+      } else if (
+        event === 'chest_drop_silver' ||
+        event === 'chest_drop_bronze' ||
+        event === 'chest_drop_consolation'
+      ) {
+        this.goldChestStreak = 0;
+      } else if (event === 'chest_open_ticket') {
+        const concedeRate = this.goldChestStreak >= 2 ? 0.85 : 0.65;
+        if (Math.random() < concedeRate) {
+          return this.pickDistinct(RIVAL_CHEST_OPEN_TICKET_CONCEDE_LINES, 'rival:chest_open_ticket_concede');
+        }
+      } else if (event === 'chest_open_chip') {
+        const concedeRate = this.goldChestStreak >= 2 ? 0.85 : 0.65;
+        if (Math.random() < concedeRate) {
+          return this.pickDistinct(RIVAL_CHEST_OPEN_CHIP_CONCEDE_LINES, 'rival:chest_open_chip_concede');
+        }
+      }
+    }
     const pool = COACH_LINE_POOLS[this.persona][event];
     return this.pickDistinct(pool, `${this.persona}:${event}`);
   }

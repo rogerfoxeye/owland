@@ -67,6 +67,12 @@ function safeGetMechaDef(id: MechaId) {
   return MECHA_REGISTRY[id] ?? null;
 }
 
+function formatFighterMarkerName(raw?: string | null): string {
+  const trimmed = (raw ?? '').trim();
+  if (!trimmed) return '';
+  return Array.from(trimmed).slice(0, 4).join('');
+}
+
 function getCompactMechaName(id: MechaId, fullName: string): string {
   const configured = MECHA_REGISTRY[id]?.shortName;
   if (configured) return configured;
@@ -1593,27 +1599,37 @@ export class HudOverlay {
   // 每帧轻量化快照同步
   // ============================================================================
 
-  /** 以对战席位标识双方，同款机甲也能独立跟随。坐标为相机投影后的 NDC。 */
+  /** 以对战席位或玩家名标识双方，同款机甲也能独立跟随。坐标为相机投影后的 NDC。 */
   public syncFighterMarkers(
     mine: MatchSlot | 'spectator',
     a: { x: number; y: number; z: number } | null,
     b: { x: number; y: number; z: number } | null,
+    names?: { readonly p1?: string; readonly p2?: string },
   ): void {
     const stacked = a && b && Math.abs(a.x - b.x) * window.innerWidth < 124
       && Math.abs(a.y - b.y) * window.innerHeight < 76;
-    this.syncFighterMarker(this.p1Dom, mine, a, false);
-    this.syncFighterMarker(this.p2Dom, mine, b, !!stacked);
+    this.syncFighterMarker(this.p1Dom, mine, a, false, names?.p1);
+    this.syncFighterMarker(this.p2Dom, mine, b, !!stacked, names?.p2);
   }
 
-  private syncFighterMarker(dom: UnitDomRefs, mine: MatchSlot | 'spectator',
-    point: { x: number; y: number; z: number } | null, stacked: boolean): void {
+  private syncFighterMarker(
+    dom: UnitDomRefs,
+    mine: MatchSlot | 'spectator',
+    point: { x: number; y: number; z: number } | null,
+    stacked: boolean,
+    customName?: string,
+  ): void {
     const { marker, codeEl, side } = dom;
     const spectator = mine === 'spectator';
     const friendly = spectator ? side === 'p1' : side === mine;
-    const label = spectator ? (friendly ? '1号机' : '2号机') : (friendly ? '我方' : '对手');
+    const fallback = spectator ? (friendly ? '1号机' : '2号机') : (friendly ? '我方' : '对手');
+    const label = formatFighterMarkerName(customName) || fallback;
     if (marker.textContent !== label) {
       marker.textContent = codeEl.textContent = label;
-      marker.dataset.team = codeEl.dataset.team = friendly ? 'blue' : 'orange';
+    }
+    const team = friendly ? 'blue' : 'orange';
+    if (marker.dataset.team !== team) {
+      marker.dataset.team = codeEl.dataset.team = team;
     }
     const visible = point && Math.abs(point.z) < 1 && Math.abs(point.x) < 1 && point.y > -1 && point.y < 1;
     if (marker.hidden === !!visible) marker.hidden = !visible;
@@ -1914,19 +1930,16 @@ export class HudOverlay {
       const winUnit = winSlot === 'p1' ? snap.p1 : snap.p2;
       const winTheme = this.resolveUnitTheme(winUnit, res.winner);
       const winName = this.resolveUnitName(winUnit, res.winner);
-      const mirrorPrefix = p1Id === p2Id
-        ? (winSlot === 'p1' ? this.p1Dom : this.p2Dom).codeEl.textContent + ' · ' : '';
-      if (p1Id === p2Id) {
-        this.statsHeadP1.textContent = this.p1Dom.codeEl.textContent;
-        this.statsHeadP2.textContent = this.p2Dom.codeEl.textContent;
-      } else {
-        this.statsHeadP1.textContent = this.p1Dom.lastDisplayName;
-        this.statsHeadP2.textContent = this.p2Dom.lastDisplayName;
-      }
+      const p1Label = this.p1Dom.codeEl.textContent?.trim() || this.p1Dom.lastDisplayName;
+      const p2Label = this.p2Dom.codeEl.textContent?.trim() || this.p2Dom.lastDisplayName;
+      const winLabel = winSlot === 'p1' ? p1Label : p2Label;
+      const winnerPrefix = winLabel && winLabel !== winName ? `${winLabel} · ` : '';
+      this.statsHeadP1.textContent = p1Label;
+      this.statsHeadP2.textContent = p2Label;
 
       this.resultReason.textContent =
         res.reason === 'ko' ? '击倒获胜' : '时间耗尽 · 判定获胜';
-      this.resultWinner.textContent = `${mirrorPrefix}${winName} 胜`;
+      this.resultWinner.textContent = `${winnerPrefix}${winName} 胜`;
       this.resultWinner.style.color = winTheme.accentSoft;
       this.resultDuration.textContent = `用时 ${res.duration.toFixed(1)}s`;
       this.resultSeed.textContent = `编号 #${(res.seed % 100000).toString().padStart(5, '0')}`;

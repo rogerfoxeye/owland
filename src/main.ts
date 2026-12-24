@@ -1616,12 +1616,31 @@ function bootstrap(): () => void {
 
     engine.update(rawDt);
     const snapshot = engine.getHudSnapshot();
-    hud.sync(snapshot);
-    const mirror = snapshot.p1.id === snapshot.p2.id && !directorCam.portraitSlot
-      && snapshot.phase !== 'title' && snapshot.phase !== 'result';
+    const isResult = snapshot.phase === 'result';
+    const winnerSlot: RoomSide | null = isResult
+      ? snapshot.result?.winnerSlot === 'p1' || snapshot.result?.winnerSlot === 'p2'
+        ? snapshot.result.winnerSlot
+        : snapshot.result?.winner === snapshot.p1.id && snapshot.p1.id !== snapshot.p2.id
+        ? 'p1'
+        : snapshot.p1.hp >= snapshot.p2.hp
+        ? 'p1'
+        : 'p2'
+      : null;
+    const showP1Marker = !directorCam.portraitSlot && snapshot.phase !== 'title' && (!isResult || winnerSlot === 'p1');
+    const showP2Marker = !directorCam.portraitSlot && snapshot.phase !== 'title' && (!isResult || winnerSlot === 'p2');
     const mine = activeRoomLaunchKey ? activeRoomMySide : onlineHub ? 'p1' : 'spectator';
-    hud.syncFighterMarkers(mine, mirror ? projectMarker('p1', markerP1) : null,
-      mirror ? projectMarker('p2', markerP2) : null);
+    const markerNames = activeRoomDuel
+      ? { p1: activeRoomDuel.host.displayName, p2: activeRoomDuel.guest?.displayName }
+      : onlineHub
+      ? { p1: onlineHub.getPlayerDisplayName() }
+      : undefined;
+    hud.syncFighterMarkers(
+      mine,
+      showP1Marker ? projectMarker('p1', markerP1) : null,
+      showP2Marker ? projectMarker('p2', markerP2) : null,
+      markerNames,
+    );
+    hud.sync(snapshot);
   };
 
   rafId = requestAnimationFrame(tick);
