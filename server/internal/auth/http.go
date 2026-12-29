@@ -115,6 +115,8 @@ func (h *Handler) handleRegister(w http.ResponseWriter, r *http.Request) {
 	res, err := h.svc.Register(r.Context(), req, r.UserAgent())
 	if err != nil {
 		switch {
+		case errors.Is(err, ErrDisplayNameTaken):
+			writeJSON(w, http.StatusConflict, map[string]any{"error": "display_name_taken", "message": err.Error()})
 		case errors.Is(err, ErrUsernameTaken):
 			writeJSON(w, http.StatusConflict, map[string]any{"error": "username_taken", "message": err.Error()})
 		case errors.Is(err, ErrInvalidInput), errors.Is(err, ErrInvalidGrade):

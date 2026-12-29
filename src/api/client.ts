@@ -664,6 +664,40 @@ export interface VocabOverview {
   readonly words?: readonly VocabWordItem[];
 }
 
+export interface VocabBattleDeck {
+  readonly unitOrder: number;
+  readonly unitLabel: string;
+  readonly totalWords: number;
+  readonly learnedWords: number;
+  readonly masteredWords: number;
+  readonly dueReviewCount: number;
+  readonly units: readonly VocabUnitProgress[];
+  readonly words: readonly VocabWordItem[];
+  readonly distractors: readonly VocabWordItem[];
+}
+
+export interface VocabBattleWordOutcome {
+  readonly wordId: string;
+  readonly correct: boolean;
+  readonly elapsedMs?: number;
+}
+
+export interface VocabBattleResultRequest {
+  readonly unitOrder: number;
+  readonly mode: 'solo' | 'duo';
+  readonly syncSrs: boolean;
+  readonly outcomes: readonly VocabBattleWordOutcome[];
+}
+
+export interface VocabBattleResultResponse {
+  readonly syncedWords: number;
+  readonly totalWords: number;
+  readonly learnedWords: number;
+  readonly masteredWords: number;
+  readonly dueReviewCount: number;
+  readonly units: readonly VocabUnitProgress[];
+}
+
 export interface QuizGridSpec {
   readonly cols: number;
   readonly rows: number;
@@ -2367,6 +2401,77 @@ export class ApiClient {
       dueReviewCount: Number(raw?.dueReviewCount ?? 0),
       units,
       words,
+    };
+  }
+
+  public async getVocabBattleDeck(unitOrder = 0, count = 80): Promise<VocabBattleDeck> {
+    const params = new URLSearchParams();
+    if (unitOrder > 0) params.set('unit', String(unitOrder));
+    if (count > 0) params.set('count', String(count));
+    const qs = params.toString() ? `?${params.toString()}` : '';
+    const raw = await this.request<AnyRec>(`/api/vocab/battle-deck${qs}`, { method: 'GET' });
+    const mapUnit = (u: AnyRec): VocabUnitProgress => ({
+      id: String(u?.id ?? ''),
+      order: Number(u?.order ?? 0),
+      label: String(u?.label ?? ''),
+      total: Number(u?.total ?? 0),
+      learned: Number(u?.learned ?? 0),
+      mastered: Number(u?.mastered ?? 0),
+      dueReviewCount: Number(u?.dueReviewCount ?? 0),
+    });
+    const mapWord = (w: AnyRec): VocabWordItem => ({
+      id: String(w?.id ?? ''),
+      word: String(w?.word ?? ''),
+      phonetic: typeof w?.phonetic === 'string' && w.phonetic ? w.phonetic : undefined,
+      pos: typeof w?.pos === 'string' && w.pos ? w.pos : undefined,
+      zh: String(w?.zh ?? ''),
+      unitId: String(w?.unitId ?? ''),
+      unitOrder: Number(w?.unitOrder ?? 0),
+      example: typeof w?.example === 'string' && w.example ? w.example : undefined,
+      exampleZh: typeof w?.exampleZh === 'string' && w.exampleZh ? w.exampleZh : undefined,
+      timesSeen: Number(w?.timesSeen ?? 0),
+      timesCorrect: Number(w?.timesCorrect ?? 0),
+      masteryLevel: Number(w?.masteryLevel ?? 0),
+      srIntervalDays: Number(w?.srIntervalDays ?? 0),
+      nextReviewAt: Number(w?.nextReviewAt ?? 0),
+      mastered: Boolean(w?.mastered),
+    });
+    return {
+      unitOrder: Number(raw?.unitOrder ?? unitOrder),
+      unitLabel: String(raw?.unitLabel ?? '全部 1000 词'),
+      totalWords: Number(raw?.totalWords ?? 0),
+      learnedWords: Number(raw?.learnedWords ?? 0),
+      masteredWords: Number(raw?.masteredWords ?? 0),
+      dueReviewCount: Number(raw?.dueReviewCount ?? 0),
+      units: Array.isArray(raw?.units) ? raw.units.map(mapUnit) : [],
+      words: Array.isArray(raw?.words) ? raw.words.map(mapWord) : [],
+      distractors: Array.isArray(raw?.distractors) ? raw.distractors.map(mapWord) : [],
+    };
+  }
+
+  public async submitVocabBattleResult(payload: VocabBattleResultRequest): Promise<VocabBattleResultResponse> {
+    const raw = await this.request<AnyRec>('/api/vocab/battle-result', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    const units: VocabUnitProgress[] = Array.isArray(raw?.units)
+      ? raw.units.map((u: AnyRec) => ({
+          id: String(u?.id ?? ''),
+          order: Number(u?.order ?? 0),
+          label: String(u?.label ?? ''),
+          total: Number(u?.total ?? 0),
+          learned: Number(u?.learned ?? 0),
+          mastered: Number(u?.mastered ?? 0),
+          dueReviewCount: Number(u?.dueReviewCount ?? 0),
+        }))
+      : [];
+    return {
+      syncedWords: Number(raw?.syncedWords ?? 0),
+      totalWords: Number(raw?.totalWords ?? 0),
+      learnedWords: Number(raw?.learnedWords ?? 0),
+      masteredWords: Number(raw?.masteredWords ?? 0),
+      dueReviewCount: Number(raw?.dueReviewCount ?? 0),
+      units,
     };
   }
 

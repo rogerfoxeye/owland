@@ -59,6 +59,64 @@ func setupAuthTest(t *testing.T) (*Service, *Handler, *http.ServeMux, func() *ti
 	return svc, handler, mux, func() *time.Time { return &curNow }
 }
 
+func TestUsernameCaseInsensitive(t *testing.T) {
+	svc, _, _, _ := setupAuthTest(t)
+	ctx := context.Background()
+	req := RegisterRequest{Username: "BluePilot", Password: "TestPass123", DisplayName: "机师甲"}
+	first, err := svc.Register(ctx, req, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Username, req.DisplayName = "bluepilot", "机师乙"
+	if _, err := svc.Register(ctx, req, ""); err != ErrUsernameTaken {
+		t.Fatalf("duplicate username: %v", err)
+	}
+	login := func(name string) (*AuthResult, error) {
+		return svc.Login(ctx, LoginRequest{Username: name, Password: req.Password}, "")
+	}
+	got, err := login("BLUEPILOT")
+	if err != nil || got.User.ID != first.User.ID || got.User.Username != "BluePilot" {
+		t.Fatalf("case-insensitive login or spelling failed: %v", err)
+	}
+	// 模拟升级前已有两个仅大小写不同的账号。
+	if _, err := svc.sqlDB.Exec("DROP TRIGGER users_username_insert"); err != nil {
+		t.Fatal(err)
+	}
+	second, err := svc.Register(ctx, req, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []*AuthResult{first, second} {
+		got, err := login(want.User.Username)
+		if err != nil || got.User.ID != want.User.ID {
+			t.Fatalf("exact login %q failed: %v", want.User.Username, err)
+		}
+	}
+	if _, err := login("BLUEPILOT"); err != ErrInvalidCredential {
+		t.Fatalf("ambiguous login: %v", err)
+	}
+}
+
+func TestDisplayNameConflict(t *testing.T) {
+	_, _, mux, _ := setupAuthTest(t)
+	for _, tc := range []struct {
+		username, name string
+		status         int
+	}{
+		{"pilot01", "星辉死神", 201},
+		{"pilot02", " 星辉死神 ", 409},
+		{"pilot02", "BluePilot", 201},
+		{"bluepilot", "", 409},
+	} {
+		body, _ := json.Marshal(map[string]string{"username": tc.username, "password": "password123", "displayName": tc.name})
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/auth/register", bytes.NewReader(body)))
+		if rec.Code != tc.status || (tc.status == 409 && !bytes.Contains(rec.Body.Bytes(), []byte("display_name_taken"))) {
+			t.Fatalf("%s: %d %s", tc.username, rec.Code, rec.Body.String())
+		}
+	}
+}
+
 func TestAuthRegisterLoginMeLogoutAndAutoPromote(t *testing.T) {
 	svc, _, mux, nowPtr := setupAuthTest(t)
 

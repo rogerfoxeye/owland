@@ -23,6 +23,7 @@ import (
 var (
 	ErrInvalidInput      = errors.New("输入参数不合法")
 	ErrUsernameTaken     = errors.New("该用户名已被注册")
+	ErrDisplayNameTaken  = errors.New("该机师昵称已被使用，请换一个昵称")
 	ErrInvalidCredential = errors.New("用户名或密码错误")
 	ErrUnauthorized      = errors.New("未登录或登录已过期")
 	ErrInvalidGrade      = errors.New("所选年级不存在或暂未开放")
@@ -292,7 +293,10 @@ func (s *Service) Register(ctx context.Context, req RegisterRequest, userAgent s
 		VALUES (?, ?, ?, ?, ?, '{}', ?, ?, ?, ?, ?, ?)
 	`, username, displayName, string(pwHash), gradeDef.ID, termID, region, anchorYear, autoPromoteInt, nowMs, nowMs, nowMs)
 	if err != nil {
-		if isUniqueConstraintErr(err) {
+		if strings.Contains(err.Error(), "display_name_taken") {
+			return nil, ErrDisplayNameTaken
+		}
+		if strings.Contains(err.Error(), "username_taken") || isUniqueConstraintErr(err) {
 			return nil, ErrUsernameTaken
 		}
 		return nil, fmt.Errorf("insert user: %w", err)
@@ -430,7 +434,9 @@ func (s *Service) Login(ctx context.Context, req LoginRequest, userAgent string)
 	err := s.sqlDB.QueryRowContext(ctx, `
 		SELECT id, username, display_name, password_hash, grade, term, unit_progress_json, region, grade_anchor_year, auto_promote_grade, created_at, last_login_at
 		FROM users
-		WHERE username = ?
+		WHERE username = ?1 COLLATE NOCASE
+		  AND (username = ?1 COLLATE BINARY
+		       OR (SELECT COUNT(*) FROM users WHERE username = ?1 COLLATE NOCASE) = 1)
 	`, username).Scan(
 		&u.ID, &u.Username, &u.DisplayName, &pwHash,
 		&u.RegisteredGrade, &u.RegisteredTerm, &unitProgJSON, &u.Region, &u.GradeAnchorYear, &autoInt,

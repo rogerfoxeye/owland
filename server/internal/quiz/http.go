@@ -27,6 +27,8 @@ func (h *Handler) RegisterRoutes(mux *http.ServeMux, authMW func(http.Handler) h
 	mux.Handle("GET /api/quiz/chests", authMW(http.HandlerFunc(h.handleListChests)))
 	mux.Handle("POST /api/quiz/chests/{id}/open", authMW(http.HandlerFunc(h.handleOpenChest)))
 	mux.Handle("GET /api/vocab/overview", authMW(http.HandlerFunc(h.handleVocabOverview)))
+	mux.Handle("GET /api/vocab/battle-deck", authMW(http.HandlerFunc(h.handleVocabBattleDeck)))
+	mux.Handle("POST /api/vocab/battle-result", authMW(http.HandlerFunc(h.handleVocabBattleResult)))
 	mux.Handle("POST /api/admin/quiz/reload", authMW(http.HandlerFunc(h.handleAdminReload)))
 }
 
@@ -237,6 +239,69 @@ func (h *Handler) handleVocabOverview(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, overview)
+}
+
+func (h *Handler) handleVocabBattleDeck(w http.ResponseWriter, r *http.Request) {
+	user, ok := auth.UserFromContext(r.Context())
+	if !ok {
+		writeJSON(w, http.StatusUnauthorized, map[string]any{"error": "unauthorized", "message": "请先登录账号"})
+		return
+	}
+	unitOrder := 0
+	if raw := r.URL.Query().Get("unit"); raw != "" {
+		parsed, err := strconv.Atoi(raw)
+		if err != nil || parsed < 0 || parsed > 100 {
+			writeJSON(w, http.StatusBadRequest, map[string]any{"error": "QUIZ_INVALID_PAYLOAD", "message": "unit 参数须为 0~100 的整数"})
+			return
+		}
+		unitOrder = parsed
+	}
+	count := vocabBattleDefaultDeckSize
+	if raw := r.URL.Query().Get("count"); raw != "" {
+		parsed, err := strconv.Atoi(raw)
+		if err != nil || parsed < 1 || parsed > 500 {
+			writeJSON(w, http.StatusBadRequest, map[string]any{"error": "QUIZ_INVALID_PAYLOAD", "message": "count 参数须为 1~500 的整数"})
+			return
+		}
+		count = parsed
+	}
+	deck, err := h.svc.GetVocabBattleDeck(r.Context(), user.ID, unitOrder, count)
+	if err != nil {
+		if errors.Is(err, ErrInvalidPayload) {
+			writeJSON(w, http.StatusBadRequest, map[string]any{"error": "QUIZ_INVALID_PAYLOAD", "message": err.Error()})
+			return
+		}
+		writeJSON(w, http.StatusInternalServerError, map[string]any{"error": "internal_error", "message": "加载单词对战词包失败"})
+		return
+	}
+	writeJSON(w, http.StatusOK, deck)
+}
+
+func (h *Handler) handleVocabBattleResult(w http.ResponseWriter, r *http.Request) {
+	user, ok := auth.UserFromContext(r.Context())
+	if !ok {
+		writeJSON(w, http.StatusUnauthorized, map[string]any{"error": "unauthorized", "message": "请先登录账号"})
+		return
+	}
+	defer r.Body.Close()
+	var req VocabBattleResultRequest
+	if err := json.NewDecoder(http.MaxBytesReader(nil, r.Body, 1<<17)).Decode(&req); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]any{
+			"error":   "QUIZ_INVALID_PAYLOAD",
+			"message": "提交数据格式不正确",
+		})
+		return
+	}
+	res, err := h.svc.SubmitVocabBattleResult(r.Context(), user.ID, req)
+	if err != nil {
+		if errors.Is(err, ErrInvalidPayload) {
+			writeJSON(w, http.StatusBadRequest, map[string]any{"error": "QUIZ_INVALID_PAYLOAD", "message": err.Error()})
+			return
+		}
+		writeJSON(w, http.StatusInternalServerError, map[string]any{"error": "internal_error", "message": "同步词汇对战进度失败"})
+		return
+	}
+	writeJSON(w, http.StatusOK, res)
 }
 
 func (h *Handler) handleAdminReload(w http.ResponseWriter, r *http.Request) {

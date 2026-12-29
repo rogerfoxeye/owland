@@ -42,7 +42,6 @@ import {
   type User,
   type UserChipStack,
   type UserMecha,
-  type VocabOverview,
   type Wallet,
 } from '../../api/client';
 import { MECHA_ORDER, MECHA_REGISTRY, getMechaDef, resolveMechaSkills } from '../../config/mechas';
@@ -58,7 +57,8 @@ import {
 } from '../fullscreen';
 import './hub.css';
 import './academy.css';
-import { practiceSubjects, readPractice, recordPractice } from './practiceHistory';
+import { practiceSubjects, readPractice, recordPractice, recordPracticeBatch } from './practiceHistory';
+import { VocabBattleView } from '../vocabBattle/VocabBattleView';
 import { ChestCeremony, type ChestVoiceEvent, type RevealCtaConfig } from './ChestCeremony';
 import { createIconEl, createMechaEmblemEl, type HubIconName } from './icons';
 import { LobbyMusicEngine } from './lobbyMusic';
@@ -441,12 +441,7 @@ export class HubApp {
   private quizMatchPointPlayedForKey = '';
   private quizRestSecondsLeft = 0;
   private quizRestTimer: number | null = null;
-  private vocabOverview: VocabOverview | null = null;
-  private vocabOverviewLoading = false;
-  private vocabRequestSeq = 0;
-  private vocabBookOpen = false;
-  private vocabUnit = 1;
-  private vocabRevealedIds = new Set<string>();
+  private vocabBattleView: VocabBattleView | null = null;
   private readonly coach: QuizCoach;
   private readonly lobbyMusic: LobbyMusicEngine;
   private readonly chestCeremony: ChestCeremony;
@@ -577,6 +572,7 @@ export class HubApp {
       this.muted = typeof next === 'boolean' ? next : !this.muted;
       this.coach.setMuted(this.muted);
       this.lobbyMusic.setMuted(this.muted);
+      this.vocabBattleView?.setMuted(this.muted);
       this.syncMuteIcon();
       if (!this.muted && this.visible) {
         this.lobbyMusic.unlockAndStart();
@@ -791,14 +787,14 @@ export class HubApp {
     this.authUsernameInput = el('input', 'hub-input') as HTMLInputElement;
     this.authUsernameInput.type = 'text';
     this.authUsernameInput.autocomplete = 'username';
-    this.authUsernameInput.placeholder = '例如：pilot_sz01';
+    this.authUsernameInput.placeholder = '例如：pilot_sz01（不区分大小写）';
     uField.appendChild(this.authUsernameInput);
 
     this.authDisplayNameField = el('div', 'hub-field');
     this.authDisplayNameField.appendChild(el('label', '', '机师昵称'));
     this.authDisplayNameInput = el('input', 'hub-input') as HTMLInputElement;
     this.authDisplayNameInput.type = 'text';
-    this.authDisplayNameInput.placeholder = '例如：星辰小卫';
+    this.authDisplayNameInput.placeholder = '昵称不能重复，留空则使用用户名';
     this.authDisplayNameField.appendChild(this.authDisplayNameInput);
 
     const pField = el('div', 'hub-field');
@@ -1096,6 +1092,7 @@ export class HubApp {
   public hide(opts?: { preserveRoom?: boolean }): void {
     this.visible = false;
     this.clearQuizTimers();
+    this.closeVocabBattleView();
     this.clearGachaTimers();
     this.closeGachaMechaPreview();
     if (!opts?.preserveRoom) {
@@ -1117,6 +1114,7 @@ export class HubApp {
     this.muted = muted;
     this.coach.setMuted(muted);
     this.lobbyMusic.setMuted(muted);
+    this.vocabBattleView?.setMuted(muted);
     this.syncMuteIcon();
   }
 
@@ -1137,6 +1135,7 @@ export class HubApp {
     }
     if (typeof state.reducedFlash === 'boolean') {
       this.reducedFlash = state.reducedFlash;
+      this.vocabBattleView?.setReducedFlash(this.reducedFlash);
     }
     if (typeof state.restReminderEnabled === 'boolean') {
       this.restReminderEnabled = state.restReminderEnabled;
@@ -1249,6 +1248,7 @@ export class HubApp {
       if (this.disposed || reqSeq !== this.lobbyRequestSeq || !this.user) return;
       if (err instanceof ApiError && err.status === 401) {
         this.user = null;
+        this.closeVocabBattleView();
         this.authOverlay.classList.remove('hidden');
         return;
       }
@@ -1270,6 +1270,7 @@ export class HubApp {
     this.clearQuizTimers();
     document.body.classList.toggle('hub-quiz-active', view === 'quiz' && this.visible);
     if (view !== 'quiz') {
+      this.closeVocabBattleView();
       this.coach.cancelSpeech();
       this.listenAudio.stop();
     }
@@ -1337,6 +1338,7 @@ export class HubApp {
     this.stopFullscreenListener();
     document.body.classList.remove('hub-quiz-active');
     this.clearQuizTimers();
+    this.closeVocabBattleView();
     this.clearGachaTimers();
     this.closeGachaMechaPreview();
     this.teardownRoomSession();
@@ -1394,6 +1396,13 @@ export class HubApp {
     return { btn, dot };
   }
 
+  private closeVocabBattleView(): void {
+    if (this.vocabBattleView) {
+      this.vocabBattleView.dispose();
+      this.vocabBattleView = null;
+    }
+  }
+
   private makePanelShell(
     icon: HubIconName,
     title: string,
@@ -1401,6 +1410,7 @@ export class HubApp {
     extraSheetClass = '',
   ): { sheet: HTMLElement; body: HTMLElement; footer: HTMLElement; headerRight: HTMLElement } {
     this.closeGachaMechaPreview();
+    this.closeVocabBattleView();
     clear(this.panelLayer);
     const sheet = el('section', `hub-panel-sheet hub-chamfer-md ${extraSheetClass}`);
     const header = el('div', 'hub-panel-header');
@@ -1521,7 +1531,7 @@ export class HubApp {
 
   private getEnabledPureStudySubjects(): Array<{ readonly id: string; readonly label: string; readonly mark: string; readonly desc: string }> {
     const descById: Readonly<Record<string, { readonly label: string; readonly mark: string; readonly desc: string }>> = {
-      english_vocab: { label: '单词 1000', mark: 'Aa', desc: '艾宾浩斯智能复习 · 不限题数' },
+      english_vocab: { label: '单词侏罗纪', mark: '🦖', desc: '4选1恐龙对推 · 艾宾浩斯智能复习' },
       english_grammar: { label: '英语语法', mark: 'S+V', desc: '分单元语法巩固 · 不限题数' },
       math_practice: { label: '数学专项', mark: '÷', desc: '动态专项计算训练 · 不限题数' },
     };
@@ -1549,10 +1559,15 @@ export class HubApp {
     }
     this.quizSubject = subjectId;
     if (subjectId === 'english_vocab') {
-      void this.refreshVocabOverview(true);
-    } else {
-      this.vocabBookOpen = false;
+      this.clearQuizTimers();
+      this.quizQuestion = null;
+      this.quizResult = null;
+      this.quizError = '';
+      this.resetQuizAnswerState();
+      this.renderQuizDrawer();
+      return;
     }
+    this.closeVocabBattleView();
     if (subjectId === 'math_practice' && !this.mathTopic) {
       const units = this.catalog?.quizMeta.banks?.find((b) => b.subject === 'math_practice')?.units;
       this.mathTopic = units?.[0]?.id ?? 'brackets';
@@ -1629,27 +1644,6 @@ export class HubApp {
     this.quizQuestion = null;
     this.quizError = '';
     this.renderHeroCard();
-  }
-
-  private async refreshVocabOverview(rerender = true): Promise<void> {
-    if (!this.user || !this.api.isServerOnline()) return;
-    const reqSeq = ++this.vocabRequestSeq;
-    this.vocabOverviewLoading = true;
-    try {
-      const unitToLoad = this.vocabBookOpen ? Math.max(1, this.vocabUnit) : 0;
-      const ov = await this.api.getVocabOverview(unitToLoad);
-      if (reqSeq !== this.vocabRequestSeq) return;
-      this.vocabOverview = ov;
-      if (rerender && this.activeView === 'quiz' && this.quizSubject === 'english_vocab') {
-        this.renderQuizDrawer();
-      }
-    } catch {
-      // 单词本概览加载失败不阻断做题流程
-    } finally {
-      if (reqSeq === this.vocabRequestSeq) {
-        this.vocabOverviewLoading = false;
-      }
-    }
   }
 
   private populateGradeOptions(selectEl: HTMLSelectElement, selectedId: string): void {
@@ -1935,10 +1929,8 @@ export class HubApp {
       this.quizError = '';
       this.quizLastBubble = '';
       this.quizSubject = subject;
-      this.vocabBookOpen = false;
       this.resetQuizAnswerState();
     }
-    if (subject === 'english_vocab') void this.refreshVocabOverview(false);
     this.openView('quiz');
   }
 
@@ -2098,6 +2090,7 @@ export class HubApp {
     this.lobby = null;
     this.wallet = { credits: 0, alloy: 0, crystals: 0, tickets: 0, battleFuel: 0, maxBattleFuel: 6, battleFuelProgress: 0, questionsPerBattle: 10 };
     this.clearQuizTimers();
+    this.closeVocabBattleView();
     this.clearGachaTimers();
     this.closeGachaMechaPreview();
     this.gachaPools = [];
@@ -2137,12 +2130,6 @@ export class HubApp {
     this.quizRivalTilt = 0;
     this.quizHintOpen = false;
     this.unitProgress = {};
-    this.vocabOverview = null;
-    this.vocabOverviewLoading = false;
-    this.vocabRequestSeq += 1;
-    this.vocabBookOpen = false;
-    this.vocabUnit = 1;
-    this.vocabRevealedIds.clear();
     this.persistQuizRivalTilt();
     this.persistQuizCooldownCard(null);
     this.coach.resetMemory();
@@ -2867,6 +2854,7 @@ export class HubApp {
 
   private readonly handleQuizKeyDown = (event: KeyboardEvent): void => {
     if (this.disposed || !this.visible || this.activeView !== 'quiz') return;
+    if (!this.authOverlay.classList.contains('hidden')) return;
     if (this.chestCeremony.isVisible()) return;
     if (event.isComposing || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
 
@@ -2875,6 +2863,17 @@ export class HubApp {
       target instanceof HTMLInputElement ||
       target instanceof HTMLTextAreaElement ||
       target instanceof HTMLSelectElement;
+
+    if (this.quizSubject === 'english_vocab' && this.vocabBattleView) {
+      if (isTyping) {
+        if (event.key === 'Escape' && target instanceof HTMLElement) {
+          target.blur();
+        }
+        return;
+      }
+      this.vocabBattleView.handleKeyDown(event);
+      return;
+    }
 
     if (event.key === 'Escape') {
       if (isTyping && target instanceof HTMLElement) {
@@ -2978,6 +2977,10 @@ export class HubApp {
       this.renderQuizDrawer();
       return;
     }
+    if (this.quizSubject === 'english_vocab') {
+      this.renderQuizDrawer();
+      return;
+    }
     this.quizBusy = true;
     this.renderQuizDrawer();
     try {
@@ -3023,6 +3026,10 @@ export class HubApp {
       return;
     }
     this.clearQuizTimers();
+    if (this.quizSubject === 'english_vocab') {
+      this.renderQuizDrawer();
+      return;
+    }
     this.quizBusy = true;
     this.quizError = '';
     this.quizResult = null;
@@ -3132,6 +3139,10 @@ export class HubApp {
     const prevFocus = Boolean(this.quizSession?.focusMode);
     const prevDaily = this.quizSession?.dailyAnsweredCount ?? 0;
 
+    if (this.quizSubject === 'english_vocab') {
+      this.renderQuizDrawer();
+      return;
+    }
     this.quizBusy = true;
     this.quizError = '';
     this.syncQuizSubmitButtonState();
@@ -3187,10 +3198,6 @@ export class HubApp {
       if (!isPureStudyRes) {
         if (this.wallet.credits > prevCredits) this.bumpCurrencyPill(this.creditsPillEl);
         if (this.wallet.alloy > prevAlloy) this.bumpCurrencyPill(this.alloyPillEl);
-      }
-
-      if (q.subject === 'english_vocab' || this.quizSubject === 'english_vocab') {
-        void this.refreshVocabOverview(true);
       }
 
       if (isPureStudyRes) {
@@ -3506,6 +3513,39 @@ export class HubApp {
   }
 
   private renderQuizDrawer(): void {
+    // 英语词汇专项训练已全面升级为《单词侏罗纪》2D 横版 4 选 1 对推模式
+    if (this.quizSubject === 'english_vocab') {
+      if (!this.user || !this.api.isServerOnline()) {
+        const { body } = this.makePanelShell('quiz', '单词侏罗纪', '小学英语 1000 词 · 4 选 1 恐龙对推', 'wide');
+        body.appendChild(el('div', 'hub-empty-state', '登录并连接服务端后即可开启《单词侏罗纪》单人闯关与双人同屏对战！'));
+        return;
+      }
+      if (!this.vocabBattleView || !this.vocabBattleView.root.isConnected) {
+        this.closeGachaMechaPreview();
+        this.closeVocabBattleView();
+        clear(this.panelLayer);
+        this.vocabBattleView = new VocabBattleView({
+          api: this.api,
+          initialMuted: this.muted,
+          initialReducedFlash: this.reducedFlash,
+          playerName: this.user.displayName || this.user.username,
+          callbacks: {
+            onExitToLobby: () => this.openView('lobby'),
+            onSwitchSubject: (subjectId) => this.switchToPureStudySubject(subjectId),
+            onRecordLocalPractice: (unitId, unitLabel, outcomes) => {
+              if (this.user?.id !== undefined) {
+                recordPracticeBatch(this.user.id, 'english_vocab', unitId, unitLabel, outcomes);
+                this.renderPractice();
+              }
+            },
+            onToast: (msg, kind) => this.showToast(msg, kind),
+          },
+        });
+        this.panelLayer.appendChild(this.vocabBattleView.root);
+      }
+      return;
+    }
+
     const isRival = this.coach.getPersona() === 'rival';
     const rivalDef = this.getRivalMechaDef();
     const effGrade = this.gradeInfo?.effectiveGrade ?? this.user?.registeredGrade ?? 'g5';
@@ -3619,7 +3659,6 @@ export class HubApp {
         }
         if (this.getDailyLimitStatus().reached) return;
         this.quizSubject = s.id;
-        this.vocabBookOpen = false;
         void this.fetchNextQuestion(true);
       });
       this.quizSubjectBtns.push(btn);
@@ -3697,133 +3736,6 @@ export class HubApp {
       const picker = el('label', 'vocab-progress-bar is-grammar hub-chamfer-sm', '选择知识点');
       picker.appendChild(select);
       body.appendChild(picker);
-    }
-
-    // 1000 词专属进度条 + 可折叠离线单词本闪卡
-    if (this.quizSubject === 'english_vocab') {
-      if (!this.vocabOverview && !this.vocabOverviewLoading) {
-        void this.refreshVocabOverview(true);
-      }
-      const ov = this.vocabOverview;
-      const total = ov?.totalWords ?? 1000;
-      const learned = ov?.learnedWords ?? 0;
-      const mastered = ov?.masteredWords ?? 0;
-      const due = ov?.dueReviewCount ?? 0;
-
-      const vocabBar = el('div', 'vocab-progress-bar hub-chamfer-sm');
-      const vMeta = el('div', 'vocab-progress-meta');
-      vMeta.appendChild(
-        el(
-          'span',
-          'hub-num vocab-progress-text',
-          `已学 ${learned} / ${total} 词 · 掌握 ${mastered} 词 · 待复习 ${due}`,
-        ),
-      );
-      const vTrack = el('div', 'quiz-progress-track vocab-mini-track');
-      const vFill = el('div', 'quiz-progress-fill vocab-mini-fill');
-      vFill.style.width = `${Math.min(100, (learned / Math.max(1, total)) * 100).toFixed(1)}%`;
-      vTrack.appendChild(vFill);
-      vMeta.appendChild(vTrack);
-
-      const bookBtn = el(
-        'button',
-        `qw-mini-btn vocab-book-btn hub-chamfer-sm ${this.vocabBookOpen ? 'is-active' : ''}`,
-        this.vocabBookOpen ? '收起单词本' : '📖 单词本',
-      ) as HTMLButtonElement;
-      bookBtn.type = 'button';
-      bookBtn.addEventListener('click', () => {
-        this.vocabBookOpen = !this.vocabBookOpen;
-        if (this.vocabBookOpen) {
-          void this.refreshVocabOverview(true);
-        }
-        this.renderQuizDrawer();
-      });
-      vocabBar.append(vMeta, bookBtn);
-      body.appendChild(vocabBar);
-
-      if (this.vocabBookOpen) {
-        const drawer = el('div', 'vocab-book-drawer hub-chamfer-sm');
-        const unitRow = el('div', 'vocab-unit-strip');
-        const units = ov?.units ?? [];
-        for (const u of units) {
-          const uBtn = el(
-            'button',
-            `vocab-unit-pill hub-chamfer-sm ${this.vocabUnit === u.order ? 'active' : ''}`,
-            `第${u.order}关`,
-          ) as HTMLButtonElement;
-          uBtn.type = 'button';
-          uBtn.title = `${u.label}（已学 ${u.learned}/${u.total} · 待复习 ${u.dueReviewCount ?? 0}）`;
-          uBtn.addEventListener('click', () => {
-            this.vocabUnit = u.order;
-            void this.refreshVocabOverview(true);
-          });
-          unitRow.appendChild(uBtn);
-        }
-        drawer.appendChild(unitRow);
-
-        const activeUnitMeta = units.find((u) => u.order === this.vocabUnit);
-        if (activeUnitMeta) {
-          drawer.appendChild(
-            el(
-              'div',
-              'vocab-unit-caption hub-num',
-              `第 ${activeUnitMeta.order} 关 · ${activeUnitMeta.label}（已学 ${activeUnitMeta.learned}/${activeUnitMeta.total} · 掌握 ${activeUnitMeta.mastered} · 待复习 ${activeUnitMeta.dueReviewCount ?? 0}）`,
-            ),
-          );
-        }
-
-        const words = ov?.words ?? [];
-        if (this.vocabOverviewLoading && words.length === 0) {
-          drawer.appendChild(el('div', 'hub-panel-subtitle', '正在读取本关词表...'));
-        } else if (words.length === 0) {
-          drawer.appendChild(el('div', 'hub-panel-subtitle', '当前单元暂无词条，可切换其他关卡查看。'));
-        } else {
-          const cardGrid = el('div', 'vocab-flashcard-grid');
-          for (const w of words) {
-            const cardBtn = el(
-              'button',
-              `vocab-flashcard hub-chamfer-sm ${w.mastered ? 'is-mastered' : w.timesSeen > 0 ? 'is-seen' : ''}`,
-            ) as HTMLButtonElement;
-            cardBtn.type = 'button';
-            const renderCardContent = (revealed: boolean): void => {
-              clear(cardBtn);
-              cardBtn.classList.toggle('is-revealed', revealed);
-              const head = el('div', 'vocab-fc-head');
-              head.appendChild(el('span', 'vocab-fc-word', w.word));
-              if (w.pos) head.appendChild(el('span', 'vocab-fc-pos', w.pos));
-              if (w.mastered) {
-                head.appendChild(el('span', 'vocab-fc-badge mastered', '✓'));
-              } else if (w.timesSeen > 0) {
-                head.appendChild(el('span', 'vocab-fc-badge seen', '·'));
-              }
-              cardBtn.appendChild(head);
-              if (revealed) {
-                if (w.phonetic) cardBtn.appendChild(el('div', 'vocab-fc-phonetic', w.phonetic));
-                cardBtn.appendChild(el('div', 'vocab-fc-zh', w.zh));
-                if (w.example) {
-                  cardBtn.appendChild(
-                    el('div', 'vocab-fc-ex', w.exampleZh ? `${w.example}（${w.exampleZh}）` : w.example),
-                  );
-                }
-              } else {
-                cardBtn.appendChild(el('div', 'vocab-fc-hint', '点击翻看释义'));
-              }
-            };
-            renderCardContent(this.vocabRevealedIds.has(w.id));
-            cardBtn.addEventListener('click', () => {
-              if (this.vocabRevealedIds.has(w.id)) {
-                this.vocabRevealedIds.delete(w.id);
-              } else {
-                this.vocabRevealedIds.add(w.id);
-              }
-              renderCardContent(this.vocabRevealedIds.has(w.id));
-            });
-            cardGrid.appendChild(cardBtn);
-          }
-          drawer.appendChild(cardGrid);
-        }
-        body.appendChild(drawer);
-      }
     }
 
     // 每日满额护眼毕业横幅 + 20s 远眺呼吸计时器（仅奖励模式显示）
@@ -7228,6 +7140,7 @@ export class HubApp {
       this.muted = typeof next === 'boolean' ? next : !this.muted;
       this.coach.setMuted(this.muted);
       this.lobbyMusic.setMuted(this.muted);
+      this.vocabBattleView?.setMuted(this.muted);
       this.syncMuteIcon();
       if (!this.muted && this.visible) this.lobbyMusic.unlockAndStart();
       this.renderSettingsDrawer();
@@ -7332,6 +7245,7 @@ export class HubApp {
     flashBtn.addEventListener('click', () => {
       const next = this.options.onToggleReducedFlash?.();
       this.reducedFlash = typeof next === 'boolean' ? next : !this.reducedFlash;
+      this.vocabBattleView?.setReducedFlash(this.reducedFlash);
       document.body.classList.toggle('reduced-flash', this.reducedFlash);
       this.showToast(
         this.reducedFlash ? '已开启柔和特效：降低战斗闪光与黑白反转强度' : '已恢复标准战斗特效强度',

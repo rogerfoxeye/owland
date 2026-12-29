@@ -1,0 +1,1023 @@
+/* ============================================================================
+ * 《单词侏罗纪》 JURASSIC WORDS — 2D 横版对推词汇训练界面样式
+ * ============================================================================ */
+
+.jw-shell {
+  pointer-events: auto;
+  width: min(1180px, 100%);
+  height: min(100%, 760px);
+  max-height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-radius: 20px;
+  overflow: hidden;
+  background: linear-gradient(180deg, #2d1438 0%, #451a2e 45%, #24130f 100%);
+  border: 2px solid rgba(253, 224, 71, 0.42);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  color: #fffbeb;
+  position: relative;
+  user-select: none;
+  -webkit-user-select: none;
+  font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+}
+
+/* 顶部统一栏 */
+.jw-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 16px;
+  background: rgba(24, 10, 32, 0.78);
+  border-bottom: 1px solid rgba(253, 224, 71, 0.22);
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+.jw-brand-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.jw-brand-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #f59e0b, #ea580c);
+  color: #fffbeb;
+  font-weight: 900;
+  font-size: 14px;
+  letter-spacing: 0.5px;
+  box-shadow: 0 3px 10px rgba(234, 88, 12, 0.45);
+}
+
+.jw-progress-chip {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #fde68a;
+  background: rgba(253, 224, 71, 0.12);
+  border: 1px solid rgba(253, 224, 71, 0.28);
+  border-radius: 999px;
+  padding: 4px 11px;
+  white-space: nowrap;
+}
+
+.jw-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.jw-top-btn {
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.1);
+  color: #fffbeb;
+  border-radius: 10px;
+  padding: 6px 12px;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.jw-top-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
+  border-color: rgba(253, 224, 71, 0.55);
+}
+
+.jw-top-btn:active {
+  transform: scale(0.96);
+}
+
+.jw-top-btn.is-active {
+  background: rgba(245, 158, 11, 0.3);
+  border-color: #fbbf24;
+  color: #fef08a;
+}
+
+.jw-top-btn.is-danger {
+  background: rgba(220, 38, 38, 0.25);
+  border-color: rgba(248, 113, 113, 0.5);
+}
+
+/* 主内容区 */
+.jw-stage-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+}
+
+/* ==================== 首页 / 选关大厅 ==================== */
+
+.jw-home {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px 20px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(251, 146, 60, 0.3), transparent 52%),
+    linear-gradient(180deg, #3b1752 0%, #5c1f3f 42%, #3a1d14 100%);
+}
+
+.jw-hero-banner {
+  position: relative;
+  border-radius: 18px;
+  padding: 18px 22px;
+  background:
+    radial-gradient(circle at 50% 35%, rgba(253, 224, 71, 0.22), transparent 60%),
+    linear-gradient(135deg, rgba(124, 45, 18, 0.82), rgba(88, 28, 135, 0.78));
+  border: 2px solid rgba(253, 224, 71, 0.45);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 16px;
+  align-items: center;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.3);
+}
+
+.jw-hero-title-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.jw-hero-title {
+  margin: 0;
+  font-size: clamp(26px, 3.6vw, 38px);
+  font-weight: 900;
+  letter-spacing: 2px;
+  background: linear-gradient(180deg, #fef08a 0%, #f59e0b 60%, #ea580c 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 3px 0 rgba(67, 20, 7, 0.85));
+}
+
+.jw-hero-sub {
+  font-size: 13.5px;
+  color: #fde68a;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.jw-mode-cta-row {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.jw-mode-btn {
+  appearance: none;
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  border-radius: 16px;
+  padding: 13px 20px;
+  min-width: 172px;
+  cursor: pointer;
+  color: #fffbeb;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.35), 0 10px 20px rgba(0, 0, 0, 0.25);
+  transition: transform 0.12s ease, filter 0.15s ease;
+}
+
+.jw-mode-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  filter: brightness(1.07);
+}
+
+.jw-mode-btn:active:not(:disabled) {
+  transform: translateY(2px);
+}
+
+.jw-mode-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.jw-mode-btn.is-duo {
+  background: linear-gradient(180deg, #fb923c 0%, #ea580c 100%);
+  border-color: #fed7aa;
+}
+
+.jw-mode-btn.is-solo {
+  background: linear-gradient(180deg, #4ade80 0%, #16a34a 100%);
+  border-color: #bbf7d0;
+}
+
+.jw-mode-btn-title {
+  font-size: 17px;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+}
+
+.jw-mode-btn-desc {
+  font-size: 12px;
+  opacity: 0.94;
+  font-weight: 600;
+}
+
+/* 设置与选关卡片 */
+.jw-config-grid {
+  display: grid;
+  grid-template-columns: 1.45fr 1fr;
+  gap: 14px;
+}
+
+.jw-card {
+  background: rgba(23, 12, 28, 0.68);
+  border: 1px solid rgba(253, 224, 71, 0.25);
+  border-radius: 14px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.jw-card-title {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #fde68a;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.jw-unit-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 7px;
+}
+
+.jw-unit-btn {
+  appearance: none;
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: #fef3c7;
+  border-radius: 10px;
+  padding: 7px 8px;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  transition: border-color 0.14s ease, background 0.14s ease, transform 0.1s ease;
+}
+
+.jw-unit-btn:hover {
+  background: rgba(255, 255, 255, 0.13);
+  border-color: rgba(253, 224, 71, 0.5);
+}
+
+.jw-unit-btn.is-active {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.34), rgba(234, 88, 12, 0.28));
+  border-color: #fbbf24;
+  box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.35);
+}
+
+.jw-unit-btn-name {
+  font-size: 12.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.jw-unit-btn-meta {
+  font-size: 11px;
+  color: #fcd34d;
+  opacity: 0.9;
+}
+
+.jw-pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.jw-pill-btn {
+  appearance: none;
+  border: 1.5px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.07);
+  color: #fef3c7;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+
+.jw-pill-btn.is-active {
+  background: #f59e0b;
+  border-color: #fef08a;
+  color: #291006;
+  font-weight: 900;
+}
+
+/* 恐龙与技能图鉴条 */
+.jw-guide-row {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 14px;
+}
+
+.jw-dino-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.jw-dino-card {
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+  padding: 8px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.jw-dino-card strong {
+  font-size: 13px;
+  color: #fffbeb;
+}
+
+.jw-dino-card span {
+  font-size: 11px;
+  color: #fde68a;
+}
+
+.jw-dino-card small {
+  font-size: 10.5px;
+  color: #cbd5e1;
+}
+
+.jw-skill-strip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.jw-skill-guide {
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+  padding: 8px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.jw-skill-guide strong {
+  font-size: 13px;
+}
+
+.jw-skill-guide small {
+  font-size: 11px;
+  color: #fde68a;
+}
+
+/* ==================== 实时对战界面 ==================== */
+
+.jw-battle {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: #1f110d;
+}
+
+.jw-battle-hud {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 14px;
+  background: linear-gradient(180deg, rgba(35, 14, 46, 0.96), rgba(45, 19, 44, 0.92));
+  border-bottom: 1px solid rgba(253, 224, 71, 0.25);
+  flex-shrink: 0;
+}
+
+.jw-nest-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.jw-nest-bar.is-right {
+  align-items: flex-end;
+}
+
+.jw-nest-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
+.jw-nest-track {
+  width: 100%;
+  max-width: 310px;
+  height: 11px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  overflow: hidden;
+}
+
+.jw-nest-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.14s ease-out;
+}
+
+.jw-nest-fill.is-left {
+  background: linear-gradient(90deg, #ef4444, #f97316, #facc15);
+}
+
+.jw-nest-fill.is-right {
+  background: linear-gradient(90deg, #2563eb, #0ea5e9, #38bdf8);
+  margin-left: auto;
+}
+
+.jw-timer-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 14px;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.75);
+  border: 1.5px solid rgba(253, 224, 71, 0.5);
+}
+
+.jw-timer-val {
+  font-size: 18px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  color: #fef08a;
+  line-height: 1.1;
+}
+
+.jw-timer-phase {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #fdba74;
+}
+
+.jw-timer-box.is-double {
+  border-color: #fb923c;
+  background: rgba(154, 52, 18, 0.75);
+}
+
+/* Canvas 战场 */
+.jw-canvas-wrap {
+  flex: 0 0 42%;
+  min-height: 132px;
+  max-height: 295px;
+  position: relative;
+  overflow: hidden;
+  border-bottom: 3px solid #78350f;
+}
+
+.jw-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* 下半屏答题控制区 */
+.jw-console-wrap {
+  flex: 1;
+  min-height: 0;
+  padding: 10px 14px 12px;
+  background: linear-gradient(180deg, #4a2815 0%, #2c170d 100%);
+  display: grid;
+  gap: 12px;
+}
+
+.jw-console-wrap.is-solo {
+  grid-template-columns: minmax(0, 740px);
+  justify-content: center;
+}
+
+.jw-console-wrap.is-duo {
+  grid-template-columns: 1fr 1fr;
+}
+
+.jw-player-pad {
+  background: linear-gradient(180deg, #fffbeb 0%, #fef3c7 100%);
+  color: #29150b;
+  border-radius: 16px;
+  padding: 10px 12px;
+  border: 3px solid #fb923c;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  position: relative;
+}
+
+.jw-player-pad.is-right {
+  border-color: #38bdf8;
+  background: linear-gradient(180deg, #f0f9ff 0%, #e0f2fe 100%);
+}
+
+.jw-player-pad.is-stunned {
+  animation: jw-shake 0.3s ease;
+}
+
+@keyframes jw-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-6px); }
+  75% { transform: translateX(6px); }
+}
+
+.jw-pad-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.jw-pad-prompt-block {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.jw-speak-btn {
+  appearance: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(180, 83, 9, 0.35);
+  background: #fde68a;
+  color: #78350f;
+  font-size: 16px;
+  cursor: pointer;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  transition: transform 0.1s ease;
+}
+
+.jw-player-pad.is-right .jw-speak-btn {
+  background: #bae6fd;
+  border-color: rgba(2, 132, 199, 0.35);
+  color: #075985;
+}
+
+.jw-speak-btn:active {
+  transform: scale(0.92);
+}
+
+.jw-prompt-texts {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.jw-prompt-hint {
+  font-size: 11px;
+  font-weight: 800;
+  color: #9a3412;
+}
+
+.jw-player-pad.is-right .jw-prompt-hint {
+  color: #0369a1;
+}
+
+.jw-prompt-word {
+  font-size: clamp(20px, 2.6vw, 30px);
+  font-weight: 900;
+  color: #1c1917;
+  line-height: 1.15;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.jw-prompt-sub {
+  font-size: 11.5px;
+  color: #57534e;
+  font-weight: 600;
+}
+
+.jw-streak-box {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.jw-streak-badge {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #f97316, #dc2626);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.jw-player-pad.is-right .jw-streak-badge {
+  background: linear-gradient(135deg, #0ea5e9, #2563eb);
+}
+
+.jw-next-dino-hint {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #78350f;
+  white-space: nowrap;
+}
+
+/* 4 选 1 网格 */
+.jw-options-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 8px;
+  min-height: 0;
+}
+
+.jw-opt-btn {
+  appearance: none;
+  border: 2px solid #d6b88d;
+  border-bottom-width: 4px;
+  background: #ffffff;
+  color: #1c1917;
+  border-radius: 12px;
+  padding: 8px 10px;
+  font-size: clamp(14px, 1.65vw, 18px);
+  font-weight: 800;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 6px;
+  position: relative;
+  touch-action: manipulation;
+  transition: transform 0.08s ease, background 0.12s ease, border-color 0.12s ease;
+  line-height: 1.25;
+}
+
+.jw-player-pad.is-right .jw-opt-btn {
+  border-color: #93c5fd;
+}
+
+.jw-opt-btn:hover:not(:disabled) {
+  background: #fef9c3;
+  border-color: #f59e0b;
+}
+
+.jw-player-pad.is-right .jw-opt-btn:hover:not(:disabled) {
+  background: #dbeafe;
+  border-color: #0ea5e9;
+}
+
+.jw-opt-btn:active:not(:disabled) {
+  transform: translateY(2px);
+}
+
+.jw-opt-btn.is-correct {
+  background: #22c55e !important;
+  border-color: #15803d !important;
+  color: #ffffff !important;
+}
+
+.jw-opt-btn.is-wrong {
+  background: #ef4444 !important;
+  border-color: #b91c1c !important;
+  color: #ffffff !important;
+}
+
+.jw-opt-key {
+  position: absolute;
+  top: 4px;
+  left: 6px;
+  font-size: 10px;
+  font-weight: 800;
+  color: #a8a29e;
+}
+
+/* 能量条与三技能区 */
+.jw-skill-dock {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.jw-energy-wrap {
+  flex: 1;
+  min-width: 72px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.jw-energy-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #78350f;
+}
+
+.jw-player-pad.is-right .jw-energy-meta {
+  color: #075985;
+}
+
+.jw-energy-track {
+  height: 9px;
+  border-radius: 999px;
+  background: rgba(120, 53, 15, 0.18);
+  overflow: hidden;
+}
+
+.jw-energy-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #f59e0b, #ef4444);
+  transition: width 0.16s ease-out;
+}
+
+.jw-player-pad.is-right .jw-energy-fill {
+  background: linear-gradient(90deg, #06b6d4, #2563eb);
+}
+
+.jw-energy-fill.is-full {
+  background: linear-gradient(90deg, #facc15, #f97316, #ec4899);
+  animation: jw-pulse 0.8s ease-in-out infinite alternate;
+}
+
+@keyframes jw-pulse {
+  from { filter: brightness(1); }
+  to { filter: brightness(1.25); }
+}
+
+.jw-skill-btns {
+  display: flex;
+  gap: 6px;
+}
+
+.jw-skill-btn {
+  appearance: none;
+  border: 1.5px solid rgba(120, 53, 15, 0.25);
+  background: rgba(120, 53, 15, 0.1);
+  color: #78716c;
+  border-radius: 10px;
+  padding: 5px 9px;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: not-allowed;
+  white-space: nowrap;
+  transition: transform 0.12s ease, box-shadow 0.15s ease;
+}
+
+.jw-skill-btn.is-ready {
+  cursor: pointer;
+  color: #ffffff;
+  border-color: #fef08a;
+  box-shadow: 0 3px 10px rgba(234, 88, 12, 0.4);
+  animation: jw-pulse 0.85s ease-in-out infinite alternate;
+}
+
+.jw-skill-btn.is-ready.is-meteor {
+  background: linear-gradient(135deg, #f97316, #dc2626);
+}
+
+.jw-skill-btn.is-ready.is-shield {
+  background: linear-gradient(135deg, #0ea5e9, #2563eb);
+}
+
+.jw-skill-btn.is-ready.is-reinforce {
+  background: linear-gradient(135deg, #22c55e, #15803d);
+}
+
+.jw-skill-btn.is-ready:active {
+  transform: scale(0.94);
+}
+
+/* ==================== 结算与错词复盘 ==================== */
+
+.jw-result {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 18px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(251, 191, 36, 0.26), transparent 48%),
+    linear-gradient(180deg, #2e1040 0%, #3d1c27 60%, #24130e 100%);
+}
+
+.jw-result-hero {
+  text-align: center;
+  padding: 14px 18px;
+  border-radius: 16px;
+  background: rgba(15, 23, 42, 0.45);
+  border: 2px solid rgba(253, 224, 71, 0.45);
+}
+
+.jw-result-title {
+  margin: 0;
+  font-size: clamp(24px, 3vw, 32px);
+  font-weight: 900;
+  color: #fef08a;
+}
+
+.jw-result-sub {
+  margin-top: 6px;
+  font-size: 13.5px;
+  color: #fed7aa;
+  font-weight: 600;
+}
+
+.jw-stats-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: 10px;
+}
+
+.jw-stat-card {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 12px;
+  padding: 10px 12px;
+  text-align: center;
+}
+
+.jw-stat-val {
+  font-size: 22px;
+  font-weight: 900;
+  color: #fde047;
+}
+
+.jw-stat-lbl {
+  font-size: 12px;
+  color: #e2e8f0;
+  margin-top: 2px;
+}
+
+.jw-wrong-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 8px;
+}
+
+.jw-wrong-item {
+  background: rgba(255, 251, 235, 0.94);
+  color: #1c1917;
+  border-radius: 12px;
+  padding: 10px 12px;
+  border-left: 4px solid #ef4444;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.jw-wrong-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.jw-wrong-word {
+  font-size: 16px;
+  font-weight: 900;
+  color: #991b1b;
+}
+
+.jw-wrong-zh {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #292524;
+}
+
+.jw-wrong-ex {
+  font-size: 11.5px;
+  color: #57534e;
+  line-height: 1.35;
+}
+
+.jw-result-actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+
+/* ==================== 单词本浮层 ==================== */
+
+.jw-book-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(15, 10, 24, 0.94);
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  padding: 14px 18px;
+  gap: 10px;
+}
+
+.jw-book-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.jw-book-grid {
+  flex: 1;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: 8px;
+  padding-right: 4px;
+}
+
+.jw-book-card {
+  appearance: none;
+  text-align: left;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 10px;
+  padding: 9px 10px;
+  color: #fffbeb;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.jw-book-card.is-mastered {
+  border-color: rgba(74, 222, 128, 0.6);
+  background: rgba(22, 163, 74, 0.16);
+}
+
+.jw-book-card.is-seen {
+  border-color: rgba(251, 191, 36, 0.5);
+}
+
+/* ==================== 响应式适配 ==================== */
+
+@media (max-width: 900px) {
+  .jw-shell {
+    width: 100%;
+    height: 100%;
+    max-height: 100%;
+    border-radius: 0;
+    border: none;
+  }
+  .jw-hero-banner {
+    grid-template-columns: 1fr;
+  }
+  .jw-config-grid,
+  .jw-guide-row {
+    grid-template-columns: 1fr;
+  }
+  .jw-dino-strip {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .jw-opt-key {
+    display: none;
+  }
+  .jw-skill-btn {
+    padding: 5px 6px;
+    font-size: 11px;
+  }
+}
