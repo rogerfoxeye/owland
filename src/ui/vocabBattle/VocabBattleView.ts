@@ -23,7 +23,7 @@ import {
   type BattleMode,
   type BattleSide,
 } from './VocabBattleEngine';
-import { VocabBattleRenderer } from './VocabBattleRenderer';
+import { VocabBattleRenderer, jurassicAssetUrl, preloadJurassicAssets } from './VocabBattleRenderer';
 import {
   VocabQuestionDeck,
   type JurassicChoiceQuestion,
@@ -163,6 +163,7 @@ export class VocabBattleView {
     this.bodyEl = el('div', 'jw-stage-body');
     this.root.append(this.topbarEl, this.bodyEl);
 
+    preloadJurassicAssets();
     this.render();
     void this.loadOverview();
   }
@@ -183,6 +184,7 @@ export class VocabBattleView {
     if (event.key === 'Escape') {
       if (this.bookOpen) {
         this.bookOpen = false;
+        this.bookRequestSeq += 1;
         this.render();
         return true;
       }
@@ -287,8 +289,8 @@ export class VocabBattleView {
       if (this.disposed) return;
       this.overview = ov;
       this.callbacks.onProgressUpdated?.(ov);
-      // 仅在用户尚未手动选关且仍处于首页时推荐优先复习关
-      if (!this.unitManuallySelected && ov.units.length > 0 && this.selectedUnit === 1) {
+      // 仅在用户尚未手动选关且仍处于首页（未打开单词本）时推荐优先复习关
+      if (!this.unitManuallySelected && this.screen === 'home' && !this.bookOpen && ov.units.length > 0 && this.selectedUnit === 1) {
         const recommended =
           ov.units.find((u) => (u.dueReviewCount ?? 0) > 0) ??
           ov.units.find((u) => u.learned < u.total) ??
@@ -380,6 +382,7 @@ export class VocabBattleView {
     this.stopBattleLoop();
     this.clearPadTimers();
     this.bookOpen = false;
+    this.bookRequestSeq += 1;
     this.paused = false;
     this.lastSyncResult = null;
     this.lastSyncError = '';
@@ -702,6 +705,7 @@ export class VocabBattleView {
       bookBtn.addEventListener('click', () => {
         if (this.bookOpen) {
           this.bookOpen = false;
+          this.bookRequestSeq += 1;
           this.render();
         } else {
           void this.openWordBook();
@@ -775,16 +779,17 @@ export class VocabBattleView {
   private renderHome(): void {
     const home = el('div', 'jw-home');
 
-    // 1. 顶部主题 Hero + 两大主按钮（复刻视频布局）
+    // 1. 顶部绘本风主题 Hero：左霸王龙 + 中央立体标题与双主按钮 + 右蓝三角龙
     const hero = el('div', 'jw-hero-banner');
-    const titleWrap = el('div', 'jw-hero-title-wrap');
-    titleWrap.append(
-      el('h2', 'jw-hero-title', '单词侏罗纪 · JURASSIC WORDS'),
-      el(
-        'div',
-        'jw-hero-sub',
-        '纯 4 选 1 极速认词，零默写！连对召唤剑龙 / 三角龙 / 翼龙 / 霸王龙，攒满能量放陨石、护盾、增援推翻对方龙巢！',
-      ),
+
+    const leftMascot = el('img', 'jw-hero-mascot is-left') as HTMLImageElement;
+    leftMascot.src = jurassicAssetUrl('trex-red.webp');
+    leftMascot.alt = '霸王龙';
+
+    const centerWrap = el('div', 'jw-hero-center');
+    centerWrap.append(
+      el('h2', 'jw-hero-title', '单词侏罗纪'),
+      el('div', 'jw-hero-tagline', '纯 4 选 1 极速认词 · 连对召唤恐龙军团 · 攻破对方龙巢'),
     );
 
     const modeRow = el('div', 'jw-mode-cta-row');
@@ -793,8 +798,8 @@ export class VocabBattleView {
     duoBtn.type = 'button';
     duoBtn.disabled = this.loadingDeck;
     duoBtn.append(
-      el('span', 'jw-mode-btn-title', this.loadingDeck && this.lastBattleMode === 'duo' ? '正在召唤恐龙...' : '⚔️ 双人同屏对战'),
-      el('span', 'jw-mode-btn-desc', '一台平板/电脑左右 PK · 支持多点触控'),
+      el('span', 'jw-mode-btn-title', this.loadingDeck && this.lastBattleMode === 'duo' ? '正在召唤恐龙...' : '⚔️ 双人同屏'),
+      el('span', 'jw-mode-btn-desc', '一台平板/电脑左右 PK'),
     );
     duoBtn.addEventListener('click', () => void this.startMatch('duo'));
 
@@ -802,13 +807,19 @@ export class VocabBattleView {
     soloBtn.type = 'button';
     soloBtn.disabled = this.loadingDeck;
     soloBtn.append(
-      el('span', 'jw-mode-btn-title', this.loadingDeck && this.lastBattleMode === 'solo' ? '正在加载词包...' : '🦖 单人冒险闯关'),
-      el('span', 'jw-mode-btn-desc', '挑战恐龙 AI · 自动同步艾宾浩斯记忆曲线'),
+      el('span', 'jw-mode-btn-title', this.loadingDeck && this.lastBattleMode === 'solo' ? '正在加载词包...' : '🦖 单人冒险'),
+      el('span', 'jw-mode-btn-desc', '自动同步艾宾浩斯复习'),
     );
     soloBtn.addEventListener('click', () => void this.startMatch('solo'));
 
     modeRow.append(duoBtn, soloBtn);
-    hero.append(titleWrap, modeRow);
+    centerWrap.appendChild(modeRow);
+
+    const rightMascot = el('img', 'jw-hero-mascot is-right') as HTMLImageElement;
+    rightMascot.src = jurassicAssetUrl('tricera-blue.webp');
+    rightMascot.alt = '蓝方三角龙';
+
+    hero.append(leftMascot, centerWrap, rightMascot);
     home.appendChild(hero);
 
     // 2. 选关 + 题型/难度配置区
@@ -920,7 +931,7 @@ export class VocabBattleView {
     optCard.appendChild(
       el(
         'div',
-        'jw-hero-sub',
+        'jw-tip-note',
         '💡 电脑快捷键：P1 用 1~4 答题、Q/W/E 放技能；双人 P2 用 7~0（或 U/I/J/K）答题、O/P/[ 放技能。平板直接触屏点击！',
       ),
     );
@@ -928,18 +939,27 @@ export class VocabBattleView {
     cfgGrid.append(unitCard, optCard);
     home.appendChild(cfgGrid);
 
-    // 3. 底部恐龙图鉴 & 技能说明
+    // 3. 底部恐龙精绘图鉴 & 三技能说明
     const guideRow = el('div', 'jw-guide-row');
 
     const dinoCard = el('div', 'jw-card');
     dinoCard.appendChild(el('div', 'jw-card-title', '🦕 连对召唤恐龙升阶图鉴'));
     const dinoStrip = el('div', 'jw-dino-strip');
-    const dinoIcons = ['🦕', '🦏', '🦅', '🦖'];
+    const dinoThumbUrls = [
+      jurassicAssetUrl('stego-red.webp'),
+      jurassicAssetUrl('tricera-red.webp'),
+      jurassicAssetUrl('ptero-red.webp'),
+      jurassicAssetUrl('trex-red.webp'),
+    ];
     DINO_SPECIES.forEach((sp, i) => {
       const dc = el('div', 'jw-dino-card');
+      const thumb = el('img', 'jw-dino-thumb') as HTMLImageElement;
+      thumb.src = dinoThumbUrls[i]!;
+      thumb.alt = sp.name;
       const req = sp.tier === 1 ? '连对 1~2' : sp.tier === 2 ? '连对 3~4' : sp.tier === 3 ? '连对 5~6' : '连对 7+';
       dc.append(
-        el('strong', '', `${dinoIcons[i]} ${sp.name}`),
+        thumb,
+        el('strong', '', sp.name),
         el('span', '', req),
         el('small', '', sp.role),
       );
@@ -950,14 +970,18 @@ export class VocabBattleView {
     const skillCard = el('div', 'jw-card');
     skillCard.appendChild(el('div', 'jw-card-title', '⚡ 攒满能量释放三大技能'));
     const skillStrip = el('div', 'jw-skill-strip');
-    const skills: Array<[string, string]> = [
-      ['☄️ 陨石', '群体轰炸敌军'],
-      ['🛡️ 护盾', '守护龙巢 + 回血'],
-      ['🦕 增援', '立刻召唤援军'],
+    const skills: Array<[string, string, string, string]> = [
+      ['☄️', 'is-meteor', '陨石', '群体轰炸敌军'],
+      ['🛡️', 'is-shield', '护盾', '守护龙巢回血'],
+      ['🦕', 'is-reinforce', '增援', '立刻召唤援军'],
     ];
-    for (const [name, desc] of skills) {
+    for (const [icon, cls, name, desc] of skills) {
       const sc = el('div', 'jw-skill-guide');
-      sc.append(el('strong', '', name), el('small', '', desc));
+      sc.append(
+        el('div', `jw-skill-badge-icon ${cls}`, icon),
+        el('strong', '', name),
+        el('small', '', desc),
+      );
       skillStrip.appendChild(sc);
     }
     skillCard.appendChild(skillStrip);
@@ -979,8 +1003,12 @@ export class VocabBattleView {
 
     const leftBar = el('div', 'jw-nest-bar is-left');
     const leftLbl = el('div', 'jw-nest-label');
+    const leftIcon = el('img', 'jw-nest-avatar') as HTMLImageElement;
+    leftIcon.src = jurassicAssetUrl('nest-red.webp');
+    leftIcon.alt = '红方龙巢';
     leftLbl.append(
-      el('span', '', engine.mode === 'duo' ? '🔥 玩家 1 龙巢' : `🔥 ${this.playerName}`),
+      leftIcon,
+      el('span', '', engine.mode === 'duo' ? '玩家 1 龙巢' : this.playerName),
     );
     this.hudLeftHpText = el('span', '', `${engine.left.nestHp}/${engine.left.nestMaxHp}`);
     leftLbl.appendChild(this.hudLeftHpText);
@@ -996,10 +1024,14 @@ export class VocabBattleView {
 
     const rightBar = el('div', 'jw-nest-bar is-right');
     const rightLbl = el('div', 'jw-nest-label');
+    const rightIcon = el('img', 'jw-nest-avatar') as HTMLImageElement;
+    rightIcon.src = jurassicAssetUrl('nest-blue.webp');
+    rightIcon.alt = '蓝方龙巢';
     this.hudRightHpText = el('span', '', `${engine.right.nestHp}/${engine.right.nestMaxHp}`);
     rightLbl.append(
       this.hudRightHpText,
-      el('span', '', engine.mode === 'duo' ? '玩家 2 龙巢 ❄️' : '恐龙军团 AI ❄️'),
+      el('span', '', engine.mode === 'duo' ? '玩家 2 龙巢' : '恐龙军团 AI'),
+      rightIcon,
     );
     const rightTrack = el('div', 'jw-nest-track');
     this.hudRightHpFill = el('div', 'jw-nest-fill is-right');
@@ -1228,6 +1260,10 @@ export class VocabBattleView {
     const result = el('div', 'jw-result');
 
     const hero = el('div', 'jw-result-hero');
+    const mascot = el('img', 'jw-result-mascot') as HTMLImageElement;
+    mascot.src = jurassicAssetUrl(this.lastWinner === 'right' ? 'trex-blue.webp' : 'trex-red.webp');
+    mascot.alt = '霸王龙';
+    const heroText = el('div', 'jw-result-hero-text');
     let title = '平局！势均力敌';
     let sub = '双方龙巢血量完全一致，再来一局分出胜负吧！';
     if (engine?.mode === 'duo') {
@@ -1247,7 +1283,7 @@ export class VocabBattleView {
         sub = '先看看下面的错词复盘，下一局用霸王龙反推回去！';
       }
     }
-    hero.append(el('h2', 'jw-result-title', title), el('div', 'jw-result-sub', sub));
+    heroText.append(el('h2', 'jw-result-title', title), el('div', 'jw-result-sub', sub));
 
     if (engine?.mode === 'solo') {
       const syncLine = this.syncInFlight
@@ -1257,21 +1293,22 @@ export class VocabBattleView {
         : this.lastSyncError
         ? `⚠️ ${this.lastSyncError}`
         : '本局未产生有效作答记录';
-      hero.appendChild(el('div', 'jw-result-sub', syncLine));
+      heroText.appendChild(el('div', 'jw-result-sub', syncLine));
       if (this.lastSyncError && !this.syncInFlight && this.lastSoloOutcomes.length > 0) {
         const retryBtn = el('button', 'jw-top-btn is-active', '🔄 重试同步进度') as HTMLButtonElement;
         retryBtn.type = 'button';
-        retryBtn.style.marginTop = '8px';
+        retryBtn.style.marginTop = '6px';
         retryBtn.addEventListener('click', () => {
           void this.syncBattleResultToServer(this.lastSoloUnitOrder, 'solo', true, this.lastSoloOutcomes);
         });
-        hero.appendChild(retryBtn);
+        heroText.appendChild(retryBtn);
       }
     } else {
-      hero.appendChild(
+      heroText.appendChild(
         el('div', 'jw-result-sub', '双人同屏模式为纯友谊对战，不计入个人艾宾浩斯记忆进度'),
       );
     }
+    hero.append(mascot, heroText);
     result.appendChild(hero);
 
     // 战绩统计
@@ -1384,6 +1421,7 @@ export class VocabBattleView {
     closeBtn.type = 'button';
     closeBtn.addEventListener('click', () => {
       this.bookOpen = false;
+      this.bookRequestSeq += 1;
       this.render();
     });
     head.appendChild(closeBtn);
@@ -1400,7 +1438,7 @@ export class VocabBattleView {
     overlay.appendChild(unitRow);
 
     if (this.bookLoading && this.bookWords.length === 0) {
-      overlay.appendChild(el('div', 'jw-hero-sub', '正在加载本关词表...'));
+      overlay.appendChild(el('div', 'jw-tip-note', '正在加载本关词表...'));
     } else {
       const grid = el('div', 'jw-book-grid');
       for (const w of this.bookWords) {

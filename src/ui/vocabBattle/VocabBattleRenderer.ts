@@ -1,9 +1,8 @@
 /**
- * 《单词侏罗纪》2D Canvas 横版战场渲染器
- * - 高清 DPR 自适应缩放，零外链图片，纯矢量手绘卡通风格
- * - 还原夕阳火山峡谷、左右龙巢+恐龙蛋+护盾穹顶
- * - 4 种恐龙独立造型与步态/挥翼/扑咬动画：剑龙 / 三角龙 / 翼龙 / 霸王龙
- * - 陨石火球轨迹、冲击波、翼龙风弹与伤害飘字
+ * 《单词侏罗纪》2D Canvas 精绘横版战场渲染器
+ * - 使用精绘卡通场景（夕阳火山峡谷）+ 红/蓝双阵营龙巢 + 剑龙/三角龙/翼龙/霸王龙透明精灵图
+ * - 角色具备 Q 弹挤压拉伸步态、飞行起伏、攻击前冲斩击光效、受击闪白与霸王龙霸主光环
+ * - 粒子系统：火山火星、翼龙风火弹、陨石火球与落地冲击波、护盾能量穹顶、漫天伤害飘字
  */
 
 import {
@@ -14,6 +13,76 @@ import {
   type DinoUnit,
   type VocabBattleEngine,
 } from './VocabBattleEngine';
+
+type SpriteKey =
+  | 'bg-home'
+  | 'bg-battle'
+  | 'nest-red'
+  | 'nest-blue'
+  | 'stego-red'
+  | 'stego-blue'
+  | 'tricera-red'
+  | 'tricera-blue'
+  | 'ptero-red'
+  | 'ptero-blue'
+  | 'trex-red'
+  | 'trex-blue';
+
+export function jurassicAssetUrl(file: string): string {
+  const base = (import.meta.env.BASE_URL || './').replace(/\/+$/, '');
+  return `${base}/jurassic/${file.replace(/^\/+/, '')}`;
+}
+
+const ASSET_URLS: Readonly<Record<SpriteKey, string>> = {
+  'bg-home': jurassicAssetUrl('bg-home.webp'),
+  'bg-battle': jurassicAssetUrl('bg-battle.webp'),
+  'nest-red': jurassicAssetUrl('nest-red.webp'),
+  'nest-blue': jurassicAssetUrl('nest-blue.webp'),
+  'stego-red': jurassicAssetUrl('stego-red.webp'),
+  'stego-blue': jurassicAssetUrl('stego-blue.webp'),
+  'tricera-red': jurassicAssetUrl('tricera-red.webp'),
+  'tricera-blue': jurassicAssetUrl('tricera-blue.webp'),
+  'ptero-red': jurassicAssetUrl('ptero-red.webp'),
+  'ptero-blue': jurassicAssetUrl('ptero-blue.webp'),
+  'trex-red': jurassicAssetUrl('trex-red.webp'),
+  'trex-blue': jurassicAssetUrl('trex-blue.webp'),
+};
+
+const imageCache = new Map<SpriteKey, HTMLImageElement>();
+let assetsPreloaded = false;
+
+function getSprite(key: SpriteKey): HTMLImageElement | null {
+  let img = imageCache.get(key);
+  if (!img) {
+    img = new Image();
+    img.decoding = 'async';
+    img.src = ASSET_URLS[key];
+    imageCache.set(key, img);
+  }
+  return img.complete && img.naturalWidth > 0 ? img : null;
+}
+
+export function preloadJurassicAssets(): void {
+  if (assetsPreloaded) return;
+  assetsPreloaded = true;
+  (Object.keys(ASSET_URLS) as SpriteKey[]).forEach((k) => {
+    void getSprite(k);
+  });
+}
+
+function getDinoSpriteKey(u: DinoUnit): SpriteKey {
+  const team = u.side === 'left' ? 'red' : 'blue';
+  switch (u.species.kind) {
+    case 'stegosaurus':
+      return `stego-${team}`;
+    case 'triceratops':
+      return `tricera-${team}`;
+    case 'pterodactyl':
+      return `ptero-${team}`;
+    case 'trex':
+      return `trex-${team}`;
+  }
+}
 
 export class VocabBattleRenderer {
   private readonly canvas: HTMLCanvasElement;
@@ -28,6 +97,7 @@ export class VocabBattleRenderer {
     }
     this.ctx = context;
     this.reducedFlash = reducedFlash;
+    preloadJurassicAssets();
   }
 
   public setReducedFlash(reduced: boolean): void {
@@ -37,7 +107,7 @@ export class VocabBattleRenderer {
   public render(engine: VocabBattleEngine, paused = false): void {
     const rect = this.canvas.getBoundingClientRect();
     const cssW = Math.max(320, Math.floor(rect.width));
-    const cssH = Math.max(150, Math.floor(rect.height));
+    const cssH = Math.max(130, Math.floor(rect.height));
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     const targetW = Math.floor(cssW * dpr);
     const targetH = Math.floor(cssH * dpr);
@@ -50,6 +120,8 @@ export class VocabBattleRenderer {
     const ctx = this.ctx;
     ctx.save();
     ctx.scale(dpr, dpr);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
 
     // 轻微震屏（受护眼减闪开关保护）
     if (!this.reducedFlash && engine.shakeTime > 0 && engine.shakeMagnitude > 0) {
@@ -58,41 +130,74 @@ export class VocabBattleRenderer {
     }
 
     const scaleX = cssW / WORLD_WIDTH;
-    const groundY = cssH * 0.78;
-    const unitScaleBase = Math.max(0.62, Math.min(1.18, cssH / 235));
+    const groundY = cssH * 0.83;
+    const unitScaleBase = Math.max(0.64, Math.min(1.25, cssH / 215));
 
     this.drawBackdrop(ctx, cssW, cssH, groundY, engine);
-    this.drawNest(ctx, LEFT_NEST_X * scaleX, groundY, 'left', engine.left.nestHp, engine.left.nestMaxHp, engine.left.shieldHp, engine.left.nestHitFlash, unitScaleBase, engine.elapsedSec);
-    this.drawNest(ctx, RIGHT_NEST_X * scaleX, groundY, 'right', engine.right.nestHp, engine.right.nestMaxHp, engine.right.shieldHp, engine.right.nestHitFlash, unitScaleBase, engine.elapsedSec);
+    this.drawNest(
+      ctx,
+      LEFT_NEST_X * scaleX,
+      groundY,
+      'left',
+      engine.left.nestHp,
+      engine.left.nestMaxHp,
+      engine.left.shieldHp,
+      engine.left.nestHitFlash,
+      unitScaleBase,
+      engine.elapsedSec,
+    );
+    this.drawNest(
+      ctx,
+      RIGHT_NEST_X * scaleX,
+      groundY,
+      'right',
+      engine.right.nestHp,
+      engine.right.nestMaxHp,
+      engine.right.shieldHp,
+      engine.right.nestHitFlash,
+      unitScaleBase,
+      engine.elapsedSec,
+    );
 
-    // 按 y 层级绘制恐龙，保证前后遮挡自然
+    // 按纵深排序，让地面与空中单位层次自然
     const sortedUnits = [...engine.units].sort((a, b) => a.laneOffset - b.laneOffset);
     for (const u of sortedUnits) {
-      this.drawDino(ctx, u, scaleX, groundY, unitScaleBase);
+      this.drawDino(ctx, u, scaleX, groundY, unitScaleBase, engine.elapsedSec);
     }
 
     this.drawProjectiles(ctx, engine, scaleX, groundY, unitScaleBase);
     this.drawMeteors(ctx, engine, scaleX, groundY, cssH);
     this.drawCallouts(ctx, engine, scaleX, cssH);
 
-    // 战场中央阶段横幅（例如「双倍成长 · 词意突破」）
+    // 战场顶部阶段横幅（羊皮纸卷轴风格）
     if (engine.bannerTimer > 0 && engine.bannerText) {
       const alpha = Math.min(1, engine.bannerTimer * 1.6);
       ctx.save();
       ctx.globalAlpha = alpha;
-      ctx.font = `800 ${Math.round(Math.max(12, Math.min(17, cssW * 0.018)))}px "PingFang SC", "Microsoft YaHei", sans-serif`;
+      const fontSize = Math.round(Math.max(12, Math.min(16, cssW * 0.017)));
+      ctx.font = `900 ${fontSize}px "PingFang SC", "Microsoft YaHei", sans-serif`;
       const textW = ctx.measureText(engine.bannerText).width;
-      const bw = textW + 34;
-      const bh = 30;
+      const bw = textW + 40;
+      const bh = 32;
       const bx = (cssW - bw) / 2;
-      const by = 12;
-      ctx.fillStyle = engine.doubleGrowth ? 'rgba(234, 88, 12, 0.92)' : 'rgba(67, 20, 7, 0.82)';
-      this.roundRect(ctx, bx, by, bw, bh, 15);
+      const by = 10;
+
+      const grad = ctx.createLinearGradient(bx, by, bx, by + bh);
+      if (engine.doubleGrowth) {
+        grad.addColorStop(0, '#fb923c');
+        grad.addColorStop(1, '#dc2626');
+      } else {
+        grad.addColorStop(0, '#fef3c7');
+        grad.addColorStop(1, '#f5d08a');
+      }
+      ctx.fillStyle = grad;
+      this.roundRect(ctx, bx, by, bw, bh, 16);
       ctx.fill();
-      ctx.strokeStyle = '#fde68a';
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = engine.doubleGrowth ? '#fef08a' : '#78350f';
+      ctx.lineWidth = 2.5;
       ctx.stroke();
-      ctx.fillStyle = '#fffbeb';
+
+      ctx.fillStyle = engine.doubleGrowth ? '#fffbeb' : '#451a03';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(engine.bannerText, cssW / 2, by + bh / 2 + 0.5);
@@ -101,12 +206,15 @@ export class VocabBattleRenderer {
 
     if (paused) {
       ctx.save();
-      ctx.fillStyle = 'rgba(15, 10, 24, 0.52)';
+      ctx.fillStyle = 'rgba(28, 15, 8, 0.55)';
       ctx.fillRect(0, 0, cssW, cssH);
       ctx.fillStyle = '#fef08a';
-      ctx.font = '900 24px "PingFang SC", "Microsoft YaHei", sans-serif';
+      ctx.strokeStyle = '#451a03';
+      ctx.lineWidth = 5;
+      ctx.font = '900 26px "PingFang SC", "Microsoft YaHei", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
+      ctx.strokeText('⏸ 战斗已暂停', cssW / 2, cssH / 2);
       ctx.fillText('⏸ 战斗已暂停', cssW / 2, cssH / 2);
       ctx.restore();
     }
@@ -121,123 +229,68 @@ export class VocabBattleRenderer {
     groundY: number,
     engine: VocabBattleEngine,
   ): void {
-    // 侏罗纪夕阳天空渐变（双倍成长阶段更炽热）
-    const sky = ctx.createLinearGradient(0, 0, 0, groundY);
-    if (engine.doubleGrowth) {
-      sky.addColorStop(0, '#581c87');
-      sky.addColorStop(0.45, '#be185d');
-      sky.addColorStop(0.82, '#f97316');
-      sky.addColorStop(1, '#fde047');
+    const bg = getSprite('bg-battle');
+    if (bg) {
+      // 以底边对齐的方式铺满画布，确保底部泥土战道完整落位在 groundY 附近
+      const imgAspect = bg.naturalWidth / bg.naturalHeight;
+      const boxAspect = w / h;
+      let sx = 0;
+      let sy = 0;
+      let sw = bg.naturalWidth;
+      let sh = bg.naturalHeight;
+      if (boxAspect > imgAspect) {
+        // 容器更宽：裁掉一部分顶部天空，保留底部道路与火山
+        sh = bg.naturalWidth / boxAspect;
+        sy = Math.max(0, (bg.naturalHeight - sh) * 0.88);
+      } else {
+        sw = bg.naturalHeight * boxAspect;
+        sx = (bg.naturalWidth - sw) * 0.5;
+      }
+      ctx.drawImage(bg, sx, sy, sw, sh, 0, 0, w, h);
     } else {
-      sky.addColorStop(0, '#4c1d95');
-      sky.addColorStop(0.38, '#9d174d');
-      sky.addColorStop(0.76, '#f97316');
-      sky.addColorStop(1, '#fcd34d');
-    }
-    ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, w, groundY + 4);
-
-    // 太阳光晕
-    const sunX = w * 0.5;
-    const sunY = groundY * 0.72;
-    const sunR = Math.min(w, h) * 0.19;
-    const sunGrad = ctx.createRadialGradient(sunX, sunY, sunR * 0.15, sunX, sunY, sunR * 1.9);
-    sunGrad.addColorStop(0, 'rgba(255, 251, 235, 0.95)');
-    sunGrad.addColorStop(0.45, 'rgba(253, 224, 71, 0.55)');
-    sunGrad.addColorStop(1, 'rgba(251, 146, 60, 0)');
-    ctx.fillStyle = sunGrad;
-    ctx.beginPath();
-    ctx.arc(sunX, sunY, sunR * 1.9, 0, Math.PI * 2);
-    ctx.fill();
-
-    // 缓缓飘动的云朵
-    ctx.fillStyle = 'rgba(255, 237, 213, 0.28)';
-    for (let i = 0; i < 4; i++) {
-      const cx = ((w * (0.15 + i * 0.26) + engine.elapsedSec * (7 + i * 2.5)) % (w + 140)) - 70;
-      const cy = h * (0.14 + (i % 2) * 0.1);
-      ctx.beginPath();
-      ctx.ellipse(cx, cy, 42, 12, 0, 0, Math.PI * 2);
-      ctx.ellipse(cx + 22, cy - 6, 28, 11, 0, 0, Math.PI * 2);
-      ctx.fill();
+      // 图片加载前短暂渐变占位
+      const sky = ctx.createLinearGradient(0, 0, 0, h);
+      sky.addColorStop(0, '#8b5a9e');
+      sky.addColorStop(0.55, '#f59e6b');
+      sky.addColorStop(0.8, '#e3b278');
+      sky.addColorStop(1, '#b67d47');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, w, h);
     }
 
-    // 远景火山剪影
-    ctx.fillStyle = '#5b2149';
-    ctx.beginPath();
-    ctx.moveTo(w * 0.34, groundY);
-    ctx.lineTo(w * 0.455, groundY * 0.36);
-    ctx.lineTo(w * 0.495, groundY * 0.36);
-    ctx.lineTo(w * 0.62, groundY);
-    ctx.closePath();
-    ctx.fill();
+    // 双倍成长阶段：夕阳热浪辉光 + 飘升金色火星粒子
+    if (engine.doubleGrowth) {
+      const pulse = 0.14 + Math.sin(engine.elapsedSec * 4) * 0.05;
+      const heat = ctx.createLinearGradient(0, 0, 0, h);
+      heat.addColorStop(0, `rgba(234, 88, 12, ${pulse.toFixed(2)})`);
+      heat.addColorStop(0.6, `rgba(251, 146, 60, ${(pulse * 0.55).toFixed(2)})`);
+      heat.addColorStop(1, 'rgba(251, 146, 60, 0)');
+      ctx.fillStyle = heat;
+      ctx.fillRect(0, 0, w, h);
 
-    // 火山口熔岩微光与轻烟
-    ctx.fillStyle = 'rgba(251, 146, 60, 0.65)';
-    ctx.beginPath();
-    ctx.ellipse(w * 0.475, groundY * 0.365, w * 0.02, 5, 0, 0, Math.PI * 2);
-    ctx.fill();
-    const smokeDrift = Math.sin(engine.elapsedSec * 1.4) * 8;
-    ctx.fillStyle = 'rgba(254, 215, 170, 0.25)';
-    ctx.beginPath();
-    ctx.arc(w * 0.475 + smokeDrift, groundY * 0.28, 14, 0, Math.PI * 2);
-    ctx.arc(w * 0.49 + smokeDrift * 1.3, groundY * 0.2, 20, 0, Math.PI * 2);
-    ctx.fill();
+      if (!this.reducedFlash) {
+        ctx.fillStyle = 'rgba(254, 240, 138, 0.78)';
+        for (let i = 0; i < 14; i++) {
+          const seed = i * 73.13;
+          const px = ((seed * 19 + engine.elapsedSec * (18 + (i % 4) * 7)) % (w + 20)) - 10;
+          const py = h - ((engine.elapsedSec * (36 + (i % 5) * 9) + seed * 11) % (h + 20));
+          const r = 1.6 + (i % 3) * 0.9;
+          ctx.beginPath();
+          ctx.arc(px, py, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
 
-    // 中景台地与山脉
-    ctx.fillStyle = '#7c2d4a';
-    ctx.beginPath();
-    ctx.moveTo(0, groundY);
-    ctx.lineTo(0, groundY * 0.64);
-    ctx.lineTo(w * 0.14, groundY * 0.56);
-    ctx.lineTo(w * 0.26, groundY * 0.68);
-    ctx.lineTo(w * 0.38, groundY * 0.6);
-    ctx.lineTo(w * 0.56, groundY * 0.72);
-    ctx.lineTo(w * 0.74, groundY * 0.55);
-    ctx.lineTo(w * 0.88, groundY * 0.65);
-    ctx.lineTo(w, groundY * 0.58);
-    ctx.lineTo(w, groundY);
-    ctx.closePath();
-    ctx.fill();
-
-    // 史前棕榈剪影
-    this.drawPalmSilhouette(ctx, w * 0.19, groundY, 26);
-    this.drawPalmSilhouette(ctx, w * 0.81, groundY, 24);
-
-    // 地面草坡 + 泥土战道
-    ctx.fillStyle = '#3f8f3b';
-    ctx.fillRect(0, groundY - 6, w, 14);
-    const dirt = ctx.createLinearGradient(0, groundY + 6, 0, h);
-    dirt.addColorStop(0, '#c2783c');
-    dirt.addColorStop(0.55, '#9a5424');
-    dirt.addColorStop(1, '#6b3614');
-    ctx.fillStyle = dirt;
-    ctx.fillRect(0, groundY + 6, w, h - groundY);
-
-    // 战道中线标石
-    ctx.strokeStyle = 'rgba(255, 243, 199, 0.25)';
-    ctx.setLineDash([6, 6]);
+    // 战道中央轻微地面标线，方便判断兵线推力
+    ctx.save();
+    ctx.strokeStyle = 'rgba(120, 53, 15, 0.22)';
+    ctx.setLineDash([5, 5]);
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(w / 2, groundY + 6);
+    ctx.moveTo(w / 2, groundY - 8);
     ctx.lineTo(w / 2, h - 4);
     ctx.stroke();
-    ctx.setLineDash([]);
-  }
-
-  private drawPalmSilhouette(ctx: CanvasRenderingContext2D, x: number, groundY: number, height: number): void {
-    ctx.save();
-    ctx.strokeStyle = '#4a1d35';
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.moveTo(x, groundY);
-    ctx.quadraticCurveTo(x - 5, groundY - height * 0.55, x + 3, groundY - height);
-    ctx.stroke();
-    ctx.fillStyle = '#4a1d35';
-    for (let a = -2; a <= 2; a++) {
-      ctx.beginPath();
-      ctx.ellipse(x + 3 + a * 8, groundY - height + Math.abs(a) * 2, 10, 3.5, a * 0.35, 0, Math.PI * 2);
-      ctx.fill();
-    }
     ctx.restore();
   }
 
@@ -253,107 +306,78 @@ export class VocabBattleRenderer {
     s: number,
     elapsedSec: number,
   ): void {
-    ctx.save();
-    ctx.translate(x, groundY + 4);
     const isLeft = side === 'left';
+    const nestSprite = getSprite(isLeft ? 'nest-red' : 'nest-blue');
+    const wobble = hitFlash > 0 ? Math.sin(hitFlash * Math.PI * 4) * 3.5 * s : 0;
 
-    // 龙巢阴影
-    ctx.fillStyle = 'rgba(0,0,0,0.28)';
+    ctx.save();
+    ctx.translate(x + wobble, groundY + 10 * s);
+
+    // 地面接触投影
+    ctx.fillStyle = 'rgba(42, 20, 8, 0.34)';
     ctx.beginPath();
-    ctx.ellipse(0, 6 * s, 44 * s, 11 * s, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 2 * s, 54 * s, 12 * s, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // 岩石底座与洞口
-    const rockMain = hitFlash > 0.2 && !this.reducedFlash ? '#ffffff' : isLeft ? '#c2410c' : '#1d4ed8';
-    const rockDark = isLeft ? '#7c2d12' : '#1e3a8a';
-    const eggFill = isLeft ? '#fef3c7' : '#e0f2fe';
-    const spotFill = isLeft ? '#f97316' : '#0284c7';
+    const nestW = 114 * s;
+    const nestH = nestSprite ? nestW * (nestSprite.naturalHeight / nestSprite.naturalWidth) : 96 * s;
 
-    ctx.fillStyle = rockDark;
-    ctx.beginPath();
-    ctx.moveTo(-40 * s, 4 * s);
-    ctx.lineTo(-32 * s, -42 * s);
-    ctx.lineTo(-8 * s, -58 * s);
-    ctx.lineTo(18 * s, -52 * s);
-    ctx.lineTo(38 * s, -22 * s);
-    ctx.lineTo(42 * s, 4 * s);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.fillStyle = rockMain;
-    ctx.beginPath();
-    ctx.moveTo(-34 * s, 4 * s);
-    ctx.lineTo(-26 * s, -36 * s);
-    ctx.lineTo(-4 * s, -50 * s);
-    ctx.lineTo(18 * s, -44 * s);
-    ctx.lineTo(32 * s, -18 * s);
-    ctx.lineTo(35 * s, 4 * s);
-    ctx.closePath();
-    ctx.fill();
-
-    // 巢穴内洞口
-    ctx.fillStyle = '#29150e';
-    ctx.beginPath();
-    ctx.ellipse(isLeft ? 8 * s : -8 * s, -12 * s, 16 * s, 18 * s, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // 龙巢里的两颗斑点恐龙蛋
-    const drawEgg = (ex: number, ey: number, erx: number, ery: number, rot: number): void => {
+    if (nestSprite) {
       ctx.save();
-      ctx.translate(ex, ey);
-      ctx.rotate(rot);
-      ctx.fillStyle = eggFill;
-      ctx.beginPath();
-      ctx.ellipse(0, 0, erx, ery, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = spotFill;
-      ctx.beginPath();
-      ctx.arc(-erx * 0.25, -ery * 0.2, erx * 0.26, 0, Math.PI * 2);
-      ctx.arc(erx * 0.28, ery * 0.15, erx * 0.22, 0, Math.PI * 2);
-      ctx.fill();
+      if (hitFlash > 0.2 && !this.reducedFlash) {
+        ctx.filter = 'brightness(1.85) saturate(1.2)';
+      }
+      ctx.drawImage(nestSprite, -nestW / 2, -nestH + 10 * s, nestW, nestH);
       ctx.restore();
-    };
-    drawEgg((isLeft ? 4 : -4) * s, -6 * s, 8 * s, 11 * s, -0.15);
-    drawEgg((isLeft ? 14 : -14) * s, -4 * s, 7 * s, 9.5 * s, 0.2);
+    } else {
+      ctx.fillStyle = isLeft ? '#c2410c' : '#2563eb';
+      ctx.beginPath();
+      ctx.arc(0, -28 * s, 38 * s, Math.PI, 0);
+      ctx.fill();
+    }
 
-    // 部落小旗
-    ctx.strokeStyle = '#fde68a';
-    ctx.lineWidth = 2.4 * s;
-    ctx.beginPath();
-    ctx.moveTo(0, -52 * s);
-    ctx.lineTo(0, -78 * s);
-    ctx.stroke();
-    ctx.fillStyle = isLeft ? '#f97316' : '#0ea5e9';
-    ctx.beginPath();
-    ctx.moveTo(0, -78 * s);
-    ctx.lineTo((isLeft ? 22 : -22) * s, -71 * s);
-    ctx.lineTo(0, -64 * s);
-    ctx.closePath();
-    ctx.fill();
-
-    // 基地血条
-    const barW = 72 * s;
-    const barH = 8 * s;
+    // 龙巢上方木框血条
+    const barW = 80 * s;
+    const barH = 9 * s;
     const bx = -barW / 2;
-    const by = -94 * s;
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
-    this.roundRect(ctx, bx - 1.5, by - 1.5, barW + 3, barH + 3, 4);
+    const by = -nestH - 4 * s;
+    ctx.fillStyle = '#3b2012';
+    this.roundRect(ctx, bx - 2.5, by - 2.5, barW + 5, barH + 5, 5);
     ctx.fill();
-    const ratio = Math.max(0, Math.min(1, hp / Math.max(1, maxHp)));
-    ctx.fillStyle = isLeft ? '#fb923c' : '#38bdf8';
-    this.roundRect(ctx, bx, by, barW * ratio, barH, 3);
+    ctx.fillStyle = '#1e293b';
+    this.roundRect(ctx, bx, by, barW, barH, 3.5);
     ctx.fill();
 
-    // 护盾穹顶特效
+    const ratio = Math.max(0, Math.min(1, hp / Math.max(1, maxHp)));
+    const hpGrad = ctx.createLinearGradient(bx, by, bx, by + barH);
+    if (isLeft) {
+      hpGrad.addColorStop(0, '#fde047');
+      hpGrad.addColorStop(1, '#ea580c');
+    } else {
+      hpGrad.addColorStop(0, '#7dd3fc');
+      hpGrad.addColorStop(1, '#2563eb');
+    }
+    ctx.fillStyle = hpGrad;
+    if (ratio > 0) {
+      this.roundRect(ctx, bx, by, Math.max(4, barW * ratio), barH, 3.5);
+      ctx.fill();
+    }
+
+    // 护盾能量穹顶特效
     if (shieldHp > 0) {
-      const pulse = 0.75 + Math.sin(elapsedSec * 6) * 0.15;
-      ctx.strokeStyle = `rgba(56, 189, 248, ${pulse.toFixed(2)})`;
-      ctx.fillStyle = 'rgba(56, 189, 248, 0.18)';
+      const pulse = 0.72 + Math.sin(elapsedSec * 6) * 0.16;
+      const r = 64 * s;
+      const domeGrad = ctx.createRadialGradient(0, -24 * s, r * 0.25, 0, -24 * s, r);
+      domeGrad.addColorStop(0, 'rgba(186, 230, 253, 0.08)');
+      domeGrad.addColorStop(0.75, 'rgba(56, 189, 248, 0.25)');
+      domeGrad.addColorStop(1, `rgba(125, 211, 252, ${pulse.toFixed(2)})`);
+      ctx.fillStyle = domeGrad;
+      ctx.strokeStyle = `rgba(186, 230, 253, ${pulse.toFixed(2)})`;
       ctx.lineWidth = 3 * s;
       ctx.beginPath();
-      ctx.arc(0, -14 * s, 54 * s, Math.PI, 0, false);
-      ctx.lineTo(54 * s, 6 * s);
-      ctx.lineTo(-54 * s, 6 * s);
+      ctx.arc(0, -8 * s, r, Math.PI, 0, false);
+      ctx.lineTo(r, 4 * s);
+      ctx.lineTo(-r, 4 * s);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
@@ -368,336 +392,110 @@ export class VocabBattleRenderer {
     scaleX: number,
     groundY: number,
     sBase: number,
+    elapsedSec: number,
   ): void {
     const px = u.x * scaleX;
-    const py = groundY + 6 + u.laneOffset * sBase;
+    const isFlying = u.species.flying;
+    const py = groundY + 8 * sBase + u.laneOffset * sBase * (isFlying ? 0.92 : 0.72);
     const facing = u.side === 'left' ? 1 : -1;
-    const pop = 1 + Math.sin(u.spawnPop * Math.PI) * 0.25;
-    const s = sBase * u.species.scale * pop;
-    const bob = u.species.flying
-      ? Math.sin(u.walkPhase) * 6 * s
-      : Math.abs(Math.sin(u.walkPhase)) * -4.5 * s;
-    const lunge = Math.sin(u.attackAnim * Math.PI) * 9 * s;
+
+    // 出生弹跳 + 走路 Q 弹挤压拉伸
+    const pop = 1 + Math.sin(u.spawnPop * Math.PI) * 0.28;
+    const stride = Math.sin(u.walkPhase);
+    const hop = isFlying ? stride * 7 * sBase : Math.abs(stride) * -5.5 * sBase;
+    const squashX = isFlying ? 1 + stride * 0.04 : 1 + Math.cos(u.walkPhase * 2) * 0.045;
+    const squashY = isFlying ? 1 - stride * 0.04 : 1 - Math.cos(u.walkPhase * 2) * 0.045;
+    const tilt = isFlying ? stride * 0.09 : stride * 0.055;
+
+    // 攻击前冲动画
+    const attackArc = Math.sin(u.attackAnim * Math.PI);
+    const lunge = attackArc * 11 * sBase;
+
+    const baseSize =
+      u.species.kind === 'trex'
+        ? 98
+        : u.species.kind === 'triceratops'
+        ? 76
+        : u.species.kind === 'pterodactyl'
+        ? 74
+        : 64;
+    const sprite = getSprite(getDinoSpriteKey(u));
+    const drawW = baseSize * sBase * pop;
+    const drawH = sprite ? drawW * (sprite.naturalHeight / sprite.naturalWidth) : drawW * 0.82;
 
     ctx.save();
     ctx.translate(px, py);
 
-    // 地面影子
-    ctx.fillStyle = 'rgba(0,0,0,0.24)';
+    // 地面接触阴影（随跳跃高度轻微缩放，极增强立体落地感）
+    const shadowY = isFlying ? -u.laneOffset * sBase * 0.92 + 2 : 2 * sBase;
+    const shadowScale = isFlying ? 0.78 - stride * 0.06 : 1 - Math.abs(stride) * 0.1;
+    ctx.fillStyle = 'rgba(42, 20, 8, 0.3)';
     ctx.beginPath();
-    ctx.ellipse(0, u.species.flying ? -u.laneOffset * sBase + 4 : 4 * s, 18 * s, 5.5 * s, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, shadowY, drawW * 0.34 * shadowScale, 6.5 * sBase * shadowScale, 0, 0, Math.PI * 2);
     ctx.fill();
 
+    // 霸王龙专属金色霸主光环
+    if (u.species.kind === 'trex') {
+      const auraPulse = 0.55 + Math.sin(elapsedSec * 5.5) * 0.2;
+      ctx.strokeStyle =
+        u.side === 'left'
+          ? `rgba(250, 204, 21, ${auraPulse.toFixed(2)})`
+          : `rgba(56, 189, 248, ${auraPulse.toFixed(2)})`;
+      ctx.lineWidth = 2.6 * sBase;
+      ctx.beginPath();
+      ctx.ellipse(0, shadowY, drawW * 0.43, 9 * sBase, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // 角色本体变换
     ctx.save();
-    ctx.translate(facing * lunge, bob);
-    ctx.scale(facing, 1);
+    ctx.translate(facing * lunge, hop);
+    ctx.scale(facing * squashX, squashY);
+    ctx.rotate(tilt + attackArc * 0.12);
 
-    const flash = u.hitFlash > 0.25 && !this.reducedFlash;
-    const isLeft = u.side === 'left';
-
-    if (u.species.kind === 'stegosaurus') {
-      this.drawStegosaurus(ctx, s, isLeft, flash, u.walkPhase);
-    } else if (u.species.kind === 'triceratops') {
-      this.drawTriceratops(ctx, s, isLeft, flash, u.walkPhase);
-    } else if (u.species.kind === 'pterodactyl') {
-      this.drawPterodactyl(ctx, s, isLeft, flash, u.walkPhase);
+    if (sprite) {
+      const hasHitFlash = u.hitFlash > 0.22 && !this.reducedFlash;
+      if (hasHitFlash) {
+        ctx.filter = 'brightness(2.1) contrast(1.05)';
+      }
+      ctx.drawImage(sprite, -drawW / 2, -drawH + 6 * sBase, drawW, drawH);
+      if (hasHitFlash) {
+        ctx.filter = 'none';
+      }
     } else {
-      this.drawTRex(ctx, s, isLeft, flash, u.walkPhase);
+      ctx.fillStyle = u.side === 'left' ? '#f97316' : '#0ea5e9';
+      ctx.beginPath();
+      ctx.ellipse(0, -drawH * 0.45, drawW * 0.35, drawH * 0.35, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 近战扑咬弧光特效
+    if (!isFlying && u.attackAnim > 0.35) {
+      ctx.strokeStyle = u.species.kind === 'trex' ? '#fde047' : '#fffbeb';
+      ctx.lineWidth = (u.species.kind === 'trex' ? 4.5 : 3) * sBase;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(drawW * 0.36, -drawH * 0.48, drawW * 0.26, -0.85, 0.75);
+      ctx.stroke();
     }
 
     ctx.restore();
 
-    // 受伤时显示简洁小血条
+    // 受伤时显示精致小血条
     if (u.hp < u.maxHp) {
-      const bw = 34 * s;
-      const bh = 4.5 * s;
-      const topY = -44 * s + bob;
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+      const bw = Math.max(34, drawW * 0.56);
+      const bh = 5 * sBase;
+      const topY = -drawH + hop - 3 * sBase;
+      ctx.fillStyle = '#3b2012';
+      this.roundRect(ctx, -bw / 2 - 1.5, topY - 1.5, bw + 3, bh + 3, 3);
+      ctx.fill();
+      ctx.fillStyle = '#1e293b';
       ctx.fillRect(-bw / 2, topY, bw, bh);
-      ctx.fillStyle = isLeft ? '#fb923c' : '#38bdf8';
+      ctx.fillStyle = u.side === 'left' ? '#fb923c' : '#38bdf8';
       ctx.fillRect(-bw / 2, topY, bw * Math.max(0, u.hp / u.maxHp), bh);
     }
 
     ctx.restore();
-  }
-
-  private drawStegosaurus(
-    ctx: CanvasRenderingContext2D,
-    s: number,
-    isLeft: boolean,
-    flash: boolean,
-    phase: number,
-  ): void {
-    const body = flash ? '#ffffff' : isLeft ? '#f97316' : '#0ea5e9';
-    const belly = flash ? '#ffffff' : isLeft ? '#fed7aa' : '#bae6fd';
-    const plate = flash ? '#ffffff' : isLeft ? '#facc15' : '#34d399';
-    const legSwing = Math.sin(phase) * 3.5 * s;
-
-    // 尾部 + 尾刺
-    ctx.fillStyle = body;
-    ctx.beginPath();
-    ctx.moveTo(-12 * s, -12 * s);
-    ctx.lineTo(-29 * s, -16 * s);
-    ctx.lineTo(-14 * s, -5 * s);
-    ctx.closePath();
-    ctx.fill();
-
-    // 背部菱形骨板（剑龙标志）
-    ctx.fillStyle = plate;
-    const plates = [
-      [-12, -23],
-      [-4, -29],
-      [4, -27],
-      [11, -21],
-    ];
-    for (const [px, py] of plates) {
-      ctx.beginPath();
-      ctx.moveTo(px! * s, (py! - 7) * s);
-      ctx.lineTo((px! + 4.5) * s, py! * s);
-      ctx.lineTo(px! * s, (py! + 5) * s);
-      ctx.lineTo((px! - 4.5) * s, py! * s);
-      ctx.closePath();
-      ctx.fill();
-    }
-
-    // 腿
-    ctx.fillStyle = body;
-    this.roundRect(ctx, -11 * s + legSwing, -8 * s, 6.5 * s, 11 * s, 3 * s);
-    ctx.fill();
-    this.roundRect(ctx, 5 * s - legSwing, -8 * s, 6.5 * s, 11 * s, 3 * s);
-    ctx.fill();
-
-    // 身体
-    ctx.fillStyle = body;
-    ctx.beginPath();
-    ctx.ellipse(0, -13 * s, 16 * s, 11 * s, -0.05, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = belly;
-    ctx.beginPath();
-    ctx.ellipse(1 * s, -9 * s, 11 * s, 5.5 * s, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // 头部与呆萌大眼
-    ctx.fillStyle = body;
-    ctx.beginPath();
-    ctx.ellipse(17 * s, -14 * s, 7.5 * s, 5.8 * s, 0.1, 0, Math.PI * 2);
-    ctx.fill();
-    this.drawCuteEye(ctx, 19.5 * s, -15.5 * s, 2.2 * s);
-  }
-
-  private drawTriceratops(
-    ctx: CanvasRenderingContext2D,
-    s: number,
-    isLeft: boolean,
-    flash: boolean,
-    phase: number,
-  ): void {
-    const body = flash ? '#ffffff' : isLeft ? '#ea580c' : '#2563eb';
-    const frill = flash ? '#ffffff' : isLeft ? '#fbbf24' : '#38bdf8';
-    const horn = '#fef9c3';
-    const legSwing = Math.sin(phase) * 3.5 * s;
-
-    // 粗壮四肢
-    ctx.fillStyle = body;
-    this.roundRect(ctx, -14 * s + legSwing, -9 * s, 7.5 * s, 12 * s, 3 * s);
-    ctx.fill();
-    this.roundRect(ctx, 4 * s - legSwing, -9 * s, 7.5 * s, 12 * s, 3 * s);
-    ctx.fill();
-
-    // 尾巴与圆润厚甲身体
-    ctx.beginPath();
-    ctx.moveTo(-14 * s, -14 * s);
-    ctx.lineTo(-27 * s, -10 * s);
-    ctx.lineTo(-14 * s, -6 * s);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.beginPath();
-    ctx.ellipse(-2 * s, -15 * s, 17 * s, 12 * s, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // 标志性扇形头盾
-    ctx.fillStyle = frill;
-    ctx.beginPath();
-    ctx.ellipse(10 * s, -22 * s, 8 * s, 13 * s, -0.35, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = body;
-    ctx.lineWidth = 2 * s;
-    ctx.stroke();
-
-    // 头部
-    ctx.fillStyle = body;
-    ctx.beginPath();
-    ctx.ellipse(16 * s, -16 * s, 10 * s, 8 * s, 0.05, 0, Math.PI * 2);
-    ctx.fill();
-
-    // 三根白角
-    ctx.fillStyle = horn;
-    ctx.beginPath();
-    ctx.moveTo(16 * s, -21 * s);
-    ctx.lineTo(29 * s, -28 * s);
-    ctx.lineTo(19 * s, -18 * s);
-    ctx.closePath();
-    ctx.fill();
-    ctx.beginPath();
-    ctx.moveTo(23 * s, -16 * s);
-    ctx.lineTo(31 * s, -20 * s);
-    ctx.lineTo(25 * s, -13 * s);
-    ctx.closePath();
-    ctx.fill();
-
-    this.drawCuteEye(ctx, 18.5 * s, -17.5 * s, 2.3 * s);
-  }
-
-  private drawPterodactyl(
-    ctx: CanvasRenderingContext2D,
-    s: number,
-    isLeft: boolean,
-    flash: boolean,
-    phase: number,
-  ): void {
-    const body = flash ? '#ffffff' : isLeft ? '#f59e0b' : '#06b6d4';
-    const wing = flash ? '#ffffff' : isLeft ? '#ef4444' : '#3b82f6';
-    const flap = Math.sin(phase * 1.4) * 14 * s;
-
-    // 后翼
-    ctx.fillStyle = wing;
-    ctx.beginPath();
-    ctx.moveTo(-4 * s, -16 * s);
-    ctx.lineTo(-22 * s, -28 * s - flap * 0.7);
-    ctx.lineTo(4 * s, -10 * s);
-    ctx.closePath();
-    ctx.fill();
-
-    // 躯干
-    ctx.fillStyle = body;
-    ctx.beginPath();
-    ctx.ellipse(0, -14 * s, 12 * s, 6.5 * s, -0.1, 0, Math.PI * 2);
-    ctx.fill();
-
-    // 前翼（大幅扇动）
-    ctx.fillStyle = wing;
-    ctx.beginPath();
-    ctx.moveTo(-2 * s, -15 * s);
-    ctx.lineTo(-18 * s, -32 * s + flap);
-    ctx.lineTo(10 * s, -16 * s);
-    ctx.closePath();
-    ctx.fill();
-
-    // 头冠与长喙
-    ctx.fillStyle = body;
-    ctx.beginPath();
-    ctx.moveTo(4 * s, -18 * s);
-    ctx.lineTo(-6 * s, -27 * s);
-    ctx.lineTo(12 * s, -20 * s);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = '#fde047';
-    ctx.beginPath();
-    ctx.moveTo(10 * s, -18 * s);
-    ctx.lineTo(29 * s, -15 * s);
-    ctx.lineTo(10 * s, -12 * s);
-    ctx.closePath();
-    ctx.fill();
-
-    this.drawCuteEye(ctx, 11 * s, -16.5 * s, 2.2 * s);
-  }
-
-  private drawTRex(
-    ctx: CanvasRenderingContext2D,
-    s: number,
-    isLeft: boolean,
-    flash: boolean,
-    phase: number,
-  ): void {
-    const body = flash ? '#ffffff' : isLeft ? '#dc2626' : '#1d4ed8';
-    const belly = flash ? '#ffffff' : isLeft ? '#fde68a' : '#93c5fd';
-    const crest = '#facc15';
-    const legSwing = Math.sin(phase) * 4.5 * s;
-
-    // 霸主光环
-    ctx.save();
-    ctx.strokeStyle = isLeft ? 'rgba(251, 191, 36, 0.55)' : 'rgba(56, 189, 248, 0.55)';
-    ctx.lineWidth = 2 * s;
-    ctx.beginPath();
-    ctx.ellipse(0, 2 * s, 24 * s, 7 * s, 0, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.restore();
-
-    // 强壮大尾巴
-    ctx.fillStyle = body;
-    ctx.beginPath();
-    ctx.moveTo(-8 * s, -19 * s);
-    ctx.lineTo(-34 * s, -14 * s);
-    ctx.lineTo(-10 * s, -8 * s);
-    ctx.closePath();
-    ctx.fill();
-
-    // 粗壮双腿
-    this.roundRect(ctx, -9 * s + legSwing, -11 * s, 8 * s, 14 * s, 3.5 * s);
-    ctx.fill();
-    this.roundRect(ctx, 2 * s - legSwing, -11 * s, 8 * s, 14 * s, 3.5 * s);
-    ctx.fill();
-
-    // 身体与亮色肚皮
-    ctx.beginPath();
-    ctx.ellipse(-1 * s, -18 * s, 14 * s, 13 * s, -0.25, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = belly;
-    ctx.beginPath();
-    ctx.ellipse(4 * s, -15 * s, 7.5 * s, 9.5 * s, -0.2, 0, Math.PI * 2);
-    ctx.fill();
-
-    // 标志性迷你小手
-    ctx.strokeStyle = body;
-    ctx.lineWidth = 3 * s;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(9 * s, -18 * s);
-    ctx.lineTo(15 * s, -14 * s);
-    ctx.stroke();
-
-    // 霸气大头 + 张嘴白牙
-    ctx.fillStyle = body;
-    this.roundRect(ctx, 2 * s, -39 * s, 23 * s, 15 * s, 6 * s);
-    ctx.fill();
-    ctx.fillStyle = '#ffffff';
-    for (let t = 0; t < 3; t++) {
-      ctx.beginPath();
-      ctx.moveTo((13 + t * 3.8) * s, -24.5 * s);
-      ctx.lineTo((14.8 + t * 3.8) * s, -20.5 * s);
-      ctx.lineTo((16.6 + t * 3.8) * s, -24.5 * s);
-      ctx.closePath();
-      ctx.fill();
-    }
-
-    // 霸王龙皇冠角
-    ctx.fillStyle = crest;
-    ctx.beginPath();
-    ctx.moveTo(6 * s, -39 * s);
-    ctx.lineTo(8 * s, -45 * s);
-    ctx.lineTo(11 * s, -40 * s);
-    ctx.lineTo(14 * s, -46 * s);
-    ctx.lineTo(17 * s, -39 * s);
-    ctx.closePath();
-    ctx.fill();
-
-    this.drawCuteEye(ctx, 13.5 * s, -33 * s, 2.7 * s);
-  }
-
-  private drawCuteEye(ctx: CanvasRenderingContext2D, x: number, y: number, r: number): void {
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.arc(x, y, r * 1.25, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#0f172a';
-    ctx.beginPath();
-    ctx.arc(x + r * 0.3, y, r * 0.72, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.arc(x + r * 0.5, y - r * 0.3, r * 0.28, 0, Math.PI * 2);
-    ctx.fill();
   }
 
   private drawProjectiles(
@@ -709,15 +507,27 @@ export class VocabBattleRenderer {
   ): void {
     for (const p of engine.projectiles) {
       const px = p.x * scaleX;
-      const py = groundY + p.yOffset * s * 0.65;
+      const py = groundY + p.yOffset * s * 0.62;
+      const dir = p.vx >= 0 ? 1 : -1;
       ctx.save();
-      ctx.fillStyle = p.side === 'left' ? '#fb923c' : '#38bdf8';
+      const tailGrad = ctx.createLinearGradient(px, py, px - dir * 24 * s, py);
+      tailGrad.addColorStop(0, p.side === 'left' ? 'rgba(253, 224, 71, 0.95)' : 'rgba(186, 230, 253, 0.95)');
+      tailGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.strokeStyle = tailGrad;
+      ctx.lineWidth = 6 * s;
+      ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.ellipse(px, py, 9 * s, 4.5 * s, 0, 0, Math.PI * 2);
+      ctx.moveTo(px, py);
+      ctx.lineTo(px - dir * 24 * s, py);
+      ctx.stroke();
+
+      ctx.fillStyle = p.side === 'left' ? '#f97316' : '#0284c7';
+      ctx.beginPath();
+      ctx.arc(px, py, 6.5 * s, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = '#fffbeb';
       ctx.beginPath();
-      ctx.arc(px + (p.vx > 0 ? 3 : -3) * s, py, 2.5 * s, 0, Math.PI * 2);
+      ctx.arc(px + dir * 1.5 * s, py - 1 * s, 3 * s, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     }
@@ -734,48 +544,68 @@ export class VocabBattleRenderer {
       const targetX = m.x * scaleX;
       if (m.progress < 0.75) {
         const t = m.progress / 0.75;
-        const startX = targetX + (m.side === 'left' ? -110 : 110);
-        const startY = -30;
+        const startX = targetX + (m.side === 'left' ? -120 : 120);
+        const startY = -36;
         const curX = startX + (targetX - startX) * t;
         const curY = startY + (groundY - startY) * t;
 
-        // 火焰拖尾
+        // 地面落点预警光圈
+        ctx.save();
+        ctx.strokeStyle = 'rgba(239, 68, 68, 0.72)';
+        ctx.fillStyle = 'rgba(251, 146, 60, 0.2)';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.ellipse(targetX, groundY + 6, 36 * t + 10, 11 * t + 4, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        // 炽热火焰拖尾 + 熔岩陨石块
+        ctx.save();
         const grad = ctx.createLinearGradient(curX, curY, startX, startY);
-        grad.addColorStop(0, 'rgba(254, 240, 138, 0.95)');
-        grad.addColorStop(0.4, 'rgba(249, 115, 22, 0.75)');
-        grad.addColorStop(1, 'rgba(239, 68, 68, 0)');
+        grad.addColorStop(0, 'rgba(254, 240, 138, 0.98)');
+        grad.addColorStop(0.35, 'rgba(249, 115, 22, 0.85)');
+        grad.addColorStop(1, 'rgba(220, 38, 38, 0)');
         ctx.strokeStyle = grad;
-        ctx.lineWidth = 14;
+        ctx.lineWidth = 18;
         ctx.lineCap = 'round';
         ctx.beginPath();
         ctx.moveTo(curX, curY);
-        ctx.lineTo(curX - (targetX - startX) * 0.35, curY - (groundY - startY) * 0.35);
+        ctx.lineTo(curX - (targetX - startX) * 0.42, curY - (groundY - startY) * 0.42);
         ctx.stroke();
 
-        // 陨石核心
-        ctx.fillStyle = '#7c2d12';
+        ctx.fillStyle = '#451a03';
         ctx.beginPath();
-        ctx.arc(curX, curY, 12, 0, Math.PI * 2);
+        ctx.arc(curX, curY, 15, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = '#fde047';
+        ctx.fillStyle = '#ea580c';
         ctx.beginPath();
-        ctx.arc(curX + 2, curY + 2, 6, 0, Math.PI * 2);
+        ctx.arc(curX + 2, curY + 2, 10, 0, Math.PI * 2);
         ctx.fill();
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.arc(curX + 4, curY + 3, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
       } else {
-        // 落地冲击波
+        // 落地冲击波 + 爆炸火团
         const bt = (m.progress - 0.75) / 0.6;
         const alpha = Math.max(0, 1 - bt);
-        const r = 18 + bt * Math.min(95, cssH * 0.45);
+        const r = 24 + bt * Math.min(110, cssH * 0.5);
         ctx.save();
         ctx.globalAlpha = alpha;
         ctx.strokeStyle = '#fb923c';
-        ctx.lineWidth = 6 * (1 - bt * 0.6);
+        ctx.lineWidth = 7 * (1 - bt * 0.55);
         ctx.beginPath();
-        ctx.ellipse(targetX, groundY + 4, r, r * 0.36, 0, 0, Math.PI * 2);
+        ctx.ellipse(targetX, groundY + 6, r, r * 0.34, 0, 0, Math.PI * 2);
         ctx.stroke();
-        ctx.fillStyle = 'rgba(254, 215, 170, 0.45)';
+        const blast = ctx.createRadialGradient(targetX, groundY, 4, targetX, groundY, r * 0.65);
+        blast.addColorStop(0, 'rgba(254, 249, 195, 0.95)');
+        blast.addColorStop(0.55, 'rgba(249, 115, 22, 0.6)');
+        blast.addColorStop(1, 'rgba(220, 38, 38, 0)');
+        ctx.fillStyle = blast;
         ctx.beginPath();
-        ctx.arc(targetX, groundY, r * 0.55, Math.PI, 0);
+        ctx.arc(targetX, groundY + 2, r * 0.65, Math.PI, 0);
         ctx.fill();
         ctx.restore();
       }
@@ -792,13 +622,13 @@ export class VocabBattleRenderer {
       const alpha = Math.max(0, 1 - c.life / c.maxLife);
       ctx.save();
       ctx.globalAlpha = alpha;
-      ctx.font = `${c.big ? 900 : 800} ${c.big ? 16 : 13}px "PingFang SC", "Microsoft YaHei", sans-serif`;
+      ctx.font = `900 ${c.big ? 18 : 14}px "PingFang SC", "Microsoft YaHei", sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      const cx = Math.max(54, Math.min(WORLD_WIDTH * scaleX - 54, c.x * scaleX));
+      const cx = Math.max(60, Math.min(WORLD_WIDTH * scaleX - 60, c.x * scaleX));
       const cy = Math.max(24, c.yNorm * cssH);
-      ctx.lineWidth = 3.5;
-      ctx.strokeStyle = 'rgba(15, 23, 42, 0.82)';
+      ctx.lineWidth = 4.5;
+      ctx.strokeStyle = '#3b2012';
       ctx.strokeText(c.text, cx, cy);
       ctx.fillStyle = c.color;
       ctx.fillText(c.text, cx, cy);
