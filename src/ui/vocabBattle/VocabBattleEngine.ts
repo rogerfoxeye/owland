@@ -6,10 +6,11 @@
  * - 完整支持单人冒险(3 档 AI 难度)与双人同屏对战
  */
 
+import type { VocabRoomActionEvent, VocabRoomSideSnap, VocabRoomTickSnap } from '../../api/client';
 import type { DinoTier, JurassicSkillId } from './VocabBattleAudio';
 
 export type BattleSide = 'left' | 'right';
-export type BattleMode = 'solo' | 'duo';
+export type BattleMode = 'solo' | 'room';
 export type AiDifficulty = 'easy' | 'normal' | 'hard';
 
 export interface DinoSpeciesDef {
@@ -110,6 +111,7 @@ export interface DinoUnit {
   readonly side: BattleSide;
   readonly species: DinoSpeciesDef;
   x: number;
+  targetX?: number;
   laneOffset: number; // 垂直微小错位，让同路兵线层次清晰
   hp: number;
   maxHp: number;
@@ -668,5 +670,198 @@ export class VocabBattleEngine {
     if (this.callouts.some((c) => c.life >= c.maxLife)) {
       this.callouts = this.callouts.filter((c) => c.life < c.maxLife);
     }
+  }
+
+  // ==========================================================================
+  // 联机开房间同步接口（服务端权威状态 + 客户端 60fps 平滑插值与特效）
+  // ==========================================================================
+
+  private speciesByKind(kind: string): DinoSpeciesDef {
+    return DINO_SPECIES.find((s) => s.kind === kind) ?? DINO_SPECIES[0]!;
+  }
+
+  private applySideSnap(dst: SideBattleState, src: VocabRoomSideSnap, isInitial = false): void {
+    if (!isInitial && src.nestHp < dst.nestHp) {
+      const diff = dst.nestHp - src.nestHp;
+      dst.nestHitFlash = 1;
+      const nx = dst.side === 'left' ? LEFT_NEST_X + 18 : RIGHT_NEST_X - 18;
+      this.addCallout(nx, 0.42, `-${diff}`, '#f87171', diff >= 50);
+    }
+    dst.nestHp = src.nestHp;
+    dst.shieldHp = src.shieldHp;
+    dst.shieldTimer = src.shieldTimer;
+    dst.energy = src.energy;
+    dst.streak = src.streak;
+    dst.maxStreak = src.maxStreak;
+    dst.answered = src.answered;
+    dst.correct = src.correct;
+    dst.summoned = src.summoned;
+    dst.skillsUsed = src.skillsUsed;
+  }
+
+  public applyServerTick(snap: VocabRoomTickSnap, isInitial = false): void {
+    this.timeLeftSec = snap.timeLeftSec;
+    if (snap.doubleGrowth && !this.doubleGrowth) {
+      this.doubleGrowth = true;
+      this.showBanner('⚡ 双倍成长 · 词意突破！能量加速 + 援军护航', 4.0);
+    }
+    this.applySideSnap(this.left, snap.left, isInitial);
+    this.applySideSnap(this.right, snap.right, isInitial);
+
+    const existingMap = new Map<number, DinoUnit>();
+    for (const u of this.units) existingMap.set(u.id, u);
+
+    const nextUnits: DinoUnit[] = [];
+    for (const su of snap.units) {
+      const prev = existingMap.get(su.id);
+      if (prev) {
+        if (su.hp < prev.hp) {
+          prev.hitFlash = 1;
+          const dmg = prev.hp - su.hp;
+          if (dmg >= 45) {
+            this.addCallout(su.x, prev.species.flying ? 0.34 : 0.56, `-${dmg}`, '#fde047', true);
+          }
+        }
+        prev.targetX = su.x;
+        if (Math.abs(prev.x - su.x) > 120) {
+          prev.x = su.x;
+        }
+        prev.hp = su.hp;
+        prev.maxHp = su.maxHp;
+        if (su.attacking && prev.attackAnim <= 0.05) {
+          prev.attackAnim = 1;
+          if (prev.species.flying) {
+            const dir = prev.side === 'left' ? 1 : -1;
+            this.projectiles.push({
+              id: this.nextId++,
+              side: prev.side,
+              x: prev.x + dir * 20,
+              yOffset: prev.laneOffset,
+              targetX: prev.x + dir * 130,
+              vx: dir * 360,
+              damage: 0,
+              life: 0.36,
+            });
+          }
+        }
+        if (su.hitFlash) prev.hitFlash = Math.max(prev.hitFlash, 0.8);
+        nextUnits.push(prev);
+      } else {
+        const species = this.speciesByKind(su.kind);
+        nextUnits.push({
+          id: su.id,
+          side: su.side,
+          species,
+          x: su.x,
+          targetX: su.x,
+          laneOffset: su.laneOffset,
+          hp: su.hp,
+          maxHp: su.maxHp,
+          atk: species.atk,
+          atkTimer: 0,
+          walkPhase: (su.id * 1.3) % (Math.PI * 2),
+          attackAnim: su.attacking ? 1 : 0,
+          hitFlash: su.hitFlash ? 0.8 : 0,
+          spawnPop: 1,
+          dead: false,
+        });
+      }
+    }
+    this.units = nextUnits;
+  }
+
+  public applyServerAction(evt: VocabRoomActionEvent): void {
+    if (evt.kind === 'double_growth') {
+      if (!this.doubleGrowth) {
+        this.doubleGrowth = true;
+        this.showBanner('⚡ 双倍成长 · 词意突破！能量加速 + 援军护航', 4.0);
+        this.callbacks.onDoubleGrowth?.();
+      }
+      return;
+    }
+    if (evt.kind === 'answer' && evt.correct && evt.dinoKind) {
+      const species = this.speciesByKind(evt.dinoKind);
+      this.callbacks.onSummon?.(evt.side, species);
+      if (species.tier >= 3) {
+        const baseX = evt.side === 'left' ? LEFT_NEST_X + 90 : RIGHT_NEST_X - 90;
+        const label = species.tier === 4 ? `🦖 ${species.name}降临！` : `🦅 ${species.name}升空！`;
+        const color = evt.side === 'left' ? '#fb923c' : '#38bdf8';
+        this.addCallout(baseX, 0.34, label, color, species.tier === 4);
+        if (species.tier === 4) this.triggerShake(0.25, 5);
+      }
+      return;
+    }
+    if (evt.kind === 'skill' && evt.skill) {
+      this.callbacks.onSkill?.(evt.side, evt.skill);
+      if (evt.skill === 'meteor') {
+        const targets = evt.targets && evt.targets.length > 0 ? evt.targets : [340, 500, 660];
+        for (const tx of targets) {
+          this.meteors.push({
+            id: this.nextId++,
+            side: evt.side,
+            x: tx,
+            progress: 0,
+            impacted: true, // 伤害由服务端权威结算，前端仅播特效
+          });
+        }
+        this.addCallout(500, 0.24, '☄️ 陨石天降！', '#fb923c', true);
+        this.triggerShake(0.45, 9);
+      } else if (evt.skill === 'shield') {
+        const nx = evt.side === 'left' ? LEFT_NEST_X + 60 : RIGHT_NEST_X - 60;
+        this.addCallout(nx, 0.34, '🛡️ 龙巢护盾 +70HP', '#38bdf8', true);
+      } else if (evt.skill === 'reinforce') {
+        const nx = evt.side === 'left' ? LEFT_NEST_X + 70 : RIGHT_NEST_X - 70;
+        this.addCallout(nx, 0.3, '🦕 恐龙大军增援！', '#4ade80', true);
+      }
+    }
+  }
+
+  public stepVisualOnly(rawDt: number): void {
+    if (this.finished) return;
+    const dt = Math.min(0.05, Math.max(0, rawDt));
+    this.elapsedSec += dt;
+
+    if (this.shakeTime > 0) {
+      this.shakeTime = Math.max(0, this.shakeTime - dt);
+      if (this.shakeTime === 0) this.shakeMagnitude = 0;
+    }
+    if (this.bannerTimer > 0) {
+      this.bannerTimer = Math.max(0, this.bannerTimer - dt);
+    }
+    for (const st of [this.left, this.right]) {
+      if (st.nestHitFlash > 0) st.nestHitFlash = Math.max(0, st.nestHitFlash - dt * 4);
+    }
+
+    const lerpAlpha = Math.min(1, dt * 12);
+    for (const u of this.units) {
+      if (u.hitFlash > 0) u.hitFlash = Math.max(0, u.hitFlash - dt * 4.5);
+      if (u.attackAnim > 0) u.attackAnim = Math.max(0, u.attackAnim - dt * 3.8);
+      if (u.spawnPop > 0) u.spawnPop = Math.max(0, u.spawnPop - dt * 4.5);
+      if (u.targetX !== undefined) {
+        u.x += (u.targetX - u.x) * lerpAlpha;
+      }
+      u.walkPhase += dt * (u.species.flying ? 11 : 8.5);
+    }
+
+    // 客户端装饰性风弹与陨石动画
+    for (const p of this.projectiles) {
+      p.x += p.vx * dt;
+      p.life -= dt;
+    }
+    if (this.projectiles.some((p) => p.life <= 0)) {
+      this.projectiles = this.projectiles.filter((p) => p.life > 0);
+    }
+    for (const m of this.meteors) {
+      m.progress += dt * 2.1;
+    }
+    if (this.meteors.some((m) => m.progress >= 1.35)) {
+      this.meteors = this.meteors.filter((m) => m.progress < 1.35);
+    }
+    this.updateCallouts(dt);
+  }
+
+  public forceFinish(winner: BattleSide | 'draw'): void {
+    this.finished = true;
+    this.winner = winner;
   }
 }

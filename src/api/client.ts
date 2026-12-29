@@ -698,6 +698,98 @@ export interface VocabBattleResultResponse {
   readonly units: readonly VocabUnitProgress[];
 }
 
+export interface VocabRoomPlayer {
+  readonly userId: number;
+  readonly displayName: string;
+  readonly ready: boolean;
+}
+
+export interface VocabRoomSummary {
+  readonly code: string;
+  readonly hostName: string;
+  readonly unitOrder: number;
+  readonly unitLabel: string;
+  readonly promptMode: 'en_to_zh' | 'zh_to_en' | 'mixed';
+  readonly status: 'waiting' | 'playing' | 'finished';
+  readonly playerCount: number;
+  readonly createdAtMs: number;
+}
+
+export interface VocabRoomView {
+  readonly code: string;
+  readonly unitOrder: number;
+  readonly unitLabel: string;
+  readonly promptMode: 'en_to_zh' | 'zh_to_en' | 'mixed';
+  readonly status: 'waiting' | 'playing' | 'finished';
+  readonly host: VocabRoomPlayer;
+  readonly guest?: VocabRoomPlayer;
+  readonly matchId: number;
+  readonly winner?: 'left' | 'right' | 'draw';
+  readonly endReason?: string;
+  readonly updatedAtMs: number;
+}
+
+export interface VocabRoomSideSnap {
+  readonly nestHp: number;
+  readonly nestMaxHp: number;
+  readonly shieldHp: number;
+  readonly shieldTimer: number;
+  readonly energy: number;
+  readonly maxEnergy: number;
+  readonly streak: number;
+  readonly maxStreak: number;
+  readonly answered: number;
+  readonly correct: number;
+  readonly summoned: number;
+  readonly skillsUsed: number;
+}
+
+export interface VocabRoomUnitSnap {
+  readonly id: number;
+  readonly side: 'left' | 'right';
+  readonly kind: 'stegosaurus' | 'triceratops' | 'pterodactyl' | 'trex';
+  readonly x: number;
+  readonly laneOffset: number;
+  readonly hp: number;
+  readonly maxHp: number;
+  readonly attacking: boolean;
+  readonly hitFlash: boolean;
+}
+
+export interface VocabRoomTickSnap {
+  readonly matchId: number;
+  readonly seq: number;
+  readonly timeLeftSec: number;
+  readonly doubleGrowth: boolean;
+  readonly left: VocabRoomSideSnap;
+  readonly right: VocabRoomSideSnap;
+  readonly units: readonly VocabRoomUnitSnap[];
+}
+
+export interface VocabRoomActionEvent {
+  readonly matchId: number;
+  readonly seq: number;
+  readonly side: 'left' | 'right';
+  readonly kind: 'answer' | 'skill' | 'double_growth';
+  readonly correct?: boolean;
+  readonly dinoKind?: string;
+  readonly dinoTier?: number;
+  readonly skill?: 'meteor' | 'shield' | 'reinforce';
+  readonly targets?: readonly number[];
+  readonly timestampMs: number;
+}
+
+export interface VocabRoomEventHandlers {
+  readonly onStatusChange?: (status: RoomStreamStatus) => void;
+  readonly onState?: (room: VocabRoomView, battle?: VocabRoomTickSnap) => void;
+  readonly onUpdate?: (room: VocabRoomView) => void;
+  readonly onStart?: (room: VocabRoomView, battle?: VocabRoomTickSnap) => void;
+  readonly onAction?: (action: VocabRoomActionEvent) => void;
+  readonly onTick?: (battle: VocabRoomTickSnap) => void;
+  readonly onFinish?: (room: VocabRoomView, winner: 'left' | 'right' | 'draw', reason?: string, battle?: VocabRoomTickSnap) => void;
+  readonly onClosed?: (reason?: string) => void;
+}
+
 export interface QuizGridSpec {
   readonly cols: number;
   readonly rows: number;
@@ -3095,6 +3187,155 @@ export class ApiClient {
       if (!payload) return;
       const kind = String(payload.type ?? payload.event ?? '');
       if (kind) dispatch(kind, payload);
+    };
+
+    return () => {
+      if (closed) return;
+      closed = true;
+      es.close();
+      handlers.onStatusChange?.('closed');
+    };
+  }
+
+  public async listVocabRooms(): Promise<readonly VocabRoomSummary[]> {
+    const raw = await this.request<AnyRec>('/api/vocab/rooms', { method: 'GET' });
+    const list = Array.isArray(raw?.rooms) ? raw.rooms : [];
+    return list.map((r: AnyRec) => ({
+      code: String(r?.code ?? ''),
+      hostName: String(r?.hostName ?? '房主'),
+      unitOrder: Number(r?.unitOrder ?? 0),
+      unitLabel: String(r?.unitLabel ?? '全部 1000 词'),
+      promptMode: (r?.promptMode === 'en_to_zh' || r?.promptMode === 'zh_to_en' ? r.promptMode : 'mixed') as 'en_to_zh' | 'zh_to_en' | 'mixed',
+      status: (r?.status === 'playing' || r?.status === 'finished' ? r.status : 'waiting') as 'waiting' | 'playing' | 'finished',
+      playerCount: Number(r?.playerCount ?? 1),
+      createdAtMs: Number(r?.createdAtMs ?? 0),
+    }));
+  }
+
+  public async createVocabRoom(unitOrder: number, promptMode: 'en_to_zh' | 'zh_to_en' | 'mixed'): Promise<VocabRoomView> {
+    const raw = await this.request<AnyRec>('/api/vocab/rooms', {
+      method: 'POST',
+      body: JSON.stringify({ unitOrder, promptMode }),
+    });
+    return raw.room as VocabRoomView;
+  }
+
+  public async joinVocabRoom(code: string): Promise<VocabRoomView> {
+    const clean = encodeURIComponent(code.trim());
+    const raw = await this.request<AnyRec>(`/api/vocab/rooms/${clean}/join`, { method: 'POST' });
+    return raw.room as VocabRoomView;
+  }
+
+  public async updateVocabRoomConfig(
+    code: string,
+    unitOrder: number,
+    promptMode: 'en_to_zh' | 'zh_to_en' | 'mixed',
+  ): Promise<VocabRoomView> {
+    const clean = encodeURIComponent(code.trim());
+    const raw = await this.request<AnyRec>(`/api/vocab/rooms/${clean}/config`, {
+      method: 'POST',
+      body: JSON.stringify({ unitOrder, promptMode }),
+    });
+    return raw.room as VocabRoomView;
+  }
+
+  public async setVocabRoomReady(code: string, ready: boolean): Promise<VocabRoomView> {
+    const clean = encodeURIComponent(code.trim());
+    const raw = await this.request<AnyRec>(`/api/vocab/rooms/${clean}/ready`, {
+      method: 'POST',
+      body: JSON.stringify({ ready }),
+    });
+    return raw.room as VocabRoomView;
+  }
+
+  public async startVocabRoom(code: string): Promise<VocabRoomView> {
+    const clean = encodeURIComponent(code.trim());
+    const raw = await this.request<AnyRec>(`/api/vocab/rooms/${clean}/start`, { method: 'POST' });
+    return raw.room as VocabRoomView;
+  }
+
+  public async sendVocabRoomAction(
+    code: string,
+    payload:
+      | { readonly matchId?: number; readonly kind: 'answer'; readonly correct: boolean }
+      | { readonly matchId?: number; readonly kind: 'skill'; readonly skill: 'meteor' | 'shield' | 'reinforce' },
+  ): Promise<VocabRoomTickSnap> {
+    const clean = encodeURIComponent(code.trim());
+    const raw = await this.request<AnyRec>(`/api/vocab/rooms/${clean}/action`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    return raw.battle as VocabRoomTickSnap;
+  }
+
+  public async rematchVocabRoom(code: string): Promise<VocabRoomView> {
+    const clean = encodeURIComponent(code.trim());
+    const raw = await this.request<AnyRec>(`/api/vocab/rooms/${clean}/rematch`, { method: 'POST' });
+    return raw.room as VocabRoomView;
+  }
+
+  public async leaveVocabRoom(code: string): Promise<{ readonly closed: boolean }> {
+    const clean = encodeURIComponent(code.trim());
+    const raw = await this.request<AnyRec>(`/api/vocab/rooms/${clean}/leave`, { method: 'POST' });
+    return { closed: Boolean(raw?.closed) };
+  }
+
+  public subscribeVocabRoomEvents(code: string, handlers: VocabRoomEventHandlers): () => void {
+    const clean = encodeURIComponent(code.trim());
+    const url = `${this.baseUrl}/api/vocab/rooms/${clean}/events`;
+    let closed = false;
+    handlers.onStatusChange?.('connecting');
+
+    const es = new EventSource(url, { withCredentials: true });
+    const parseJson = (ev: MessageEvent): AnyRec | null => {
+      if (!ev || typeof ev.data !== 'string' || !ev.data) return null;
+      try {
+        const parsed = JSON.parse(ev.data);
+        return parsed && typeof parsed === 'object' ? (parsed as AnyRec) : null;
+      } catch {
+        return null;
+      }
+    };
+
+    const bind = (eventName: string, cb: (payload: AnyRec) => void): void => {
+      es.addEventListener(eventName, (rawEv) => {
+        if (closed) return;
+        const payload = parseJson(rawEv as MessageEvent);
+        if (payload) cb(payload);
+      });
+    };
+
+    bind('room_state', (p) => {
+      if (p.room) handlers.onState?.(p.room as VocabRoomView, p.battle as VocabRoomTickSnap | undefined);
+    });
+    bind('room_update', (p) => {
+      if (p.room) handlers.onUpdate?.(p.room as VocabRoomView);
+    });
+    bind('room_start', (p) => {
+      if (p.room) handlers.onStart?.(p.room as VocabRoomView, p.battle as VocabRoomTickSnap | undefined);
+    });
+    bind('room_action', (p) => {
+      handlers.onAction?.(p as unknown as VocabRoomActionEvent);
+    });
+    bind('room_tick', (p) => {
+      handlers.onTick?.(p as unknown as VocabRoomTickSnap);
+    });
+    bind('room_finish', (p) => {
+      const winner = (p.winner === 'left' || p.winner === 'right' ? p.winner : 'draw') as 'left' | 'right' | 'draw';
+      const reason = typeof p.reason === 'string' ? p.reason : undefined;
+      if (p.room) handlers.onFinish?.(p.room as VocabRoomView, winner, reason, p.battle as VocabRoomTickSnap | undefined);
+    });
+    bind('room_closed', (p) => {
+      const reason = typeof p.reason === 'string' ? p.reason : undefined;
+      handlers.onClosed?.(reason);
+    });
+
+    es.onopen = () => {
+      if (!closed) handlers.onStatusChange?.('connected');
+    };
+    es.onerror = () => {
+      if (closed) return;
+      handlers.onStatusChange?.(es.readyState === EventSource.CLOSED ? 'closed' : 'reconnecting');
     };
 
     return () => {

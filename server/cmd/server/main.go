@@ -71,6 +71,7 @@ func main() {
 
 	quizSvc := quiz.NewService(sqlDB, catStore)
 	quizHandler := quiz.NewHandler(quizSvc)
+	quizHandler.RoomHub().StartCleanup(ctx)
 
 	gachaSvc := gacha.NewService(sqlDB, catStore)
 	go gachaSvc.RunFirstWeek(ctx)
@@ -159,6 +160,9 @@ func main() {
 		log.Printf("[shutdown] 收到退出信号，正在关闭 SSE 房间流并优雅停止 HTTP 服务...")
 		if closed := roomSvc.CloseAll("server_shutdown"); closed > 0 {
 			log.Printf("[shutdown] 已通知关闭 %d 个活跃房间", closed)
+		}
+		if closed := quizHandler.RoomHub().CloseAll("server_shutdown"); closed > 0 {
+			log.Printf("[shutdown] 已通知关闭 %d 个单词侏罗纪联机房间", closed)
 		}
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()

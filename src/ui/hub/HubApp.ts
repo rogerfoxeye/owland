@@ -2074,6 +2074,13 @@ export class HubApp {
         // 即使离房请求失败也继续执行登出与本地清理
       }
     }
+    if (hadUser && this.vocabBattleView) {
+      try {
+        await this.vocabBattleView.leaveActiveRoom();
+      } catch {
+        // 即使离开词汇房间失败也继续登出
+      }
+    }
     if (hadUser) {
       try {
         await this.api.logout();
@@ -3528,6 +3535,7 @@ export class HubApp {
           api: this.api,
           initialMuted: this.muted,
           initialReducedFlash: this.reducedFlash,
+          userId: this.user.id,
           playerName: this.user.displayName || this.user.username,
           callbacks: {
             onExitToLobby: () => this.openView('lobby'),

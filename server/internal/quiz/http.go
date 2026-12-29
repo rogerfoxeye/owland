@@ -11,11 +11,20 @@ import (
 )
 
 type Handler struct {
-	svc *Service
+	svc   *Service
+	rooms *VocabRoomHub
 }
 
 func NewHandler(svc *Service) *Handler {
-	return &Handler{svc: svc}
+	return &Handler{
+		svc:   svc,
+		rooms: NewVocabRoomHub(svc),
+	}
+}
+
+// RoomHub 返回《单词侏罗纪》联机房间控制器，供启动清理与优雅退出使用。
+func (h *Handler) RoomHub() *VocabRoomHub {
+	return h.rooms
 }
 
 // RegisterRoutes 注册答题、宝箱与管理员题库重载全部 HTTP 端点。
@@ -29,6 +38,16 @@ func (h *Handler) RegisterRoutes(mux *http.ServeMux, authMW func(http.Handler) h
 	mux.Handle("GET /api/vocab/overview", authMW(http.HandlerFunc(h.handleVocabOverview)))
 	mux.Handle("GET /api/vocab/battle-deck", authMW(http.HandlerFunc(h.handleVocabBattleDeck)))
 	mux.Handle("POST /api/vocab/battle-result", authMW(http.HandlerFunc(h.handleVocabBattleResult)))
+	mux.Handle("GET /api/vocab/rooms", authMW(http.HandlerFunc(h.handleVocabRoomList)))
+	mux.Handle("POST /api/vocab/rooms", authMW(http.HandlerFunc(h.handleVocabRoomCreate)))
+	mux.Handle("POST /api/vocab/rooms/{code}/join", authMW(http.HandlerFunc(h.handleVocabRoomJoin)))
+	mux.Handle("POST /api/vocab/rooms/{code}/config", authMW(http.HandlerFunc(h.handleVocabRoomConfig)))
+	mux.Handle("POST /api/vocab/rooms/{code}/ready", authMW(http.HandlerFunc(h.handleVocabRoomReady)))
+	mux.Handle("POST /api/vocab/rooms/{code}/start", authMW(http.HandlerFunc(h.handleVocabRoomStart)))
+	mux.Handle("POST /api/vocab/rooms/{code}/action", authMW(http.HandlerFunc(h.handleVocabRoomAction)))
+	mux.Handle("POST /api/vocab/rooms/{code}/rematch", authMW(http.HandlerFunc(h.handleVocabRoomRematch)))
+	mux.Handle("POST /api/vocab/rooms/{code}/leave", authMW(http.HandlerFunc(h.handleVocabRoomLeave)))
+	mux.Handle("GET /api/vocab/rooms/{code}/events", authMW(http.HandlerFunc(h.handleVocabRoomEvents)))
 	mux.Handle("POST /api/admin/quiz/reload", authMW(http.HandlerFunc(h.handleAdminReload)))
 }
 

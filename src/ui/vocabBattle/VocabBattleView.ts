@@ -1,16 +1,23 @@
 /**
  * 《单词侏罗纪》 JURASSIC WORDS — 主视图控制器
- * - 完全替代原有英语单词刷题页，纯 4 选 1 认词对推（零默写/零拼写输入）
- * - 三大视图状态：首页选关大厅（home） / 实时横版对战（battle） / 战后结算与错词复盘（result）
- * - 内置 1000 词闪卡单词本浮层，自动对接后端 /api/vocab/battle-deck 与 /api/vocab/battle-result
+ * - 纯 4 选 1 认词对推（零默写/零拼写输入）
+ * - 支持两种模式：
+ *   1. 单人冒险闯关（本地 2D 引擎 vs 恐龙 AI，自动同步艾宾浩斯复习）
+ *   2. 好友开房间联机对战（4 位房间号 + 开放房间列表 + 服务端权威 SSE 实时同步 + 各自设备全宽大屏作答 + 各自同步艾宾浩斯）
+ * - 内置 1000 词闪卡单词本浮层与战后错词复盘卡
  */
 
 import type {
   ApiClient,
+  RoomStreamStatus,
   VocabBattleDeck,
   VocabBattleResultResponse,
   VocabBattleWordOutcome,
   VocabOverview,
+  VocabRoomActionEvent,
+  VocabRoomSummary,
+  VocabRoomTickSnap,
+  VocabRoomView,
   VocabUnitProgress,
   VocabWordItem,
 } from '../../api/client';
@@ -43,11 +50,12 @@ export interface VocabBattleViewOptions {
   readonly api: ApiClient;
   readonly initialMuted?: boolean;
   readonly initialReducedFlash?: boolean;
+  readonly userId?: number;
   readonly playerName?: string;
   readonly callbacks: VocabBattleViewCallbacks;
 }
 
-type ScreenState = 'home' | 'battle' | 'result';
+type ScreenState = 'home' | 'room_lobby' | 'room_waiting' | 'battle' | 'result';
 
 interface PlayerPadState {
   readonly side: BattleSide;
@@ -58,7 +66,6 @@ interface PlayerPadState {
   feedbackCorrectIdx: number | null;
   nextTimer: number | null;
   pendingAdvance: boolean;
-  // DOM refs for zero-flicker incremental updates
   padEl?: HTMLElement;
   hintEl?: HTMLElement;
   wordEl?: HTMLElement;
@@ -93,18 +100,25 @@ function formatClock(sec: number): string {
   return `${m}:${s < 10 ? '0' : ''}${s}`;
 }
 
+function promptModeLabel(mode: VocabPromptMode): string {
+  if (mode === 'en_to_zh') return '看英选中';
+  if (mode === 'zh_to_en') return '看中选英';
+  return '英汉混合';
+}
+
 export class VocabBattleView {
   public readonly root: HTMLElement;
 
   private readonly api: ApiClient;
   private readonly callbacks: VocabBattleViewCallbacks;
   private readonly audio: VocabBattleAudio;
+  private readonly userId: number;
   private readonly playerName: string;
   private reducedFlash: boolean;
 
   private screen: ScreenState = 'home';
   private overview: VocabOverview | null = null;
-  private selectedUnit = 1; // 0 = 全部 1000 词, 1..10 = 第 N 关
+  private selectedUnit = 1;
   private unitManuallySelected = false;
   private promptMode: VocabPromptMode = 'mixed';
   private aiDifficulty: AiDifficulty = 'normal';
@@ -120,12 +134,36 @@ export class VocabBattleView {
   private bookRequestSeq = 0;
   private readonly bookRevealed = new Set<string>();
 
+  // 联机开房间状态
+  private roomList: readonly VocabRoomSummary[] = [];
+  private roomListLoading = false;
+  private roomListSeq = 0;
+  private roomBusy = false;
+  private joinCodeDraft = '';
+  private activeRoom: VocabRoomView | null = null;
+  private roomStreamStatus: RoomStreamStatus = 'closed';
+  private roomUnsub: (() => void) | null = null;
+  private prefetchedRoomDeck: VocabBattleDeck | null = null;
+  private roomDeckSeq = 0;
+  private roomStartSeq = 0;
+  private activeMatchId = 0;
+  private launchingMatchId = 0;
+  private lastTickSeq = 0;
+  private pendingRoomTick: VocabRoomTickSnap | null = null;
+  private skillInFlight = false;
+  private rematchInFlight = false;
+  private lastActionErrToastMs = 0;
+  private lastHostName = '红方房主';
+  private lastGuestName = '蓝方挑战者';
+  private lastEndReason = '';
+  private roomListContainerEl?: HTMLElement;
+  private roomRefreshBtnEl?: HTMLButtonElement;
+
   // 实时对战状态
   private engine: VocabBattleEngine | null = null;
   private renderer: VocabBattleRenderer | null = null;
   private currentDeck: VocabBattleDeck | null = null;
-  private leftPad: PlayerPadState | null = null;
-  private rightPad: PlayerPadState | null = null;
+  private myPad: PlayerPadState | null = null;
   private rafId = 0;
   private lastFrameMs = 0;
   private disposed = false;
@@ -143,8 +181,8 @@ export class VocabBattleView {
   private lastWinner: BattleSide | 'draw' = 'draw';
   private lastSyncResult: VocabBattleResultResponse | null = null;
   private lastSyncError = '';
-  private lastSoloOutcomes: readonly VocabBattleWordOutcome[] = [];
-  private lastSoloUnitOrder = 0;
+  private lastSyncedOutcomes: readonly VocabBattleWordOutcome[] = [];
+  private lastSyncedUnitOrder = 0;
   private syncInFlight = false;
   private syncRequestSeq = 0;
 
@@ -154,6 +192,7 @@ export class VocabBattleView {
   public constructor(options: VocabBattleViewOptions) {
     this.api = options.api;
     this.callbacks = options.callbacks;
+    this.userId = options.userId ?? 0;
     this.playerName = options.playerName?.trim() || '我方龙巢';
     this.reducedFlash = Boolean(options.initialReducedFlash);
     this.audio = new VocabBattleAudio(Boolean(options.initialMuted));
@@ -177,6 +216,30 @@ export class VocabBattleView {
     this.renderer?.setReducedFlash(reduced);
   }
 
+  private getMyRoomSide(): BattleSide {
+    if (this.myPad) return this.myPad.side;
+    if (this.activeRoom) {
+      return this.activeRoom.host.userId === this.userId ? 'left' : 'right';
+    }
+    return 'left';
+  }
+
+  public async leaveActiveRoom(): Promise<void> {
+    const code = this.activeRoom?.code;
+    this.disconnectRoom(false);
+    if (code && this.api.isServerOnline()) {
+      await this.api.leaveVocabRoom(code);
+    }
+  }
+
+  private isRoomHost(): boolean {
+    return Boolean(this.activeRoom && this.activeRoom.host.userId === this.userId);
+  }
+
+  private isBattleScreen(): boolean {
+    return this.screen === 'battle';
+  }
+
   public handleKeyDown(event: KeyboardEvent): boolean {
     if (this.disposed) return false;
     if (event.isComposing || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return false;
@@ -188,76 +251,61 @@ export class VocabBattleView {
         this.render();
         return true;
       }
-      if (this.screen === 'battle') {
+      if (this.screen === 'battle' && this.engine?.mode === 'solo') {
         this.togglePause();
         return true;
       }
-      this.callbacks.onExitToLobby();
-      return true;
+      if (this.screen === 'room_lobby') {
+        this.screen = 'home';
+        this.render();
+        return true;
+      }
+      if (this.screen === 'home') {
+        this.callbacks.onExitToLobby();
+        return true;
+      }
+      return false;
     }
 
-    if (this.screen !== 'battle' || this.paused || !this.engine || this.engine.finished) {
+    if (this.screen !== 'battle' || this.paused || !this.engine || this.engine.finished || !this.myPad) {
       return false;
     }
 
     const key = event.key.toLowerCase();
-
-    // P1（单人 & 双人左侧）：1/2/3/4 选答案，Q/W/E 放技能
-    const leftChoiceMap: Record<string, number> = { '1': 0, '2': 1, '3': 2, '4': 3 };
-    if (key in leftChoiceMap && this.leftPad) {
+    const choiceMap: Record<string, number> = { '1': 0, '2': 1, '3': 2, '4': 3 };
+    if (key in choiceMap) {
       event.preventDefault();
-      this.onSelectOption(this.leftPad, leftChoiceMap[key]!);
+      this.onSelectOption(this.myPad, choiceMap[key]!);
       return true;
     }
-    const leftSkillMap: Record<string, JurassicSkillId> = { q: 'meteor', w: 'shield', e: 'reinforce' };
-    if (key in leftSkillMap && this.leftPad) {
+    const skillMap: Record<string, JurassicSkillId> = { q: 'meteor', w: 'shield', e: 'reinforce' };
+    if (key in skillMap) {
       event.preventDefault();
-      this.onCastSkill('left', leftSkillMap[key]!);
+      this.onCastSkill(this.myPad.side, skillMap[key]!);
       return true;
     }
-
-    // P2（仅双人右侧）：7/8/9/0 或 u/i/j/k 选答案，o/p/[ 放技能
-    if (this.engine.mode === 'duo' && this.rightPad) {
-      const rightChoiceMap: Record<string, number> = {
-        '7': 0, '8': 1, '9': 2, '0': 3,
-        u: 0, i: 1, j: 2, k: 3,
-      };
-      if (key in rightChoiceMap) {
-        event.preventDefault();
-        this.onSelectOption(this.rightPad, rightChoiceMap[key]!);
-        return true;
-      }
-      const rightSkillMap: Record<string, JurassicSkillId> = { o: 'meteor', p: 'shield', '[': 'reinforce' };
-      if (key in rightSkillMap) {
-        event.preventDefault();
-        this.onCastSkill('right', rightSkillMap[key]!);
-        return true;
-      }
-    }
-
     return false;
   }
 
   public dispose(): void {
     this.disposed = true;
     this.stopBattleLoop();
-    this.clearPadTimers();
+    this.clearPadTimer();
+    this.disconnectRoom(true);
     this.audio.dispose();
     this.root.remove();
   }
 
   private togglePause(): void {
-    if (this.screen !== 'battle' || !this.engine || this.engine.finished) return;
+    if (this.screen !== 'battle' || !this.engine || this.engine.finished || this.engine.mode !== 'solo') return;
     this.paused = !this.paused;
     if (this.paused) {
       this.audio.cancelSpeech();
     } else {
       this.lastFrameMs = performance.now();
-      for (const pad of [this.leftPad, this.rightPad]) {
-        if (pad?.pendingAdvance) {
-          pad.pendingAdvance = false;
-          this.advancePadQuestion(pad);
-        }
+      if (this.myPad?.pendingAdvance) {
+        this.myPad.pendingAdvance = false;
+        this.advancePadQuestion(this.myPad);
       }
     }
     this.renderTopbar();
@@ -279,7 +327,7 @@ export class VocabBattleView {
   }
 
   // ==========================================================================
-  // 数据加载与进度同步
+  // 词库概览 & 单词本
   // ==========================================================================
 
   private async loadOverview(): Promise<void> {
@@ -289,8 +337,13 @@ export class VocabBattleView {
       if (this.disposed) return;
       this.overview = ov;
       this.callbacks.onProgressUpdated?.(ov);
-      // 仅在用户尚未手动选关且仍处于首页（未打开单词本）时推荐优先复习关
-      if (!this.unitManuallySelected && this.screen === 'home' && !this.bookOpen && ov.units.length > 0 && this.selectedUnit === 1) {
+      if (
+        !this.unitManuallySelected &&
+        this.screen === 'home' &&
+        !this.bookOpen &&
+        ov.units.length > 0 &&
+        this.selectedUnit === 1
+      ) {
         const recommended =
           ov.units.find((u) => (u.dueReviewCount ?? 0) > 0) ??
           ov.units.find((u) => u.learned < u.total) ??
@@ -298,18 +351,16 @@ export class VocabBattleView {
         this.selectedUnit = recommended.order;
         this.bookUnit = recommended.order;
       }
-      if (this.screen !== 'battle') {
+      if (this.screen === 'room_lobby') {
+        this.renderTopbar();
+      } else if (this.screen !== 'battle') {
         this.render();
       } else {
         this.renderTopbar();
       }
     } catch {
-      // 网络波动时保留界面可用
+      // ignore transient network errors
     }
-  }
-
-  private isBattleScreen(): boolean {
-    return this.screen === 'battle';
   }
 
   private async openWordBook(unitOrder?: number): Promise<void> {
@@ -337,11 +388,15 @@ export class VocabBattleView {
     }
   }
 
-  private async startMatch(mode: BattleMode): Promise<void> {
+  // ==========================================================================
+  // 单人冒险流程
+  // ==========================================================================
+
+  private async startSoloMatch(): Promise<void> {
     if (this.loadingDeck) return;
     this.audio.unlock();
     this.loadingDeck = true;
-    this.lastBattleMode = mode;
+    this.lastBattleMode = 'solo';
     if (this.screen === 'home' || this.screen === 'result') {
       this.render();
     }
@@ -363,7 +418,7 @@ export class VocabBattleView {
         dueReviewCount: deck.dueReviewCount,
         units: deck.units,
       };
-      this.beginBattle(mode, deck);
+      this.beginSoloBattle(deck);
     } catch (err) {
       if (this.disposed) return;
       this.callbacks.onToast?.(
@@ -378,25 +433,25 @@ export class VocabBattleView {
     }
   }
 
-  private beginBattle(mode: BattleMode, deck: VocabBattleDeck): void {
+  private beginSoloBattle(deck: VocabBattleDeck): void {
     this.stopBattleLoop();
-    this.clearPadTimers();
+    this.clearPadTimer();
     this.bookOpen = false;
     this.bookRequestSeq += 1;
     this.paused = false;
+    this.lastEndReason = '';
     this.lastSyncResult = null;
     this.lastSyncError = '';
-    this.lastSoloOutcomes = [];
-    this.lastSoloUnitOrder = deck.unitOrder;
+    this.lastSyncedOutcomes = [];
+    this.lastSyncedUnitOrder = deck.unitOrder;
     this.syncInFlight = false;
     this.syncRequestSeq += 1;
 
-    // 1. 构建每侧独立题库（双人同屏时右侧洗牌，避免两侧同时看到同一词互相抄答案）
-    const leftDeck = new VocabQuestionDeck(deck.words, deck.distractors, this.promptMode, false);
-    this.leftPad = {
+    const myDeck = new VocabQuestionDeck(deck.words, deck.distractors, this.promptMode, false);
+    this.myPad = {
       side: 'left',
-      deck: leftDeck,
-      question: leftDeck.nextQuestion(),
+      deck: myDeck,
+      question: myDeck.nextQuestion(),
       lockedUntilMs: 0,
       feedbackChoiceIdx: null,
       feedbackCorrectIdx: null,
@@ -406,52 +461,485 @@ export class VocabBattleView {
       skillBtns: {},
     };
 
-    if (mode === 'duo') {
-      const rightDeck = new VocabQuestionDeck(deck.words, deck.distractors, this.promptMode, true);
-      this.rightPad = {
-        side: 'right',
-        deck: rightDeck,
-        question: rightDeck.nextQuestion(),
-        lockedUntilMs: 0,
-        feedbackChoiceIdx: null,
-        feedbackCorrectIdx: null,
-        nextTimer: null,
-        pendingAdvance: false,
-        optBtns: [],
-        skillBtns: {},
-      };
-    } else {
-      this.rightPad = null;
-    }
-
-    // 2. 启动 2D 实时对推引擎
-    this.engine = new VocabBattleEngine(mode, this.aiDifficulty, deck.unitOrder, {
+    this.engine = new VocabBattleEngine('solo', this.aiDifficulty, deck.unitOrder, {
       onSummon: (_side, species) => this.audio.playSummon(species.tier),
       onSkill: (_side, skill) => this.audio.playSkill(skill),
       onHit: () => this.audio.playHit(),
       onDoubleGrowth: () => this.audio.playSkill('reinforce'),
-      onMatchEnd: (winner) => this.handleBattleFinished(winner),
+      onMatchEnd: (winner) => this.handleBattleFinished(winner, ''),
     });
 
     this.screen = 'battle';
     this.render();
 
-    // 单人模式下首题自动朗读英文词
-    if (mode === 'solo' && this.leftPad.question?.direction === 'en_to_zh') {
-      this.audio.speakWord(this.leftPad.question.word.word);
+    if (this.myPad.question?.direction === 'en_to_zh') {
+      this.audio.speakWord(this.myPad.question.word.word);
     }
 
     this.lastFrameMs = performance.now();
     this.rafId = window.requestAnimationFrame(this.tickBattle);
   }
 
+  // ==========================================================================
+  // 联机开房间流程
+  // ==========================================================================
+
+  private openRoomLobby(): void {
+    this.audio.unlock();
+    this.disconnectRoom(true);
+    this.screen = 'room_lobby';
+    this.render();
+    void this.refreshRoomList();
+  }
+
+  private async refreshRoomList(): Promise<void> {
+    if (!this.api.isServerOnline()) return;
+    const seq = ++this.roomListSeq;
+    this.roomListLoading = true;
+    this.updateRoomListDom();
+    try {
+      const list = await this.api.listVocabRooms();
+      if (this.disposed || seq !== this.roomListSeq) return;
+      this.roomList = list;
+    } catch {
+      if (this.disposed || seq !== this.roomListSeq) return;
+    } finally {
+      if (!this.disposed && seq === this.roomListSeq) {
+        this.roomListLoading = false;
+        this.updateRoomListDom();
+      }
+    }
+  }
+
+  private updateRoomListDom(): void {
+    if (this.screen !== 'room_lobby') return;
+    if (this.roomRefreshBtnEl) {
+      this.roomRefreshBtnEl.disabled = this.roomListLoading;
+      this.roomRefreshBtnEl.textContent = this.roomListLoading ? '刷新中...' : '🔄 刷新列表';
+    }
+    const listWrap = this.roomListContainerEl;
+    if (!listWrap) return;
+    clearNode(listWrap);
+    if (this.roomListLoading && this.roomList.length === 0) {
+      listWrap.appendChild(el('div', 'jw-tip-note', '正在搜索附近开放的恐龙房间...'));
+    } else if (this.roomList.length === 0) {
+      listWrap.appendChild(el('div', 'jw-tip-note', '当前暂无等待中的公开房间，点击左侧「立即创建房间」邀请好友吧！'));
+    } else {
+      for (const rm of this.roomList) {
+        const row = el('div', 'jw-room-row');
+        const info = el('div', 'jw-room-row-info');
+        info.append(
+          el('div', 'jw-room-row-title', `房号 ${rm.code} · ${rm.hostName} 的龙巢`),
+          el('div', 'jw-room-row-meta', `${rm.unitLabel} · ${promptModeLabel(rm.promptMode)} · ${rm.playerCount}/2 人`),
+        );
+        const btn = el('button', 'jw-top-btn is-active', rm.playerCount >= 2 ? '已满' : '加入对战') as HTMLButtonElement;
+        btn.type = 'button';
+        btn.disabled = rm.playerCount >= 2 || this.roomBusy;
+        btn.addEventListener('click', () => void this.handleJoinRoom(rm.code));
+        row.append(info, btn);
+        listWrap.appendChild(row);
+      }
+    }
+  }
+
+  private async handleCreateRoom(): Promise<void> {
+    if (this.roomBusy) return;
+    this.audio.unlock();
+    this.roomBusy = true;
+    this.render();
+    try {
+      const room = await this.api.createVocabRoom(this.selectedUnit, this.promptMode);
+      if (this.disposed) return;
+      this.enterRoom(room);
+    } catch (err) {
+      if (this.disposed) return;
+      this.callbacks.onToast?.(err instanceof Error ? err.message : '创建房间失败', 'error');
+    } finally {
+      this.roomBusy = false;
+      if (!this.disposed && this.screen === 'room_lobby') this.render();
+    }
+  }
+
+  private async handleJoinRoom(code: string): Promise<void> {
+    const clean = code.trim();
+    if (!/^\d{4}$/.test(clean)) {
+      this.callbacks.onToast?.('请输入 4 位数字房间号', 'warn');
+      return;
+    }
+    if (this.roomBusy) return;
+    this.audio.unlock();
+    this.roomBusy = true;
+    this.render();
+    try {
+      const room = await this.api.joinVocabRoom(clean);
+      if (this.disposed) return;
+      this.enterRoom(room);
+    } catch (err) {
+      if (this.disposed) return;
+      this.callbacks.onToast?.(err instanceof Error ? err.message : '加入房间失败', 'error');
+    } finally {
+      this.roomBusy = false;
+      if (!this.disposed && this.screen === 'room_lobby') this.render();
+    }
+  }
+
+  private clearBattleArtifacts(): void {
+    this.clearPadTimer();
+    this.engine = null;
+    this.myPad = null;
+    this.currentDeck = null;
+    this.lastSyncResult = null;
+    this.lastSyncError = '';
+    this.lastSyncedOutcomes = [];
+    this.lastSyncedUnitOrder = 0;
+    this.syncInFlight = false;
+    this.syncRequestSeq += 1;
+  }
+
+  private recordRoomNames(rm: VocabRoomView): void {
+    if (rm.host.displayName) this.lastHostName = rm.host.displayName;
+    if (rm.guest?.displayName) this.lastGuestName = rm.guest.displayName;
+  }
+
+  private enterRoom(room: VocabRoomView): void {
+    this.disconnectRoom(false);
+    this.clearBattleArtifacts();
+    this.activeRoom = room;
+    this.recordRoomNames(room);
+    this.lastBattleMode = 'room';
+    this.screen = 'room_waiting';
+    this.roomStreamStatus = 'connecting';
+    this.prefetchedRoomDeck = null;
+    this.render();
+
+    // 预拉取当前房间关卡词包，开战瞬间零延迟进入战场
+    void this.prefetchDeckForRoom(room.unitOrder);
+
+    this.roomUnsub = this.api.subscribeVocabRoomEvents(room.code, {
+      onStatusChange: (st) => {
+        if (this.disposed) return;
+        this.roomStreamStatus = st;
+        if (st === 'closed' && this.activeRoom) {
+          const wasPlaying = this.screen === 'battle';
+          const deck = this.currentDeck;
+          const outcomes = this.myPad?.deck.getOutcomes() ?? [];
+          this.disconnectRoom(false);
+          if (wasPlaying) {
+            this.stopBattleLoop();
+            this.clearPadTimer();
+            this.audio.cancelSpeech();
+            if (deck && outcomes.length > 0) {
+              this.callbacks.onRecordLocalPractice?.(`vocab_u${deck.unitOrder}`, deck.unitLabel, outcomes);
+              void this.syncBattleResultToServer(deck.unitOrder, outcomes);
+            }
+          }
+          this.callbacks.onToast?.('房间连接已断开，请重新加入', 'warn');
+          this.screen = 'room_lobby';
+          this.render();
+          void this.refreshRoomList();
+          return;
+        }
+        if (this.screen === 'room_waiting') this.render();
+      },
+      onState: (rm, battleSnap) => {
+        if (this.disposed) return;
+        const prevUnit = this.activeRoom?.unitOrder;
+        this.activeRoom = rm;
+        this.recordRoomNames(rm);
+        if (prevUnit !== rm.unitOrder) {
+          void this.prefetchDeckForRoom(rm.unitOrder);
+        }
+        const isParticipant =
+          rm.host.userId === this.userId || (rm.guest !== undefined && rm.guest.userId === this.userId);
+        if (!isParticipant) {
+          this.disconnectRoom(false);
+          this.stopBattleLoop();
+          this.clearPadTimer();
+          this.screen = 'room_lobby';
+          this.render();
+          void this.refreshRoomList();
+          return;
+        }
+        if (rm.status === 'playing' && battleSnap) {
+          if (this.screen === 'battle' && this.engine && this.activeMatchId === rm.matchId) {
+            this.applyMonotonicTick(battleSnap, true);
+          } else if (this.launchingMatchId !== rm.matchId && this.activeMatchId !== rm.matchId) {
+            void this.launchRoomBattle(rm, battleSnap);
+          }
+        } else if (rm.status === 'finished') {
+          this.roomStartSeq += 1;
+          const wasLaunching = this.launchingMatchId > 0;
+          this.launchingMatchId = 0;
+          if (this.screen === 'battle' || this.screen === 'room_waiting' || wasLaunching) {
+            if (battleSnap && this.engine && battleSnap.matchId === this.activeMatchId) {
+              this.applyMonotonicTick(battleSnap, false);
+            }
+            const winner = rm.winner ?? 'draw';
+            this.engine?.forceFinish(winner);
+            this.handleBattleFinished(winner, rm.endReason ?? '');
+          }
+        } else if (rm.status === 'waiting') {
+          this.roomStartSeq += 1;
+          this.launchingMatchId = 0;
+          if (this.screen === 'battle') {
+            this.stopBattleLoop();
+            this.clearPadTimer();
+            this.audio.cancelSpeech();
+            this.clearBattleArtifacts();
+            this.screen = 'room_waiting';
+            this.render();
+          } else if (this.screen === 'result') {
+            this.clearBattleArtifacts();
+            this.screen = 'room_waiting';
+            this.render();
+          } else if (this.screen === 'room_waiting') {
+            this.render();
+          }
+        }
+      },
+      onUpdate: (rm) => {
+        if (this.disposed) return;
+        const prevUnit = this.activeRoom?.unitOrder;
+        this.activeRoom = rm;
+        this.recordRoomNames(rm);
+        if (prevUnit !== rm.unitOrder) {
+          void this.prefetchDeckForRoom(rm.unitOrder);
+        }
+        if (rm.status === 'waiting') {
+          this.roomStartSeq += 1;
+          this.launchingMatchId = 0;
+          if (this.screen === 'result') {
+            this.clearBattleArtifacts();
+            this.screen = 'room_waiting';
+            this.callbacks.onToast?.('已返回房间，准备开启新一局对决！');
+            this.render();
+          } else if (this.screen === 'room_waiting') {
+            this.render();
+          }
+        }
+      },
+      onStart: (rm, battleSnap) => {
+        if (this.disposed) return;
+        this.activeRoom = rm;
+        this.recordRoomNames(rm);
+        if (
+          (this.screen === 'battle' && this.activeMatchId === rm.matchId) ||
+          this.launchingMatchId === rm.matchId
+        ) {
+          return;
+        }
+        void this.launchRoomBattle(rm, battleSnap);
+      },
+      onAction: (evt) => {
+        if (this.disposed || this.screen !== 'battle' || !this.engine) return;
+        if (evt.matchId !== this.activeMatchId) return;
+        this.engine.applyServerAction(evt);
+      },
+      onTick: (snap) => {
+        if (this.disposed) return;
+        if (this.screen !== 'battle' || !this.engine) {
+          if (this.activeRoom?.status === 'playing' && snap.matchId === this.activeRoom.matchId) {
+            if (!this.pendingRoomTick || snap.seq >= this.pendingRoomTick.seq) {
+              this.pendingRoomTick = snap;
+            }
+          }
+          return;
+        }
+        this.applyMonotonicTick(snap, false);
+      },
+      onFinish: (rm, winner, reason, battleSnap) => {
+        if (this.disposed) return;
+        this.activeRoom = rm;
+        this.recordRoomNames(rm);
+        this.roomStartSeq += 1;
+        const wasLaunchingThisMatch = this.launchingMatchId === rm.matchId;
+        this.launchingMatchId = 0;
+        if (battleSnap && this.engine && battleSnap.matchId === this.activeMatchId) {
+          this.applyMonotonicTick(battleSnap, false);
+        }
+        this.engine?.forceFinish(winner);
+        if (this.screen === 'battle' || this.screen === 'room_waiting' || wasLaunchingThisMatch) {
+          this.handleBattleFinished(winner, reason || '');
+        }
+      },
+      onClosed: (reason) => {
+        if (this.disposed) return;
+        const wasPlaying = this.screen === 'battle';
+        const deck = this.currentDeck;
+        const outcomes = this.myPad?.deck.getOutcomes() ?? [];
+        this.disconnectRoom(false);
+        if (wasPlaying) {
+          this.stopBattleLoop();
+          this.clearPadTimer();
+          this.audio.cancelSpeech();
+          if (deck && outcomes.length > 0) {
+            this.callbacks.onRecordLocalPractice?.(`vocab_u${deck.unitOrder}`, deck.unitLabel, outcomes);
+            void this.syncBattleResultToServer(deck.unitOrder, outcomes);
+          }
+        }
+        this.callbacks.onToast?.(
+          reason === 'host_left' ? '房主已离开，房间已关闭' : '房间已关闭',
+          'warn',
+        );
+        this.screen = 'room_lobby';
+        this.render();
+        void this.refreshRoomList();
+      },
+    });
+  }
+
+  private applyMonotonicTick(snap: VocabRoomTickSnap, isInitial: boolean): void {
+    if (!this.engine || snap.matchId !== this.activeMatchId) return;
+    if (!isInitial && snap.seq < this.lastTickSeq) return;
+    this.lastTickSeq = Math.max(this.lastTickSeq, snap.seq);
+    this.engine.applyServerTick(snap, isInitial);
+    this.syncBattleHud();
+    if (this.myPad) this.syncPadStats(this.myPad);
+  }
+
+  private async prefetchDeckForRoom(unitOrder: number): Promise<void> {
+    const seq = ++this.roomDeckSeq;
+    try {
+      const deck = await this.api.getVocabBattleDeck(unitOrder, 90);
+      if (this.disposed || seq !== this.roomDeckSeq) return;
+      this.prefetchedRoomDeck = deck;
+    } catch {
+      // 开战时再按需补拉
+    }
+  }
+
+  private async launchRoomBattle(room: VocabRoomView, initialSnap?: VocabRoomTickSnap): Promise<void> {
+    const seq = ++this.roomStartSeq;
+    this.launchingMatchId = room.matchId;
+    this.pendingRoomTick = initialSnap ?? null;
+    let deck =
+      this.prefetchedRoomDeck && this.prefetchedRoomDeck.unitOrder === room.unitOrder
+        ? this.prefetchedRoomDeck
+        : null;
+    if (!deck) {
+      try {
+        deck = await this.api.getVocabBattleDeck(room.unitOrder, 90);
+      } catch (err) {
+        if (this.disposed || seq !== this.roomStartSeq) return;
+        this.launchingMatchId = 0;
+        this.callbacks.onToast?.(
+          err instanceof Error ? err.message : '加载联机词包失败，请重试',
+          'error',
+        );
+        return;
+      }
+    }
+    if (
+      this.disposed ||
+      seq !== this.roomStartSeq ||
+      !this.activeRoom ||
+      this.activeRoom.code !== room.code ||
+      this.activeRoom.status !== 'playing' ||
+      this.activeRoom.matchId !== room.matchId
+    ) {
+      return;
+    }
+
+    this.currentDeck = deck;
+    this.stopBattleLoop();
+    this.clearPadTimer();
+    this.bookOpen = false;
+    this.bookRequestSeq += 1;
+    this.paused = false;
+    this.lastBattleMode = 'room';
+    this.activeMatchId = room.matchId;
+    this.launchingMatchId = 0;
+    this.lastTickSeq = 0;
+    this.skillInFlight = false;
+    this.rematchInFlight = false;
+    this.lastHostName = room.host.displayName || '红方房主';
+    this.lastGuestName = room.guest?.displayName || '蓝方挑战者';
+    this.lastEndReason = '';
+    this.lastSyncResult = null;
+    this.lastSyncError = '';
+    this.lastSyncedOutcomes = [];
+    this.lastSyncedUnitOrder = deck.unitOrder;
+    this.syncInFlight = false;
+    this.syncRequestSeq += 1;
+
+    const mySide: BattleSide = room.host.userId === this.userId ? 'left' : 'right';
+    const myDeck = new VocabQuestionDeck(deck.words, deck.distractors, room.promptMode, mySide === 'right');
+    this.myPad = {
+      side: mySide,
+      deck: myDeck,
+      question: myDeck.nextQuestion(),
+      lockedUntilMs: 0,
+      feedbackChoiceIdx: null,
+      feedbackCorrectIdx: null,
+      nextTimer: null,
+      pendingAdvance: false,
+      optBtns: [],
+      skillBtns: {},
+    };
+
+    this.engine = new VocabBattleEngine('room', 'normal', room.unitOrder, {
+      onSummon: (_side, species) => this.audio.playSummon(species.tier),
+      onSkill: (_side, skill) => this.audio.playSkill(skill),
+      onDoubleGrowth: () => this.audio.playSkill('reinforce'),
+    });
+
+    const snap = this.pendingRoomTick ?? initialSnap;
+    this.pendingRoomTick = null;
+    if (snap && snap.matchId === this.activeMatchId) {
+      this.lastTickSeq = snap.seq;
+      this.engine.applyServerTick(snap, true);
+    }
+
+    this.screen = 'battle';
+    this.render();
+
+    if (this.myPad.question?.direction === 'en_to_zh') {
+      this.audio.speakWord(this.myPad.question.word.word);
+    }
+
+    this.lastFrameMs = performance.now();
+    this.rafId = window.requestAnimationFrame(this.tickBattle);
+  }
+
+  private disconnectRoom(notifyServer: boolean): void {
+    const code = this.activeRoom?.code;
+    this.activeRoom = null;
+    this.roomStreamStatus = 'closed';
+    this.roomStartSeq += 1;
+    this.roomDeckSeq += 1;
+    this.activeMatchId = 0;
+    this.launchingMatchId = 0;
+    this.lastTickSeq = 0;
+    this.pendingRoomTick = null;
+    this.prefetchedRoomDeck = null;
+    this.skillInFlight = false;
+    this.rematchInFlight = false;
+    this.clearBattleArtifacts();
+    if (this.roomUnsub) {
+      const unsub = this.roomUnsub;
+      this.roomUnsub = null;
+      unsub();
+    }
+    if (notifyServer && code && this.api.isServerOnline()) {
+      void this.api.leaveVocabRoom(code).catch(() => {});
+    }
+  }
+
+  // ==========================================================================
+  // 实时渲染循环 & 结算同步
+  // ==========================================================================
+
   private readonly tickBattle = (nowMs: number): void => {
     if (this.disposed || this.screen !== 'battle' || !this.engine) return;
     const dt = Math.min(0.05, Math.max(0, (nowMs - this.lastFrameMs) / 1000));
     this.lastFrameMs = nowMs;
 
-    if (!this.paused && !this.engine.finished) {
-      this.engine.step(dt);
+    if (!this.engine.finished) {
+      if (this.engine.mode === 'solo') {
+        if (!this.paused) this.engine.step(dt);
+      } else {
+        this.engine.stepVisualOnly(dt);
+      }
     }
 
     if (this.disposed || this.screen !== 'battle' || this.engine.finished) {
@@ -472,22 +960,23 @@ export class VocabBattleView {
     this.renderer = null;
   }
 
-  private clearPadTimers(): void {
-    for (const pad of [this.leftPad, this.rightPad]) {
-      if (pad?.nextTimer !== null && pad?.nextTimer !== undefined) {
-        window.clearTimeout(pad.nextTimer);
-        pad.nextTimer = null;
-      }
+  private clearPadTimer(): void {
+    if (this.myPad?.nextTimer !== null && this.myPad?.nextTimer !== undefined) {
+      window.clearTimeout(this.myPad.nextTimer);
+      this.myPad.nextTimer = null;
     }
   }
 
-  private handleBattleFinished(winner: BattleSide | 'draw'): void {
+  private handleBattleFinished(winner: BattleSide | 'draw', reason: string): void {
     this.stopBattleLoop();
-    this.clearPadTimers();
+    this.clearPadTimer();
     this.audio.cancelSpeech();
     this.lastWinner = winner;
+    this.lastEndReason = reason;
 
-    if (winner === 'left' || (this.engine?.mode === 'duo' && winner !== 'draw')) {
+    const isRoom = this.engine ? this.engine.mode === 'room' : this.lastBattleMode === 'room';
+    const mySide: BattleSide = isRoom ? this.getMyRoomSide() : 'left';
+    if (winner === mySide) {
       this.audio.playVictory();
     } else {
       this.audio.playDefeat();
@@ -496,26 +985,19 @@ export class VocabBattleView {
     this.screen = 'result';
     this.render();
 
-    // 单人冒险自动回写艾宾浩斯记忆进度；双人同屏默认不污染单人复习曲线
-    const engine = this.engine;
+    // 单人冒险 & 联机开房间均只同步当前登录账号本人的作答记录到艾宾浩斯曲线
     const deck = this.currentDeck;
-    const outcomes = this.leftPad?.deck.getOutcomes() ?? [];
-    if (engine && deck && outcomes.length > 0 && engine.mode === 'solo') {
-      this.lastSoloOutcomes = outcomes;
-      this.lastSoloUnitOrder = deck.unitOrder;
-      this.callbacks.onRecordLocalPractice?.(
-        `vocab_u${deck.unitOrder}`,
-        deck.unitLabel,
-        outcomes,
-      );
-      void this.syncBattleResultToServer(deck.unitOrder, 'solo', true, outcomes);
+    const outcomes = this.myPad?.deck.getOutcomes() ?? [];
+    if (deck && outcomes.length > 0) {
+      this.lastSyncedOutcomes = outcomes;
+      this.lastSyncedUnitOrder = deck.unitOrder;
+      this.callbacks.onRecordLocalPractice?.(`vocab_u${deck.unitOrder}`, deck.unitLabel, outcomes);
+      void this.syncBattleResultToServer(deck.unitOrder, outcomes);
     }
   }
 
   private async syncBattleResultToServer(
     unitOrder: number,
-    mode: BattleMode,
-    syncSrs: boolean,
     outcomes: readonly VocabBattleWordOutcome[],
   ): Promise<void> {
     const compacted = this.compactOutcomes(outcomes);
@@ -527,13 +1009,11 @@ export class VocabBattleView {
     try {
       const resp = await this.api.submitVocabBattleResult({
         unitOrder,
-        mode,
-        syncSrs,
+        mode: 'solo',
+        syncSrs: true,
         outcomes: compacted,
       });
-      if (this.disposed || reqSeq !== this.syncRequestSeq) return;
-      this.lastSyncResult = resp;
-      this.lastSyncError = '';
+      if (this.disposed) return;
       const ov: VocabOverview = {
         totalWords: resp.totalWords,
         learnedWords: resp.learnedWords,
@@ -543,6 +1023,13 @@ export class VocabBattleView {
       };
       this.overview = ov;
       this.callbacks.onProgressUpdated?.(ov);
+      if (reqSeq !== this.syncRequestSeq) {
+        if (this.screen === 'home') this.render();
+        else this.renderTopbar();
+        return;
+      }
+      this.lastSyncResult = resp;
+      this.lastSyncError = '';
     } catch {
       if (this.disposed || reqSeq !== this.syncRequestSeq) return;
       this.lastSyncError = '网络波动，本次词库进度同步失败，可点击下方按钮重试';
@@ -552,7 +1039,7 @@ export class VocabBattleView {
         this.syncInFlight = false;
         if (this.screen === 'result' || this.screen === 'home') {
           this.render();
-        } else if (this.screen === 'battle') {
+        } else {
           this.renderTopbar();
         }
       }
@@ -573,15 +1060,36 @@ export class VocabBattleView {
     this.audio.unlock();
     const isCorrect = chosenIndex === q.correctIndex;
     pad.deck.recordAnswer(q, isCorrect);
-    this.engine.handleAnswer(pad.side, isCorrect);
+
+    if (this.engine.mode === 'solo') {
+      this.engine.handleAnswer(pad.side, isCorrect);
+    } else if (this.activeRoom) {
+      const code = this.activeRoom.code;
+      const matchId = this.activeMatchId;
+      void this.api
+        .sendVocabRoomAction(code, { matchId, kind: 'answer', correct: isCorrect })
+        .then((snap) => {
+          if (this.disposed || this.screen !== 'battle' || !this.engine || this.engine.finished) return;
+          this.applyMonotonicTick(snap, false);
+        })
+        .catch((err) => {
+          if (this.disposed || this.screen !== 'battle') return;
+          const status = (err as { status?: number })?.status;
+          if (status === 409) return;
+          const nowMs = Date.now();
+          if (nowMs - this.lastActionErrToastMs > 3000) {
+            this.lastActionErrToastMs = nowMs;
+            this.callbacks.onToast?.('网络波动，操作同步失败，请稍候重试', 'warn');
+          }
+        });
+    }
 
     pad.feedbackChoiceIdx = chosenIndex;
     pad.feedbackCorrectIdx = q.correctIndex;
 
     if (isCorrect) {
-      const streak = this.engine.getSide(pad.side).streak;
+      const streak = this.engine.getSide(pad.side).streak + (this.engine.mode === 'room' ? 1 : 0);
       this.audio.playCorrect(streak);
-      // 极快反馈（190ms）后立刻切下一题，保持视频里的爽快连击节奏
       pad.lockedUntilMs = now + 190;
       this.syncPadUI(pad);
       pad.nextTimer = window.setTimeout(() => {
@@ -594,7 +1102,6 @@ export class VocabBattleView {
       }, 190);
     } else {
       this.audio.playWrong();
-      // 答错高亮正确答案 780ms，确保记住词义同时防止盲点刷兵
       pad.lockedUntilMs = now + 780;
       pad.padEl?.classList.remove('is-stunned');
       void pad.padEl?.offsetWidth;
@@ -619,7 +1126,7 @@ export class VocabBattleView {
     pad.lockedUntilMs = 0;
     this.syncPadUI(pad);
 
-    if (this.engine.mode === 'solo' && pad.side === 'left' && pad.question?.direction === 'en_to_zh') {
+    if (pad.question?.direction === 'en_to_zh') {
       this.audio.speakWord(pad.question.word.word);
     }
   }
@@ -627,10 +1134,32 @@ export class VocabBattleView {
   private onCastSkill(side: BattleSide, skill: JurassicSkillId): void {
     if (!this.engine || this.engine.finished || this.paused) return;
     this.audio.unlock();
-    const ok = this.engine.castSkill(side, skill);
-    if (ok) {
-      const pad = side === 'left' ? this.leftPad : this.rightPad;
-      if (pad) this.syncPadUI(pad);
+    if (this.engine.mode === 'solo') {
+      const ok = this.engine.castSkill(side, skill);
+      if (ok && this.myPad) this.syncPadStats(this.myPad);
+    } else if (this.activeRoom) {
+      if (this.skillInFlight) return;
+      const st = this.engine.getSide(side);
+      if (st.energy < st.maxEnergy) return;
+      const code = this.activeRoom.code;
+      const matchId = this.activeMatchId;
+      this.skillInFlight = true;
+      void this.api
+        .sendVocabRoomAction(code, { matchId, kind: 'skill', skill })
+        .then((snap) => {
+          if (this.disposed || this.screen !== 'battle' || !this.engine || this.engine.finished) return;
+          this.applyMonotonicTick(snap, false);
+        })
+        .catch((err) => {
+          if (this.disposed || this.screen !== 'battle') return;
+          const status = (err as { status?: number })?.status;
+          if (status !== 409) {
+            this.callbacks.onToast?.('技能释放同步失败，请重试', 'warn');
+          }
+        })
+        .finally(() => {
+          this.skillInFlight = false;
+        });
     }
   }
 
@@ -642,12 +1171,22 @@ export class VocabBattleView {
     this.renderTopbar();
     clearNode(this.bodyEl);
 
-    if (this.screen === 'home') {
-      this.renderHome();
-    } else if (this.screen === 'battle') {
-      this.renderBattle();
-    } else {
-      this.renderResult();
+    switch (this.screen) {
+      case 'home':
+        this.renderHome();
+        break;
+      case 'room_lobby':
+        this.renderRoomLobby();
+        break;
+      case 'room_waiting':
+        this.renderRoomWaiting();
+        break;
+      case 'battle':
+        this.renderBattle();
+        break;
+      case 'result':
+        this.renderResult();
+        break;
     }
 
     if (this.bookOpen) {
@@ -661,7 +1200,11 @@ export class VocabBattleView {
     const leftGroup = el('div', 'jw-brand-group');
     leftGroup.appendChild(el('span', 'jw-brand-badge', '🦖 单词侏罗纪'));
     const ov = this.overview;
-    if (ov) {
+    if (this.activeRoom && (this.screen === 'room_waiting' || this.screen === 'battle')) {
+      leftGroup.appendChild(
+        el('span', 'jw-progress-chip', `房号 ${this.activeRoom.code} · ${this.activeRoom.unitLabel}`),
+      );
+    } else if (ov) {
       leftGroup.appendChild(
         el(
           'span',
@@ -676,30 +1219,63 @@ export class VocabBattleView {
     const actions = el('div', 'jw-topbar-actions');
 
     if (this.screen === 'battle') {
-      const pauseBtn = el('button', `jw-top-btn ${this.paused ? 'is-active' : ''}`, this.paused ? '▶ 继续' : '⏸ 暂停') as HTMLButtonElement;
-      pauseBtn.type = 'button';
-      pauseBtn.addEventListener('click', () => this.togglePause());
-      actions.appendChild(pauseBtn);
+      if (this.engine?.mode === 'solo') {
+        const pauseBtn = el('button', `jw-top-btn ${this.paused ? 'is-active' : ''}`, this.paused ? '▶ 继续' : '⏸ 暂停') as HTMLButtonElement;
+        pauseBtn.type = 'button';
+        pauseBtn.addEventListener('click', () => this.togglePause());
+        actions.appendChild(pauseBtn);
+      }
 
-      const quitBtn = el('button', 'jw-top-btn is-danger', '结束本局') as HTMLButtonElement;
+      const quitBtn = el(
+        'button',
+        'jw-top-btn is-danger',
+        this.engine?.mode === 'room' ? '退出房间' : '结束本局',
+      ) as HTMLButtonElement;
       quitBtn.type = 'button';
       quitBtn.addEventListener('click', () => {
-        const engine = this.engine;
+        const wasRoom = this.engine?.mode === 'room';
         const deck = this.currentDeck;
-        const outcomes = this.leftPad?.deck.getOutcomes() ?? [];
+        const outcomes = this.myPad?.deck.getOutcomes() ?? [];
         this.stopBattleLoop();
-        this.clearPadTimers();
+        this.clearPadTimer();
         this.audio.cancelSpeech();
         this.paused = false;
-        this.screen = 'home';
-        this.render();
-        if (engine?.mode === 'solo' && deck && outcomes.length > 0) {
+        if (wasRoom) {
+          this.disconnectRoom(true);
+          this.screen = 'room_lobby';
+          this.render();
+          void this.refreshRoomList();
+        } else {
+          this.screen = 'home';
+          this.render();
+        }
+        if (deck && outcomes.length > 0) {
           this.callbacks.onRecordLocalPractice?.(`vocab_u${deck.unitOrder}`, deck.unitLabel, outcomes);
-          void this.syncBattleResultToServer(deck.unitOrder, 'solo', true, outcomes);
+          void this.syncBattleResultToServer(deck.unitOrder, outcomes);
         }
       });
       actions.appendChild(quitBtn);
     } else {
+      if (this.screen === 'room_lobby') {
+        const backHome = el('button', 'jw-top-btn', '← 返回选关') as HTMLButtonElement;
+        backHome.type = 'button';
+        backHome.addEventListener('click', () => {
+          this.screen = 'home';
+          this.render();
+        });
+        actions.appendChild(backHome);
+      } else if (this.screen === 'room_waiting') {
+        const leaveBtn = el('button', 'jw-top-btn is-danger', '离开房间') as HTMLButtonElement;
+        leaveBtn.type = 'button';
+        leaveBtn.addEventListener('click', () => {
+          this.disconnectRoom(true);
+          this.screen = 'room_lobby';
+          this.render();
+          void this.refreshRoomList();
+        });
+        actions.appendChild(leaveBtn);
+      }
+
       const bookBtn = el('button', `jw-top-btn ${this.bookOpen ? 'is-active' : ''}`, '📖 单词本') as HTMLButtonElement;
       bookBtn.type = 'button';
       bookBtn.addEventListener('click', () => {
@@ -713,7 +1289,7 @@ export class VocabBattleView {
       });
       actions.appendChild(bookBtn);
 
-      if (this.callbacks.onSwitchSubject) {
+      if (this.callbacks.onSwitchSubject && this.screen === 'home') {
         const mathBtn = el('button', 'jw-top-btn', '÷ 数学专项') as HTMLButtonElement;
         mathBtn.type = 'button';
         mathBtn.addEventListener('click', () => this.callbacks.onSwitchSubject?.('math_practice'));
@@ -739,8 +1315,8 @@ export class VocabBattleView {
     const exitBtn = el('button', 'jw-top-btn', '返回大厅') as HTMLButtonElement;
     exitBtn.type = 'button';
     exitBtn.addEventListener('click', () => {
-      if (this.screen === 'battle' && this.engine?.mode === 'solo' && this.currentDeck) {
-        const outcomes = this.leftPad?.deck.getOutcomes() ?? [];
+      if (this.screen === 'battle' && this.currentDeck) {
+        const outcomes = this.myPad?.deck.getOutcomes() ?? [];
         if (outcomes.length > 0) {
           this.callbacks.onRecordLocalPractice?.(
             `vocab_u${this.currentDeck.unitOrder}`,
@@ -769,6 +1345,7 @@ export class VocabBattleView {
           }
         }
       }
+      this.disconnectRoom(true);
       this.callbacks.onExitToLobby();
     });
     actions.appendChild(exitBtn);
@@ -794,25 +1371,25 @@ export class VocabBattleView {
 
     const modeRow = el('div', 'jw-mode-cta-row');
 
-    const duoBtn = el('button', 'jw-mode-btn is-duo') as HTMLButtonElement;
-    duoBtn.type = 'button';
-    duoBtn.disabled = this.loadingDeck;
-    duoBtn.append(
-      el('span', 'jw-mode-btn-title', this.loadingDeck && this.lastBattleMode === 'duo' ? '正在召唤恐龙...' : '⚔️ 双人同屏'),
-      el('span', 'jw-mode-btn-desc', '一台平板/电脑左右 PK'),
+    const roomBtn = el('button', 'jw-mode-btn is-duo') as HTMLButtonElement;
+    roomBtn.type = 'button';
+    roomBtn.disabled = this.loadingDeck;
+    roomBtn.append(
+      el('span', 'jw-mode-btn-title', '🏰 好友开房间'),
+      el('span', 'jw-mode-btn-desc', '创建或输入 4 位房号 · 联机实时 PK'),
     );
-    duoBtn.addEventListener('click', () => void this.startMatch('duo'));
+    roomBtn.addEventListener('click', () => this.openRoomLobby());
 
     const soloBtn = el('button', 'jw-mode-btn is-solo') as HTMLButtonElement;
     soloBtn.type = 'button';
     soloBtn.disabled = this.loadingDeck;
     soloBtn.append(
-      el('span', 'jw-mode-btn-title', this.loadingDeck && this.lastBattleMode === 'solo' ? '正在加载词包...' : '🦖 单人冒险'),
-      el('span', 'jw-mode-btn-desc', '自动同步艾宾浩斯复习'),
+      el('span', 'jw-mode-btn-title', this.loadingDeck ? '正在加载词包...' : '🦖 单人冒险'),
+      el('span', 'jw-mode-btn-desc', '挑战恐龙 AI · 自动同步艾宾浩斯复习'),
     );
-    soloBtn.addEventListener('click', () => void this.startMatch('solo'));
+    soloBtn.addEventListener('click', () => void this.startSoloMatch());
 
-    modeRow.append(duoBtn, soloBtn);
+    modeRow.append(roomBtn, soloBtn);
     centerWrap.appendChild(modeRow);
 
     const rightMascot = el('img', 'jw-hero-mascot is-right') as HTMLImageElement;
@@ -932,7 +1509,7 @@ export class VocabBattleView {
       el(
         'div',
         'jw-tip-note',
-        '💡 电脑快捷键：P1 用 1~4 答题、Q/W/E 放技能；双人 P2 用 7~0（或 U/I/J/K）答题、O/P/[ 放技能。平板直接触屏点击！',
+        '💡 电脑快捷键：数字键 1~4 选答案，Q/W/E 放技能；手机/平板直接触屏点击。好友开房间不扣燃料，双方各自记录艾宾浩斯复习进度！',
       ),
     );
 
@@ -957,12 +1534,7 @@ export class VocabBattleView {
       thumb.src = dinoThumbUrls[i]!;
       thumb.alt = sp.name;
       const req = sp.tier === 1 ? '连对 1~2' : sp.tier === 2 ? '连对 3~4' : sp.tier === 3 ? '连对 5~6' : '连对 7+';
-      dc.append(
-        thumb,
-        el('strong', '', sp.name),
-        el('span', '', req),
-        el('small', '', sp.role),
-      );
+      dc.append(thumb, el('strong', '', sp.name), el('span', '', req), el('small', '', sp.role));
       dinoStrip.appendChild(dc);
     });
     dinoCard.appendChild(dinoStrip);
@@ -977,11 +1549,7 @@ export class VocabBattleView {
     ];
     for (const [icon, cls, name, desc] of skills) {
       const sc = el('div', 'jw-skill-guide');
-      sc.append(
-        el('div', `jw-skill-badge-icon ${cls}`, icon),
-        el('strong', '', name),
-        el('small', '', desc),
-      );
+      sc.append(el('div', `jw-skill-badge-icon ${cls}`, icon), el('strong', '', name), el('small', '', desc));
       skillStrip.appendChild(sc);
     }
     skillCard.appendChild(skillStrip);
@@ -992,9 +1560,296 @@ export class VocabBattleView {
     this.bodyEl.appendChild(home);
   }
 
+  private renderRoomLobby(): void {
+    const shell = el('div', 'jw-room-shell');
+    const grid = el('div', 'jw-room-lobby-grid');
+
+    // 左卡：创建房间
+    const createCard = el('div', 'jw-card');
+    createCard.appendChild(el('div', 'jw-card-title', '🏰 创建单词对战房间（免燃料 · 纯学 PK）'));
+
+    const unitLabel =
+      this.selectedUnit === 0
+        ? '全部 1000 词'
+        : this.overview?.units.find((u) => u.order === this.selectedUnit)?.label ?? `第 ${this.selectedUnit} 关`;
+    createCard.appendChild(
+      el('div', 'jw-tip-note', `当前配置：${unitLabel} · ${promptModeLabel(this.promptMode)}（建房后房主也可随时切换）`),
+    );
+
+    // 快捷切题型
+    const modeRow = el('div', 'jw-pill-row');
+    for (const po of [
+      { id: 'en_to_zh' as const, label: '看英选中' },
+      { id: 'zh_to_en' as const, label: '看中选英' },
+      { id: 'mixed' as const, label: '英汉混合' },
+    ]) {
+      const b = el('button', `jw-pill-btn ${this.promptMode === po.id ? 'is-active' : ''}`, po.label) as HTMLButtonElement;
+      b.type = 'button';
+      b.addEventListener('click', () => {
+        this.promptMode = po.id;
+        this.render();
+      });
+      modeRow.appendChild(b);
+    }
+    createCard.appendChild(modeRow);
+
+    const createBtn = el('button', 'jw-mode-btn is-duo') as HTMLButtonElement;
+    createBtn.type = 'button';
+    createBtn.disabled = this.roomBusy;
+    createBtn.style.width = '100%';
+    createBtn.style.marginTop = '6px';
+    createBtn.append(
+      el('span', 'jw-mode-btn-title', this.roomBusy ? '正在创建房间...' : '🔥 立即创建房间'),
+      el('span', 'jw-mode-btn-desc', '生成 4 位房间号，发给好友即可实时开战'),
+    );
+    createBtn.addEventListener('click', () => void this.handleCreateRoom());
+    createCard.appendChild(createBtn);
+
+    // 右卡：输入房号加入 + 开放房间列表
+    const joinCard = el('div', 'jw-card');
+    const joinHead = el('div', 'jw-card-title');
+    joinHead.appendChild(el('span', '', '🔎 输入 4 位房号或选择开放房间'));
+    const refreshBtn = el('button', 'jw-top-btn', this.roomListLoading ? '刷新中...' : '🔄 刷新列表') as HTMLButtonElement;
+    refreshBtn.type = 'button';
+    refreshBtn.disabled = this.roomListLoading;
+    refreshBtn.addEventListener('click', () => void this.refreshRoomList());
+    this.roomRefreshBtnEl = refreshBtn;
+    joinHead.appendChild(refreshBtn);
+    joinCard.appendChild(joinHead);
+
+    const joinRow = el('div', 'jw-room-join-row');
+    const codeInput = el('input', 'jw-room-code-input') as HTMLInputElement;
+    codeInput.type = 'text';
+    codeInput.inputMode = 'numeric';
+    codeInput.maxLength = 4;
+    codeInput.placeholder = '输入 4 位房号';
+    codeInput.value = this.joinCodeDraft;
+    codeInput.addEventListener('input', () => {
+      codeInput.value = codeInput.value.replace(/\D/g, '').slice(0, 4);
+      this.joinCodeDraft = codeInput.value;
+    });
+    codeInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        void this.handleJoinRoom(codeInput.value);
+      }
+    });
+
+    const joinBtn = el('button', 'jw-mode-btn is-solo') as HTMLButtonElement;
+    joinBtn.type = 'button';
+    joinBtn.disabled = this.roomBusy;
+    joinBtn.style.minWidth = '110px';
+    joinBtn.style.padding = '9px 16px';
+    joinBtn.appendChild(el('span', 'jw-mode-btn-title', '加入'));
+    joinBtn.addEventListener('click', () => void this.handleJoinRoom(codeInput.value));
+    joinRow.append(codeInput, joinBtn);
+    joinCard.appendChild(joinRow);
+
+    const listWrap = el('div', 'jw-room-list');
+    this.roomListContainerEl = listWrap;
+    joinCard.appendChild(listWrap);
+    this.updateRoomListDom();
+
+    grid.append(createCard, joinCard);
+    shell.appendChild(grid);
+    this.bodyEl.appendChild(shell);
+  }
+
+  private renderRoomWaiting(): void {
+    const rm = this.activeRoom;
+    if (!rm) {
+      this.screen = 'room_lobby';
+      this.renderRoomLobby();
+      return;
+    }
+
+    const isHost = this.isRoomHost();
+    const shell = el('div', 'jw-room-shell');
+
+    // 1. 顶部房间号横幅
+    const banner = el('div', 'jw-room-code-banner');
+    const codeBlock = el('div');
+    codeBlock.append(
+      el('div', 'jw-card-title', '🏰 好友联机房间号（告诉好友输入即可加入）'),
+      el('div', 'jw-room-code-big', rm.code),
+    );
+    const rightMeta = el('div', 'jw-topbar-actions');
+    const statusText =
+      this.roomStreamStatus === 'connected'
+        ? '🟢 联机实时同步中'
+        : this.roomStreamStatus === 'reconnecting'
+        ? '🟡 正在重连...'
+        : '⚪ 连接中...';
+    rightMeta.appendChild(el('span', 'jw-room-ready-pill', statusText));
+
+    const copyBtn = el('button', 'jw-top-btn is-active', '📋 复制房号') as HTMLButtonElement;
+    copyBtn.type = 'button';
+    copyBtn.addEventListener('click', () => {
+      if (navigator.clipboard?.writeText) {
+        void navigator.clipboard.writeText(rm.code).then(
+          () => this.callbacks.onToast?.(`已复制房间号 ${rm.code}`),
+          () => this.callbacks.onToast?.(`房间号：${rm.code}`),
+        );
+      } else {
+        this.callbacks.onToast?.(`房间号：${rm.code}`);
+      }
+    });
+    rightMeta.appendChild(copyBtn);
+    banner.append(codeBlock, rightMeta);
+    shell.appendChild(banner);
+
+    // 2. 红蓝双阵营对峙卡片
+    const vsGrid = el('div', 'jw-room-vs-grid');
+
+    const hostCamp = el('div', 'jw-room-camp');
+    const hostAvatar = el('img', 'jw-room-camp-avatar') as HTMLImageElement;
+    hostAvatar.src = jurassicAssetUrl('trex-red.webp');
+    hostAvatar.alt = '红方房主';
+    hostCamp.append(
+      hostAvatar,
+      el('strong', '', `🔥 红方房主 · ${rm.host.displayName}${isHost ? '（你）' : ''}`),
+      el('span', 'jw-room-ready-pill', '房主就绪'),
+    );
+
+    const vsBadge = el('div', 'jw-room-vs-badge', 'VS');
+
+    const guestCamp = el('div', `jw-room-camp is-blue ${rm.guest ? '' : 'is-empty'}`);
+    const guestAvatar = el('img', 'jw-room-camp-avatar is-flipped') as HTMLImageElement;
+    guestAvatar.src = jurassicAssetUrl('tricera-blue.webp');
+    guestAvatar.alt = '蓝方挑战者';
+    guestCamp.appendChild(guestAvatar);
+    if (rm.guest) {
+      guestCamp.append(
+        el('strong', '', `❄️ 蓝方挑战者 · ${rm.guest.displayName}${!isHost ? '（你）' : ''}`),
+        el(
+          'span',
+          `jw-room-ready-pill ${rm.guest.ready ? '' : 'is-waiting'}`,
+          rm.guest.ready ? '✅ 已准备' : '等待准备...',
+        ),
+      );
+    } else {
+      guestCamp.append(
+        el('strong', '', '❄️ 等待好友加入蓝方龙巢...'),
+        el('span', 'jw-room-ready-pill is-waiting', `在好友设备上输入房号 ${rm.code}`),
+      );
+    }
+
+    vsGrid.append(hostCamp, vsBadge, guestCamp);
+    shell.appendChild(vsGrid);
+
+    // 3. 关卡配置（房主可调，挑战者只读同步）+ 开始/准备按钮
+    const ctrlCard = el('div', 'jw-card');
+    ctrlCard.appendChild(
+      el(
+        'div',
+        'jw-card-title',
+        isHost
+          ? `🗺️ 本局考题设置（当前：${rm.unitLabel} · ${promptModeLabel(rm.promptMode)}）`
+          : `🗺️ 本局考题：${rm.unitLabel} · ${promptModeLabel(rm.promptMode)}（由房主设置）`,
+      ),
+    );
+
+    if (isHost) {
+      const unitRow = el('div', 'jw-pill-row');
+      const allPill = el('button', `jw-pill-btn ${rm.unitOrder === 0 ? 'is-active' : ''}`, '全部 1000 词') as HTMLButtonElement;
+      allPill.type = 'button';
+      allPill.addEventListener('click', () => {
+        void this.api.updateVocabRoomConfig(rm.code, 0, rm.promptMode).catch(() => {});
+      });
+      unitRow.appendChild(allPill);
+      for (let u = 1; u <= 10; u++) {
+        const b = el('button', `jw-pill-btn ${rm.unitOrder === u ? 'is-active' : ''}`, `第${u}关`) as HTMLButtonElement;
+        b.type = 'button';
+        b.addEventListener('click', () => {
+          void this.api.updateVocabRoomConfig(rm.code, u, rm.promptMode).catch(() => {});
+        });
+        unitRow.appendChild(b);
+      }
+      ctrlCard.appendChild(unitRow);
+
+      const modeRow = el('div', 'jw-pill-row');
+      for (const po of [
+        { id: 'en_to_zh' as const, label: '看英选中' },
+        { id: 'zh_to_en' as const, label: '看中选英' },
+        { id: 'mixed' as const, label: '英汉混合' },
+      ]) {
+        const b = el('button', `jw-pill-btn ${rm.promptMode === po.id ? 'is-active' : ''}`, po.label) as HTMLButtonElement;
+        b.type = 'button';
+        b.addEventListener('click', () => {
+          void this.api.updateVocabRoomConfig(rm.code, rm.unitOrder, po.id).catch(() => {});
+        });
+        modeRow.appendChild(b);
+      }
+      ctrlCard.appendChild(modeRow);
+    }
+
+    const actionRow = el('div', 'jw-result-actions');
+    if (isHost) {
+      const canStart = Boolean(rm.guest && rm.guest.ready);
+      const startBtn = el('button', 'jw-mode-btn is-solo') as HTMLButtonElement;
+      startBtn.type = 'button';
+      startBtn.disabled = !canStart || this.roomBusy;
+      startBtn.append(
+        el('span', 'jw-mode-btn-title', '⚔️ 开始恐龙对决'),
+        el('span', 'jw-mode-btn-desc', canStart ? '双方已就绪，点击立刻开战！' : '等待蓝方好友加入并准备'),
+      );
+      startBtn.addEventListener('click', () => {
+        if (!canStart || this.roomBusy) return;
+        this.audio.unlock();
+        this.roomBusy = true;
+        this.render();
+        void this.api
+          .startVocabRoom(rm.code)
+          .catch((err) => {
+            if (!this.disposed) {
+              this.callbacks.onToast?.(err instanceof Error ? err.message : '开始对战失败', 'error');
+            }
+          })
+          .finally(() => {
+            this.roomBusy = false;
+            if (!this.disposed && this.screen === 'room_waiting') this.render();
+          });
+      });
+      actionRow.appendChild(startBtn);
+    } else if (rm.guest) {
+      const readyBtn = el(
+        'button',
+        `jw-mode-btn ${rm.guest.ready ? 'is-duo' : 'is-solo'}`,
+      ) as HTMLButtonElement;
+      readyBtn.type = 'button';
+      readyBtn.disabled = this.roomBusy;
+      readyBtn.append(
+        el('span', 'jw-mode-btn-title', rm.guest.ready ? '✅ 已准备（等待房主开战）' : '🙋 点击准备'),
+        el('span', 'jw-mode-btn-desc', rm.guest.ready ? '点击可取消准备' : '准备后房主即可开始'),
+      );
+      readyBtn.addEventListener('click', () => {
+        if (this.roomBusy || !rm.guest) return;
+        this.audio.unlock();
+        this.roomBusy = true;
+        void this.api
+          .setVocabRoomReady(rm.code, !rm.guest.ready)
+          .catch(() => {})
+          .finally(() => {
+            this.roomBusy = false;
+            if (!this.disposed && this.screen === 'room_waiting') this.render();
+          });
+      });
+      actionRow.appendChild(readyBtn);
+    }
+    ctrlCard.appendChild(actionRow);
+
+    shell.appendChild(ctrlCard);
+    this.bodyEl.appendChild(shell);
+  }
+
   private renderBattle(): void {
     const engine = this.engine;
-    if (!engine || !this.leftPad) return;
+    if (!engine || !this.myPad) return;
+
+    const isRoom = engine.mode === 'room';
+    const mySide = this.myPad.side;
+    const leftName = isRoom ? (this.activeRoom?.host.displayName ?? '红方房主') : this.playerName;
+    const rightName = isRoom ? (this.activeRoom?.guest?.displayName ?? '蓝方挑战者') : '恐龙军团 AI';
 
     const battle = el('div', 'jw-battle');
 
@@ -1006,10 +1861,8 @@ export class VocabBattleView {
     const leftIcon = el('img', 'jw-nest-avatar') as HTMLImageElement;
     leftIcon.src = jurassicAssetUrl('nest-red.webp');
     leftIcon.alt = '红方龙巢';
-    leftLbl.append(
-      leftIcon,
-      el('span', '', engine.mode === 'duo' ? '玩家 1 龙巢' : this.playerName),
-    );
+    leftLbl.append(leftIcon, el('span', '', leftName));
+    if (mySide === 'left') leftLbl.appendChild(el('span', 'jw-my-side-tag', '我方'));
     this.hudLeftHpText = el('span', '', `${engine.left.nestHp}/${engine.left.nestMaxHp}`);
     leftLbl.appendChild(this.hudLeftHpText);
     const leftTrack = el('div', 'jw-nest-track');
@@ -1028,11 +1881,9 @@ export class VocabBattleView {
     rightIcon.src = jurassicAssetUrl('nest-blue.webp');
     rightIcon.alt = '蓝方龙巢';
     this.hudRightHpText = el('span', '', `${engine.right.nestHp}/${engine.right.nestMaxHp}`);
-    rightLbl.append(
-      this.hudRightHpText,
-      el('span', '', engine.mode === 'duo' ? '玩家 2 龙巢' : '恐龙军团 AI'),
-      rightIcon,
-    );
+    rightLbl.append(this.hudRightHpText);
+    if (mySide === 'right') rightLbl.appendChild(el('span', 'jw-my-side-tag', '我方'));
+    rightLbl.append(el('span', '', rightName), rightIcon);
     const rightTrack = el('div', 'jw-nest-track');
     this.hudRightHpFill = el('div', 'jw-nest-fill is-right');
     rightTrack.appendChild(this.hudRightHpFill);
@@ -1048,26 +1899,21 @@ export class VocabBattleView {
     battle.appendChild(canvasWrap);
     this.renderer = new VocabBattleRenderer(canvas, this.reducedFlash);
 
-    // 3. 下半屏答题控制台（单人居中 / 双人左右分屏）
-    const consoleWrap = el('div', `jw-console-wrap ${engine.mode === 'duo' ? 'is-duo' : 'is-solo'}`);
-    consoleWrap.appendChild(this.buildPlayerPad(this.leftPad, ['1', '2', '3', '4']));
-    if (engine.mode === 'duo' && this.rightPad) {
-      consoleWrap.appendChild(this.buildPlayerPad(this.rightPad, ['7', '8', '9', '0']));
-    }
+    // 3. 下半屏全宽个人答题控制台（单人与联机均独享大按键，红方暖橙 / 蓝方天蓝）
+    const consoleWrap = el('div', 'jw-console-wrap is-solo');
+    consoleWrap.appendChild(this.buildPlayerPad(this.myPad, ['1', '2', '3', '4']));
     battle.appendChild(consoleWrap);
 
     this.bodyEl.appendChild(battle);
     this.syncBattleHud();
-    this.syncPadUI(this.leftPad);
-    if (this.rightPad) this.syncPadUI(this.rightPad);
-    this.renderer.render(engine);
+    this.syncPadUI(this.myPad);
+    this.renderer.render(engine, this.paused);
   }
 
   private buildPlayerPad(pad: PlayerPadState, keyHints: readonly string[]): HTMLElement {
     const padEl = el('div', `jw-player-pad ${pad.side === 'right' ? 'is-right' : 'is-left'}`);
     pad.padEl = padEl;
 
-    // 头部：发音按钮 + 题目词 + 连击与下阶恐龙提示
     const head = el('div', 'jw-pad-head');
     const promptBlock = el('div', 'jw-pad-prompt-block');
 
@@ -1105,7 +1951,6 @@ export class VocabBattleView {
     head.append(promptBlock, streakBox);
     padEl.appendChild(head);
 
-    // 2×2 四选一按钮网格（使用 pointerdown 实现平板零延迟双人同时触控）
     const grid = el('div', 'jw-options-grid');
     pad.optBtns = [];
     for (let i = 0; i < 4; i++) {
@@ -1127,7 +1972,6 @@ export class VocabBattleView {
     }
     padEl.appendChild(grid);
 
-    // 底部：能量条 + 陨石 / 护盾 / 增援三技能
     const dock = el('div', 'jw-skill-dock');
     const energyWrap = el('div', 'jw-energy-wrap');
     const energyMeta = el('div', 'jw-energy-meta');
@@ -1195,9 +2039,7 @@ export class VocabBattleView {
       this.hudTimerPhase.textContent = engine.doubleGrowth ? '⚡ 双倍成长中' : (this.currentDeck?.unitLabel ?? '单词对推');
     }
 
-    // 同步能量条（确保 AI 或双倍成长状态实时反映到按钮）
-    if (this.leftPad) this.syncPadEnergy(this.leftPad);
-    if (this.rightPad) this.syncPadEnergy(this.rightPad);
+    if (this.myPad) this.syncPadEnergy(this.myPad);
   }
 
   private syncPadEnergy(pad: PlayerPadState): void {
@@ -1220,15 +2062,9 @@ export class VocabBattleView {
     }
   }
 
-  private syncPadUI(pad: PlayerPadState): void {
+  private syncPadStats(pad: PlayerPadState): void {
     if (!this.engine) return;
     const st = this.engine.getSide(pad.side);
-    const q = pad.question;
-
-    if (pad.hintEl) pad.hintEl.textContent = q?.promptHint ?? '';
-    if (pad.wordEl) pad.wordEl.textContent = q?.promptMain ?? '准备中...';
-    if (pad.subEl) pad.subEl.textContent = q?.promptSub ?? '';
-
     if (pad.streakEl) {
       pad.streakEl.textContent = `🔥 ×${st.streak}`;
     }
@@ -1238,6 +2074,24 @@ export class VocabBattleView {
         ? `再连对 ${goal.remaining} 招${goal.nextName}`
         : '🦖 霸王龙火力全开！';
     }
+    this.syncPadEnergy(pad);
+  }
+
+  private syncPadUI(pad: PlayerPadState): void {
+    if (!this.engine) return;
+    const q = pad.question;
+
+    if (pad.hintEl) {
+      const sideHint =
+        this.engine.mode === 'room'
+          ? pad.side === 'left'
+            ? '🔥 红方 · '
+            : '❄️ 蓝方 · '
+          : '';
+      pad.hintEl.textContent = `${sideHint}${q?.promptHint ?? ''}`;
+    }
+    if (pad.wordEl) pad.wordEl.textContent = q?.promptMain ?? '准备中...';
+    if (pad.subEl) pad.subEl.textContent = q?.promptSub ?? '';
 
     const locked = pad.feedbackChoiceIdx !== null;
     for (let i = 0; i < pad.optBtns.length; i++) {
@@ -1252,11 +2106,13 @@ export class VocabBattleView {
       );
     }
 
-    this.syncPadEnergy(pad);
+    this.syncPadStats(pad);
   }
 
   private renderResult(): void {
     const engine = this.engine;
+    const isRoom = engine ? engine.mode === 'room' : this.lastBattleMode === 'room';
+    const mySide: BattleSide = isRoom ? this.getMyRoomSide() : 'left';
     const result = el('div', 'jw-result');
 
     const hero = el('div', 'jw-result-hero');
@@ -1264,54 +2120,42 @@ export class VocabBattleView {
     mascot.src = jurassicAssetUrl(this.lastWinner === 'right' ? 'trex-blue.webp' : 'trex-red.webp');
     mascot.alt = '霸王龙';
     const heroText = el('div', 'jw-result-hero-text');
-    let title = '平局！势均力敌';
+
+    let title = '🤝 平局！势均力敌';
     let sub = '双方龙巢血量完全一致，再来一局分出胜负吧！';
-    if (engine?.mode === 'duo') {
-      if (this.lastWinner === 'left') {
-        title = '🏆 玩家 1 获胜！';
-        sub = '红橙恐龙军团成功攻破蓝方龙巢！';
-      } else if (this.lastWinner === 'right') {
-        title = '🏆 玩家 2 获胜！';
-        sub = '天蓝恐龙军团成功攻破红方龙巢！';
-      }
-    } else {
-      if (this.lastWinner === 'left') {
-        title = '🎉 胜利！攻破恐龙军团龙巢！';
-        sub = '你的英语词汇力势不可挡，恐龙大军凯旋而归！';
-      } else if (this.lastWinner === 'right') {
-        title = '💪 惜败！恐龙再集结';
-        sub = '先看看下面的错词复盘，下一局用霸王龙反推回去！';
-      }
+    if (this.lastWinner === mySide) {
+      title = isRoom ? '🏆 联机对决胜利！' : '🎉 胜利！攻破恐龙军团龙巢！';
+      sub =
+        this.lastEndReason === 'opponent_left'
+          ? '对手提前离开房间，我方恐龙军团直接获胜！'
+          : '你的英语词汇力势不可挡，恐龙大军凯旋而归！';
+    } else if (this.lastWinner !== 'draw') {
+      title = isRoom ? '💪 惜败！下一局反推回去' : '💪 惜败！恐龙再集结';
+      sub = '先看看下面的错词复盘，下一局用霸王龙反推回去！';
     }
     heroText.append(el('h2', 'jw-result-title', title), el('div', 'jw-result-sub', sub));
 
-    if (engine?.mode === 'solo') {
-      const syncLine = this.syncInFlight
-        ? '⏳ 正在同步艾宾浩斯记忆曲线...'
-        : this.lastSyncResult
-        ? `✅ 已同步 ${this.lastSyncResult.syncedWords} 个单词到艾宾浩斯复习曲线（累计已学 ${this.lastSyncResult.learnedWords} / ${this.lastSyncResult.totalWords} 词）`
-        : this.lastSyncError
-        ? `⚠️ ${this.lastSyncError}`
-        : '本局未产生有效作答记录';
-      heroText.appendChild(el('div', 'jw-result-sub', syncLine));
-      if (this.lastSyncError && !this.syncInFlight && this.lastSoloOutcomes.length > 0) {
-        const retryBtn = el('button', 'jw-top-btn is-active', '🔄 重试同步进度') as HTMLButtonElement;
-        retryBtn.type = 'button';
-        retryBtn.style.marginTop = '6px';
-        retryBtn.addEventListener('click', () => {
-          void this.syncBattleResultToServer(this.lastSoloUnitOrder, 'solo', true, this.lastSoloOutcomes);
-        });
-        heroText.appendChild(retryBtn);
-      }
-    } else {
-      heroText.appendChild(
-        el('div', 'jw-result-sub', '双人同屏模式为纯友谊对战，不计入个人艾宾浩斯记忆进度'),
-      );
+    const syncLine = this.syncInFlight
+      ? '⏳ 正在同步个人艾宾浩斯记忆曲线...'
+      : this.lastSyncResult
+      ? `✅ 已同步 ${this.lastSyncResult.syncedWords} 个单词到艾宾浩斯复习曲线（累计已学 ${this.lastSyncResult.learnedWords} / ${this.lastSyncResult.totalWords} 词）`
+      : this.lastSyncError
+      ? `⚠️ ${this.lastSyncError}`
+      : '本局未产生有效作答记录';
+    heroText.appendChild(el('div', 'jw-result-sub', syncLine));
+    if (this.lastSyncError && !this.syncInFlight && this.lastSyncedOutcomes.length > 0) {
+      const retryBtn = el('button', 'jw-top-btn is-active', '🔄 重试同步进度') as HTMLButtonElement;
+      retryBtn.type = 'button';
+      retryBtn.style.marginTop = '6px';
+      retryBtn.addEventListener('click', () => {
+        void this.syncBattleResultToServer(this.lastSyncedUnitOrder, this.lastSyncedOutcomes);
+      });
+      heroText.appendChild(retryBtn);
     }
+
     hero.append(mascot, heroText);
     result.appendChild(hero);
 
-    // 战绩统计
     if (engine) {
       const statsRow = el('div', 'jw-stats-row');
       const addStat = (val: string, lbl: string): void => {
@@ -1319,7 +2163,7 @@ export class VocabBattleView {
         card.append(el('div', 'jw-stat-val', val), el('div', 'jw-stat-lbl', lbl));
         statsRow.appendChild(card);
       };
-      if (engine.mode === 'solo') {
+      if (!isRoom) {
         const l = engine.left;
         const acc = l.answered > 0 ? Math.round((l.correct / l.answered) * 100) : 0;
         addStat(`${l.correct} / ${l.answered}`, '答对 / 总题数');
@@ -1330,20 +2174,18 @@ export class VocabBattleView {
       } else {
         const l = engine.left;
         const r = engine.right;
-        addStat(`${l.correct} 题 (连对 ${l.maxStreak})`, '🔥 玩家 1 战绩');
-        addStat(`${r.correct} 题 (连对 ${r.maxStreak})`, '❄️ 玩家 2 战绩');
+        const hostName = this.activeRoom?.host.displayName || this.lastHostName;
+        const guestName = this.activeRoom?.guest?.displayName || this.lastGuestName;
+        addStat(`${l.correct} 题 (连对 ${l.maxStreak})`, `🔥 ${hostName}`);
+        addStat(`${r.correct} 题 (连对 ${r.maxStreak})`, `❄️ ${guestName}`);
         addStat(`${l.summoned} vs ${r.summoned}`, '召唤恐龙对比');
         addStat(`${l.nestHp} vs ${r.nestHp}`, '剩余龙巢血量');
       }
       result.appendChild(statsRow);
     }
 
-    // 战后错词复盘卡（收集 P1 + P2 的错词去重展示）
-    const wrongMap = new Map<string, VocabWordItem>();
-    for (const w of this.leftPad?.deck.getWrongWords() ?? []) wrongMap.set(w.id, w);
-    for (const w of this.rightPad?.deck.getWrongWords() ?? []) wrongMap.set(w.id, w);
-    const wrongWords = Array.from(wrongMap.values());
-
+    // 本人错词复盘卡
+    const wrongWords = this.myPad?.deck.getWrongWords() ?? [];
     const reviewCard = el('div', 'jw-card');
     reviewCard.appendChild(
       el(
@@ -1378,36 +2220,76 @@ export class VocabBattleView {
     }
     result.appendChild(reviewCard);
 
-    // 底部操作按钮
     const actions = el('div', 'jw-result-actions');
-    const replayBtn = el(
-      'button',
-      `jw-mode-btn ${this.lastBattleMode === 'duo' ? 'is-duo' : 'is-solo'}`,
-    ) as HTMLButtonElement;
-    replayBtn.type = 'button';
-    replayBtn.disabled = this.loadingDeck;
-    replayBtn.append(
-      el('span', 'jw-mode-btn-title', this.loadingDeck ? '正在加载词包...' : '🔁 再来一局'),
-      el('span', 'jw-mode-btn-desc', '重新抽词，强化本关错词'),
-    );
-    replayBtn.addEventListener('click', () => void this.startMatch(this.lastBattleMode));
+    if (isRoom && this.activeRoom) {
+      const roomCode = this.activeRoom.code;
+      const rematchBtn = el('button', 'jw-mode-btn is-duo') as HTMLButtonElement;
+      rematchBtn.type = 'button';
+      rematchBtn.disabled = this.rematchInFlight;
+      rematchBtn.append(
+        el('span', 'jw-mode-btn-title', this.rematchInFlight ? '正在返回房间...' : '🔁 返回房间再来一局'),
+        el('span', 'jw-mode-btn-desc', '保留同一房号，继续和好友 PK'),
+      );
+      rematchBtn.addEventListener('click', () => {
+        if (!this.activeRoom || this.rematchInFlight) return;
+        this.rematchInFlight = true;
+        this.render();
+        void this.api
+          .rematchVocabRoom(roomCode)
+          .then((rm) => {
+            if (this.disposed || this.screen !== 'result' || this.activeRoom?.code !== roomCode || rm.status !== 'waiting') {
+              return;
+            }
+            this.activeRoom = rm;
+            this.recordRoomNames(rm);
+            this.clearBattleArtifacts();
+            this.screen = 'room_waiting';
+            this.render();
+          })
+          .catch(() => {
+            if (this.disposed || this.screen !== 'result') return;
+            this.disconnectRoom(false);
+            this.screen = 'room_lobby';
+            this.render();
+            void this.refreshRoomList();
+          })
+          .finally(() => {
+            this.rematchInFlight = false;
+          });
+      });
+      actions.appendChild(rematchBtn);
+    } else {
+      const replayBtn = el('button', 'jw-mode-btn is-solo') as HTMLButtonElement;
+      replayBtn.type = 'button';
+      replayBtn.disabled = this.loadingDeck;
+      replayBtn.append(
+        el('span', 'jw-mode-btn-title', this.loadingDeck ? '正在加载词包...' : '🔁 再来一局'),
+        el('span', 'jw-mode-btn-desc', '重新抽词，强化本关错词'),
+      );
+      replayBtn.addEventListener('click', () => void this.startSoloMatch());
+      actions.appendChild(replayBtn);
+    }
 
-    const homeBtn = el('button', 'jw-top-btn', '🗺️ 换一关 / 切模式') as HTMLButtonElement;
+    const homeBtn = el('button', 'jw-top-btn', '🗺️ 换一关 / 返回首页') as HTMLButtonElement;
     homeBtn.type = 'button';
-    homeBtn.style.padding = '12px 18px';
-    homeBtn.style.fontSize = '14px';
+    homeBtn.style.padding = '11px 16px';
+    homeBtn.style.fontSize = '13.5px';
     homeBtn.addEventListener('click', () => {
+      if (isRoom) this.disconnectRoom(true);
       this.screen = 'home';
       this.render();
     });
 
     const exitBtn = el('button', 'jw-top-btn', '返回机库大厅') as HTMLButtonElement;
     exitBtn.type = 'button';
-    exitBtn.style.padding = '12px 18px';
-    exitBtn.style.fontSize = '14px';
-    exitBtn.addEventListener('click', () => this.callbacks.onExitToLobby());
+    exitBtn.style.padding = '11px 16px';
+    exitBtn.style.fontSize = '13.5px';
+    exitBtn.addEventListener('click', () => {
+      if (isRoom) this.disconnectRoom(true);
+      this.callbacks.onExitToLobby();
+    });
 
-    actions.append(replayBtn, homeBtn, exitBtn);
+    actions.append(homeBtn, exitBtn);
     result.appendChild(actions);
 
     this.bodyEl.appendChild(result);
